@@ -19,15 +19,20 @@ two folders share 92 % of their content — and shows it all on a visual map.
 
 ## Building
 
-Requirements: Rust (stable) and Node.js 24+.
+Requirements: Rust (stable) and Node.js 24+. Everything goes through `cargo xtask`:
 
-```sh
-cd web && npm install && npm run build && cd ..   # web UI, embedded in the binary
-cargo build --release
-./target/release/gemello serve                    # http://127.0.0.1:7460
-```
+| Command | What it does |
+|---|---|
+| `cargo xtask build` | Web UI + release binary (`target/release/gemello`) |
+| `cargo xtask run -- scan ~/Photos` | Build, then run `gemello` with arguments |
+| `cargo xtask run -- serve` | Build, then start the hub: http://127.0.0.1:7460 |
+| `cargo xtask dev` | Hub + UI with hot reload: http://localhost:5173 |
+| `cargo xtask check` | rustfmt, clippy, tests, svelte-check (same as CI) |
+| `cargo xtask fmt` | Format Rust and web sources |
+| `cargo xtask dist [--target <triple>]` | Release archive + SHA-256 in `dist/` |
 
-For UI work, run `gemello serve` and `npm run dev` in `web/` (requests to `/api` are proxied).
+A static Linux binary (`--target x86_64-unknown-linux-musl`, for Docker and NAS) needs a
+musl C compiler for SQLite: `sudo apt install musl-tools`.
 
 Docker / QNAP Container Station: see [`deploy/`](deploy/).
 

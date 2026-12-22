@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = ["crates/*", "xtask"]
+default-members = ["crates/*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -31,6 +32,7 @@ globset = "0.4"
 rustix = { version = "1", features = ["fs"] }
 indicatif = "0.18"
 tempfile = "3"
+sha2 = "0.11"
 axum = "0.8"
 rust-embed = "8"
 mime_guess = "2"
