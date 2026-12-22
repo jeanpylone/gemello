@@ -3,7 +3,15 @@
 //! Volumes, scanner, hashing, persistent index and duplicate analysis.
 //! See `SPEC.md` at the repository root for the design.
 
+pub mod dupes;
+pub mod hash;
 pub mod index;
+pub mod paths;
+pub mod scan;
+pub mod util;
+pub mod volume;
+
+pub use index::Index;
 
 /// Version of the Gemello core, shared by every node.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

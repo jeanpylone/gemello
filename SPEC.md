@@ -251,7 +251,7 @@ CREATE TABLE journal (
 );
 ```
 
-Ordre de grandeur : ~100–150 octets par entrée → **1 à 1,5 Go pour 10 M fichiers**.
+Ordre de grandeur mesuré (M1, `/usr`, 1,06 M entrées → 213 Mo) : **~200 octets par entrée → ~2 Go pour 10 M fichiers**, empreintes et index secondaires compris. Pistes d'allègement : index partiel sur `full_h`, `VACUUM`, tables séparées pour les empreintes.
 
 Pour l'analyse, le hub charge une représentation compacte en mémoire (identifiants `u32`, tailles `u64`, empreintes en table séparée) : ~40–60 octets par fichier → **~500 Mo pour 10 M fichiers**.
 
@@ -332,3 +332,14 @@ Par défaut le hub écoute sur `127.0.0.1:7460`. Une exposition réseau exige l'
 3. Un index par hub (centralisé) ou un index par agent synchronisé (proposé : chaque agent garde le sien, le hub agrège) ?
 4. Windows et macOS dès M1, ou Linux d'abord ?
 5. Authentification de l'UI web : mot de passe local suffisant pour commencer ?
+
+## 11. Mesures (M1)
+
+Machine de dev (NVMe, cache chaud), `/usr` : 943 k fichiers, 121 k dossiers, 22,4 Gio.
+
+| Étape | Temps | Remarque |
+|---|---|---|
+| Premier scan | 6,4 s | ~165 k entrées/s |
+| Empreintes | 40 s | 724 k candidats, 5,2 Gio lus |
+| Rescan sans changement | 3,6 s + 1,8 s | aucune écriture, aucune lecture de fichier |
+| Pic mémoire | 400 Mo | **à réduire** : candidats chargés d'un bloc, à traiter par tranches de tailles avant de viser 10 M fichiers sur le TS-251D |

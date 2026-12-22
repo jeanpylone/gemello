@@ -1,22 +1,68 @@
-use std::{net::SocketAddr, path::PathBuf};
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering::Relaxed;
+use std::time::Duration;
 
-use anyhow::bail;
+use anyhow::Context;
 use clap::{Parser, Subcommand};
+use gemello_core::dupes::{self, HashOptions, HashProgress};
+use gemello_core::scan::{self, ScanOptions, ScanProgress};
+use gemello_core::util::{human_bytes, parse_size};
+use gemello_core::{Index, index};
+use indicatif::{ProgressBar, ProgressStyle};
 
 /// Find twin files and folder trees, locally, on a NAS or on removable drives.
 #[derive(Parser)]
 #[command(name = "gemello", version, about)]
 struct Cli {
+    /// Index database [default: $GEMELLO_DATA/index.db or the user data directory]
+    #[arg(long, global = true, env = "GEMELLO_INDEX")]
+    index: Option<PathBuf>,
+
     #[command(subcommand)]
     command: Command,
 }
 
 #[derive(Subcommand)]
 enum Command {
-    /// Index paths or volumes (incremental).
-    Scan { paths: Vec<PathBuf> },
-    /// List duplicate files.
-    Dupes,
+    /// Index directories (incremental), then hash potential duplicates.
+    Scan {
+        #[arg(required = true)]
+        paths: Vec<PathBuf>,
+        /// Exclude entries whose name matches this glob (repeatable).
+        #[arg(long, short = 'x')]
+        exclude: Vec<String>,
+        /// Do not apply the default excludes (NAS system folders, trash…).
+        #[arg(long)]
+        no_default_excludes: bool,
+        /// Directory-listing threads.
+        #[arg(long, default_value_t = 8)]
+        jobs: usize,
+        /// File-hashing threads (keep low on spinning disks).
+        #[arg(long, default_value_t = 4)]
+        hash_jobs: usize,
+        /// Only index, do not hash.
+        #[arg(long)]
+        no_hash: bool,
+        /// Ignore files smaller than this (e.g. 4K, 1M).
+        #[arg(long, default_value = "1", value_parser = parse_size)]
+        min_size: u64,
+    },
+    /// List duplicate files, largest reclaimable space first.
+    Dupes {
+        #[arg(long, default_value = "1", value_parser = parse_size)]
+        min_size: u64,
+        /// Number of groups to show (0 = all).
+        #[arg(long, short = 'n', default_value_t = 20)]
+        limit: usize,
+        #[arg(long)]
+        json: bool,
+    },
+    /// List indexed volumes.
+    Volumes {
+        #[arg(long)]
+        json: bool,
+    },
     /// List twin folders (identical, included or similar).
     Twins,
     /// Run the hub: HTTP API and web UI.
@@ -34,13 +80,235 @@ async fn main() -> anyhow::Result<()> {
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
+        .with_writer(std::io::stderr)
         .init();
 
-    match Cli::parse().command {
+    let cli = Cli::parse();
+    let index_path = cli.index.unwrap_or_else(index::default_index_path);
+    let open =
+        || Index::open(&index_path).with_context(|| format!("opening {}", index_path.display()));
+
+    match cli.command {
+        Command::Scan {
+            paths,
+            exclude,
+            no_default_excludes,
+            jobs,
+            hash_jobs,
+            no_hash,
+            min_size,
+        } => {
+            let mut idx = open()?;
+            let opts = ScanOptions {
+                jobs,
+                excludes: exclude,
+                default_excludes: !no_default_excludes,
+            };
+            for p in &paths {
+                run_scan(&mut idx, p, &opts)?;
+            }
+            if !no_hash {
+                run_hash(
+                    &mut idx,
+                    &HashOptions {
+                        min_size,
+                        jobs: hash_jobs,
+                    },
+                )?;
+            }
+            Ok(())
+        }
+        Command::Dupes {
+            min_size,
+            limit,
+            json,
+        } => show_dupes(&open()?, min_size, limit, json),
+        Command::Volumes { json } => show_volumes(&open()?, json),
         Command::Serve { bind } => gemello_hub::serve(bind).await,
         Command::Agent => gemello_agent::run(),
-        Command::Scan { .. } | Command::Dupes | Command::Twins => {
-            bail!("not implemented yet (milestone M1)")
+        Command::Twins => anyhow::bail!("not implemented yet (milestone M2)"),
+    }
+}
+
+fn spinner() -> ProgressBar {
+    let pb = ProgressBar::new_spinner();
+    pb.enable_steady_tick(Duration::from_millis(120));
+    pb
+}
+
+fn run_scan(idx: &mut Index, path: &Path, opts: &ScanOptions) -> anyhow::Result<()> {
+    let progress = ScanProgress::default();
+    let pb = spinner();
+    let report = std::thread::scope(|s| {
+        let p = &progress;
+        let pb2 = pb.clone();
+        let ticker = s.spawn(move || {
+            while !pb2.is_finished() {
+                let st = p.snapshot();
+                pb2.set_message(format!(
+                    "{} dirs · {} files · {} · +{} ~{} -{}",
+                    st.dirs,
+                    st.files,
+                    human_bytes(st.bytes),
+                    st.added,
+                    st.changed,
+                    st.removed
+                ));
+                std::thread::sleep(Duration::from_millis(200));
+            }
+        });
+        let r = scan::scan(idx, path, opts, p);
+        pb.finish_and_clear();
+        let _ = ticker.join();
+        r
+    })
+    .with_context(|| format!("scanning {}", path.display()))?;
+
+    let s = &report.stats;
+    let secs = s.elapsed_ms as f64 / 1000.0;
+    println!(
+        "Scanned {} — volume {} ({})",
+        report.root.display(),
+        report.volume.label.as_deref().unwrap_or("unlabelled"),
+        report.volume.fs_uuid
+    );
+    println!(
+        "  {} files, {} dirs, {} in {:.1}s ({:.0} entries/s)",
+        s.files,
+        s.dirs,
+        human_bytes(s.bytes),
+        secs,
+        (s.files + s.dirs) as f64 / secs.max(0.001)
+    );
+    println!(
+        "  changes: {} added, {} modified, {} removed{}",
+        s.added,
+        s.changed,
+        s.removed,
+        if s.errors > 0 {
+            format!(", {} unreadable", s.errors)
+        } else {
+            String::new()
+        }
+    );
+    Ok(())
+}
+
+fn run_hash(idx: &mut Index, opts: &HashOptions) -> anyhow::Result<()> {
+    let progress = HashProgress::default();
+    let pb = ProgressBar::new(0).with_style(
+        ProgressStyle::with_template(
+            "{spinner} {msg} [{bar:30}] {bytes}/{total_bytes} ({bytes_per_sec}, {eta})",
+        )
+        .expect("template")
+        .progress_chars("=> "),
+    );
+    pb.enable_steady_tick(Duration::from_millis(120));
+    let started = std::time::Instant::now();
+    let report = std::thread::scope(|s| {
+        let p = &progress;
+        let pb2 = pb.clone();
+        let ticker = s.spawn(move || {
+            while !pb2.is_finished() {
+                let stage = match p.stage.load(Relaxed) {
+                    1 => "partial digests",
+                    _ => "full digests",
+                };
+                pb2.set_length(p.bytes_total.load(Relaxed));
+                pb2.set_position(p.bytes_done.load(Relaxed));
+                pb2.set_message(format!(
+                    "{stage} {}/{}",
+                    p.files_done.load(Relaxed),
+                    p.files_total.load(Relaxed)
+                ));
+                std::thread::sleep(Duration::from_millis(200));
+            }
+        });
+        let r = dupes::hash_candidates(idx, opts, p);
+        pb.finish_and_clear();
+        let _ = ticker.join();
+        r
+    })?;
+    println!(
+        "Hashed {} candidates: {} partial + {} full digests, {} read in {:.1}s",
+        report.candidates,
+        report.partial_hashed,
+        report.full_hashed,
+        human_bytes(report.bytes_read),
+        started.elapsed().as_secs_f64()
+    );
+    if report.skipped_offline + report.skipped_changed + report.errors > 0 {
+        println!(
+            "  skipped: {} on offline volumes, {} changed since scan, {} unreadable",
+            report.skipped_offline, report.skipped_changed, report.errors
+        );
+    }
+    Ok(())
+}
+
+fn show_dupes(idx: &Index, min_size: u64, limit: usize, json: bool) -> anyhow::Result<()> {
+    let groups = dupes::find_duplicates(idx, min_size)?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&groups)?);
+        return Ok(());
+    }
+    let total: u64 = groups.iter().map(|g| g.reclaimable).sum();
+    let files: usize = groups.iter().map(|g| g.files.len()).sum();
+    println!(
+        "{} groups, {} files, {} reclaimable\n",
+        groups.len(),
+        files,
+        human_bytes(total)
+    );
+    let shown = if limit == 0 { groups.len() } else { limit };
+    for (n, g) in groups.iter().take(shown).enumerate() {
+        println!(
+            "#{:<4} {} × {} — {} reclaimable",
+            n + 1,
+            g.files.len(),
+            human_bytes(g.size),
+            human_bytes(g.reclaimable)
+        );
+        for f in &g.files {
+            let tag = match (f.online, f.hardlink) {
+                (_, true) => "  (hard link)",
+                (false, _) => "  (offline)",
+                _ => "",
+            };
+            println!("      {}{tag}", f.path);
         }
     }
+    if groups.len() > shown {
+        println!(
+            "\n… {} more groups (use -n 0 to show all, --json for scripting)",
+            groups.len() - shown
+        );
+    }
+    Ok(())
+}
+
+fn show_volumes(idx: &Index, json: bool) -> anyhow::Result<()> {
+    let vols = idx.volumes()?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&vols)?);
+        return Ok(());
+    }
+    let locator = gemello_core::paths::VolumeLocator::new(idx)?;
+    for v in vols {
+        println!(
+            "{:>3}  {:<8} {:<24} {:>10} files {:>10}  {}{}",
+            v.id,
+            if locator.is_online(v.id) {
+                "online"
+            } else {
+                "offline"
+            },
+            v.display_name(),
+            v.files,
+            human_bytes(v.bytes),
+            v.fs_uuid,
+            if v.removable { "  [removable]" } else { "" }
+        );
+    }
+    Ok(())
 }

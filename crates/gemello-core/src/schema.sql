@@ -3,7 +3,7 @@
 CREATE TABLE nodes (
   id          INTEGER PRIMARY KEY,
   device_id   TEXT UNIQUE NOT NULL,
-  name        TEXT NOT NULL,
+  name        BLOB NOT NULL,                    -- raw OS bytes
   last_seen   INTEGER
 );
 
@@ -23,8 +23,8 @@ CREATE TABLE volumes (
 CREATE TABLE entries (
   id          INTEGER PRIMARY KEY,
   volume_id   INTEGER NOT NULL REFERENCES volumes(id),
-  parent_id   INTEGER REFERENCES entries(id),
-  name        TEXT NOT NULL,
+  parent_id   INTEGER REFERENCES entries(id),   -- NULL for the volume root
+  name        BLOB NOT NULL,                    -- raw OS bytes
   kind        INTEGER NOT NULL,          -- 0 file, 1 dir, 2 symlink
   size        INTEGER NOT NULL,
   mtime       INTEGER NOT NULL,          -- nanoseconds since epoch
@@ -33,14 +33,15 @@ CREATE TABLE entries (
   nlink       INTEGER,
   partial_h   BLOB,                      -- 16 bytes
   full_h      BLOB,                      -- 32 bytes
-  seen_rev    INTEGER NOT NULL,
-  UNIQUE (volume_id, parent_id, name)
+  changed_rev INTEGER NOT NULL,                 -- scan revision of last change
+  UNIQUE (parent_id, name)
 );
+CREATE INDEX entries_volume ON entries(volume_id);
 CREATE INDEX entries_size   ON entries(size)   WHERE kind = 0;
 CREATE INDEX entries_full_h ON entries(full_h) WHERE full_h IS NOT NULL;
 
 CREATE TABLE dir_digests (
-  entry_id     INTEGER PRIMARY KEY REFERENCES entries(id),
+  entry_id     INTEGER PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE,
   strict_h     BLOB NOT NULL,
   content_h    BLOB NOT NULL,
   total_bytes  INTEGER NOT NULL,

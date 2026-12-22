@@ -1,13 +1,21 @@
 //! Persistent SQLite index (see SPEC §5).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::Serialize;
+
+use crate::util::now_secs;
+use crate::volume::VolumeId;
 
 /// Current schema version, stored in `PRAGMA user_version`.
 pub const SCHEMA_VERSION: i32 = 1;
 
 const SCHEMA: &str = include_str!("schema.sql");
+
+/// Device id of the local node until node identities arrive with the agent (M4).
+const LOCAL_DEVICE_ID: &str = "local";
 
 #[derive(Debug, thiserror::Error)]
 pub enum IndexError {
@@ -17,14 +25,62 @@ pub enum IndexError {
     TooNew { found: i32 },
 }
 
+/// Entry kinds stored in `entries.kind`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(i64)]
+pub enum Kind {
+    File = 0,
+    Dir = 1,
+    Symlink = 2,
+}
+
+impl Kind {
+    pub fn from_i64(v: i64) -> Option<Self> {
+        match v {
+            0 => Some(Self::File),
+            1 => Some(Self::Dir),
+            2 => Some(Self::Symlink),
+            _ => None,
+        }
+    }
+}
+
+/// A volume known to the index, with aggregate figures.
+#[derive(Debug, Clone, Serialize)]
+pub struct VolumeRecord {
+    pub id: i64,
+    pub fs_uuid: String,
+    pub label: Option<String>,
+    pub fs_type: Option<String>,
+    pub total_bytes: Option<u64>,
+    pub mount_hint: Option<String>,
+    pub removable: bool,
+    pub last_seen: Option<i64>,
+    pub files: u64,
+    pub bytes: u64,
+}
+
+impl VolumeRecord {
+    /// Label if any, otherwise the last known mount point, otherwise the id.
+    pub fn display_name(&self) -> String {
+        self.label
+            .clone()
+            .or_else(|| self.mount_hint.clone())
+            .unwrap_or_else(|| self.fs_uuid.clone())
+    }
+}
+
 /// Handle on a Gemello index database.
 pub struct Index {
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 
 impl Index {
-    /// Opens (or creates) the index at `path`.
+    /// Opens (or creates) the index at `path`, creating parent directories.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, IndexError> {
+        if let Some(dir) = path.as_ref().parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
         Self::init(Connection::open(path)?)
     }
 
@@ -34,9 +90,11 @@ impl Index {
     }
 
     fn init(conn: Connection) -> Result<Self, IndexError> {
+        conn.busy_timeout(Duration::from_secs(10))?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
+        conn.pragma_update(None, "cache_size", -65536)?; // 64 MiB
 
         let found: i32 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
         match found {
@@ -55,6 +113,190 @@ impl Index {
             .conn
             .pragma_query_value(None, "user_version", |r| r.get(0))?)
     }
+
+    /// Id of the node running this process.
+    pub fn local_node_id(&self) -> Result<i64, IndexError> {
+        self.conn.execute(
+            "INSERT INTO nodes (device_id, name, last_seen) VALUES (?1, ?2, ?3)
+             ON CONFLICT(device_id) DO UPDATE SET name = excluded.name, last_seen = excluded.last_seen",
+            params![LOCAL_DEVICE_ID, hostname(), now_secs()],
+        )?;
+        Ok(self.conn.query_row(
+            "SELECT id FROM nodes WHERE device_id = ?1",
+            [LOCAL_DEVICE_ID],
+            |r| r.get(0),
+        )?)
+    }
+
+    /// Inserts or refreshes a volume and returns its id.
+    pub fn upsert_volume(
+        &self,
+        node_id: i64,
+        v: &VolumeId,
+        mount_hint: &Path,
+    ) -> Result<i64, IndexError> {
+        Ok(self.conn.query_row(
+            "INSERT INTO volumes (node_id, fs_uuid, label, fs_type, total_bytes, mount_hint, removable, last_seen)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+             ON CONFLICT(node_id, fs_uuid) DO UPDATE SET
+               label = excluded.label, fs_type = excluded.fs_type,
+               total_bytes = excluded.total_bytes, mount_hint = excluded.mount_hint,
+               removable = excluded.removable, last_seen = excluded.last_seen
+             RETURNING id",
+            params![
+                node_id,
+                v.fs_uuid,
+                v.label,
+                v.fs_type,
+                v.total_bytes.map(|b| b as i64),
+                mount_hint.to_string_lossy(),
+                v.removable,
+                now_secs()
+            ],
+            |r| r.get(0),
+        )?)
+    }
+
+    /// All volumes with their file count and total file size.
+    pub fn volumes(&self) -> Result<Vec<VolumeRecord>, IndexError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT v.id, v.fs_uuid, v.label, v.fs_type, v.total_bytes, v.mount_hint,
+                    v.removable, v.last_seen,
+                    (SELECT count(*) FROM entries e WHERE e.volume_id = v.id AND e.kind = 0),
+                    (SELECT coalesce(sum(size), 0) FROM entries e WHERE e.volume_id = v.id AND e.kind = 0)
+             FROM volumes v ORDER BY v.id",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(VolumeRecord {
+                id: r.get(0)?,
+                fs_uuid: r.get(1)?,
+                label: r.get(2)?,
+                fs_type: r.get(3)?,
+                total_bytes: r.get::<_, Option<i64>>(4)?.map(|b| b as u64),
+                mount_hint: r.get(5)?,
+                removable: r.get(6)?,
+                last_seen: r.get(7)?,
+                files: r.get::<_, i64>(8)? as u64,
+                bytes: r.get::<_, i64>(9)? as u64,
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Records the start of a scan; returns `(scan_id, revision)`.
+    pub(crate) fn begin_scan(&self, volume_id: i64) -> Result<(i64, i64), IndexError> {
+        let rev: i64 = self.conn.query_row(
+            "SELECT coalesce(max(rev), 0) + 1 FROM scans WHERE volume_id = ?1",
+            [volume_id],
+            |r| r.get(0),
+        )?;
+        self.conn.execute(
+            "INSERT INTO scans (volume_id, rev, started, status) VALUES (?1, ?2, ?3, 'running')",
+            params![volume_id, rev, now_secs()],
+        )?;
+        Ok((self.conn.last_insert_rowid(), rev))
+    }
+
+    pub(crate) fn finish_scan(
+        &self,
+        scan_id: i64,
+        status: &str,
+        stats_json: &str,
+    ) -> Result<(), IndexError> {
+        self.conn.execute(
+            "UPDATE scans SET finished = ?2, status = ?3, stats_json = ?4 WHERE id = ?1",
+            params![scan_id, now_secs(), status, stats_json],
+        )?;
+        Ok(())
+    }
+
+    /// Id of the root entry of a volume, created if needed.
+    pub(crate) fn volume_root(&self, volume_id: i64, rev: i64) -> Result<i64, IndexError> {
+        let found = self
+            .conn
+            .query_row(
+                "SELECT id FROM entries WHERE volume_id = ?1 AND parent_id IS NULL",
+                [volume_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if let Some(id) = found {
+            return Ok(id);
+        }
+        self.conn.execute(
+            "INSERT INTO entries (volume_id, parent_id, name, kind, size, mtime, changed_rev)
+             VALUES (?1, NULL, x'', 1, 0, 0, ?2)",
+            params![volume_id, rev],
+        )?;
+        Ok(self.conn.last_insert_rowid())
+    }
+
+    /// Id of the directory `name` under `parent`, created as a placeholder if
+    /// missing (ancestors of a scan root that are not scanned themselves).
+    pub(crate) fn ensure_dir(
+        &self,
+        volume_id: i64,
+        parent: i64,
+        name: &[u8],
+        rev: i64,
+    ) -> Result<i64, IndexError> {
+        let found: Option<(i64, i64)> = self
+            .conn
+            .query_row(
+                "SELECT id, kind FROM entries WHERE parent_id = ?1 AND name = ?2",
+                params![parent, name],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        match found {
+            Some((id, k)) if k == Kind::Dir as i64 => return Ok(id),
+            Some((id, _)) => crate::scan::delete_subtree(&self.conn, id)?,
+            None => 0,
+        };
+        self.conn.execute(
+            "INSERT INTO entries (volume_id, parent_id, name, kind, size, mtime, changed_rev)
+             VALUES (?1, ?2, ?3, 1, 0, 0, ?4)",
+            params![volume_id, parent, name, rev],
+        )?;
+        Ok(self.conn.last_insert_rowid())
+    }
+}
+
+fn hostname() -> String {
+    std::fs::read_to_string("/etc/hostname")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .or_else(|| std::env::var("COMPUTERNAME").ok())
+        .or_else(|| std::env::var("HOSTNAME").ok())
+        .unwrap_or_else(|| "local".into())
+}
+
+/// Default location of the index: `$GEMELLO_DATA/index.db`, or the
+/// platform's per-user data directory.
+pub fn default_index_path() -> PathBuf {
+    let base = if let Some(d) = std::env::var_os("GEMELLO_DATA") {
+        PathBuf::from(d)
+    } else if cfg!(windows) {
+        std::env::var_os("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("."))
+            .join("gemello")
+    } else if cfg!(target_os = "macos") {
+        home().join("Library/Application Support/gemello")
+    } else {
+        std::env::var_os("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home().join(".local/share"))
+            .join("gemello")
+    };
+    base.join("index.db")
+}
+
+fn home() -> PathBuf {
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."))
 }
 
 #[cfg(test)]
@@ -78,13 +320,10 @@ mod tests {
 
     #[test]
     fn reopening_is_idempotent() {
-        let dir = std::env::temp_dir().join(format!("gemello-test-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("index.db");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("sub/index.db");
         drop(Index::open(&path).unwrap());
         let idx = Index::open(&path).unwrap();
         assert_eq!(idx.schema_version().unwrap(), SCHEMA_VERSION);
-        drop(idx);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 }
