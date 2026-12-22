@@ -1,0 +1,78 @@
+-- Gemello index schema v1 (see SPEC §5)
+
+CREATE TABLE nodes (
+  id          INTEGER PRIMARY KEY,
+  device_id   TEXT UNIQUE NOT NULL,
+  name        TEXT NOT NULL,
+  last_seen   INTEGER
+);
+
+CREATE TABLE volumes (
+  id          INTEGER PRIMARY KEY,
+  node_id     INTEGER NOT NULL REFERENCES nodes(id),
+  fs_uuid     TEXT NOT NULL,
+  label       TEXT,
+  fs_type     TEXT,
+  total_bytes INTEGER,
+  mount_hint  TEXT,
+  removable   INTEGER NOT NULL DEFAULT 0,
+  last_seen   INTEGER,
+  UNIQUE (node_id, fs_uuid)
+);
+
+CREATE TABLE entries (
+  id          INTEGER PRIMARY KEY,
+  volume_id   INTEGER NOT NULL REFERENCES volumes(id),
+  parent_id   INTEGER REFERENCES entries(id),
+  name        TEXT NOT NULL,
+  kind        INTEGER NOT NULL,          -- 0 file, 1 dir, 2 symlink
+  size        INTEGER NOT NULL,
+  mtime       INTEGER NOT NULL,          -- nanoseconds since epoch
+  inode       INTEGER,
+  dev         INTEGER,
+  nlink       INTEGER,
+  partial_h   BLOB,                      -- 16 bytes
+  full_h      BLOB,                      -- 32 bytes
+  seen_rev    INTEGER NOT NULL,
+  UNIQUE (volume_id, parent_id, name)
+);
+CREATE INDEX entries_size   ON entries(size)   WHERE kind = 0;
+CREATE INDEX entries_full_h ON entries(full_h) WHERE full_h IS NOT NULL;
+
+CREATE TABLE dir_digests (
+  entry_id     INTEGER PRIMARY KEY REFERENCES entries(id),
+  strict_h     BLOB NOT NULL,
+  content_h    BLOB NOT NULL,
+  total_bytes  INTEGER NOT NULL,
+  file_count   INTEGER NOT NULL,
+  dup_bytes    INTEGER NOT NULL,
+  analysis_rev INTEGER NOT NULL
+);
+
+CREATE TABLE scans (
+  id         INTEGER PRIMARY KEY,
+  volume_id  INTEGER NOT NULL REFERENCES volumes(id),
+  rev        INTEGER NOT NULL,
+  started    INTEGER NOT NULL,
+  finished   INTEGER,
+  status     TEXT NOT NULL,
+  stats_json TEXT
+);
+
+CREATE TABLE plans (
+  id         INTEGER PRIMARY KEY,
+  created    INTEGER NOT NULL,
+  status     TEXT NOT NULL,
+  rules_json TEXT
+);
+
+CREATE TABLE journal (
+  id        INTEGER PRIMARY KEY,
+  plan_id   INTEGER NOT NULL REFERENCES plans(id),
+  op        TEXT NOT NULL,
+  src       TEXT NOT NULL,
+  dst       TEXT,
+  status    TEXT NOT NULL,
+  ts        INTEGER NOT NULL,
+  undo_json TEXT
+);

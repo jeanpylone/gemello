@@ -1,0 +1,19 @@
+# Gemello on a QNAP NAS (Container Station > Applications > Create).
+# Shares are mounted read-only: Gemello only analyses until actions are
+# explicitly enabled (milestone M3).
+services:
+  gemello:
+    image: gemello:latest        # until images are published: build with deploy/docker/Dockerfile
+    container_name: gemello
+    restart: unless-stopped
+    ports:
+      - "7460:7460"              # web UI — do not expose beyond the LAN
+      - "7461:7461"              # agent
+    volumes:
+      - ./gemello-data:/data     # index and settings
+      - /share/Multimedia:/shares/Multimedia:ro
+      - /share/Public:/shares/Public:ro
+    # Lower priority so the NAS stays responsive during scans.
+    cpu_shares: 256
+    blkio_config:
+      weight: 100

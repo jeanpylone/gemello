@@ -1,0 +1,12 @@
+[package]
+name = "gemello-agent"
+description = "Gemello agent: indexes local volumes and executes actions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+gemello-proto.workspace = true
+anyhow.workspace = true

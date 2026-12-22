@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package gemello.v1;
+
+// Service exposed by every agent (NAS, PC, removable-drive host).
+// Draft for M4 — only Hello and ListVolumes are specified for now.
+service Agent {
+  rpc Hello(HelloRequest) returns (NodeInfo);
+  rpc ListVolumes(ListVolumesRequest) returns (VolumeList);
+  // To come: StartScan, StreamIndexDelta, HashCandidates, VerifyIdentical,
+  //          ExecutePlan, Undo, Events.
+}
+
+message HelloRequest {
+  string hub_device_id = 1;
+  string hub_version = 2;
+}
+
+message NodeInfo {
+  string device_id = 1;
+  string name = 2;
+  string version = 3;
+  string os = 4;
+  string arch = 5;
+  bool actions_allowed = 6;
+}
+
+message ListVolumesRequest {}
+
+message Volume {
+  string fs_uuid = 1;
+  string label = 2;
+  string fs_type = 3;
+  uint64 total_bytes = 4;
+  string mount_point = 5;
+  bool removable = 6;
+}
+
+message VolumeList {
+  repeated Volume volumes = 1;
+}

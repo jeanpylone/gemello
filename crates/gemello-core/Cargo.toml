@@ -1,0 +1,12 @@
+[package]
+name = "gemello-core"
+description = "Gemello core: volumes, scanner, hashing, index and duplicate analysis"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rusqlite.workspace = true
+thiserror.workspace = true

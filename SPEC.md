@@ -1,0 +1,334 @@
+# Gemello — Spécification
+
+> *Gemello* (« jumeau » en italien) : retrouver les fichiers **et les arborescences** jumelles, en local, sur un NAS ou sur des disques amovibles.
+
+Statut : brouillon v0.1 — 2026-12-22
+
+---
+
+## 1. Vision
+
+Les outils existants (fdupes, jdupes, czkawka, dupeGuru…) comparent des **fichiers**. Sur un volume de plusieurs To et plusieurs millions de fichiers, ils produisent des listes inexploitables.
+
+Gemello se distingue par trois axes :
+
+1. **Raisonner en arborescences** — détecter les dossiers identiques, inclus ou similaires, et présenter le résultat au niveau le plus haut pertinent (« `Photos/2019` est une copie de `Backup/old/Photos-2019`, 12 Go »).
+2. **Penser réseau** — un agent tourne là où sont les données (NAS, PC, disque amovible) ; seules les métadonnées et empreintes circulent, jamais le contenu.
+3. **Agir sans risque** — plan d'actions relu avant exécution, quarantaine réversible, vérification octet par octet, journal et `undo`.
+
+Licence : MIT OR Apache-2.0.
+
+### Cible de dimensionnement
+
+| Paramètre | Cible |
+|---|---|
+| Fichiers indexés (total, tous volumes) | 10 M+ |
+| Volume de données | plusieurs To |
+| Machine la plus faible à supporter | QNAP TS-251D (Celeron J4025 2 cœurs, 2–8 Go RAM, disques HDD) |
+| RAM du hub pour analyser 10 M fichiers | < 1 Go |
+| Rescan incrémental de 10 M fichiers sans changement | < 15 min sur NAS HDD |
+
+---
+
+## 2. Glossaire
+
+| Terme | Définition |
+|---|---|
+| **Nœud** | Une instance de Gemello (même binaire), identifiée par un *device ID*. |
+| **Agent** | Rôle d'un nœud qui indexe ses volumes locaux et exécute les actions. |
+| **Hub** | Rôle d'un nœud qui agrège les index, analyse, et sert l'interface web. Un nœud peut être agent et hub à la fois. |
+| **Volume** | Un système de fichiers identifié par son UUID (pas par son point de montage). Peut être *en ligne*, *hors ligne* ou *périmé*. |
+| **Entrée** | Fichier, dossier ou lien symbolique indexé. |
+| **Groupe de doublons** | Ensemble de fichiers de contenu identique (même empreinte complète). |
+| **Jumeaux** | Paire/ensemble de dossiers en relation : *identiques*, *inclus* (A ⊂ B) ou *similaires* (A ≈ B à x %). |
+| **Plan** | Liste d'actions proposées (quarantaine, hardlink, suppression…), relue puis exécutée. |
+| **Espace récupérable** | Octets libérés si l'on ne garde qu'un exemplaire par groupe (hors hardlinks déjà partagés). |
+
+---
+
+## 3. Fonctions
+
+### F1 — Sources et volumes
+
+- **F1.1** Système de fichiers local (Linux, Windows, macOS), y compris montages SMB/NFS.
+- **F1.2** Identification des volumes par UUID du système de fichiers (+ label, taille, type) ; un même disque USB est reconnu quel que soit son point de montage.
+- **F1.3** Agent distant (voir §6) — mode prioritaire pour les NAS.
+- **F1.4** *(plus tard)* SFTP sans agent, WebDAV, S3 (réutilisation des ETag/MD5 quand disponibles).
+- **F1.5** Exclusions : motifs glob, dossiers système NAS par défaut (`@eaDir`, `#recycle`, `@Recycle`, `.@__thumb`, `.snapshot`, `@Recently-Snapshot`), fichiers parasites (`Thumbs.db`, `.DS_Store`, `desktop.ini`).
+- **F1.6** Taille minimale de fichier (défaut : 1 octet ; les fichiers vides sont ignorés).
+
+### F2 — Scan et index
+
+- **F2.1** Parcours parallèle de l'arborescence (implémentation maison sur `rayon` ; `jwalk` est déprécié).
+- **F2.2** Index persistant SQLite (WAL), un fichier par hub ; chemins stockés en arbre (`parent_id`, `name`).
+- **F2.3** **Incrémental** : un fichier dont `(size, mtime, inode, dev)` n'a pas changé conserve ses empreintes.
+- **F2.4** Scan **interruptible et reprenable** ; limitation d'I/O et de CPU (priorité basse, débit max, nb de threads).
+- **F2.5** Détection des hardlinks (même `dev`+`inode`) : comptés une seule fois dans l'espace récupérable.
+- **F2.6** *(plus tard)* détection des reflinks/extents partagés (Btrfs, XFS, ZFS) et surveillance en continu (inotify / FSEvents / ReadDirectoryChangesW).
+
+### F3 — Doublons de fichiers (entonnoir)
+
+1. Regroupement par **taille** (aucune lecture disque).
+2. **Empreinte partielle** : BLAKE3 sur les 64 premiers Kio + 64 derniers Kio (+ taille), tronquée à 128 bits.
+3. **Empreinte complète** : BLAKE3 256 bits, lecture séquentielle en gros blocs, parallélisée par disque physique (pas par fichier, pour ne pas faire « gratter » un HDD).
+4. **Vérification octet par octet** : uniquement avant une action destructive, et uniquement entre fichiers d'une même machine. Entre machines, l'égalité BLAKE3-256 fait foi.
+
+Seuls les fichiers en collision à l'étape *n* passent à l'étape *n+1*.
+
+### F4 — Doublons d'arborescences (cœur du produit)
+
+- **F4.1 Empreinte de Merkle** de chaque dossier, calculée en une passe ascendante :
+  - mode **strict** : `H(dossier) = BLAKE3( tri( (nom, type, H(enfant)) ) )` — même structure, mêmes noms, même contenu ;
+  - mode **contenu** : `H(dossier) = BLAKE3( tri-multiensemble( H(fichiers du sous-arbre) ) )` — même contenu, organisation ou noms différents.
+  - Les entrées exclues (F1.5) ne participent pas à l'empreinte.
+- **F4.2 Dossiers identiques** : regroupement par empreinte. **Suppression des redondances** : si deux dossiers sont jumeaux, leurs descendants ne sont pas rapportés séparément.
+- **F4.3 Inclusion** : `contenance(A, B) = octets(A ∩ B) / octets(A)` sur les ensembles d'empreintes de contenu. A ⊂ B si contenance = 100 %.
+- **F4.4 Similarité** : Jaccard pondéré par la taille ; seuil configurable (défaut 80 %).
+- **F4.5 Passage à l'échelle** : génération de candidats par **index inversé** (empreinte → dossiers qui la contiennent, en ignorant les empreintes ultra-fréquentes) puis **MinHash/LSH** pour les similarités ; on ne compare finement que les paires candidates.
+- **F4.6** Seules les paires **maximales** sont rapportées (on remonte tant que le parent reste jumeau).
+
+### F5 — Catalogue hors ligne
+
+- **F5.1** L'index d'un volume reste consultable lorsqu'il est débranché/injoignable.
+- **F5.2** Statut par volume : en ligne / hors ligne / périmé (dernier scan > N jours, configurable).
+- **F5.3** Requêtes croisées : « ces fichiers existent déjà sur *Archives-2018* (hors ligne, vu le 3 nov.) ».
+- **F5.4** Les actions sur un volume hors ligne sont mises en attente et exécutées à sa prochaine connexion (avec rescan préalable de la zone concernée).
+
+### F6 — Actions
+
+- **F6.1 Règles de sélection** (« quel exemplaire garder ») combinables et ordonnées : chemin prioritaire, volume prioritaire, plus ancien / plus récent, nom le plus court, profondeur minimale, motif à éviter (`copy`, `(1)`, `- Copie`…).
+- **F6.2 Actions** : quarantaine (déplacement réversible dans `.gemello-quarantine/` du même volume), remplacement par hardlink, symlink ou reflink, envoi à la corbeille système, suppression définitive, export (CSV/JSON).
+- **F6.3 Plan** : toute action passe par un plan, affiché avec l'espace gagné, **dry-run par défaut**.
+- **F6.4 Garde-fous** : jamais supprimer le dernier exemplaire d'un groupe ; revalidation `(size, mtime)` + vérification octet par octet juste avant l'exécution ; volumes ou chemins en lecture seule configurables.
+- **F6.5 Journal** persistant de chaque opération et commande `undo` (rejoue le journal à l'envers pour la quarantaine, les hardlinks et les symlinks).
+- **F6.6** Les actions sont exécutées **par l'agent propriétaire des fichiers** (pas de transfert réseau).
+
+### F7 — Interface web
+
+Servie par le hub, front compilé et embarqué dans le binaire. Mise à jour en direct (SSE).
+
+1. **Tableau de bord** — espace récupérable total et par volume, nœuds/volumes et leur statut, scans en cours.
+2. **Carte de duplication** — treemap (et sunburst) d'un volume, couleur = taux de duplication de chaque dossier ; zoom, survol, clic vers le détail.
+3. **Dossiers jumeaux** — liste triée par espace récupérable (identiques / inclus / similaires) ; **diff côte à côte** des deux arborescences.
+4. **Groupes de fichiers** — liste filtrable (type, taille, volume, chemin, date), aperçu des images.
+5. **Panier d'actions** — construction du plan, règles de sélection, récapitulatif, exécution, historique et `undo`.
+6. **Réglages** — nœuds et appairage, volumes, exclusions, limites de ressources.
+
+### F8 — CLI
+
+```
+gemello scan <chemin|volume>…   # indexe (incrémental)
+gemello dupes [--min-size 1M]   # doublons de fichiers
+gemello twins [--mode strict|content] [--min-similarity 0.8]
+gemello plan …  /  gemello apply <plan>  /  gemello undo <plan>
+gemello serve [--bind 127.0.0.1:7460]    # hub + interface web
+gemello agent [--bind 0.0.0.0:7461]      # agent réseau
+gemello pair <code>                      # appairage
+```
+
+Sorties lisibles par défaut, `--json` pour l'automatisation.
+
+### F9 — Quasi-doublons *(plus tard, module optionnel)*
+
+Images (pHash/dHash), audio (Chromaprint), vidéo (empreintes d'images clés).
+
+---
+
+## 4. Architecture
+
+```
+┌──────────────┐   ┌──────────────────────┐   ┌─────────────────────┐
+│ gemello CLI  │   │ Web UI (Svelte + D3) │   │ Agent distant       │
+│              │   │ embarquée dans le    │   │ (NAS / PC / Docker) │
+└──────┬───────┘   │ binaire              │   └──────────┬──────────┘
+       │           └──────────┬───────────┘              │ gRPC + mTLS
+       │                 HTTP/JSON + SSE                 │
+┌──────▼──────────────────────▼──────────────────────────▼───────────┐
+│ gemello-hub : API (axum), agrégation des index, analyse, plans    │
+├────────────────────────────────────────────────────────────────────┤
+│ gemello-core : volumes · scanner · hashing · index SQLite ·       │
+│                analyse fichiers/dossiers · moteur d'actions        │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+### Organisation du dépôt
+
+```
+gemello/
+├── Cargo.toml                 # workspace
+├── crates/
+│   ├── gemello-core/          # modèle, scanner, hashing, index, analyse, actions
+│   ├── gemello-proto/         # définitions protobuf + code tonic généré
+│   ├── gemello-agent/         # service agent (serveur gRPC)
+│   ├── gemello-hub/           # API HTTP, agrégation, client des agents
+│   └── gemello/               # binaire unique : sous-commandes CLI
+├── web/                       # SvelteKit (adapter-static) + D3
+├── deploy/
+│   ├── docker/Dockerfile      # image multi-arch (amd64, arm64)
+│   └── qnap/compose.yaml      # Container Station
+└── docs/
+```
+
+### Choix techniques
+
+| Besoin | Choix |
+|---|---|
+| Langage | Rust (édition 2024), binaire statique musl pour Linux |
+| Parcours FS | parcours parallèle maison sur `rayon` (`jwalk` est déprécié, à trancher en M1) |
+| Empreintes | `blake3` |
+| Parallélisme | `rayon` (CPU), `tokio` (réseau / API) |
+| Index | SQLite via `rusqlite` (WAL, bundled) |
+| API HTTP | `axum` + SSE |
+| Protocole agent | gRPC `tonic` + `prost`, TLS `rustls` |
+| Découverte | mDNS (`mdns-sd`) |
+| Front | Svelte 5 / SvelteKit (statique), D3 pour treemap/sunburst |
+| Embarquement du front | `rust-embed` |
+| CLI | `clap` |
+
+---
+
+## 5. Modèle de données (index SQLite)
+
+```sql
+CREATE TABLE nodes (
+  id          INTEGER PRIMARY KEY,
+  device_id   TEXT UNIQUE NOT NULL,   -- empreinte du certificat
+  name        TEXT NOT NULL,
+  last_seen   INTEGER
+);
+
+CREATE TABLE volumes (
+  id          INTEGER PRIMARY KEY,
+  node_id     INTEGER NOT NULL REFERENCES nodes(id),
+  fs_uuid     TEXT NOT NULL,          -- identité stable du volume
+  label       TEXT,
+  fs_type     TEXT,
+  total_bytes INTEGER,
+  mount_hint  TEXT,                   -- dernier point de montage connu
+  removable   INTEGER NOT NULL DEFAULT 0,
+  last_seen   INTEGER,
+  UNIQUE (node_id, fs_uuid)
+);
+
+CREATE TABLE entries (
+  id          INTEGER PRIMARY KEY,
+  volume_id   INTEGER NOT NULL REFERENCES volumes(id),
+  parent_id   INTEGER REFERENCES entries(id),
+  name        TEXT NOT NULL,
+  kind        INTEGER NOT NULL,       -- 0 fichier, 1 dossier, 2 symlink
+  size        INTEGER NOT NULL,
+  mtime       INTEGER NOT NULL,       -- ns
+  inode       INTEGER,
+  dev         INTEGER,
+  nlink       INTEGER,
+  partial_h   BLOB,                   -- 16 octets, si collision de taille
+  full_h      BLOB,                   -- 32 octets, si collision partielle
+  seen_rev    INTEGER NOT NULL,       -- révision du dernier scan qui l'a vu
+  UNIQUE (volume_id, parent_id, name)
+);
+CREATE INDEX entries_size   ON entries(size) WHERE kind = 0;
+CREATE INDEX entries_full_h ON entries(full_h) WHERE full_h IS NOT NULL;
+
+CREATE TABLE dir_digests (
+  entry_id     INTEGER PRIMARY KEY REFERENCES entries(id),
+  strict_h     BLOB NOT NULL,
+  content_h    BLOB NOT NULL,
+  total_bytes  INTEGER NOT NULL,
+  file_count   INTEGER NOT NULL,
+  dup_bytes    INTEGER NOT NULL,      -- pour la carte de duplication
+  analysis_rev INTEGER NOT NULL
+);
+
+CREATE TABLE scans (
+  id INTEGER PRIMARY KEY, volume_id INTEGER, rev INTEGER,
+  started INTEGER, finished INTEGER, status TEXT, stats_json TEXT
+);
+
+CREATE TABLE plans   (id INTEGER PRIMARY KEY, created INTEGER, status TEXT, rules_json TEXT);
+CREATE TABLE journal (
+  id INTEGER PRIMARY KEY, plan_id INTEGER REFERENCES plans(id),
+  op TEXT, src TEXT, dst TEXT, status TEXT, ts INTEGER, undo_json TEXT
+);
+```
+
+Ordre de grandeur : ~100–150 octets par entrée → **1 à 1,5 Go pour 10 M fichiers**.
+
+Pour l'analyse, le hub charge une représentation compacte en mémoire (identifiants `u32`, tailles `u64`, empreintes en table séparée) : ~40–60 octets par fichier → **~500 Mo pour 10 M fichiers**.
+
+---
+
+## 6. Protocole agent ↔ hub
+
+- **Transport** : gRPC (HTTP/2) sur TLS, port par défaut **7461**.
+- **Identité** : chaque nœud génère un certificat auto-signé ; *device ID* = SHA-256 du certificat, encodé en base32 (affiché groupé, façon Syncthing).
+- **Appairage** : le hub affiche un code court à usage unique ; saisi sur l'agent (ou l'inverse), il échange et épingle les device ID. Ensuite, mTLS obligatoire.
+- **Découverte** : annonce mDNS `_gemello._tcp` sur le réseau local ; ajout manuel par adresse sinon.
+- **Principe** : aucun contenu de fichier ne transite ; l'agent garde son propre index et envoie des **deltas**.
+
+```proto
+service Agent {
+  rpc Hello(HelloRequest)               returns (NodeInfo);
+  rpc ListVolumes(Empty)                returns (VolumeList);
+  rpc StartScan(ScanRequest)            returns (ScanHandle);
+  rpc StreamIndexDelta(DeltaRequest)    returns (stream EntryBatch);   // depuis une révision
+  rpc HashCandidates(HashRequest)       returns (stream HashResult);   // étapes 2–3 à la demande
+  rpc VerifyIdentical(VerifyRequest)    returns (VerifyResult);        // octet par octet, local
+  rpc ExecutePlan(PlanChunk)            returns (stream ActionResult);
+  rpc Undo(UndoRequest)                 returns (stream ActionResult);
+  rpc Events(Empty)                     returns (stream Event);        // progression, volumes branchés…
+}
+```
+
+- **Droits** : un agent démarre en **lecture seule** ; les actions doivent être explicitement autorisées (globalement ou par volume/chemin).
+- **Déploiement QNAP TS-251D** : image Docker `linux/amd64` via Container Station, partages montés en lecture seule par défaut (lecture-écriture sur option pour les actions). Paquet natif QPKG envisageable plus tard.
+
+---
+
+## 7. API du hub (HTTP/JSON)
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/api/nodes`, `/api/volumes` | Nœuds et volumes, statuts |
+| POST | `/api/scans` · GET `/api/scans/:id` | Lancer / suivre un scan |
+| GET | `/api/summary` | Chiffres du tableau de bord |
+| GET | `/api/tree/:volume/:entry?depth=` | Sous-arbre agrégé pour treemap |
+| GET | `/api/twins?kind=&min_bytes=&page=` | Dossiers jumeaux |
+| GET | `/api/twins/:id/diff` | Diff de deux arborescences |
+| GET | `/api/groups?…` | Groupes de fichiers en double |
+| POST | `/api/plans` · POST `/api/plans/:id/apply` · `/undo` | Plans d'actions |
+| GET | `/api/events` | Flux SSE |
+
+Par défaut le hub écoute sur `127.0.0.1:7460`. Une exposition réseau exige l'activation d'une authentification (mot de passe ou jeton).
+
+---
+
+## 8. Sécurité
+
+- Lecture seule par défaut partout ; actions destructrices opt-in.
+- Jamais de suppression du dernier exemplaire ; vérification octet par octet avant toute action destructrice.
+- mTLS entre nœuds, aucune donnée de fichier sur le réseau.
+- Pas de télémétrie.
+
+---
+
+## 9. Feuille de route
+
+| Jalon | Contenu |
+|---|---|
+| **M0** | Squelette : workspace Cargo, front Svelte, CI (build, tests, clippy), Dockerfile. |
+| **M1** | Scan local + identité des volumes + index SQLite incrémental + doublons de fichiers (CLI). |
+| **M2** | Empreintes de Merkle, dossiers identiques ; hub web : tableau de bord, carte de duplication, jumeaux, groupes (lecture seule). |
+| **M3** | Plans d'actions : règles de sélection, quarantaine, hardlinks, journal, `undo`. |
+| **M4** | Agent réseau : protocole gRPC, appairage, mDNS, image Docker pour le QNAP. |
+| **M5** | Inclusion et similarité (MinHash/LSH), catalogue hors ligne des disques amovibles, diff côte à côte. |
+| **M6** | Quasi-doublons d'images ; connecteurs SFTP/S3. |
+
+---
+
+## 10. Questions ouvertes
+
+1. ~~Licence~~ → MIT OR Apache-2.0 (retenu, M0).
+2. ~~Langue du dépôt~~ → code et README en anglais ; spec en français pour l'instant.
+3. Un index par hub (centralisé) ou un index par agent synchronisé (proposé : chaque agent garde le sien, le hub agrège) ?
+4. Windows et macOS dès M1, ou Linux d'abord ?
+5. Authentification de l'UI web : mot de passe local suffisant pour commencer ?
