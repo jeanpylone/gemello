@@ -7,6 +7,7 @@ use anyhow::Context;
 use clap::{Parser, Subcommand};
 use gemello_core::dupes::{self, HashOptions, HashProgress};
 use gemello_core::scan::{self, ScanOptions, ScanProgress};
+use gemello_core::twins::{self, TwinKind, TwinOptions};
 use gemello_core::util::{human_bytes, parse_size};
 use gemello_core::{Index, index};
 use indicatif::{ProgressBar, ProgressStyle};
@@ -63,8 +64,21 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// List twin folders (identical, included or similar).
-    Twins,
+    /// List twin folders (identical or same content).
+    Twins {
+        /// Ignore folders smaller than this.
+        #[arg(long, default_value = "1M", value_parser = parse_size)]
+        min_size: u64,
+        /// Ignore folders with fewer files.
+        #[arg(long, default_value_t = 1)]
+        min_files: u64,
+        #[arg(long, short = 'n', default_value_t = 20)]
+        limit: usize,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Recompute folder digests (done automatically after `scan`).
+    Analyze,
     /// Run the hub: HTTP API and web UI.
     Serve {
         #[arg(long, default_value = gemello_hub::DEFAULT_BIND)]
@@ -116,7 +130,7 @@ async fn main() -> anyhow::Result<()> {
                     },
                 )?;
             }
-            Ok(())
+            run_analyze(&mut idx)
         }
         Command::Dupes {
             min_size,
@@ -124,9 +138,23 @@ async fn main() -> anyhow::Result<()> {
             json,
         } => show_dupes(&open()?, min_size, limit, json),
         Command::Volumes { json } => show_volumes(&open()?, json),
-        Command::Serve { bind } => gemello_hub::serve(bind).await,
+        Command::Serve { bind } => gemello_hub::serve(bind, index_path).await,
         Command::Agent => gemello_agent::run(),
-        Command::Twins => anyhow::bail!("not implemented yet (milestone M2)"),
+        Command::Twins {
+            min_size,
+            min_files,
+            limit,
+            json,
+        } => show_twins(
+            &open()?,
+            &TwinOptions {
+                min_bytes: min_size,
+                min_files,
+            },
+            limit,
+            json,
+        ),
+        Command::Analyze => run_analyze(&mut open()?),
     }
 }
 
@@ -308,6 +336,63 @@ fn show_volumes(idx: &Index, json: bool) -> anyhow::Result<()> {
             human_bytes(v.bytes),
             v.fs_uuid,
             if v.removable { "  [removable]" } else { "" }
+        );
+    }
+    Ok(())
+}
+
+fn run_analyze(idx: &mut Index) -> anyhow::Result<()> {
+    let r = twins::analyze(idx)?;
+    println!(
+        "Analysed {} folders ({} files) in {:.1}s",
+        r.dirs,
+        r.files,
+        r.elapsed_ms as f64 / 1000.0
+    );
+    Ok(())
+}
+
+fn show_twins(idx: &Index, opts: &TwinOptions, limit: usize, json: bool) -> anyhow::Result<()> {
+    let groups = twins::find_twins(idx, opts)?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&groups)?);
+        return Ok(());
+    }
+    let total: u64 = groups.iter().map(|g| g.reclaimable).sum();
+    println!(
+        "{} groups of twin folders, {} reclaimable\n",
+        groups.len(),
+        human_bytes(total)
+    );
+    let shown = if limit == 0 { groups.len() } else { limit };
+    for (n, g) in groups.iter().take(shown).enumerate() {
+        let kind = match g.kind {
+            TwinKind::Identical => "identical",
+            TwinKind::SameContent => "same content",
+        };
+        println!(
+            "#{:<4} {} folders × {} ({} files, {kind}) — {} reclaimable",
+            n + 1,
+            g.dirs.len(),
+            human_bytes(g.bytes),
+            g.files,
+            human_bytes(g.reclaimable)
+        );
+        let variants = g.dirs.iter().map(|d| d.variant).max().unwrap_or(0) + 1;
+        for d in &g.dirs {
+            let tag = if variants > 1 {
+                format!("  [layout {}]", (b'A' + (d.variant % 26) as u8) as char)
+            } else {
+                String::new()
+            };
+            let off = if d.online { "" } else { "  (offline)" };
+            println!("      {}{tag}{off}", d.path);
+        }
+    }
+    if groups.len() > shown {
+        println!(
+            "\n… {} more groups (use -n 0 to show all)",
+            groups.len() - shown
         );
     }
     Ok(())

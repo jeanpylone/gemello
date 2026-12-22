@@ -1,12 +1,109 @@
 <script lang="ts">
+	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
+	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	const nav = [
+		{ href: '/', label: 'Overview' },
+		{ href: '/map', label: 'Duplication map' },
+		{ href: '/twins', label: 'Twin folders' },
+		{ href: '/dupes', label: 'Duplicate files' }
+	];
+	const active = (href: string) =>
+		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
 </script>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-{@render children()}
+<div class="shell">
+	<header>
+		<a class="brand" href="/">
+			<svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+				<path d="M9 27V15M9 15c-4 0-6-3-6-6 3 0 6 2 6 6Zm0 0c4 0 6-3 6-6-3 0-6 2-6 6Z" />
+				<path d="M23 27V15m0 0c-4 0-6-3-6-6 3 0 6 2 6 6Zm0 0c4 0 6-3 6-6-3 0-6 2-6 6Z" />
+				<path d="M4 27h24" />
+			</svg>
+			Gemello
+		</a>
+		<nav>
+			{#each nav as n (n.href)}
+				<a href={n.href} class={{ active: active(n.href) }}>{n.label}</a>
+			{/each}
+		</nav>
+	</header>
+	<main>
+		{@render children()}
+	</main>
+</div>
+
+<style>
+	.shell {
+		min-height: 100vh;
+	}
+	header {
+		display: flex;
+		align-items: center;
+		gap: 32px;
+		padding: 0 24px;
+		height: 56px;
+		background: var(--surface);
+		border-bottom: 1px solid var(--border);
+		position: sticky;
+		top: 0;
+		z-index: 10;
+	}
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-weight: 700;
+		font-size: 16px;
+		color: var(--text);
+	}
+	.brand svg {
+		fill: none;
+		stroke: var(--accent);
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	nav {
+		display: flex;
+		gap: 4px;
+		overflow-x: auto;
+	}
+	nav a {
+		color: var(--muted);
+		padding: 6px 12px;
+		border-radius: 8px;
+		white-space: nowrap;
+	}
+	nav a:hover {
+		color: var(--text);
+		background: var(--surface-2);
+	}
+	nav a.active {
+		color: var(--accent);
+		background: var(--accent-soft);
+		font-weight: 600;
+	}
+	main {
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: 28px 24px 64px;
+	}
+	@media (max-width: 640px) {
+		header {
+			gap: 12px;
+			padding: 0 16px;
+		}
+		main {
+			padding: 20px 16px 48px;
+		}
+	}
+</style>

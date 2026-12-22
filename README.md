@@ -7,7 +7,7 @@ Gemello reasons about **directory trees**: it tells you that `Photos/2019` is a 
 `Backup/old/Photos-2019` (12 GB), that one folder is fully contained in another, or that
 two folders share 92 % of their content — and shows it all on a visual map.
 
-> 🚧 Early development (milestone M1: `scan`, `dupes`, `volumes` work). See [`SPEC.md`](SPEC.md) for the design and roadmap.
+> 🚧 Early development (milestone M2: scanning, duplicate files, twin folders and the web UI work). See [`SPEC.md`](SPEC.md) for the design and roadmap.
 
 ## Highlights (planned)
 

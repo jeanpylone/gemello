@@ -7,7 +7,9 @@ pub mod dupes;
 pub mod hash;
 pub mod index;
 pub mod paths;
+pub mod report;
 pub mod scan;
+pub mod twins;
 pub mod util;
 pub mod volume;
 

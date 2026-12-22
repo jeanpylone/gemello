@@ -1,0 +1,487 @@
+//! Directory digests and twin folders (SPEC F4).
+//!
+//! Two digests per directory, computed bottom-up in one pass:
+//!
+//! - **content**: an order-independent multiset hash of the identities of all
+//!   files in the subtree (lane-wise wrapping sum of their digests). Equal for
+//!   folders holding the same files, whatever their names and layout.
+//! - **strict**: BLAKE3 over the children sorted by name (name, kind,
+//!   identity / sub-directory strict digest). Equal for exact copies.
+//!
+//! A file's identity is its full digest. Files never hashed by the funnel had
+//! no candidate twin anywhere, so they get a unique identity: they can never
+//! make two folders look alike.
+
+use std::collections::{HashMap, HashSet};
+use std::time::Instant;
+
+use rusqlite::params;
+use serde::Serialize;
+
+use crate::dupes::is_junk;
+use crate::index::{Index, IndexError, Kind};
+use crate::paths::{PathResolver, VolumeLocator};
+use crate::util::now_secs;
+
+type Digest = [u8; 32];
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct AnalyzeReport {
+    pub dirs: u64,
+    pub files: u64,
+    pub elapsed_ms: u64,
+}
+
+struct Dir {
+    id: i64,
+    parent: Option<usize>,
+    name: Vec<u8>,
+    /// Hash of the directory's own files (sorted by name), if any.
+    files_part: Option<Digest>,
+    content: [u64; 4],
+    bytes: u64,
+    files: u64,
+    dup_bytes: u64,
+    strict: Digest,
+}
+
+/// Recomputes `dir_digests` for every indexed directory.
+pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
+    let started = Instant::now();
+    let conn = &index.conn;
+
+    // Digests shared by at least two distinct physical files.
+    let dup: HashSet<Digest> = {
+        let mut stmt = conn.prepare(
+            "SELECT full_h FROM entries WHERE kind = 0 AND full_h IS NOT NULL
+             GROUP BY full_h
+             HAVING count(DISTINCT volume_id || ':' || coalesce(dev, '') || ':' || coalesce(inode, -id)) > 1",
+        )?;
+        stmt.query_map([], |r| r.get::<_, Vec<u8>>(0))?
+            .filter_map(|r| r.ok().and_then(|v| v.try_into().ok()))
+            .collect()
+    };
+
+    // All directories.
+    let mut dirs: Vec<Dir> = Vec::new();
+    let mut idx_of: HashMap<i64, usize> = HashMap::new();
+    let mut parent_ids: Vec<Option<i64>> = Vec::new();
+    {
+        let mut stmt = conn.prepare("SELECT id, parent_id, name FROM entries WHERE kind = 1")?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, Option<i64>>(1)?,
+                r.get::<_, Vec<u8>>(2)?,
+            ))
+        })?;
+        for row in rows {
+            let (id, parent, name) = row?;
+            idx_of.insert(id, dirs.len());
+            parent_ids.push(parent);
+            dirs.push(Dir {
+                id,
+                parent: None,
+                name,
+                files_part: None,
+                content: [0; 4],
+                bytes: 0,
+                files: 0,
+                dup_bytes: 0,
+                strict: [0; 32],
+            });
+        }
+    }
+    for (d, p) in dirs.iter_mut().zip(&parent_ids) {
+        d.parent = p.and_then(|p| idx_of.get(&p).copied());
+    }
+    drop(parent_ids);
+
+    // Files and symlinks, streamed in (parent, name) order: one hasher alive at a time.
+    let mut file_count = 0u64;
+    {
+        let mut stmt = conn.prepare(
+            "SELECT id, parent_id, name, kind, size, full_h FROM entries
+             WHERE kind IN (0, 2) ORDER BY parent_id, name",
+        )?;
+        let mut rows = stmt.query([])?;
+        let mut current: Option<(usize, blake3::Hasher)> = None;
+        let flush = |cur: Option<(usize, blake3::Hasher)>, dirs: &mut Vec<Dir>| {
+            if let Some((i, h)) = cur {
+                dirs[i].files_part = Some(*h.finalize().as_bytes());
+            }
+        };
+        while let Some(r) = rows.next()? {
+            let id: i64 = r.get(0)?;
+            let Some(&di) = r.get::<_, Option<i64>>(1)?.and_then(|p| idx_of.get(&p)) else {
+                continue;
+            };
+            let name: Vec<u8> = r.get(2)?;
+            let kind = Kind::from_i64(r.get(3)?);
+            let size = r.get::<_, i64>(4)? as u64;
+            let full: Option<Digest> = r
+                .get::<_, Option<Vec<u8>>>(5)?
+                .and_then(|v| v.try_into().ok());
+
+            if current.as_ref().is_none_or(|(i, _)| *i != di) {
+                flush(current.take(), &mut dirs);
+                current = Some((di, blake3::Hasher::new()));
+            }
+            let h = &mut current.as_mut().expect("set above").1;
+            match kind {
+                Some(Kind::File) if !is_junk(&name) => {
+                    let identity = file_identity(id, size, full);
+                    h.update(b"F");
+                    h.update(&(name.len() as u64).to_le_bytes());
+                    h.update(&name);
+                    h.update(&identity);
+                    let d = &mut dirs[di];
+                    add_lanes(&mut d.content, &lanes(&identity));
+                    d.bytes += size;
+                    d.files += 1;
+                    if full.is_some_and(|f| dup.contains(&f)) {
+                        d.dup_bytes += size;
+                    }
+                    file_count += 1;
+                }
+                Some(Kind::Symlink) => {
+                    h.update(b"L");
+                    h.update(&(name.len() as u64).to_le_bytes());
+                    h.update(&name);
+                }
+                _ => {}
+            }
+        }
+        flush(current, &mut dirs);
+    }
+
+    // Bottom-up: order directories top-down (BFS), then walk it backwards.
+    let mut children: Vec<Vec<usize>> = vec![Vec::new(); dirs.len()];
+    let mut order: Vec<usize> = Vec::with_capacity(dirs.len());
+    for (i, d) in dirs.iter().enumerate() {
+        match d.parent {
+            Some(p) => children[p].push(i),
+            None => order.push(i),
+        }
+    }
+    let mut k = 0;
+    while k < order.len() {
+        let i = order[k];
+        children[i].sort_by(|&a, &b| dirs[a].name.cmp(&dirs[b].name));
+        order.extend_from_slice(&children[i]);
+        k += 1;
+    }
+    for &i in order.iter().rev() {
+        let mut h = blake3::Hasher::new();
+        h.update(b"D");
+        h.update(&dirs[i].files_part.unwrap_or([0; 32]));
+        let (mut content, mut bytes, mut files, mut dup_bytes) = (
+            dirs[i].content,
+            dirs[i].bytes,
+            dirs[i].files,
+            dirs[i].dup_bytes,
+        );
+        for &c in &children[i] {
+            let c = &dirs[c];
+            h.update(&(c.name.len() as u64).to_le_bytes());
+            h.update(&c.name);
+            h.update(&c.strict);
+            add_lanes(&mut content, &c.content);
+            bytes += c.bytes;
+            files += c.files;
+            dup_bytes += c.dup_bytes;
+        }
+        let d = &mut dirs[i];
+        d.strict = *h.finalize().as_bytes();
+        (d.content, d.bytes, d.files, d.dup_bytes) = (content, bytes, files, dup_bytes);
+    }
+
+    // Persist.
+    let rev = now_secs();
+    conn.execute_batch("BEGIN; DELETE FROM dir_digests;")?;
+    {
+        let mut stmt = conn.prepare(
+            "INSERT INTO dir_digests (entry_id, strict_h, content_h, total_bytes, file_count, dup_bytes, analysis_rev)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        )?;
+        for d in &dirs {
+            stmt.execute(params![
+                d.id,
+                &d.strict[..],
+                &lanes_to_bytes(&d.content)[..],
+                d.bytes as i64,
+                d.files as i64,
+                d.dup_bytes as i64,
+                rev
+            ])?;
+        }
+    }
+    conn.execute_batch("COMMIT")?;
+
+    Ok(AnalyzeReport {
+        dirs: dirs.len() as u64,
+        files: file_count,
+        elapsed_ms: started.elapsed().as_millis() as u64,
+    })
+}
+
+fn file_identity(id: i64, size: u64, full: Option<Digest>) -> Digest {
+    match full {
+        Some(f) => f,
+        None if size == 0 => *blake3::hash(b"gemello:empty").as_bytes(),
+        None => {
+            let mut h = blake3::Hasher::new();
+            h.update(b"gemello:unique:");
+            h.update(&id.to_le_bytes());
+            *h.finalize().as_bytes()
+        }
+    }
+}
+
+fn lanes(d: &Digest) -> [u64; 4] {
+    std::array::from_fn(|i| u64::from_le_bytes(d[i * 8..i * 8 + 8].try_into().expect("8 bytes")))
+}
+
+fn add_lanes(acc: &mut [u64; 4], x: &[u64; 4]) {
+    for (a, b) in acc.iter_mut().zip(x) {
+        *a = a.wrapping_add(*b);
+    }
+}
+
+fn lanes_to_bytes(l: &[u64; 4]) -> Digest {
+    let mut out = [0u8; 32];
+    for (i, v) in l.iter().enumerate() {
+        out[i * 8..i * 8 + 8].copy_from_slice(&v.to_le_bytes());
+    }
+    out
+}
+
+// ---------------------------------------------------------------------------
+// Twin folders
+
+#[derive(Debug, Clone)]
+pub struct TwinOptions {
+    /// Ignore folders smaller than this.
+    pub min_bytes: u64,
+    pub min_files: u64,
+}
+
+impl Default for TwinOptions {
+    fn default() -> Self {
+        Self {
+            min_bytes: 1 << 20,
+            min_files: 1,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum TwinKind {
+    /// Same names, same layout, same content.
+    Identical,
+    /// Same files, but renamed or organised differently.
+    SameContent,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TwinDir {
+    pub entry_id: i64,
+    pub volume_id: i64,
+    pub volume: String,
+    pub path: String,
+    pub online: bool,
+    /// Folders with the same variant are exact copies of each other (same
+    /// names and layout); different variants hold the same files differently.
+    pub variant: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TwinGroup {
+    pub kind: TwinKind,
+    pub bytes: u64,
+    pub files: u64,
+    pub reclaimable: u64,
+    pub dirs: Vec<TwinDir>,
+}
+
+struct Member {
+    id: i64,
+    volume_id: i64,
+    strict: Vec<u8>,
+}
+
+/// Groups of twin folders, largest reclaimable space first.
+///
+/// Only maximal twins are reported: a group is dropped when all members'
+/// parents are twins of each other (the parents' group already says it all),
+/// and a folder that merely wraps another member is replaced by it.
+pub fn find_twins(index: &Index, opts: &TwinOptions) -> Result<Vec<TwinGroup>, IndexError> {
+    let conn = &index.conn;
+    let mut stmt = conn.prepare(
+        "SELECT d.entry_id, e.volume_id, d.content_h, d.strict_h, d.total_bytes, d.file_count
+         FROM dir_digests d JOIN entries e ON e.id = d.entry_id
+         WHERE d.file_count >= ?2 AND d.total_bytes >= ?1 AND d.content_h IN (
+           SELECT content_h FROM dir_digests
+           WHERE file_count >= ?2 AND total_bytes >= ?1
+           GROUP BY content_h HAVING count(*) > 1
+         )
+         ORDER BY d.content_h, d.total_bytes",
+    )?;
+    let rows = stmt.query_map(
+        params![opts.min_bytes as i64, opts.min_files.max(1) as i64],
+        |r| {
+            Ok((
+                Member {
+                    id: r.get(0)?,
+                    volume_id: r.get(1)?,
+                    strict: r.get(3)?,
+                },
+                r.get::<_, Vec<u8>>(2)?,
+                r.get::<_, i64>(4)? as u64,
+                r.get::<_, i64>(5)? as u64,
+            ))
+        },
+    )?;
+
+    let mut raw: Vec<(Vec<u8>, u64, u64, Vec<Member>)> = Vec::new();
+    for row in rows {
+        let (m, content, bytes, files) = row?;
+        match raw.last_mut() {
+            Some((c, b, f, ms)) if *c == content && *b == bytes && *f == files => ms.push(m),
+            _ => raw.push((content, bytes, files, vec![m])),
+        }
+    }
+    // Raw group of every folder appearing in one.
+    let group_of: HashMap<i64, usize> = raw
+        .iter()
+        .enumerate()
+        .flat_map(|(g, r)| r.3.iter().map(move |m| (m.id, g)))
+        .collect();
+
+    let mut parents = ParentCache::new(index);
+    let volumes: HashMap<i64, String> = index
+        .volumes()?
+        .into_iter()
+        .map(|v| (v.id, v.display_name()))
+        .collect();
+    let locator = VolumeLocator::new(index)?;
+    let mut resolver = PathResolver::new(index);
+
+    let mut groups = Vec::new();
+    for (g, (_, bytes, files, members)) in raw.into_iter().enumerate() {
+        // A folder that merely wraps another member (`Backup/old/Photos`):
+        // keep the deepest one, which is the actual copy.
+        let ids: HashSet<i64> = members.iter().map(|m| m.id).collect();
+        let mut wrappers = HashSet::new();
+        for m in &members {
+            let mut cur = parents.get(m.id)?;
+            while let Some(p) = cur {
+                if ids.contains(&p) {
+                    wrappers.insert(p);
+                }
+                cur = parents.get(p)?;
+            }
+        }
+        let kept: Vec<Member> = members
+            .into_iter()
+            .filter(|m| !wrappers.contains(&m.id))
+            .collect();
+        if kept.len() < 2 {
+            continue;
+        }
+        // Implied when the parents are distinct folders, all twins of each
+        // other in another group (siblings in one folder are never implied).
+        let mut parent_ids = HashSet::new();
+        let mut parent_groups = HashSet::new();
+        for m in &kept {
+            let p = parents.get(m.id)?;
+            parent_ids.insert(p);
+            parent_groups.insert(p.and_then(|p| group_of.get(&p).copied()));
+        }
+        if parent_ids.len() == kept.len()
+            && parent_groups.len() == 1
+            && let Some(Some(pg)) = parent_groups.iter().next()
+            && *pg != g
+        {
+            continue;
+        }
+
+        let mut variants: Vec<&[u8]> = Vec::new();
+        let mut kinds: Vec<usize> = Vec::with_capacity(kept.len());
+        for m in &kept {
+            let v = match variants.iter().position(|v| *v == m.strict.as_slice()) {
+                Some(i) => i,
+                None => {
+                    variants.push(&m.strict);
+                    variants.len() - 1
+                }
+            };
+            kinds.push(v);
+        }
+        let kind = if variants.len() == 1 {
+            TwinKind::Identical
+        } else {
+            TwinKind::SameContent
+        };
+        let mut dirs = Vec::with_capacity(kept.len());
+        for (m, &variant) in kept.iter().zip(&kinds) {
+            let rel = resolver.dir(m.id)?;
+            let volume = volumes.get(&m.volume_id).cloned().unwrap_or_default();
+            let abs = locator.resolve(m.volume_id, &rel);
+            dirs.push(TwinDir {
+                entry_id: m.id,
+                volume_id: m.volume_id,
+                online: abs.is_some(),
+                path: match abs {
+                    Some(p) => p.display().to_string(),
+                    None => format!("[{volume}] {}", rel.display()),
+                },
+                volume,
+                variant,
+            });
+        }
+        dirs.sort_by(|a, b| a.variant.cmp(&b.variant).then(a.path.cmp(&b.path)));
+        groups.push(TwinGroup {
+            kind,
+            bytes,
+            files,
+            reclaimable: bytes * (dirs.len() as u64 - 1),
+            dirs,
+        });
+    }
+    groups.sort_by(|a, b| {
+        b.reclaimable
+            .cmp(&a.reclaimable)
+            .then(a.dirs[0].path.cmp(&b.dirs[0].path))
+    });
+    Ok(groups)
+}
+
+/// Cached `entries.parent_id` lookups.
+pub(crate) struct ParentCache<'a> {
+    index: &'a Index,
+    map: HashMap<i64, Option<i64>>,
+}
+
+impl<'a> ParentCache<'a> {
+    pub(crate) fn new(index: &'a Index) -> Self {
+        Self {
+            index,
+            map: HashMap::new(),
+        }
+    }
+
+    pub(crate) fn get(&mut self, id: i64) -> Result<Option<i64>, IndexError> {
+        if let Some(p) = self.map.get(&id) {
+            return Ok(*p);
+        }
+        let p: Option<i64> = self
+            .index
+            .conn
+            .prepare_cached("SELECT parent_id FROM entries WHERE id = ?1")?
+            .query_row([id], |r| r.get(0))?;
+        self.map.insert(id, p);
+        Ok(p)
+    }
+}

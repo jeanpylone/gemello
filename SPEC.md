@@ -85,7 +85,8 @@ Seuls les fichiers en collision à l'étape *n* passent à l'étape *n+1*.
 - **F4.3 Inclusion** : `contenance(A, B) = octets(A ∩ B) / octets(A)` sur les ensembles d'empreintes de contenu. A ⊂ B si contenance = 100 %.
 - **F4.4 Similarité** : Jaccard pondéré par la taille ; seuil configurable (défaut 80 %).
 - **F4.5 Passage à l'échelle** : génération de candidats par **index inversé** (empreinte → dossiers qui la contiennent, en ignorant les empreintes ultra-fréquentes) puis **MinHash/LSH** pour les similarités ; on ne compare finement que les paires candidates.
-- **F4.6** Seules les paires **maximales** sont rapportées (on remonte tant que le parent reste jumeau).
+- **F4.6** Seuls les jumeaux **maximaux** sont rapportés : un groupe est masqué quand les parents de ses membres sont des dossiers distincts, jumeaux entre eux dans un autre groupe ; un dossier qui ne fait qu'envelopper un autre membre (`Backup/old/Photos`) est remplacé par le plus profond.
+- **F4.7** Dans un groupe « même contenu », les dossiers sont répartis en *variantes* : même variante = copies exactes (noms et structure).
 
 ### F5 — Catalogue hors ligne
 
@@ -343,3 +344,10 @@ Machine de dev (NVMe, cache chaud), `/usr` : 943 k fichiers, 121 k dossiers, 22,
 | Empreintes | 40 s | 724 k candidats, 5,2 Gio lus |
 | Rescan sans changement | 3,6 s + 1,8 s | aucune écriture, aucune lecture de fichier |
 | Pic mémoire | 400 Mo | **à réduire** : candidats chargés d'un bloc, à traiter par tranches de tailles avant de viser 10 M fichiers sur le TS-251D |
+| Analyse des dossiers (M2) | 2,4 s, 112 Mo | 120 k dossiers ; fichiers lus en flux, seuls les dossiers restent en mémoire |
+| Recherche des jumeaux (M2) | 0,7 s | 62 groupes (en-têtes de noyaux Linux identiques entre versions) |
+
+### Limites connues (M2)
+
+- Les groupes de jumeaux peuvent se chevaucher (`A ≡ B` et, dans un autre groupe, `A/x ≡ B/x ≡ C/x`) : le total « récupérable » est un majorant. Le calcul exact (union des octets réellement libérés) viendra avec les plans d'actions (M3).
+- Empreinte de contenu = somme (par voies de 64 bits) des empreintes des fichiers : indépendante de l'ordre et calculable en O(1) par dossier ; la clé de regroupement inclut aussi taille totale et nombre de fichiers.

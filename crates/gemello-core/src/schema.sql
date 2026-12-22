@@ -77,3 +77,5 @@ CREATE TABLE journal (
   ts        INTEGER NOT NULL,
   undo_json TEXT
 );
+
+CREATE INDEX dir_digests_content ON dir_digests(content_h);

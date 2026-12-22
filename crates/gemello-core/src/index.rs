@@ -10,7 +10,7 @@ use crate::util::now_secs;
 use crate::volume::VolumeId;
 
 /// Current schema version, stored in `PRAGMA user_version`.
-pub const SCHEMA_VERSION: i32 = 1;
+pub const SCHEMA_VERSION: i32 = 2;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -103,7 +103,14 @@ impl Index {
                 conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
             }
             v if v > SCHEMA_VERSION => return Err(IndexError::TooNew { found: v }),
-            _ => {} // future migrations go here
+            v => {
+                if v < 2 {
+                    conn.execute_batch(
+                        "CREATE INDEX IF NOT EXISTS dir_digests_content ON dir_digests(content_h);",
+                    )?;
+                }
+                conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+            }
         }
         Ok(Self { conn })
     }
