@@ -324,7 +324,7 @@ Par défaut le hub écoute sur `127.0.0.1:7460`. Une exposition réseau exige l'
 | **M2** | Empreintes de Merkle, dossiers identiques ; hub web : tableau de bord, carte de duplication, jumeaux, groupes (lecture seule). |
 | **M3** ✓ | Plans d'actions : règles de sélection, quarantaine, hardlinks, journal, `undo`, purge (CLI `gemello plan …`, UI *Plans*). |
 | **M4a** ✓ | Identité des nœuds, TLS épinglé, appairage par jeton, synchronisation incrémentale agent → hub, page *Nodes*. |
-| **M4b** | Empreintes à distance : doublons *entre* machines (le hub demande aux agents les empreintes manquantes). |
+| **M4b** ✓ | Empreintes à distance : doublons *entre* machines (le hub demande aux agents les empreintes manquantes ; RPC `Hash`, stockées aussi côté agent). |
 | **M4c** | Plans exécutés par l'agent propriétaire des fichiers. |
 | **M4d** | mDNS, démon superviseur pour l'agent, mises à jour des agents par le hub. |
 | **M5** | Inclusion et similarité (MinHash/LSH), catalogue hors ligne des disques amovibles, diff côte à côte. |

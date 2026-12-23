@@ -509,7 +509,7 @@ fn run_hash(idx: &mut Index, opts: &HashOptions) -> anyhow::Result<()> {
     );
     if report.skipped_offline + report.skipped_changed + report.errors > 0 {
         println!(
-            "  skipped: {} on offline volumes, {} changed since scan, {} unreadable",
+            "  skipped: {} not reachable from here (offline or on another node: `gemello node sync`), {} changed since scan, {} unreadable",
             report.skipped_offline, report.skipped_changed, report.errors
         );
     }
@@ -847,11 +847,24 @@ fn host_name() -> String {
 async fn node_cmd(index_path: &Path, cmd: NodeCmd) -> anyhow::Result<()> {
     use gemello_agent::client;
     use gemello_core::sync;
-    let refresh = |path: &Path| -> anyhow::Result<()> {
-        let mut idx = Index::open(path)?;
-        twins::analyze(&mut idx)?;
+    // Hash across machines (asks agents for missing digests), then analyse.
+    async fn refresh(path: &Path) -> anyhow::Result<()> {
+        let p = path.to_path_buf();
+        let r = tokio::task::spawn_blocking(move || client::hash_and_analyze(&p)).await??;
+        if r.partial_hashed + r.full_hashed > 0 || r.errors > 0 {
+            println!(
+                "Digests: {} partial + {} full computed across machines{}",
+                r.partial_hashed,
+                r.full_hashed,
+                if r.errors > 0 {
+                    format!(", {} unreachable", r.errors)
+                } else {
+                    String::new()
+                }
+            );
+        }
         Ok(())
-    };
+    }
     match cmd {
         NodeCmd::Pair { line } => {
             let (id, info) = client::pair(index_path, &line).await?;
@@ -864,7 +877,7 @@ async fn node_cmd(index_path: &Path, cmd: NodeCmd) -> anyhow::Result<()> {
                 "Synced {} volume(s): {} entries, {} removed",
                 r.volumes, r.stats.upserted, r.stats.deleted
             );
-            refresh(index_path)?;
+            refresh(index_path).await?;
         }
         NodeCmd::List => {
             let idx = Index::open(index_path)?;
@@ -905,7 +918,7 @@ async fn node_cmd(index_path: &Path, cmd: NodeCmd) -> anyhow::Result<()> {
                     Err(e) => println!("node {i}: {e:#}"),
                 }
             }
-            refresh(index_path)?;
+            refresh(index_path).await?;
         }
         NodeCmd::Scan { id, roots } => {
             let pb = spinner();
@@ -927,11 +940,11 @@ async fn node_cmd(index_path: &Path, cmd: NodeCmd) -> anyhow::Result<()> {
                 "Scanned and synced {}: {} entries updated",
                 r.node, r.stats.upserted
             );
-            refresh(index_path)?;
+            refresh(index_path).await?;
         }
         NodeCmd::Remove { id } => {
             sync::remove_node(&Index::open(index_path)?, id)?;
-            refresh(index_path)?;
+            refresh(index_path).await?;
             println!("Node {id} removed.");
         }
     }

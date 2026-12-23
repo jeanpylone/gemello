@@ -245,6 +245,120 @@ pub async fn scan_node(
     Ok(())
 }
 
+/// Asks agents for digests during the hub's hashing funnel. Built and used
+/// from a blocking thread: it owns a small runtime for the gRPC calls.
+pub struct RemoteHashers {
+    rt: tokio::runtime::Runtime,
+    id: Identity,
+    /// hub volume id → (address, device id) of its node.
+    volumes: std::collections::HashMap<i64, (String, DeviceId)>,
+    clients:
+        std::sync::Mutex<std::collections::HashMap<String, AgentClient<tonic::transport::Channel>>>,
+}
+
+impl RemoteHashers {
+    /// `None` when no node is paired.
+    pub fn new(index_path: &Path) -> Result<Option<Self>> {
+        let idx = Index::open(index_path)?;
+        let nodes = sync::nodes(&idx)?;
+        if nodes.is_empty() {
+            return Ok(None);
+        }
+        let mut volumes = std::collections::HashMap::new();
+        for n in nodes {
+            let (Some(addr), Ok(dev)) = (n.address.clone(), DeviceId::parse(&n.device_id)) else {
+                continue;
+            };
+            for v in idx
+                .volumes()?
+                .into_iter()
+                .filter(|v| v.remote && v.node_id == n.id)
+            {
+                volumes.insert(v.id, (addr.clone(), dev.clone()));
+            }
+        }
+        Ok(Some(Self {
+            rt: tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()?,
+            id: identity(index_path)?,
+            volumes,
+            clients: Default::default(),
+        }))
+    }
+}
+
+impl gemello_core::dupes::RemoteHasher for RemoteHashers {
+    fn hash(
+        &self,
+        volume_id: i64,
+        remote_ids: &[i64],
+        full: bool,
+    ) -> std::result::Result<Vec<gemello_core::dupes::RemoteDigest>, String> {
+        let (addr, dev) = self
+            .volumes
+            .get(&volume_id)
+            .ok_or_else(|| "volume of an unknown node".to_string())?;
+        self.rt.block_on(async {
+            let mut c = {
+                let cached = self
+                    .clients
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .get(addr)
+                    .cloned();
+                match cached {
+                    Some(c) => c,
+                    None => {
+                        let c = client(&self.id, addr, dev)
+                            .await
+                            .map_err(|e| format!("{e:#}"))?;
+                        self.clients
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .insert(addr.clone(), c.clone());
+                        c
+                    }
+                }
+            };
+            let resp = c
+                .hash(v1::HashRequest {
+                    ids: remote_ids.to_vec(),
+                    full,
+                })
+                .await
+                .map_err(|s| s.message().to_string())?
+                .into_inner();
+            Ok(resp
+                .results
+                .into_iter()
+                .map(|r| gemello_core::dupes::RemoteDigest {
+                    remote_id: r.id,
+                    partial: r.partial.try_into().ok(),
+                    full: r.full.try_into().ok(),
+                    error: (!r.error.is_empty()).then_some(r.error),
+                })
+                .collect())
+        })
+    }
+}
+
+/// Hashing funnel over local and remote volumes, then analysis: run after
+/// syncing nodes so duplicates across machines are found. Blocking.
+pub fn hash_and_analyze(index_path: &Path) -> Result<gemello_core::dupes::HashReport> {
+    use gemello_core::dupes::{self, HashOptions, HashProgress};
+    let mut idx = Index::open(index_path)?;
+    let remote = RemoteHashers::new(index_path)?;
+    let report = dupes::hash_candidates_with(
+        &mut idx,
+        &HashOptions::default(),
+        &HashProgress::default(),
+        remote.as_ref().map(|r| r as &dyn dupes::RemoteHasher),
+    )?;
+    gemello_core::twins::analyze(&mut idx)?;
+    Ok(report)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

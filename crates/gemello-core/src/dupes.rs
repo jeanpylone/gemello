@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 use rayon::prelude::*;
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
 use crate::hash::{self, Full, Partial, SMALL_FILE};
@@ -83,6 +83,35 @@ struct Cand {
     phys: Physical,
     partial: Option<Partial>,
     full: Option<Full>,
+    /// Entry id on the agent, for remote volumes.
+    remote_id: Option<i64>,
+}
+
+/// Digests of files on remote volumes, computed by their agent.
+pub trait RemoteHasher {
+    /// Hashes `remote_ids` (agent entry ids) of the node holding `volume_id`:
+    /// partial digests (`full == false`; small files get both) or full ones.
+    fn hash(
+        &self,
+        volume_id: i64,
+        remote_ids: &[i64],
+        full: bool,
+    ) -> Result<Vec<RemoteDigest>, String>;
+}
+
+#[derive(Debug, Clone)]
+pub struct RemoteDigest {
+    pub remote_id: i64,
+    pub partial: Option<Partial>,
+    pub full: Option<Full>,
+    /// Missing, changed or unreadable on the agent.
+    pub error: Option<String>,
+}
+
+struct RemoteTask {
+    members: Vec<usize>,
+    volume_id: i64,
+    remote_id: i64,
 }
 
 struct Task {
@@ -112,6 +141,17 @@ pub fn hash_candidates(
     index: &mut Index,
     opts: &HashOptions,
     progress: &HashProgress,
+) -> Result<HashReport, IndexError> {
+    hash_candidates_with(index, opts, progress, None)
+}
+
+/// Like [`hash_candidates`], asking `remote` for files on other machines, so
+/// duplicates across machines are found without moving any file.
+pub fn hash_candidates_with(
+    index: &mut Index,
+    opts: &HashOptions,
+    progress: &HashProgress,
+    remote: Option<&dyn RemoteHasher>,
 ) -> Result<HashReport, IndexError> {
     let mut report = HashReport::default();
     let min_size = opts.min_size.max(1);
@@ -155,25 +195,30 @@ pub fn hash_candidates(
         // Stage 1: partial digests within size groups.
         progress.stage.store(1, Relaxed);
         let groups = group_by(&cands, |c| Some(c.size));
-        let tasks = plan(
+        let (tasks, remote_tasks) = plan(
             index,
             &mut cands,
             &groups,
             &locator,
             |c| c.partial,
+            remote.is_some(),
             &mut report,
         )?;
         run(index, &pool, &mut cands, tasks, true, progress, &mut report)?;
+        if let Some(r) = remote {
+            run_remote(index, &mut cands, remote_tasks, false, r, &mut report)?;
+        }
 
         // Stage 2: full digests within (size, partial) groups.
         progress.stage.store(2, Relaxed);
         let groups = group_by(&cands, |c| c.partial.map(|p| (c.size, p)));
-        let tasks = plan(
+        let (tasks, remote_tasks) = plan(
             index,
             &mut cands,
             &groups,
             &locator,
             |c| c.full,
+            remote.is_some(),
             &mut report,
         )?;
         run(
@@ -185,6 +230,9 @@ pub fn hash_candidates(
             progress,
             &mut report,
         )?;
+        if let Some(r) = remote {
+            run_remote(index, &mut cands, remote_tasks, true, r, &mut report)?;
+        }
         progress.batches_done.fetch_add(1, Relaxed);
     }
     Ok(report)
@@ -194,7 +242,7 @@ pub fn hash_candidates(
 /// by [`group_by`]).
 fn load_candidates(index: &Index, lo: u64, hi: u64) -> Result<Vec<Cand>, IndexError> {
     let mut stmt = index.conn.prepare_cached(
-        "SELECT id, volume_id, parent_id, name, size, mtime, dev, inode, partial_h, full_h
+        "SELECT id, volume_id, parent_id, name, size, mtime, dev, inode, partial_h, full_h, remote_id
          FROM entries
          WHERE kind = 0 AND size BETWEEN ?1 AND ?2",
     )?;
@@ -220,6 +268,7 @@ fn load_candidates(index: &Index, lo: u64, hi: u64) -> Result<Vec<Cand>, IndexEr
             full: r
                 .get::<_, Option<Vec<u8>>>(9)?
                 .and_then(|v| v.try_into().ok()),
+            remote_id: r.get(10)?,
         })
     })?;
     let mut out = Vec::new();
@@ -254,17 +303,20 @@ fn group_by<K: std::hash::Hash + Eq>(
         .collect()
 }
 
-/// One task per physical file lacking the digest `have` in each group.
+/// One task per physical file lacking the digest `have` in each group;
+/// files on remote volumes become remote tasks when `with_remote`.
 fn plan<T: Copy>(
     index: &Index,
     cands: &mut [Cand],
     groups: &[Vec<usize>],
     locator: &VolumeLocator,
     have: impl Fn(&Cand) -> Option<T>,
+    with_remote: bool,
     report: &mut HashReport,
-) -> Result<Vec<Task>, IndexError> {
+) -> Result<(Vec<Task>, Vec<RemoteTask>), IndexError> {
     let mut resolver = PathResolver::new(index);
     let mut tasks = Vec::new();
+    let mut remote_tasks = Vec::new();
     for g in groups {
         let mut by_phys: HashMap<Physical, Vec<usize>> = HashMap::new();
         for &i in g {
@@ -275,6 +327,17 @@ fn plan<T: Copy>(
                 continue;
             }
             let c = &cands[members[0]];
+            if locator.is_remote(c.volume_id) {
+                match (with_remote, c.remote_id) {
+                    (true, Some(remote_id)) => remote_tasks.push(RemoteTask {
+                        volume_id: c.volume_id,
+                        remote_id,
+                        members,
+                    }),
+                    _ => report.skipped_offline += members.len() as u64,
+                }
+                continue;
+            }
             let rel = resolver.child(c.parent_id, &c.name)?;
             match locator.resolve(c.volume_id, &rel) {
                 Some(path) => tasks.push(Task {
@@ -289,7 +352,140 @@ fn plan<T: Copy>(
     }
     // Rough on-disk order helps spinning disks.
     tasks.sort_by_key(|t| cands[t.members[0]].phys);
-    Ok(tasks)
+    Ok((tasks, remote_tasks))
+}
+
+/// Asks agents for the digests of remote tasks, volume by volume.
+fn run_remote(
+    index: &mut Index,
+    cands: &mut [Cand],
+    tasks: Vec<RemoteTask>,
+    full: bool,
+    hasher: &dyn RemoteHasher,
+    report: &mut HashReport,
+) -> Result<(), IndexError> {
+    let mut by_volume: HashMap<i64, Vec<RemoteTask>> = HashMap::new();
+    for t in tasks {
+        by_volume.entry(t.volume_id).or_default().push(t);
+    }
+    for (volume, tasks) in by_volume {
+        for chunk in tasks.chunks(500) {
+            let ids: Vec<i64> = chunk.iter().map(|t| t.remote_id).collect();
+            let results = match hasher.hash(volume, &ids, full) {
+                Ok(r) => r,
+                Err(_) => {
+                    report.errors += chunk.len() as u64;
+                    continue;
+                }
+            };
+            let by_id: HashMap<i64, &RemoteDigest> =
+                results.iter().map(|r| (r.remote_id, r)).collect();
+            let tx = index.conn.unchecked_transaction()?;
+            {
+                let mut stmt = tx.prepare_cached(
+                    "UPDATE entries SET partial_h = coalesce(?2, partial_h), full_h = coalesce(?3, full_h)
+                     WHERE id = ?1",
+                )?;
+                for t in chunk {
+                    let Some(d) = by_id.get(&t.remote_id) else {
+                        report.errors += 1;
+                        continue;
+                    };
+                    if d.error.is_some() {
+                        report.skipped_changed += 1;
+                        continue;
+                    }
+                    if d.partial.is_some() {
+                        report.partial_hashed += 1;
+                    }
+                    if d.full.is_some() {
+                        report.full_hashed += 1;
+                    }
+                    for &i in &t.members {
+                        let c = &mut cands[i];
+                        c.partial = d.partial.or(c.partial);
+                        c.full = d.full.or(c.full);
+                        stmt.execute(params![
+                            c.id,
+                            d.partial.as_ref().map(|x| &x[..]),
+                            d.full.as_ref().map(|x| &x[..])
+                        ])?;
+                    }
+                }
+            }
+            tx.commit()?;
+        }
+    }
+    Ok(())
+}
+
+/// Agent side of [`RemoteHasher`]: hashes the given entries of this index
+/// (checking they are unchanged since indexed) and stores the digests.
+pub fn hash_entries(
+    index: &Index,
+    ids: &[i64],
+    full: bool,
+) -> Result<Vec<RemoteDigest>, IndexError> {
+    let locator = VolumeLocator::new(index)?;
+    let mut resolver = PathResolver::new(index);
+    let mut out = Vec::with_capacity(ids.len());
+    for &id in ids {
+        let row: Option<(i64, i64, Vec<u8>, i64, i64)> = index
+            .conn
+            .prepare_cached(
+                "SELECT volume_id, parent_id, name, size, mtime FROM entries WHERE id = ?1 AND kind = 0",
+            )?
+            .query_row([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))
+            .optional()?;
+        let fail = |e: &str| RemoteDigest {
+            remote_id: id,
+            partial: None,
+            full: None,
+            error: Some(e.into()),
+        };
+        let Some((volume, parent, name, size, mtime)) = row else {
+            out.push(fail("not indexed"));
+            continue;
+        };
+        let rel = resolver.child(parent, &name)?;
+        let Some(path) = locator.resolve(volume, &rel) else {
+            out.push(fail("volume not mounted"));
+            continue;
+        };
+        let task = Task {
+            members: Vec::new(),
+            path,
+            size: size as u64,
+            mtime,
+        };
+        let (p, f) = match hash_task(&task, !full) {
+            Outcome::Partial(p) => (Some(p), None),
+            Outcome::Both(p, f) => (Some(p), Some(f)),
+            Outcome::Full(f) => (None, Some(f)),
+            Outcome::Changed => {
+                out.push(fail("changed since indexed"));
+                continue;
+            }
+            Outcome::Error => {
+                out.push(fail("unreadable"));
+                continue;
+            }
+        };
+        index
+            .conn
+            .prepare_cached(
+                "UPDATE entries SET partial_h = coalesce(?2, partial_h), full_h = coalesce(?3, full_h)
+                 WHERE id = ?1",
+            )?
+            .execute(params![id, p.as_ref().map(|x| &x[..]), f.as_ref().map(|x| &x[..])])?;
+        out.push(RemoteDigest {
+            remote_id: id,
+            partial: p,
+            full: f,
+            error: None,
+        });
+    }
+    Ok(out)
 }
 
 fn run(

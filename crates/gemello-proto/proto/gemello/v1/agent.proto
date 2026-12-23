@@ -16,6 +16,9 @@ service Agent {
   // Index changes since a sequence number: tombstones first, then entries
   // with parents before children.
   rpc Pull(PullRequest) returns (stream PullBatch);
+  // Computes digests of indexed files (by agent entry id), for duplicates
+  // across machines. Digests are also stored in the agent's index.
+  rpc Hash(HashRequest) returns (HashResponse);
 }
 
 message HelloRequest {
@@ -94,4 +97,22 @@ message PullBatch {
   uint64 seq = 1;
   repeated int64 tombstones = 2;
   repeated Entry entries = 3;
+}
+
+message HashRequest {
+  repeated int64 ids = 1;
+  // false: partial digest (files <= 128 KiB get both); true: full digest.
+  bool full = 2;
+}
+
+message HashResult {
+  int64 id = 1;
+  bytes partial = 2;
+  bytes full = 3;
+  // Set when the file is missing, changed since indexed, or unreadable.
+  string error = 4;
+}
+
+message HashResponse {
+  repeated HashResult results = 1;
 }

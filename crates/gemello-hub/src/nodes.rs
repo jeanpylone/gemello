@@ -184,12 +184,10 @@ fn start(s: AppState, id: i64, kind: &'static str, roots: Vec<String>) {
                 "syncing",
                 format!("analysing ({} entries received)", report.stats.upserted),
             );
+            s.nodes
+                .set(id, "syncing", "comparing across machines".into());
             let path = s.index_path.clone();
-            tokio::task::spawn_blocking(move || {
-                let mut idx = Index::open(&path)?;
-                twins::analyze(&mut idx).map(|_| ())
-            })
-            .await??;
+            tokio::task::spawn_blocking(move || client::hash_and_analyze(&path)).await??;
             Ok::<_, anyhow::Error>(())
         }
         .await;

@@ -279,6 +279,36 @@ impl agent_server::Agent for Service {
         Ok(Response::new(ReceiverStream::new(rx)))
     }
 
+    async fn hash(
+        &self,
+        req: Request<v1::HashRequest>,
+    ) -> Result<Response<v1::HashResponse>, Status> {
+        self.authorize(&req)?;
+        let v1::HashRequest { ids, full } = req.into_inner();
+        if ids.len() > 5000 {
+            return Err(Status::invalid_argument("at most 5000 ids per request"));
+        }
+        let path = self.cfg.index.clone();
+        let results = tokio::task::spawn_blocking(move || {
+            let idx = Index::open(&path)?;
+            dupes::hash_entries(&idx, &ids, full)
+        })
+        .await
+        .map_err(|e| Status::internal(e.to_string()))?
+        .map_err(|e| Status::internal(e.to_string()))?;
+        Ok(Response::new(v1::HashResponse {
+            results: results
+                .into_iter()
+                .map(|r| v1::HashResult {
+                    id: r.remote_id,
+                    partial: r.partial.map(|p| p.to_vec()).unwrap_or_default(),
+                    full: r.full.map(|f| f.to_vec()).unwrap_or_default(),
+                    error: r.error.unwrap_or_default(),
+                })
+                .collect(),
+        }))
+    }
+
     type PullStream = ReceiverStream<Result<v1::PullBatch, Status>>;
 
     async fn pull(
