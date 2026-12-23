@@ -1,0 +1,57 @@
+name: APT repository
+
+# Publishes the signed APT repository on GitHub Pages after each release:
+#   https://jeanpylone.github.io/gemello/  (see its index.html)
+# It runs on the default branch (workflow_run), which the github-pages
+# environment accepts, unlike tag refs.
+#
+# One-off setup:
+#   - Settings > Pages > Source: "GitHub Actions"
+#   - secret GEMELLO_APT_KEY: contents of ~/.config/gemello/apt-signing.asc
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y apt-utils
+      # The packages of the last three releases (apt picks the newest;
+      # older ones allow a downgrade).
+      - name: Download .deb files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p debs
+          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 3 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName'); do
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'gemello_*.deb' --dir debs || true
+          done
+          ls -l debs
+      - run: cargo xtask apt-repo --debs debs --out site
+        env:
+          GEMELLO_APT_KEY: ${{ secrets.GEMELLO_APT_KEY }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

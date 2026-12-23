@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, SystemTime};
 
 use anyhow::{Context, Result, bail};
@@ -57,6 +57,15 @@ enum Task {
     /// (Re)write `<dir>/index.json` listing the release manifests in `dir`.
     FeedIndex { dir: PathBuf },
     /// QNAP package (QPKG, x86_64) and its App Center repository file in dist/.
+    /// Signed APT repository from .deb files (for GitHub Pages).
+    AptRepo {
+        /// Folder holding the gemello_*.deb files.
+        #[arg(long, default_value = "dist")]
+        debs: PathBuf,
+        /// Output folder (served as https://<user>.github.io/gemello/).
+        #[arg(long, default_value = "target/apt-repo")]
+        out: PathBuf,
+    },
     /// Debian/Ubuntu package (dist/gemello_<v>_<arch>.deb), static binary.
     Deb {
         /// x86_64-unknown-linux-musl (amd64) or aarch64-unknown-linux-musl (arm64).
@@ -118,6 +127,7 @@ fn main() -> Result<()> {
         }
         Task::Qpkg { repo_url } => qpkg(&root, &repo_url)?,
         Task::Deb { target } => deb(&root, &target)?,
+        Task::AptRepo { debs, out } => apt_repo(&root, &root.join(debs), &root.join(out))?,
         Task::Sign { manifest } => {
             let secret = signing_key()?.context("no signing key: run `cargo xtask keygen`")?;
             let bytes = fs::read(&manifest)?;
@@ -610,6 +620,171 @@ fn fix_dir_modes(dir: &Path) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Debian architectures served by the APT repository.
+const APT_ARCHES: [&str; 2] = ["amd64", "arm64"];
+
+/// A standard APT repository (`dists/stable/main`, `pool/`), signed with the
+/// key in `GEMELLO_APT_KEY` (armored, for CI) or
+/// `~/.config/gemello/apt-signing.asc`. Uses apt-ftparchive and gpg.
+fn apt_repo(root: &Path, debs: &Path, out: &Path) -> Result<()> {
+    let key = match std::env::var("GEMELLO_APT_KEY") {
+        Ok(k) if !k.trim().is_empty() => k,
+        _ => fs::read_to_string(key_path().with_file_name("apt-signing.asc")).context(
+            "no APT signing key: set GEMELLO_APT_KEY or ~/.config/gemello/apt-signing.asc",
+        )?,
+    };
+    let _ = fs::remove_dir_all(out);
+    let pool = out.join("pool/main/g/gemello");
+    fs::create_dir_all(&pool)?;
+    let mut n = 0;
+    for e in fs::read_dir(debs).with_context(|| format!("reading {}", debs.display()))? {
+        let p = e?.path();
+        let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if name.starts_with("gemello_") && name.ends_with(".deb") {
+            fs::copy(&p, pool.join(name))?;
+            n += 1;
+        }
+    }
+    if n == 0 {
+        bail!("no gemello_*.deb in {}", debs.display());
+    }
+
+    step(&format!("indexing {n} package(s)"));
+    let dist = out.join("dists/stable");
+    for arch in APT_ARCHES {
+        let dir = dist.join(format!("main/binary-{arch}"));
+        fs::create_dir_all(&dir)?;
+        let o = Command::new("apt-ftparchive")
+            .current_dir(out)
+            .args(["--arch", arch, "packages", "pool"])
+            .output()
+            .context("apt-ftparchive (apt-utils) is required")?;
+        if !o.status.success() {
+            bail!("apt-ftparchive: {}", String::from_utf8_lossy(&o.stderr));
+        }
+        fs::write(dir.join("Packages"), &o.stdout)?;
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+        std::io::Write::write_all(&mut gz, &o.stdout)?;
+        fs::write(dir.join("Packages.gz"), gz.finish()?)?;
+    }
+    let release = Command::new("apt-ftparchive")
+        .current_dir(out)
+        .args([
+            "-o",
+            "APT::FTPArchive::Release::Origin=Gemello",
+            "-o",
+            "APT::FTPArchive::Release::Label=Gemello",
+            "-o",
+            "APT::FTPArchive::Release::Suite=stable",
+            "-o",
+            "APT::FTPArchive::Release::Codename=stable",
+            "-o",
+            &format!(
+                "APT::FTPArchive::Release::Architectures={}",
+                APT_ARCHES.join(" ")
+            ),
+            "-o",
+            "APT::FTPArchive::Release::Components=main",
+            "-o",
+            "APT::FTPArchive::Release::Description=Gemello duplicate finder",
+            "release",
+            "dists/stable",
+        ])
+        .output()?;
+    if !release.status.success() {
+        bail!(
+            "apt-ftparchive release: {}",
+            String::from_utf8_lossy(&release.stderr)
+        );
+    }
+    fs::write(dist.join("Release"), &release.stdout)?;
+
+    step("signing");
+    // A throwaway keyring: the user's own GnuPG setup is never touched.
+    let home = root.join("target").join("apt-gnupg");
+    let _ = fs::remove_dir_all(&home);
+    fs::create_dir_all(&home)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&home, fs::Permissions::from_mode(0o700))?;
+    }
+    let gpg = |args: &[&str], stdin: Option<&str>| -> Result<()> {
+        let mut c = Command::new("gpg");
+        c.env("GNUPGHOME", &home)
+            .args(["--batch", "--quiet", "--yes", "--pinentry-mode", "loopback"])
+            .args(args)
+            .stdin(if stdin.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            });
+        let mut child = c.spawn().context("gpg is required")?;
+        if let Some(input) = stdin {
+            std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), input.as_bytes())?;
+        }
+        if !child.wait()?.success() {
+            bail!("gpg {} failed", args.join(" "));
+        }
+        Ok(())
+    };
+    gpg(&["--import"], Some(&key))?;
+    let rel = dist.join("Release").display().to_string();
+    gpg(
+        &[
+            "--clearsign",
+            "-o",
+            &dist.join("InRelease").display().to_string(),
+            &rel,
+        ],
+        None,
+    )?;
+    gpg(
+        &[
+            "-abs",
+            "-o",
+            &dist.join("Release.gpg").display().to_string(),
+            &rel,
+        ],
+        None,
+    )?;
+    gpg(
+        &[
+            "--export",
+            "-o",
+            &out.join("gemello.gpg").display().to_string(),
+        ],
+        None,
+    )?;
+    let _ = fs::remove_dir_all(&home);
+
+    fs::write(out.join("index.html"), apt_index_html())?;
+    // GitHub Pages: serve files as they are (no Jekyll).
+    fs::write(out.join(".nojekyll"), "")?;
+    done(&format!("APT repository in {}", out.display()));
+    Ok(())
+}
+
+fn apt_index_html() -> String {
+    const SETUP: &str = "sudo curl -fsSLo /usr/share/keyrings/gemello.gpg https://jeanpylone.github.io/gemello/gemello.gpg
+echo \"deb [signed-by=/usr/share/keyrings/gemello.gpg] https://jeanpylone.github.io/gemello stable main\" | sudo tee /etc/apt/sources.list.d/gemello.list
+sudo apt update && sudo apt install gemello";
+    format!(
+        r#"<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemello APT repository</title>
+<style>body{{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 16px;color:#1d2330}}
+pre{{background:#f3f5f8;padding:14px;border-radius:8px;overflow-x:auto;font-size:13px}}
+@media (prefers-color-scheme:dark){{body{{background:#12151b;color:#e6e9ef}}pre{{background:#1d222b}}}}</style></head>
+<body><h1>Gemello APT repository</h1>
+<p>Debian, Ubuntu and Raspberry Pi OS packages of <a href="https://github.com/jeanpylone/gemello">Gemello</a> (amd64, arm64). Updates then come with <code>apt upgrade</code>.</p>
+<pre>{SETUP}</pre>
+<p>Signing key fingerprint: <code>5055 C74B BDF5 CFE5 92BC 783F 56BE 6C85 6AAD 5FC9</code></p>
+</body></html>
+"#
+    )
 }
 
 fn dir_size(dir: &Path) -> Result<u64> {

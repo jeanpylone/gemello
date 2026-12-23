@@ -2819,6 +2819,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "flate2",
  "gemello-supervisor",
  "serde_json",
  "sha2",
