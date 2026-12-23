@@ -4,18 +4,19 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { api } from '#lib/api.ts';
+	import { LANGS, lang, setLang, t, th, type Key, type Lang } from '#lib/i18n.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
-	const nav = [
-		{ href: '/', label: 'Overview' },
-		{ href: '/map', label: 'Duplication map' },
-		{ href: '/twins', label: 'Twin folders' },
-		{ href: '/dupes', label: 'Duplicate files' },
-		{ href: '/plans', label: 'Plans' },
-		{ href: '/nodes', label: 'Nodes' },
-		{ href: '/system', label: 'System' }
+	const nav: { href: string; label: Key }[] = [
+		{ href: '/', label: 'nav.overview' },
+		{ href: '/map', label: 'nav.map' },
+		{ href: '/twins', label: 'nav.twins' },
+		{ href: '/dupes', label: 'nav.dupes' },
+		{ href: '/plans', label: 'nav.plans' },
+		{ href: '/nodes', label: 'nav.nodes' },
+		{ href: '/system', label: 'nav.system' }
 	];
 
 	// Hubs reachable from the network ask for their access key.
@@ -79,9 +80,9 @@
 			<nav>
 				{#each nav as n (n.href)}
 					<a href={n.href} class={{ active: active(n.href) }}
-						>{n.label}{#if n.href === '/system' && updateAvailable}<span
+						>{t(n.label)}{#if n.href === '/system' && updateAvailable}<span
 								class="dot"
-								title="Update available"
+								title={t('nav.update_available')}
 							></span>{/if}</a
 					>
 				{/each}
@@ -90,31 +91,39 @@
 				<input
 					type="search"
 					bind:value={q}
-					placeholder="Search files and folders…"
-					aria-label="Search"
+					placeholder={t('search.placeholder')}
+					aria-label={t('search.label')}
 				/>
 			</form>
 		{/if}
+		<select
+			class="lang"
+			aria-label={t('lang.label')}
+			title={t('lang.label')}
+			value={lang()}
+			onchange={(e) => setLang(e.currentTarget.value as Lang, true)}
+		>
+			{#each LANGS as l (l.code)}
+				<option value={l.code}>{l.name}</option>
+			{/each}
+		</select>
 	</header>
 	<main>
 		{#if gate === 'login'}
 			<form class="card login" onsubmit={login}>
 				<h1>Gemello</h1>
-				<p class="sub">
-					This hub is reachable from the network: enter its access key. It is printed when the hub
-					starts (on a QNAP: <em>QTS › System Logs</em>).
-				</p>
+				<p class="sub">{@html th('login.intro')}</p>
 				<!-- svelte-ignore a11y_autofocus -->
 				<input
 					class="mono"
 					type="password"
 					bind:value={key}
-					placeholder="Access key"
+					placeholder={t('login.key')}
 					autocomplete="current-password"
 					autofocus
 				/>
 				{#if loginError}<p class="error">{loginError}</p>{/if}
-				<button class="primary" disabled={key.trim().length < 8}>Open</button>
+				<button class="primary" disabled={key.trim().length < 8}>{t('login.open')}</button>
 			</form>
 		{:else if gate === 'open'}
 			{@render children()}
@@ -186,7 +195,15 @@
 		font-weight: 600;
 	}
 	.search {
-		margin-left: auto;
+		margin-inline-start: auto;
+	}
+	.lang {
+		width: auto;
+		padding: 4px 8px;
+		font-size: 12.5px;
+		background: var(--surface-2);
+		border-color: transparent;
+		color: var(--muted);
 	}
 	.search input {
 		width: 220px;

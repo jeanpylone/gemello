@@ -1,0 +1,17 @@
+// English messages: the reference for every other language.
+// Sections are kept in separate files under en/ and merged here.
+
+import browse from './en/browse.ts';
+import common from './en/common.ts';
+import plans from './en/plans.ts';
+import tools from './en/tools.ts';
+
+const en = {
+	...common,
+	...browse,
+	...plans,
+	...tools
+};
+
+export type Key = keyof typeof en;
+export default en as Record<Key, string | ({ other: string } & Record<string, string>)>;
