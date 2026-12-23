@@ -18,7 +18,11 @@ const messages: Messages = {
 		'يمكن الوصول إلى هذا المركز من الشبكة: أدخل مفتاح الوصول الخاص به. يُعرض المفتاح عند بدء تشغيل المركز (على QNAP: <em>QTS › System Logs</em>).',
 	'login.key': 'مفتاح الوصول',
 	'login.open': 'فتح',
-	'login.qts': 'تسجيل الدخول بحساب QNAP',
+	'login.qts': 'تسجيل الدخول إلى QTS',
+	'login.qts_intro':
+		'هل سجّلت الدخول إلى QTS بصفتك مسؤولًا على جهاز NAS هذا؟ يُفتح Gemello دون المفتاح: سجّل الدخول إلى QTS، ثم عُد إلى هنا.',
+	'login.qts_retry': 'لقد سجّلت الدخول',
+	'login.or_key': 'أو أدخل مفتاح الوصول:',
 	'common.never': 'أبدًا',
 	'common.loading': 'جارٍ التحميل…',
 	'common.cancel': 'إلغاء',
@@ -321,10 +325,67 @@ const messages: Messages = {
 	'plan.confirm.undo': 'هل تريد استعادة كل العناصر؟',
 	'plan.confirm.purge': 'هل تريد حذف العزل نهائيًا؟ لا يمكن التراجع عن ذلك.',
 
+	'similar.title': 'الصور المتشابهة',
+	'similar.intro':
+		'الصورة نفسها بعد تغيير حجمها أو إعادة ضغطها أو تدويرها أو تعديلها قليلًا: يقارن Gemello مظهر الصور لا بايتاتها. أما النسخ المطابقة تمامًا فتُدرج ضمن الملفات المكررة.',
+	'similar.analyse': 'تحليل الصور',
+	'similar.analyse_new': 'تحليل الصور الجديدة',
+	'similar.running': 'جارٍ تحليل الصور… {done} / {total}',
+	'similar.stats': {
+		zero: 'لم تُحلَّل <strong>أي</strong> صورة',
+		one: 'حُلِّلت <strong>صورة واحدة</strong>',
+		two: 'حُلِّلت <strong>صورتان</strong>',
+		few: 'حُلِّلت <strong>{n}</strong> صور',
+		many: 'حُلِّلت <strong>{n}</strong> صورة',
+		other: 'حُلِّلت <strong>{n}</strong> صورة'
+	},
+	'similar.undecodable': {
+		zero: 'لا صور غير مقروءة',
+		one: 'صورة واحدة غير مقروءة',
+		two: 'صورتان غير مقروءتين',
+		few: '{n} صور غير مقروءة',
+		many: '{n} صورة غير مقروءة',
+		other: '{n} صورة غير مقروءة'
+	},
+	'similar.tolerance': 'درجة التسامح',
+	'similar.strict': 'صارمة',
+	'similar.loose': 'متساهلة',
+	'similar.groups': {
+		zero: 'لا توجد <strong>أي</strong> مجموعة من الصور المتشابهة',
+		one: '<strong>مجموعة واحدة</strong> من الصور المتشابهة',
+		two: '<strong>مجموعتان</strong> من الصور المتشابهة',
+		few: '<strong>{n}</strong> مجموعات من الصور المتشابهة',
+		many: '<strong>{n}</strong> مجموعة من الصور المتشابهة',
+		other: '<strong>{n}</strong> مجموعة من الصور المتشابهة'
+	},
+	'similar.reclaimable': 'يمكن استعادة {size} بالاحتفاظ بأفضل نسخة فقط من كل مجموعة',
+	'similar.best': 'أفضل جودة',
+	'similar.best_title': 'أعلى دقة، ثم أكبر ملف',
+	'similar.difference': 'Δ {n}',
+	'similar.difference_title': 'الفرق المرئي عن أفضل نسخة (0 = تبدو متطابقة)',
+	'similar.copies': {
+		zero: '+{n} نسخة مطابقة',
+		one: '+{n} نسخة مطابقة',
+		two: '+{n} نسختان مطابقتان',
+		few: '+{n} نسخ مطابقة',
+		many: '+{n} نسخة مطابقة',
+		other: '+{n} نسخة مطابقة'
+	},
+	'similar.open': 'فتح الصورة كاملة',
+	'similar.none': 'لم يُعثر على صور متشابهة عند درجة التسامح هذه.',
+	'similar.never':
+		'لم تُحلَّل الصور بعد. يقرأ التحليل كل صورة مرة واحدة (JPEG, PNG, WebP, GIF, BMP, TIFF)؛ ولا تتناول عمليات التشغيل اللاحقة إلا الصور الجديدة أو المعدّلة.',
+	'similar.remote_note': 'لا تُحلَّل الصور الموجودة على العُقد الأخرى بعد.',
+
 	'nodes.title': 'العُقد',
 	'nodes.intro':
 		'تشغّل الأجهزة الأخرى (جهاز NAS، أو حاسوب آخر) <code class="mono">{cmd}</code>: فهي تفهرس أقراصها بنفسها ولا ترسل إلى هنا سوى البيانات الوصفية والبصمات، وليس محتوى الملفات أبدًا.',
 	'nodes.add': 'إضافة عقدة',
+	'nodes.found': 'عُثر عليها في شبكتك',
+	'nodes.found_intro':
+		'تُعلن هذه الوكلاء عن نفسها على الشبكة المحلية. أدخل رمز الإقران الذي يعرضه الوكيل (على QNAP: <em>QTS › System Logs</em>) لإقرانه.',
+	'nodes.code': 'رمز الإقران',
+	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':
 		'على الجهاز الآخر، شغّل <code class="mono">{cmd}</code> (أو صورة Docker الخاصة بـ<em>agent</em> على جهاز NAS).',
 	'nodes.step_paste': 'انسخ سطر <code class="mono">{prefix}</code> الذي يعرضه والصقه هنا.',

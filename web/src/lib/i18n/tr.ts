@@ -18,7 +18,11 @@ const messages: Messages = {
 		'Bu merkeze ağdan erişilebiliyor: erişim anahtarını girin. Anahtar, merkez başlatıldığında yazdırılır (QNAP’ta: <em>QTS › System Logs</em>).',
 	'login.key': 'Erişim anahtarı',
 	'login.open': 'Aç',
-	'login.qts': 'QNAP hesabınızla oturum açın',
+	'login.qts': 'QTS’te oturum açın',
+	'login.qts_intro':
+		'Bu NAS’ta QTS’te yönetici olarak oturum açtınız mı? Gemello anahtar olmadan açılır: QTS’te oturum açın, ardından buraya dönün.',
+	'login.qts_retry': 'Oturum açtım',
+	'login.or_key': 'Ya da erişim anahtarını girin:',
 	'common.never': 'hiçbir zaman',
 	'common.loading': 'Yükleniyor…',
 	'common.cancel': 'İptal',
@@ -240,10 +244,45 @@ const messages: Messages = {
 	'plan.confirm.undo': 'Tüm öğeler geri yüklensin mi?',
 	'plan.confirm.purge': 'Karantina kalıcı olarak silinsin mi? Bu işlem geri alınamaz.',
 
+	'similar.title': 'Benzer fotoğraflar',
+	'similar.intro':
+		'Yeniden boyutlandırılmış, yeniden sıkıştırılmış, döndürülmüş ya da hafifçe düzenlenmiş aynı resim: Gemello fotoğrafların baytlarını değil, nasıl göründüklerini karşılaştırır. Birebir kopyalar yinelenen dosyalar altında listelenir.',
+	'similar.analyse': 'Fotoğrafları analiz et',
+	'similar.analyse_new': 'Yeni fotoğrafları analiz et',
+	'similar.running': 'Fotoğraflar analiz ediliyor… {done} / {total}',
+	'similar.stats': {
+		one: '<strong>{n}</strong> fotoğraf analiz edildi',
+		other: '<strong>{n}</strong> fotoğraf analiz edildi'
+	},
+	'similar.undecodable': { one: '{n} okunamadı', other: '{n} okunamadı' },
+	'similar.tolerance': 'Tolerans',
+	'similar.strict': 'Katı',
+	'similar.loose': 'Gevşek',
+	'similar.groups': {
+		one: '<strong>{n}</strong> benzer fotoğraf grubu',
+		other: '<strong>{n}</strong> benzer fotoğraf grubu'
+	},
+	'similar.reclaimable': 'Her birinin yalnızca en iyi sürümü tutularak {size} geri kazanılabilir',
+	'similar.best': 'En iyi kalite',
+	'similar.best_title': 'En yüksek çözünürlük, ardından en büyük dosya',
+	'similar.difference': 'Δ {n}',
+	'similar.difference_title': 'En iyi sürümle görsel fark (0 = aynı görünür)',
+	'similar.copies': { one: '+{n} birebir kopya', other: '+{n} birebir kopya' },
+	'similar.open': 'Resmin tamamını aç',
+	'similar.none': 'Bu toleransta benzer fotoğraf bulunamadı.',
+	'similar.never':
+		'Fotoğraflar henüz analiz edilmedi. Analiz her resmi bir kez okur (JPEG, PNG, WebP, GIF, BMP, TIFF); sonraki çalıştırmalar yalnızca yeni veya değiştirilmiş olanlara bakar.',
+	'similar.remote_note': 'Diğer düğümlerdeki fotoğraflar henüz analiz edilmiyor.',
+
 	'nodes.title': 'Düğümler',
 	'nodes.intro':
 		'Diğer makineler (bir NAS, başka bir bilgisayar) <code class="mono">{cmd}</code> çalıştırır: kendi disklerini dizinler ve buraya yalnızca meta verileri ve özetleri gönderir, dosya içeriklerini asla göndermez.',
 	'nodes.add': 'Düğüm ekle',
+	'nodes.found': 'Ağınızda bulunanlar',
+	'nodes.found_intro':
+		'Bu ajanlar kendilerini yerel ağda duyurur. Eşleştirmek için ajanın gösterdiği eşleştirme kodunu girin (QNAP’ta: <em>QTS › System Logs</em>).',
+	'nodes.code': 'Eşleştirme kodu',
+	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':
 		'Diğer makinede <code class="mono">{cmd}</code> komutunu çalıştırın (ya da NAS üzerinde <em>agent</em> Docker imajını kullanın).',
 	'nodes.step_paste':

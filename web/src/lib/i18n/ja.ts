@@ -18,7 +18,11 @@ const messages: Messages = {
 		'このハブはネットワークからアクセスできます。アクセスキーを入力してください。キーはハブの起動時に表示されます（QNAP では <em>QTS › システムログ</em>）。',
 	'login.key': 'アクセスキー',
 	'login.open': '開く',
-	'login.qts': 'QNAP アカウントでサインイン',
+	'login.qts': 'QTS にサインイン',
+	'login.qts_intro':
+		'この NAS の QTS に管理者としてサインインしていますか？その場合、Gemello はキーなしで開きます。QTS にサインインしてから、ここに戻ってください。',
+	'login.qts_retry': 'サインインしました',
+	'login.or_key': 'またはアクセスキーを入力：',
 	'common.never': 'なし',
 	'common.loading': '読み込み中…',
 	'common.cancel': 'キャンセル',
@@ -213,10 +217,39 @@ const messages: Messages = {
 	'plan.confirm.undo': 'すべての項目を復元しますか？',
 	'plan.confirm.purge': '隔離を完全に削除しますか？この操作は元に戻せません。',
 
+	'similar.title': '類似写真',
+	'similar.intro':
+		'サイズ変更、再圧縮、回転、または軽く編集された同じ画像です。Gemello はバイトではなく写真の見た目を比較します。完全なコピーは「重複ファイル」に表示されます。',
+	'similar.analyse': '写真を分析',
+	'similar.analyse_new': '新しい写真を分析',
+	'similar.running': '写真を分析中… {done} / {total}',
+	'similar.stats': { other: '<strong>{n}</strong> 枚の写真を分析済み' },
+	'similar.undecodable': { other: '{n} 枚は読み取り不可' },
+	'similar.tolerance': '許容度',
+	'similar.strict': '厳密',
+	'similar.loose': '緩い',
+	'similar.groups': { other: '類似写真のグループ <strong>{n}</strong> 件' },
+	'similar.reclaimable': '各グループで最良のバージョンだけを残すと {size} を解放できます',
+	'similar.best': '最高画質',
+	'similar.best_title': '解像度が最も高いもの、次にファイルサイズが最も大きいもの',
+	'similar.difference': 'Δ {n}',
+	'similar.difference_title': '最良のバージョンとの見た目の差（0 = 見た目は同一）',
+	'similar.copies': { other: '+{n} 件の完全なコピー' },
+	'similar.open': '画像全体を開く',
+	'similar.none': 'この許容度では類似写真は見つかりませんでした。',
+	'similar.never':
+		'写真はまだ分析されていません。分析ではすべての画像を 1 回読み込みます（JPEG、PNG、WebP、GIF、BMP、TIFF）。以降の実行では新規または変更された画像のみを確認します。',
+	'similar.remote_note': '他のノード上の写真はまだ分析されません。',
+
 	'nodes.title': 'ノード',
 	'nodes.intro':
 		'他のマシン（NAS や別のコンピューター）で <code class="mono">{cmd}</code> を実行します。各マシンは自分のディスクをインデックスし、メタデータとダイジェストだけをここに送信します。ファイルの内容は送信しません。',
 	'nodes.add': 'ノードを追加',
+	'nodes.found': 'ネットワーク上で検出',
+	'nodes.found_intro':
+		'これらのエージェントはローカルネットワーク上で自身を通知しています。エージェントが表示するペアリングコード（QNAP では <em>QTS › システムログ</em>）を入力してペアリングします。',
+	'nodes.code': 'ペアリングコード',
+	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':
 		'もう一方のマシンで <code class="mono">{cmd}</code> を実行します（NAS では <em>agent</em> Docker イメージを使用）。',
 	'nodes.step_paste':

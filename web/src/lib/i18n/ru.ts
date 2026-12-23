@@ -18,7 +18,11 @@ const messages: Messages = {
 		'Этот хаб доступен из сети: введите его ключ доступа. Он выводится при запуске хаба (на QNAP: <em>QTS › Системные журналы</em>).',
 	'login.key': 'Ключ доступа',
 	'login.open': 'Открыть',
-	'login.qts': 'Войти с учётной записью QNAP',
+	'login.qts': 'Войти в QTS',
+	'login.qts_intro':
+		'Вы вошли в QTS как администратор этого NAS? Gemello откроется без ключа: войдите в QTS, затем вернитесь сюда.',
+	'login.qts_retry': 'Вход выполнен',
+	'login.or_key': 'Или введите ключ доступа:',
 	'common.never': 'никогда',
 	'common.loading': 'Загрузка…',
 	'common.cancel': 'Отмена',
@@ -281,10 +285,59 @@ const messages: Messages = {
 	'plan.confirm.undo': 'Восстановить все элементы?',
 	'plan.confirm.purge': 'Удалить карантин навсегда? Это действие нельзя отменить.',
 
+	'similar.title': 'Похожие фото',
+	'similar.intro':
+		'Одна и та же фотография с изменённым размером, пересжатая, повёрнутая или слегка отредактированная: Gemello сравнивает, как выглядят фото, а не их байты. Точные копии перечислены в разделе «Дубликаты файлов».',
+	'similar.analyse': 'Проанализировать фото',
+	'similar.analyse_new': 'Проанализировать новые фото',
+	'similar.running': 'Анализ фото… {done} / {total}',
+	'similar.stats': {
+		one: 'Проанализировано фото: <strong>{n}</strong>',
+		few: 'Проанализировано фото: <strong>{n}</strong>',
+		many: 'Проанализировано фото: <strong>{n}</strong>',
+		other: 'Проанализировано фото: <strong>{n}</strong>'
+	},
+	'similar.undecodable': {
+		one: '{n} нечитаемое',
+		few: '{n} нечитаемых',
+		many: '{n} нечитаемых',
+		other: '{n} нечитаемых'
+	},
+	'similar.tolerance': 'Допуск',
+	'similar.strict': 'Строго',
+	'similar.loose': 'Свободно',
+	'similar.groups': {
+		one: '<strong>{n}</strong> группа похожих фото',
+		few: '<strong>{n}</strong> группы похожих фото',
+		many: '<strong>{n}</strong> групп похожих фото',
+		other: '<strong>{n}</strong> группы похожих фото'
+	},
+	'similar.reclaimable': '{size} можно освободить, оставив только лучшую версию каждого',
+	'similar.best': 'Лучшее качество',
+	'similar.best_title': 'Наибольшее разрешение, затем наибольший размер файла',
+	'similar.difference': 'Δ {n}',
+	'similar.difference_title': 'Визуальное отличие от лучшей версии (0 = выглядит идентично)',
+	'similar.copies': {
+		one: '+{n} точная копия',
+		few: '+{n} точные копии',
+		many: '+{n} точных копий',
+		other: '+{n} точной копии'
+	},
+	'similar.open': 'Открыть изображение целиком',
+	'similar.none': 'При этом допуске похожих фото не найдено.',
+	'similar.never':
+		'Фото ещё не анализировались. Анализ читает каждое изображение один раз (JPEG, PNG, WebP, GIF, BMP, TIFF); последующие запуски проверяют только новые или изменённые.',
+	'similar.remote_note': 'Фото на других узлах пока не анализируются.',
+
 	'nodes.title': 'Узлы',
 	'nodes.intro':
 		'Другие устройства (NAS, другой компьютер) запускают <code class="mono">{cmd}</code>: они индексируют свои диски и отправляют сюда только метаданные и хеши, но никогда не содержимое файлов.',
 	'nodes.add': 'Добавить узел',
+	'nodes.found': 'Найдено в вашей сети',
+	'nodes.found_intro':
+		'Эти агенты сообщают о себе в локальной сети. Чтобы связать агента, введите код связывания, который он показывает (на QNAP: <em>QTS › Системные журналы</em>).',
+	'nodes.code': 'Код связывания',
+	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':
 		'На другом устройстве выполните <code class="mono">{cmd}</code> (или запустите Docker-образ <em>agent</em> на NAS).',
 	'nodes.step_paste':

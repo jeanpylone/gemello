@@ -18,7 +18,11 @@ const messages: Messages = {
 		'Questo hub è raggiungibile dalla rete: inserisci la sua chiave di accesso. Viene mostrata all’avvio dell’hub (su un QNAP: <em>QTS › Log di sistema</em>).',
 	'login.key': 'Chiave di accesso',
 	'login.open': 'Apri',
-	'login.qts': 'Accedi con il tuo account QNAP',
+	'login.qts': 'Accedi a QTS',
+	'login.qts_intro':
+		'Hai effettuato l’accesso a QTS come amministratore di questo NAS? Gemello si apre senza la chiave: accedi a QTS, poi torna qui.',
+	'login.qts_retry': 'Ho effettuato l’accesso',
+	'login.or_key': 'Oppure inserisci la chiave di accesso:',
 	'common.never': 'mai',
 	'common.loading': 'Caricamento…',
 	'common.cancel': 'Annulla',
@@ -263,10 +267,56 @@ const messages: Messages = {
 	'plan.confirm.undo': 'Ripristinare tutti gli elementi?',
 	'plan.confirm.purge': 'Eliminare definitivamente la quarantena? L’operazione è irreversibile.',
 
+	'similar.title': 'Foto simili',
+	'similar.intro':
+		'La stessa immagine ridimensionata, ricompressa, ruotata o leggermente modificata: Gemello confronta l’aspetto delle foto, non i loro byte. Le copie esatte sono elencate in file duplicati.',
+	'similar.analyse': 'Analizza le foto',
+	'similar.analyse_new': 'Analizza le nuove foto',
+	'similar.running': 'Analisi delle foto… {done} / {total}',
+	'similar.stats': {
+		one: '<strong>{n}</strong> foto analizzata',
+		many: '<strong>{n}</strong> di foto analizzate',
+		other: '<strong>{n}</strong> foto analizzate'
+	},
+	'similar.undecodable': {
+		one: '{n} illeggibile',
+		many: '{n} illeggibili',
+		other: '{n} illeggibili'
+	},
+	'similar.tolerance': 'Tolleranza',
+	'similar.strict': 'Rigorosa',
+	'similar.loose': 'Ampia',
+	'similar.groups': {
+		one: '<strong>{n}</strong> gruppo di foto simili',
+		many: '<strong>{n}</strong> di gruppi di foto simili',
+		other: '<strong>{n}</strong> gruppi di foto simili'
+	},
+	'similar.reclaimable': '{size} recuperabili conservando solo la versione migliore di ciascuna',
+	'similar.best': 'Qualità migliore',
+	'similar.best_title': 'Risoluzione più alta, poi file più grande',
+	'similar.difference': 'Δ {n}',
+	'similar.difference_title':
+		'Differenza visiva rispetto alla versione migliore (0 = identica alla vista)',
+	'similar.copies': {
+		one: '+{n} copia esatta',
+		many: '+{n} di copie esatte',
+		other: '+{n} copie esatte'
+	},
+	'similar.open': 'Apri l’immagine intera',
+	'similar.none': 'Nessuna foto simile trovata con questa tolleranza.',
+	'similar.never':
+		'Le foto non sono ancora state analizzate. L’analisi legge ogni immagine una volta (JPEG, PNG, WebP, GIF, BMP, TIFF); le analisi successive considerano solo quelle nuove o modificate.',
+	'similar.remote_note': 'Le foto sugli altri nodi non vengono ancora analizzate.',
+
 	'nodes.title': 'Nodi',
 	'nodes.intro':
 		'Altre macchine (un NAS, un altro computer) eseguono <code class="mono">{cmd}</code>: indicizzano i propri dischi e inviano qui solo metadati e impronte, mai il contenuto dei file.',
 	'nodes.add': 'Aggiungi un nodo',
+	'nodes.found': 'Trovati sulla tua rete',
+	'nodes.found_intro':
+		'Questi agent si annunciano sulla rete locale. Inserisci il codice di associazione mostrato dall’agent (su un QNAP: <em>QTS › Log di sistema</em>) per associarlo.',
+	'nodes.code': 'Codice di associazione',
+	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':
 		'Sull’altra macchina esegui <code class="mono">{cmd}</code> (oppure l’immagine Docker <em>agent</em> su un NAS).',
 	'nodes.step_paste':

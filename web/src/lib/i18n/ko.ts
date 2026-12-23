@@ -18,7 +18,11 @@ const messages: Messages = {
 		'이 허브는 네트워크에서 접근할 수 있습니다. 액세스 키를 입력하세요. 키는 허브가 시작될 때 출력됩니다(QNAP에서는 <em>QTS › 시스템 로그</em>).',
 	'login.key': '액세스 키',
 	'login.open': '열기',
-	'login.qts': 'QNAP 계정으로 로그인',
+	'login.qts': 'QTS에 로그인',
+	'login.qts_intro':
+		'이 NAS의 QTS에 관리자로 로그인되어 있나요? 그러면 Gemello가 키 없이 열립니다. QTS에 로그인한 다음 여기로 돌아오세요.',
+	'login.qts_retry': '로그인했습니다',
+	'login.or_key': '또는 액세스 키를 입력하세요:',
 	'common.never': '없음',
 	'common.loading': '불러오는 중…',
 	'common.cancel': '취소',
@@ -210,10 +214,39 @@ const messages: Messages = {
 	'plan.confirm.undo': '모든 항목을 복원할까요?',
 	'plan.confirm.purge': '격리를 영구적으로 삭제할까요? 이 작업은 되돌릴 수 없습니다.',
 
+	'similar.title': '유사한 사진',
+	'similar.intro':
+		'크기를 바꾸거나, 다시 압축하거나, 회전하거나, 가볍게 편집한 같은 사진입니다. Gemello는 바이트가 아니라 사진의 모습을 비교합니다. 완전히 같은 사본은 중복 파일에 표시됩니다.',
+	'similar.analyse': '사진 분석',
+	'similar.analyse_new': '새 사진 분석',
+	'similar.running': '사진 분석 중… {done} / {total}',
+	'similar.stats': { other: '사진 <strong>{n}</strong>장 분석됨' },
+	'similar.undecodable': { other: '{n}장 읽을 수 없음' },
+	'similar.tolerance': '허용 오차',
+	'similar.strict': '엄격',
+	'similar.loose': '느슨',
+	'similar.groups': { other: '유사한 사진 그룹 <strong>{n}</strong>개' },
+	'similar.reclaimable': '각 그룹에서 가장 좋은 버전만 남기면 {size} 확보 가능',
+	'similar.best': '최고 품질',
+	'similar.best_title': '해상도가 가장 높은 것, 그다음 파일이 가장 큰 것',
+	'similar.difference': 'Δ {n}',
+	'similar.difference_title': '가장 좋은 버전과의 시각적 차이(0 = 똑같아 보임)',
+	'similar.copies': { other: '+완전한 사본 {n}개' },
+	'similar.open': '전체 사진 열기',
+	'similar.none': '이 허용 오차에서는 유사한 사진이 없습니다.',
+	'similar.never':
+		'아직 사진을 분석하지 않았습니다. 분석은 모든 사진을 한 번씩 읽습니다(JPEG, PNG, WebP, GIF, BMP, TIFF). 이후 실행에서는 새 사진이나 수정된 사진만 확인합니다.',
+	'similar.remote_note': '다른 노드의 사진은 아직 분석하지 않습니다.',
+
 	'nodes.title': '노드',
 	'nodes.intro':
 		'다른 기기(NAS나 다른 컴퓨터)에서 <code class="mono">{cmd}</code>를 실행합니다. 각 기기는 자신의 디스크를 색인하고 메타데이터와 다이제스트만 이곳으로 보내며, 파일 내용은 절대 보내지 않습니다.',
 	'nodes.add': '노드 추가',
+	'nodes.found': '네트워크에서 발견됨',
+	'nodes.found_intro':
+		'이 에이전트들은 로컬 네트워크에 자신을 알립니다. 에이전트가 표시하는 페어링 코드(QNAP에서는 <em>QTS › 시스템 로그</em>)를 입력해 페어링하세요.',
+	'nodes.code': '페어링 코드',
+	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':
 		'다른 기기에서 <code class="mono">{cmd}</code>를 실행합니다(NAS에서는 <em>agent</em> Docker 이미지 사용).',
 	'nodes.step_paste': '출력된 <code class="mono">{prefix}</code> 줄을 복사해 여기에 붙여 넣으세요.',

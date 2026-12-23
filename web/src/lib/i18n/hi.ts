@@ -18,7 +18,11 @@ const messages: Messages = {
 		'यह हब नेटवर्क से पहुँच में है: इसकी एक्सेस की दर्ज करें। हब शुरू होने पर यह दिखाई जाती है (QNAP पर: <em>QTS › System Logs</em>)।',
 	'login.key': 'एक्सेस की',
 	'login.open': 'खोलें',
-	'login.qts': 'अपने QNAP खाते से साइन इन करें',
+	'login.qts': 'QTS में साइन इन करें',
+	'login.qts_intro':
+		'क्या आप इस NAS पर QTS में एडमिनिस्ट्रेटर के रूप में साइन इन हैं? तब Gemello बिना की के खुलता है: QTS में साइन इन करें, फिर यहाँ लौटें।',
+	'login.qts_retry': 'मैंने साइन इन कर लिया है',
+	'login.or_key': 'या एक्सेस की दर्ज करें:',
 	'common.never': 'कभी नहीं',
 	'common.loading': 'लोड हो रहा है…',
 	'common.cancel': 'रद्द करें',
@@ -238,10 +242,45 @@ const messages: Messages = {
 	'plan.confirm.undo': 'हर आइटम वापस लाएँ?',
 	'plan.confirm.purge': 'क्वारंटीन हमेशा के लिए मिटाएँ? इसे पूर्ववत नहीं किया जा सकेगा।',
 
+	'similar.title': 'मिलती-जुलती फ़ोटो',
+	'similar.intro':
+		'एक ही तस्वीर, जिसका आकार बदला गया हो, दोबारा कंप्रेस की गई हो, घुमाई गई हो या थोड़ी एडिट की गई हो: Gemello तुलना करता है कि फ़ोटो दिखती कैसी हैं, उनके बाइट्स नहीं। हूबहू कॉपियाँ डुप्लिकेट फ़ाइलों में दिखाई जाती हैं।',
+	'similar.analyse': 'फ़ोटो का विश्लेषण करें',
+	'similar.analyse_new': 'नई फ़ोटो का विश्लेषण करें',
+	'similar.running': 'फ़ोटो का विश्लेषण हो रहा है… {done} / {total}',
+	'similar.stats': {
+		one: '<strong>{n}</strong> फ़ोटो का विश्लेषण हुआ',
+		other: '<strong>{n}</strong> फ़ोटो का विश्लेषण हुआ'
+	},
+	'similar.undecodable': { one: '{n} पढ़ी नहीं जा सकी', other: '{n} पढ़ी नहीं जा सकीं' },
+	'similar.tolerance': 'सहनशीलता',
+	'similar.strict': 'सख़्त',
+	'similar.loose': 'ढीली',
+	'similar.groups': {
+		one: '<strong>{n}</strong> मिलती-जुलती फ़ोटो का समूह',
+		other: '<strong>{n}</strong> मिलती-जुलती फ़ोटो के समूह'
+	},
+	'similar.reclaimable': 'हर एक का सिर्फ़ सबसे अच्छा संस्करण रखकर {size} वापस पाएँ',
+	'similar.best': 'सबसे अच्छी गुणवत्ता',
+	'similar.best_title': 'सबसे ज़्यादा रेज़ोल्यूशन, फिर सबसे बड़ी फ़ाइल',
+	'similar.difference': 'Δ {n}',
+	'similar.difference_title': 'सबसे अच्छे संस्करण से दिखने में अंतर (0 = बिल्कुल एक जैसी दिखती है)',
+	'similar.copies': { one: '+{n} हूबहू कॉपी', other: '+{n} हूबहू कॉपियाँ' },
+	'similar.open': 'पूरी तस्वीर खोलें',
+	'similar.none': 'इस सहनशीलता पर कोई मिलती-जुलती फ़ोटो नहीं मिली।',
+	'similar.never':
+		'फ़ोटो का अभी विश्लेषण नहीं हुआ है। विश्लेषण हर तस्वीर को एक बार पढ़ता है (JPEG, PNG, WebP, GIF, BMP, TIFF); बाद के रन सिर्फ़ नई या बदली हुई फ़ोटो देखते हैं।',
+	'similar.remote_note': 'दूसरे नोड पर मौजूद फ़ोटो का अभी विश्लेषण नहीं होता।',
+
 	'nodes.title': 'नोड',
 	'nodes.intro':
 		'दूसरी मशीनें (कोई NAS, कोई दूसरा कंप्यूटर) <code class="mono">{cmd}</code> चलाती हैं: वे अपनी डिस्क इंडेक्स करती हैं और यहाँ सिर्फ़ मेटाडेटा और डाइजेस्ट भेजती हैं, फ़ाइलों की सामग्री कभी नहीं।',
 	'nodes.add': 'नोड जोड़ें',
+	'nodes.found': 'आपके नेटवर्क पर मिले',
+	'nodes.found_intro':
+		'ये एजेंट लोकल नेटवर्क पर अपनी मौजूदगी की घोषणा करते हैं। पेयर करने के लिए एजेंट द्वारा दिखाया गया पेयरिंग कोड दर्ज करें (QNAP पर: <em>QTS › System Logs</em>)।',
+	'nodes.code': 'पेयरिंग कोड',
+	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':
 		'दूसरी मशीन पर <code class="mono">{cmd}</code> चलाएँ (या NAS पर <em>agent</em> Docker इमेज)।',
 	'nodes.step_paste':

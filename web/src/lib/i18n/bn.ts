@@ -18,7 +18,11 @@ const messages: Messages = {
 		'এই হাবটি নেটওয়ার্ক থেকে অ্যাক্সেস করা যায়: এর অ্যাক্সেস কী লিখুন। হাব চালু হওয়ার সময় এটি দেখানো হয় (QNAP-এ: <em>QTS › System Logs</em>)।',
 	'login.key': 'অ্যাক্সেস কী',
 	'login.open': 'খুলুন',
-	'login.qts': 'আপনার QNAP অ্যাকাউন্ট দিয়ে সাইন ইন করুন',
+	'login.qts': 'QTS-এ সাইন ইন করুন',
+	'login.qts_intro':
+		'এই NAS-এ অ্যাডমিনিস্ট্রেটর হিসেবে QTS-এ সাইন ইন করা আছেন? তাহলে Gemello কী ছাড়াই খোলে: QTS-এ সাইন ইন করুন, তারপর এখানে ফিরে আসুন।',
+	'login.qts_retry': 'আমি সাইন ইন করেছি',
+	'login.or_key': 'অথবা অ্যাক্সেস কী লিখুন:',
 	'common.never': 'কখনও না',
 	'common.loading': 'লোড হচ্ছে…',
 	'common.cancel': 'বাতিল',
@@ -239,10 +243,45 @@ const messages: Messages = {
 	'plan.confirm.undo': 'সব আইটেম ফিরিয়ে আনবেন?',
 	'plan.confirm.purge': 'কোয়ারেন্টাইন চিরতরে মুছে ফেলবেন? এটি আর ফেরানো যাবে না।',
 
+	'similar.title': 'একই রকম ছবি',
+	'similar.intro':
+		'একই ছবি, যার আকার বদলানো হয়েছে, আবার কমপ্রেস করা হয়েছে, ঘোরানো হয়েছে বা সামান্য এডিট করা হয়েছে: Gemello ছবিগুলো দেখতে কেমন তা তুলনা করে, তাদের বাইট নয়। হুবহু কপিগুলো ডুপ্লিকেট ফাইলের তালিকায় থাকে।',
+	'similar.analyse': 'ছবি বিশ্লেষণ করুন',
+	'similar.analyse_new': 'নতুন ছবি বিশ্লেষণ করুন',
+	'similar.running': 'ছবি বিশ্লেষণ করা হচ্ছে… {done} / {total}',
+	'similar.stats': {
+		one: '<strong>{n}</strong>টি ছবি বিশ্লেষণ করা হয়েছে',
+		other: '<strong>{n}</strong>টি ছবি বিশ্লেষণ করা হয়েছে'
+	},
+	'similar.undecodable': { one: '{n}টি পড়া যায়নি', other: '{n}টি পড়া যায়নি' },
+	'similar.tolerance': 'সহনশীলতা',
+	'similar.strict': 'কঠোর',
+	'similar.loose': 'শিথিল',
+	'similar.groups': {
+		one: '<strong>{n}</strong>টি একই রকম ছবির গ্রুপ',
+		other: '<strong>{n}</strong>টি একই রকম ছবির গ্রুপ'
+	},
+	'similar.reclaimable': 'প্রতিটির শুধু সেরা সংস্করণ রাখলে {size} খালি করা যাবে',
+	'similar.best': 'সেরা মান',
+	'similar.best_title': 'সর্বোচ্চ রেজোলিউশন, তারপর সবচেয়ে বড় ফাইল',
+	'similar.difference': 'Δ {n}',
+	'similar.difference_title': 'সেরা সংস্করণের সঙ্গে দৃশ্যগত পার্থক্য (0 = দেখতে হুবহু এক)',
+	'similar.copies': { one: '+{n}টি হুবহু কপি', other: '+{n}টি হুবহু কপি' },
+	'similar.open': 'পুরো ছবিটি খুলুন',
+	'similar.none': 'এই সহনশীলতায় কোনো একই রকম ছবি পাওয়া যায়নি।',
+	'similar.never':
+		'ছবিগুলো এখনও বিশ্লেষণ করা হয়নি। বিশ্লেষণে প্রতিটি ছবি একবার পড়া হয় (JPEG, PNG, WebP, GIF, BMP, TIFF); পরের রানগুলোতে শুধু নতুন বা পরিবর্তিত ছবি দেখা হয়।',
+	'similar.remote_note': 'অন্য নোডের ছবি এখনও বিশ্লেষণ করা হয় না।',
+
 	'nodes.title': 'নোড',
 	'nodes.intro':
 		'অন্য মেশিনগুলো (একটি NAS, আরেকটি কম্পিউটার) <code class="mono">{cmd}</code> চালায়: সেগুলো নিজেদের ডিস্ক ইনডেক্স করে এবং এখানে শুধু মেটাডেটা ও ডাইজেস্ট পাঠায়, কখনও ফাইলের কনটেন্ট নয়।',
 	'nodes.add': 'নোড যোগ করুন',
+	'nodes.found': 'আপনার নেটওয়ার্কে পাওয়া গেছে',
+	'nodes.found_intro':
+		'এই এজেন্টগুলো লোকাল নেটওয়ার্কে নিজেদের উপস্থিতি জানায়। পেয়ার করতে এজেন্ট যে পেয়ারিং কোড দেখায় সেটি লিখুন (QNAP-এ: <em>QTS › System Logs</em>)।',
+	'nodes.code': 'পেয়ারিং কোড',
+	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':
 		'অন্য মেশিনে <code class="mono">{cmd}</code> চালান (অথবা NAS-এ <em>agent</em> Docker ইমেজ)।',
 	'nodes.step_paste':

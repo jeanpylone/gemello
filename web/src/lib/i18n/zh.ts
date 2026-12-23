@@ -18,7 +18,11 @@ const messages: Messages = {
 		'此中心节点可通过网络访问：请输入其访问密钥。密钥会在中心节点启动时输出（QNAP 上见 <em>QTS › 系统日志</em>）。',
 	'login.key': '访问密钥',
 	'login.open': '打开',
-	'login.qts': '使用 QNAP 账户登录',
+	'login.qts': '登录 QTS',
+	'login.qts_intro':
+		'已在此 NAS 上以管理员身份登录 QTS？Gemello 无需密钥即可打开：请先登录 QTS，然后返回此处。',
+	'login.qts_retry': '我已登录',
+	'login.or_key': '或输入访问密钥：',
 	'common.never': '从未',
 	'common.loading': '加载中…',
 	'common.cancel': '取消',
@@ -206,10 +210,39 @@ const messages: Messages = {
 	'plan.confirm.undo': '恢复所有项目？',
 	'plan.confirm.purge': '永久删除隔离区？此操作无法撤销。',
 
+	'similar.title': '相似照片',
+	'similar.intro':
+		'同一张图片经过缩放、重新压缩、旋转或轻微编辑：Gemello 比较的是照片的外观，而不是字节。完全相同的副本列在“重复文件”中。',
+	'similar.analyse': '分析照片',
+	'similar.analyse_new': '分析新照片',
+	'similar.running': '正在分析照片… {done} / {total}',
+	'similar.stats': { other: '已分析 <strong>{n}</strong> 张照片' },
+	'similar.undecodable': { other: '{n} 张无法读取' },
+	'similar.tolerance': '容差',
+	'similar.strict': '严格',
+	'similar.loose': '宽松',
+	'similar.groups': { other: '<strong>{n}</strong> 组相似照片' },
+	'similar.reclaimable': '每组只保留最佳版本，可释放 {size}',
+	'similar.best': '最佳质量',
+	'similar.best_title': '分辨率最高者优先，其次是文件最大者',
+	'similar.difference': 'Δ {n}',
+	'similar.difference_title': '与最佳版本的视觉差异（0 = 看起来完全相同）',
+	'similar.copies': { other: '+{n} 个完全相同的副本' },
+	'similar.open': '打开完整图片',
+	'similar.none': '在此容差下未找到相似照片。',
+	'similar.never':
+		'尚未分析照片。分析会将每张图片读取一次（JPEG、PNG、WebP、GIF、BMP、TIFF）；之后的运行只检查新增或修改过的照片。',
+	'similar.remote_note': '其他节点上的照片暂不分析。',
+
 	'nodes.title': '节点',
 	'nodes.intro':
 		'其他机器（NAS 或另一台电脑）运行 <code class="mono">{cmd}</code>：它们为自己的磁盘建立索引，只把元数据和摘要发送到这里，从不发送文件内容。',
 	'nodes.add': '添加节点',
+	'nodes.found': '在本地网络中发现',
+	'nodes.found_intro':
+		'这些代理会在本地网络中广播自身。输入代理显示的配对码（QNAP 上见 <em>QTS › 系统日志</em>）即可完成配对。',
+	'nodes.code': '配对码',
+	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':
 		'在另一台机器上运行 <code class="mono">{cmd}</code>（在 NAS 上可使用 <em>agent</em> Docker 镜像）。',
 	'nodes.step_paste': '复制它输出的 <code class="mono">{prefix}</code> 行，并粘贴到这里。',

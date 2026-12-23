@@ -18,7 +18,11 @@ const messages: Messages = {
 		'Hub ini dapat diakses dari jaringan: masukkan kunci aksesnya. Kunci ini ditampilkan saat hub dimulai (di QNAP: <em>QTS › System Logs</em>).',
 	'login.key': 'Kunci akses',
 	'login.open': 'Buka',
-	'login.qts': 'Masuk dengan akun QNAP Anda',
+	'login.qts': 'Masuk ke QTS',
+	'login.qts_intro':
+		'Sudah masuk ke QTS sebagai administrator di NAS ini? Gemello terbuka tanpa kunci: masuk ke QTS, lalu kembali ke sini.',
+	'login.qts_retry': 'Saya sudah masuk',
+	'login.or_key': 'Atau masukkan kunci akses:',
 	'common.never': 'belum pernah',
 	'common.loading': 'Memuat…',
 	'common.cancel': 'Batal',
@@ -211,10 +215,40 @@ const messages: Messages = {
 	'plan.confirm.undo': 'Pulihkan semua item?',
 	'plan.confirm.purge': 'Hapus karantina secara permanen — tindakan ini tidak dapat dibatalkan?',
 
+	'similar.title': 'Foto mirip',
+	'similar.intro':
+		'Gambar yang sama yang diubah ukurannya, dikompresi ulang, diputar, atau sedikit diedit: Gemello membandingkan tampilan foto, bukan byte-nya. Salinan persis tercantum di bagian file duplikat.',
+	'similar.analyse': 'Analisis foto',
+	'similar.analyse_new': 'Analisis foto baru',
+	'similar.running': 'Menganalisis foto… {done} / {total}',
+	'similar.stats': { other: '<strong>{n}</strong> foto dianalisis' },
+	'similar.undecodable': { other: '{n} tidak terbaca' },
+	'similar.tolerance': 'Toleransi',
+	'similar.strict': 'Ketat',
+	'similar.loose': 'Longgar',
+	'similar.groups': { other: '<strong>{n}</strong> grup foto mirip' },
+	'similar.reclaimable':
+		'{size} dapat dikosongkan dengan hanya menyimpan versi terbaik dari masing-masing',
+	'similar.best': 'Kualitas terbaik',
+	'similar.best_title': 'Resolusi tertinggi, lalu file terbesar',
+	'similar.difference': 'Δ {n}',
+	'similar.difference_title': 'Perbedaan visual dengan versi terbaik (0 = terlihat identik)',
+	'similar.copies': { other: '+{n} salinan persis' },
+	'similar.open': 'Buka gambar penuh',
+	'similar.none': 'Tidak ada foto mirip pada toleransi ini.',
+	'similar.never':
+		'Foto belum dianalisis. Analisis membaca setiap gambar sekali (JPEG, PNG, WebP, GIF, BMP, TIFF); proses berikutnya hanya memeriksa foto yang baru atau diubah.',
+	'similar.remote_note': 'Foto di node lain belum dianalisis.',
+
 	'nodes.title': 'Node',
 	'nodes.intro':
 		'Mesin lain (NAS, komputer lain) menjalankan <code class="mono">{cmd}</code>: mesin tersebut mengindeks disknya sendiri dan hanya mengirim metadata serta digest ke sini, tidak pernah isi file.',
 	'nodes.add': 'Tambah node',
+	'nodes.found': 'Ditemukan di jaringan Anda',
+	'nodes.found_intro':
+		'Agent ini mengumumkan dirinya di jaringan lokal. Masukkan kode pemasangan yang ditampilkan agent (di QNAP: <em>QTS › System Logs</em>) untuk memasangkannya.',
+	'nodes.code': 'Kode pemasangan',
+	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':
 		'Di mesin lain, jalankan <code class="mono">{cmd}</code> (atau image Docker <em>agent</em> di NAS).',
 	'nodes.step_paste':

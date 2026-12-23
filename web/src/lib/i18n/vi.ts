@@ -18,7 +18,11 @@ const messages: Messages = {
 		'Hub này có thể truy cập từ mạng: hãy nhập khóa truy cập. Khóa được in ra khi hub khởi động (trên QNAP: <em>QTS › System Logs</em>).',
 	'login.key': 'Khóa truy cập',
 	'login.open': 'Mở',
-	'login.qts': 'Đăng nhập bằng tài khoản QNAP',
+	'login.qts': 'Đăng nhập QTS',
+	'login.qts_intro':
+		'Đã đăng nhập QTS với quyền quản trị viên trên NAS này? Gemello sẽ mở mà không cần khóa: hãy đăng nhập QTS rồi quay lại đây.',
+	'login.qts_retry': 'Tôi đã đăng nhập',
+	'login.or_key': 'Hoặc nhập khóa truy cập:',
 	'common.never': 'chưa bao giờ',
 	'common.loading': 'Đang tải…',
 	'common.cancel': 'Hủy',
@@ -211,10 +215,39 @@ const messages: Messages = {
 	'plan.confirm.undo': 'Khôi phục mọi mục?',
 	'plan.confirm.purge': 'Xóa vĩnh viễn vùng cách ly — thao tác này không thể hoàn tác?',
 
+	'similar.title': 'Ảnh tương tự',
+	'similar.intro':
+		'Cùng một bức ảnh đã được đổi kích thước, nén lại, xoay hoặc chỉnh sửa nhẹ: Gemello so sánh hình thức của ảnh, không phải từng byte. Các bản sao giống hệt được liệt kê trong mục tệp trùng lặp.',
+	'similar.analyse': 'Phân tích ảnh',
+	'similar.analyse_new': 'Phân tích ảnh mới',
+	'similar.running': 'Đang phân tích ảnh… {done} / {total}',
+	'similar.stats': { other: 'Đã phân tích <strong>{n}</strong> ảnh' },
+	'similar.undecodable': { other: '{n} ảnh không đọc được' },
+	'similar.tolerance': 'Dung sai',
+	'similar.strict': 'Chặt',
+	'similar.loose': 'Lỏng',
+	'similar.groups': { other: '<strong>{n}</strong> nhóm ảnh tương tự' },
+	'similar.reclaimable': 'Có thể giải phóng {size} nếu chỉ giữ phiên bản tốt nhất của mỗi nhóm',
+	'similar.best': 'Chất lượng tốt nhất',
+	'similar.best_title': 'Độ phân giải cao nhất, sau đó là tệp lớn nhất',
+	'similar.difference': 'Δ {n}',
+	'similar.difference_title': 'Khác biệt hình ảnh so với phiên bản tốt nhất (0 = trông giống hệt)',
+	'similar.copies': { other: '+{n} bản sao giống hệt' },
+	'similar.open': 'Mở toàn bộ ảnh',
+	'similar.none': 'Không tìm thấy ảnh tương tự ở mức dung sai này.',
+	'similar.never':
+		'Ảnh chưa được phân tích. Quá trình phân tích đọc mỗi ảnh một lần (JPEG, PNG, WebP, GIF, BMP, TIFF); các lần chạy sau chỉ xem ảnh mới hoặc đã sửa đổi.',
+	'similar.remote_note': 'Ảnh trên các nút khác chưa được phân tích.',
+
 	'nodes.title': 'Nút',
 	'nodes.intro':
 		'Các máy khác (NAS, máy tính khác) chạy <code class="mono">{cmd}</code>: chúng lập chỉ mục ổ đĩa của chính mình và chỉ gửi siêu dữ liệu cùng mã băm về đây, không bao giờ gửi nội dung tệp.',
 	'nodes.add': 'Thêm nút',
+	'nodes.found': 'Tìm thấy trên mạng của bạn',
+	'nodes.found_intro':
+		'Các agent này tự thông báo trên mạng cục bộ. Nhập mã ghép nối mà agent hiển thị (trên QNAP: <em>QTS › System Logs</em>) để ghép nối.',
+	'nodes.code': 'Mã ghép nối',
+	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':
 		'Trên máy kia, chạy <code class="mono">{cmd}</code> (hoặc dùng image Docker <em>agent</em> trên NAS).',
 	'nodes.step_paste':
