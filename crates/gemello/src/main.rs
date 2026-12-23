@@ -108,6 +108,12 @@ enum Command {
         /// Address hubs should use, e.g. nas.local:7461 [default: --bind].
         #[arg(long)]
         advertise: Option<String>,
+        /// Plain-HTTP health endpoint for `gemello daemon` (loopback).
+        #[arg(long)]
+        health: Option<SocketAddr>,
+        /// Let paired hubs execute plans on this machine's files.
+        #[arg(long)]
+        allow_actions: bool,
     },
     /// Remote nodes (agents) of this hub.
     Node {
@@ -116,8 +122,9 @@ enum Command {
     },
     /// Supervise the hub: health checks, restarts, signed updates with rollback.
     Daemon {
-        #[arg(long, default_value = gemello_hub::DEFAULT_BIND)]
-        bind: SocketAddr,
+        /// Hub: web UI address. Agent: loopback health endpoint [default: 127.0.0.1:7462].
+        #[arg(long)]
+        bind: Option<SocketAddr>,
         /// Directory holding signed releases (repeatable), e.g. a NAS share or dist/.
         #[arg(long, env = "GEMELLO_UPDATE_SOURCE")]
         source: Vec<PathBuf>,
@@ -127,6 +134,9 @@ enum Command {
         /// Never look for updates.
         #[arg(long, conflicts_with = "auto_update")]
         no_update: bool,
+        /// What to supervise: the hub (web UI) or an agent.
+        #[arg(long, default_value = "hub", value_parser = ["hub", "agent"])]
+        role: String,
         /// How often to look for updates, in minutes.
         #[arg(long, default_value_t = 60)]
         check_minutes: u64,
@@ -136,9 +146,12 @@ enum Command {
         /// Accept unsigned releases (development only).
         #[arg(long, hide = true)]
         allow_unsigned: bool,
-        /// Allow executing plans from the web UI.
+        /// Allow executing plans (from the web UI, or from hubs for an agent).
         #[arg(long)]
         allow_actions: bool,
+        /// Arguments passed to the worker, e.g. `-- --root /share/Photos --name nas`.
+        #[arg(last = true)]
+        worker_args: Vec<String>,
     },
     /// Print version information.
     Version {
@@ -232,13 +245,18 @@ async fn main() -> anyhow::Result<()> {
 
     let cli = Cli::parse();
     // An agent keeps its own index (and identity), even next to a hub.
-    let index_path = match (&cli.index, &cli.command) {
-        (Some(p), _) => p.clone(),
-        (None, Command::Agent { .. }) => index::default_index_path()
+    let is_agent = match &cli.command {
+        Command::Agent { .. } => true,
+        Command::Daemon { role, .. } => role == "agent",
+        _ => false,
+    };
+    let index_path = match &cli.index {
+        Some(p) => p.clone(),
+        None if is_agent => index::default_index_path()
             .parent()
             .map(|d| d.join("agent").join("index.db"))
             .unwrap_or_else(|| PathBuf::from("agent.db")),
-        (None, _) => index::default_index_path(),
+        None => index::default_index_path(),
     };
     let open =
         || Index::open(&index_path).with_context(|| format!("opening {}", index_path.display()));
@@ -291,6 +309,8 @@ async fn main() -> anyhow::Result<()> {
             name,
             rescan_hours,
             advertise,
+            health,
+            allow_actions,
         } => {
             let roots = roots
                 .into_iter()
@@ -303,6 +323,8 @@ async fn main() -> anyhow::Result<()> {
                 index: index_path,
                 rescan: Duration::from_secs(rescan_hours * 3600),
                 advertise,
+                health,
+                allow_actions,
             })
             .await
         }
@@ -316,8 +338,20 @@ async fn main() -> anyhow::Result<()> {
             max_rss,
             allow_unsigned,
             allow_actions,
+            role,
+            worker_args,
         } => {
-            let mut o = gemello_supervisor::DaemonOptions::new(bind, index_path);
+            let role = if role == "agent" {
+                gemello_supervisor::Role::Agent
+            } else {
+                gemello_supervisor::Role::Hub
+            };
+            let bind = bind.unwrap_or_else(|| match role {
+                gemello_supervisor::Role::Hub => gemello_hub::DEFAULT_BIND.parse().expect("valid"),
+                gemello_supervisor::Role::Agent => "127.0.0.1:7462".parse().expect("valid"),
+            });
+            let mut o = gemello_supervisor::DaemonOptions::new(role, bind, index_path);
+            o.worker_args = worker_args;
             o.sources = source;
             o.policy = if no_update {
                 gemello_supervisor::Policy::Off
@@ -330,7 +364,7 @@ async fn main() -> anyhow::Result<()> {
             o.max_rss = max_rss;
             o.allow_unsigned = allow_unsigned;
             if allow_actions {
-                o.serve_args.push("--allow-actions".into());
+                o.worker_args.push("--allow-actions".into());
             }
             gemello_supervisor::run(o)
         }

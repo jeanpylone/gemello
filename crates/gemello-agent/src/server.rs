@@ -30,6 +30,10 @@ pub struct AgentConfig {
     pub rescan: Duration,
     /// Address to advertise in the pairing line (defaults to `bind`).
     pub advertise: Option<String>,
+    /// Plain-HTTP liveness endpoint for `gemello daemon` (keep it on loopback).
+    pub health: Option<SocketAddr>,
+    /// Paired hubs may execute plans on this machine (M4c).
+    pub allow_actions: bool,
 }
 
 /// Hubs allowed to talk to this agent.
@@ -145,7 +149,7 @@ impl Service {
             version: gemello_core::VERSION.into(),
             os: std::env::consts::OS.into(),
             arch: std::env::consts::ARCH.into(),
-            actions_allowed: false,
+            actions_allowed: self.cfg.allow_actions,
             seq,
             roots: self
                 .cfg
@@ -453,6 +457,14 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
         });
     }
 
+    if let Some(addr) = cfg.health {
+        let scanning = svc.scanning.clone();
+        let l = tokio::net::TcpListener::bind(addr)
+            .await
+            .with_context(|| format!("binding health endpoint {addr}"))?;
+        tokio::spawn(serve_health(l, scanning));
+    }
+
     let listener = tokio::net::TcpListener::bind(cfg.bind)
         .await
         .with_context(|| format!("binding {}", cfg.bind))?;
@@ -460,11 +472,58 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
     let incoming = tls::incoming(listener, &identity)?;
     tonic::transport::Server::builder()
         .add_service(agent_server::AgentServer::new(svc))
-        .serve_with_incoming_shutdown(incoming, async {
-            let _ = tokio::signal::ctrl_c().await;
-        })
+        .serve_with_incoming_shutdown(incoming, shutdown_signal())
         .await?;
     Ok(())
+}
+
+/// Minimal HTTP/1.1 liveness answer, same shape as the hub's `/api/health`.
+async fn serve_health(listener: tokio::net::TcpListener, scanning: Arc<tokio::sync::Mutex<()>>) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let started = std::time::Instant::now();
+    loop {
+        let Ok((mut sock, _)) = listener.accept().await else {
+            continue;
+        };
+        let busy = scanning.try_lock().is_err();
+        tokio::spawn(async move {
+            let mut buf = [0u8; 1024];
+            let _ = tokio::time::timeout(Duration::from_secs(2), sock.read(&mut buf)).await;
+            let body = format!(
+                r#"{{"status":"ok","version":"{}","pid":{},"uptime_s":{},"busy":{busy},"role":"agent"}}"#,
+                gemello_core::VERSION,
+                std::process::id(),
+                started.elapsed().as_secs()
+            );
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            let _ = sock.write_all(resp.as_bytes()).await;
+        });
+    }
+}
+
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let term = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut s) => {
+                s.recv().await;
+            }
+            Err(_) => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(not(unix))]
+    let term = std::future::pending::<()>();
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = term => {},
+    }
+    tracing::info!("agent shutting down");
 }
 
 #[cfg(test)]

@@ -33,8 +33,20 @@ pub enum Policy {
     Off,
 }
 
+/// What the supervised worker is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    /// `gemello serve`: web UI and API on `bind`.
+    Hub,
+    /// `gemello agent`: serves its index to hubs; health on `bind` (loopback).
+    Agent,
+}
+
 #[derive(Debug, Clone)]
 pub struct DaemonOptions {
+    pub role: Role,
+    /// Hub: address of the web UI. Agent: loopback health endpoint.
     pub bind: SocketAddr,
     pub index: PathBuf,
     pub sources: Vec<PathBuf>,
@@ -46,13 +58,14 @@ pub struct DaemonOptions {
     pub max_rss: Option<u64>,
     /// Accept unsigned releases (development only).
     pub allow_unsigned: bool,
-    /// Extra arguments for `gemello serve` (e.g. `--allow-actions`).
-    pub serve_args: Vec<String>,
+    /// Extra arguments for the worker (`--allow-actions`, agent `--root`…).
+    pub worker_args: Vec<String>,
 }
 
 impl DaemonOptions {
-    pub fn new(bind: SocketAddr, index: PathBuf) -> Self {
+    pub fn new(role: Role, bind: SocketAddr, index: PathBuf) -> Self {
         Self {
+            role,
             bind,
             index,
             sources: Vec::new(),
@@ -62,7 +75,7 @@ impl DaemonOptions {
             probation: Duration::from_secs(60),
             max_rss: None,
             allow_unsigned: false,
-            serve_args: Vec::new(),
+            worker_args: Vec::new(),
         }
     }
 }
@@ -121,6 +134,7 @@ pub struct Status {
     pub started_at: i64,
     pub updated_at: i64,
     pub state: &'static str,
+    pub role: Role,
     pub policy: Policy,
     pub sources: Vec<String>,
     pub current: Option<String>,
@@ -236,6 +250,7 @@ impl Daemon {
             started_at: now(),
             updated_at: now(),
             state: "starting",
+            role: opts.role,
             policy: opts.policy,
             sources: sources.iter().map(|s| s.name()).collect(),
             current: None,
@@ -361,14 +376,13 @@ impl Daemon {
     fn start_worker(&mut self) -> Result<()> {
         let v = self.state.current.clone().context("no current version")?;
         let bin = self.store.bin(&v);
-        match Worker::spawn(
-            &bin,
-            &v,
-            self.opts.bind,
-            &self.opts.index,
-            &self.dir,
-            &self.opts.serve_args,
-        ) {
+        let bind = self.opts.bind.to_string();
+        let mut args: Vec<String> = match self.opts.role {
+            Role::Hub => vec!["serve".into(), "--bind".into(), bind],
+            Role::Agent => vec!["agent".into(), "--health".into(), bind],
+        };
+        args.extend(self.opts.worker_args.iter().cloned());
+        match Worker::spawn(&bin, &v, &self.opts.index, &self.dir, &args) {
             Ok(w) => {
                 self.event("info", format!("worker {v} started (pid {})", w.pid()));
                 self.worker = Some(w);

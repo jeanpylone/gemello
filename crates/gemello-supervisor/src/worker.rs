@@ -25,19 +25,18 @@ pub struct Health {
 }
 
 impl Worker {
+    /// Starts `<bin> --index <index> <args…>`.
     pub fn spawn(
         bin: &Path,
         version: &str,
-        bind: SocketAddr,
         index: &Path,
         daemon_dir: &Path,
-        extra: &[String],
+        args: &[String],
     ) -> Result<Self> {
         let child = Command::new(bin)
             .arg("--index")
             .arg(index)
-            .args(["serve", "--bind", &bind.to_string()])
-            .args(extra)
+            .args(args)
             .env("GEMELLO_DAEMON_DIR", daemon_dir)
             .spawn()
             .with_context(|| format!("starting {}", bin.display()))?;

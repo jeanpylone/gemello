@@ -7,4 +7,4 @@ pub mod source;
 pub mod store;
 pub mod worker;
 
-pub use daemon::{DaemonOptions, Policy, run};
+pub use daemon::{DaemonOptions, Policy, Role, run};
