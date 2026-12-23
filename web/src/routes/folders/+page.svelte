@@ -1,15 +1,28 @@
 <script lang="ts">
-	import { api, FolderError, type BrowseView, type Folder, type FoldersView } from '#lib/api.ts';
-	import { ago, bytes, count } from '#lib/format.ts';
+	import {
+		api,
+		FolderError,
+		type Activity,
+		type BrowseDir,
+		type Disk,
+		type Folder,
+		type FoldersView
+	} from '#lib/api.ts';
+	import { ago, bytes, count, percent } from '#lib/format.ts';
 	import { t, th } from '#lib/i18n.svelte.ts';
 	import PathLabel from '#lib/components/PathLabel.svelte';
+	import FolderTree from '#lib/components/FolderTree.svelte';
 
 	let view = $state<FoldersView | null>(null);
+	let disks = $state<Disk[] | null>(null);
 	let error = $state<string | null>(null);
 	let message = $state<string | null>(null);
 	let path = $state('');
 	let adding = $state(false);
-	let browser = $state<BrowseView | null>(null);
+	/** Disks whose folder tree is open, by mount point. */
+	let trees = $state<Record<string, BrowseDir[] | null>>({});
+	/** Bumped after every change so open trees reload. */
+	let version = $state(0);
 
 	async function refresh() {
 		try {
@@ -20,68 +33,112 @@
 		}
 	}
 
+	async function refreshDisks() {
+		try {
+			disks = await api.disks();
+		} catch (e) {
+			error = (e as Error).message;
+		}
+	}
+
 	$effect(() => {
 		refresh();
+		refreshDisks();
 	});
 
 	// Faster while something happens.
 	const busy = $derived(
-		!!view &&
-			(view.analysing || view.folders.some((f) => f.scanning || f.pending || f.mode === 'pending'))
+		!!view && (!!view.activity || view.folders.some((f) => f.pending || f.mode === 'pending'))
 	);
 	$effect(() => {
 		const timer = setInterval(refresh, busy ? 1500 : 10000);
 		return () => clearInterval(timer);
 	});
 
-	async function add(e?: Event) {
-		e?.preventDefault();
-		if (!path.trim()) return;
+	function folderError(e: unknown): string {
+		if (e instanceof FolderError) {
+			if (e.code === 'not_a_folder') return t('folders.err.not_a_folder');
+			if (e.code === 'inside') return t('folders.err.inside', { path: e.path ?? '' });
+			if (e.code === 'unreachable') return t('folders.err.unreachable');
+		}
+		return (e as Error).message;
+	}
+
+	async function changed() {
+		version++;
+		await Promise.all([refresh(), refreshDisks()]);
+	}
+
+	async function addPath(p: string) {
 		adding = true;
 		message = null;
+		error = null;
 		try {
-			await api.addFolder(path.trim());
-			path = '';
-			browser = null;
-			await refresh();
+			await api.addFolder(p);
+			await changed();
+			return true;
 		} catch (e) {
-			if (e instanceof FolderError) {
-				error =
-					e.code === 'not_a_folder'
-						? t('folders.err.not_a_folder')
-						: e.code === 'inside'
-							? t('folders.err.inside', { path: e.path ?? '' })
-							: e.code === 'unreachable'
-								? t('folders.err.unreachable')
-								: e.message;
-			} else {
-				error = (e as Error).message;
-			}
+			error = folderError(e);
+			return false;
 		} finally {
 			adding = false;
 		}
 	}
 
-	async function open(p?: string) {
-		try {
-			browser = await api.browse(p);
-			if (browser.path) path = browser.path;
-		} catch (e) {
-			error = (e as Error).message;
-		}
+	async function add(e: Event) {
+		e.preventDefault();
+		if (path.trim() && (await addPath(path.trim()))) path = '';
 	}
 
-	async function remove(f: Folder) {
-		if (!confirm(t('folders.remove_confirm', { path: f.path }))) return;
+	/** Stops following a folder; asks whether its files leave the index. */
+	async function stop(id: number, p: string) {
+		if (!confirm(t('folders.remove_confirm', { path: p }))) return false;
 		const forget = confirm(t('folders.forget_confirm'));
 		try {
-			await api.removeFolder(f.id, forget);
-			await refresh();
+			await api.removeFolder(id, forget);
+			await changed();
+			return true;
 		} catch (e) {
 			const m = (e as Error).message;
 			error = m.includes('being scanned') ? t('folders.busy') : m;
+			return false;
 		}
 	}
+
+	async function toggle(dir: BrowseDir, on: boolean) {
+		if (on) {
+			if (!(await addPath(dir.path))) version++;
+		} else if (dir.folder !== null) {
+			if (!(await stop(dir.folder, dir.path))) version++;
+		}
+	}
+
+	async function openTree(d: Disk) {
+		if (d.mount_point in trees) {
+			delete trees[d.mount_point];
+			return;
+		}
+		trees[d.mount_point] = null;
+		try {
+			trees[d.mount_point] = (await api.browse(d.mount_point)).dirs;
+		} catch (e) {
+			error = (e as Error).message;
+			delete trees[d.mount_point];
+		}
+	}
+
+	// Reload the open trees after a change.
+	$effect(() => {
+		void version;
+		for (const mp of Object.keys(trees)) {
+			api
+				.browse(mp)
+				.then((v) => {
+					if (mp in trees) trees[mp] = v.dirs;
+				})
+				.catch(() => {});
+		}
+	});
 
 	async function rescanAll() {
 		try {
@@ -93,8 +150,43 @@
 		}
 	}
 
+	const diskName = (d: Disk) =>
+		d.label || (d.mount_point === '/' ? t('folders.disk.system') : d.mount_point.split('/').pop());
+
 	const badge = (f: Folder) =>
 		f.scanning ? 'scanning' : (f.mode as 'pending' | 'watching' | 'polling' | 'offline');
+
+	const folderPath = (key: number) => view?.folders.find((f) => f.id === key)?.path ?? '';
+
+	function activityText(a: Activity): string {
+		switch (a.phase) {
+			case 'scanning':
+				return t('folders.activity.scanning', {
+					path: folderPath(a.key),
+					files: count(a.stats.files),
+					size: bytes(a.stats.bytes)
+				});
+			case 'watching':
+				return t('folders.activity.watching', { path: folderPath(a.key), n: count(a.dirs) });
+			case 'hashing':
+				return t('folders.activity.hashing', {
+					done: count(a.files_done),
+					total: count(a.files_total),
+					size: bytes(a.bytes_done),
+					size_total: bytes(a.bytes_total)
+				});
+			case 'analysing':
+				return t('folders.activity.analysing');
+		}
+	}
+
+	const share = $derived.by(() => {
+		const a = view?.activity;
+		return a?.phase === 'hashing' && a.bytes_total ? a.bytes_done / a.bytes_total : null;
+	});
+
+	const used = (d: Disk) =>
+		d.total_bytes && d.free_bytes !== null ? d.total_bytes - d.free_bytes : 0;
 </script>
 
 <svelte:head><title>{t('folders.title')} · Gemello</title></svelte:head>
@@ -109,9 +201,92 @@
 	{/if}
 </div>
 
-<form class="card add" onsubmit={add}>
-	<h2>{t('folders.add')}</h2>
-	<div class="row">
+{#if view?.activity}
+	<section class="card activity" aria-live="polite">
+		<span class="spinner" aria-hidden="true"></span>
+		<div class="what">
+			<span class="num">{activityText(view.activity)}</span>
+			{#if share !== null}
+				<div class="meter" title={percent(share, 1)}>
+					<div style:width="{share * 100}%"></div>
+				</div>
+			{/if}
+		</div>
+	</section>
+{:else if view?.last_analysis}
+	<p class="hint idle">{t('folders.last_analysis', { when: ago(view.last_analysis) })}</p>
+{/if}
+
+{#if message}<p class="ok-line">✓ {message}</p>{/if}
+{#if error}<p class="error">{error}</p>{/if}
+
+<h2 class="section">{t('folders.disks')}</h2>
+<p class="hint lead">{t('folders.disks_intro')}</p>
+{#if disks}
+	<div class="disks">
+		{#each disks as d (d.mount_point)}
+			<article class="card disk">
+				<div class="head">
+					<span class="icon" aria-hidden="true">{d.network ? '🌐' : d.removable ? '🔌' : '💽'}</span
+					>
+					<div class="who">
+						<strong>{diskName(d)}</strong>
+						<span class="mono hint">{d.mount_point} · {d.fs_type}</span>
+					</div>
+					{#if d.coverage === 'folder' || d.coverage === 'inside'}
+						<span class="badge ok">{t('folders.disk.whole')}</span>
+					{:else if d.coverage === 'contains'}
+						<span class="badge acc">{t('folders.disk.partial')}</span>
+					{:else}
+						<span class="badge">{t('folders.disk.none')}</span>
+					{/if}
+				</div>
+				{#if d.total_bytes}
+					<div class="space">
+						<div class="bar"><div style:width="{(used(d) / d.total_bytes) * 100}%"></div></div>
+						<span class="num hint"
+							>{t('folders.disk.space', {
+								used: bytes(used(d)),
+								total: bytes(d.total_bytes)
+							})}</span
+						>
+					</div>
+				{/if}
+				<div class="actions">
+					{#if d.coverage !== 'folder' && d.coverage !== 'inside'}
+						<button class="primary" disabled={adding} onclick={() => addPath(d.mount_point)}
+							>{t('folders.disk.add_whole')}</button
+						>
+					{/if}
+					<button onclick={() => openTree(d)} aria-expanded={d.mount_point in trees}
+						>{d.mount_point in trees
+							? t('folders.disk.hide_tree')
+							: t('folders.disk.choose')}</button
+					>
+				</div>
+				{#if d.mount_point in trees}
+					<div class="tree">
+						{#if trees[d.mount_point] === null}
+							<p class="hint">{t('common.loading')}</p>
+						{:else if trees[d.mount_point]?.length}
+							<ul>
+								{#each trees[d.mount_point] ?? [] as c (c.path)}
+									<FolderTree dir={c} {version} {toggle} />
+								{/each}
+							</ul>
+						{:else}
+							<p class="hint">{t('folders.no_subfolders')}</p>
+						{/if}
+					</div>
+				{/if}
+			</article>
+		{/each}
+	</div>
+{/if}
+
+<details class="other">
+	<summary>{t('folders.other')}</summary>
+	<form class="row" onsubmit={add}>
 		<input
 			class="mono"
 			bind:value={path}
@@ -119,63 +294,15 @@
 			spellcheck="false"
 			autocomplete="off"
 		/>
-		<button type="button" onclick={() => (browser ? (browser = null) : open())}
-			>{t('folders.browse')}</button
-		>
 		<button class="primary" disabled={adding || !path.trim()}>
 			{adding ? t('folders.adding') : t('folders.add')}
 		</button>
-	</div>
-	<p class="hint">{t('folders.add_hint')}</p>
+	</form>
+</details>
 
-	{#if browser}
-		<div class="browser">
-			<div class="where">
-				{#if browser.path}
-					<button
-						type="button"
-						disabled={!browser.parent}
-						onclick={() => open(browser?.parent ?? undefined)}>↑ {t('folders.up')}</button
-					>
-					<span class="mono">{browser.path}</span>
-				{:else}
-					<strong>{t('folders.places')}</strong>
-				{/if}
-			</div>
-			<ul>
-				{#each browser.dirs as d (d.path)}
-					<li>
-						<button type="button" class="dir" onclick={() => open(d.path)}>
-							<span aria-hidden="true">📁</span>
-							<span>{d.name}</span>
-							{#if !browser.path}<span class="mono hint">{d.path}</span>{/if}
-						</button>
-					</li>
-				{:else}
-					<li class="hint">{t('folders.no_subfolders')}</li>
-				{/each}
-			</ul>
-			{#if browser.path}
-				<button type="button" class="primary" disabled={adding} onclick={() => add()}
-					>{t('folders.choose')}</button
-				>
-			{/if}
-		</div>
-	{/if}
-</form>
-
-{#if message}<p class="ok-line">✓ {message}</p>{/if}
-{#if error}<p class="error">{error}</p>{/if}
-
+<h2 class="section">{t('folders.followed')}</h2>
 {#if view}
 	{#if view.folders.length}
-		<p class="analysis hint">
-			{#if view.analysing}
-				<span class="badge acc">{t('folders.analysing')}</span>
-			{:else if view.last_analysis}
-				{t('folders.last_analysis', { when: ago(view.last_analysis) })}
-			{/if}
-		</p>
 		<div class="list">
 			{#each view.folders as f (f.id)}
 				<article class="card folder">
@@ -184,7 +311,7 @@
 							<PathLabel path={f.path} online={f.mode !== 'offline'} />
 						</div>
 						<span class="badge {badge(f)}">{t(`folders.badge.${badge(f)}`)}</span>
-						<button class="danger" onclick={() => remove(f)}>{t('folders.remove')}</button>
+						<button class="danger" onclick={() => stop(f.id, f.path)}>{t('folders.remove')}</button>
 					</div>
 					<p class="state hint">
 						{#if f.scanning}
@@ -203,9 +330,14 @@
 						{/if}
 						{#if f.pending}· {t('folders.pending', { n: f.pending })}{/if}
 					</p>
-					<p class="when hint">
+					<p class="when hint num">
 						{t('folders.last_scan', { when: ago(f.last_scan) })}
 						{#if f.next_scan}· {t('folders.next_scan', { when: ago(f.next_scan) })}{/if}
+						{#if f.dirs !== null}· {t('folders.dirs', { n: f.dirs })}{/if}
+						{#if f.mode === 'watching' && f.watched}· {t('folders.watched', { n: f.watched })}{/if}
+						{#if f.reason === 'too_many_dirs' && view.watch_budget}
+							· {t('folders.budget', { n: count(view.watch_budget) })}
+						{/if}
 					</p>
 					{#if f.last_error && !f.scanning}<p class="error small">⚠ {f.last_error}</p>{/if}
 				</article>
@@ -223,21 +355,19 @@
 		justify-content: space-between;
 		gap: 16px;
 	}
-	.add {
-		margin-bottom: 20px;
+	.section {
+		font-size: 16px;
+		margin: 28px 0 4px;
 	}
-	.row {
-		display: flex;
-		gap: 8px;
-		flex-wrap: wrap;
-	}
-	.row input {
-		flex: 1 1 280px;
-		min-width: 0;
+	.lead {
+		margin: 0 0 12px;
 	}
 	.hint {
 		color: var(--muted);
 		font-size: 12.5px;
+	}
+	.idle {
+		margin: 0 0 12px;
 	}
 	button.primary {
 		background: var(--accent);
@@ -252,53 +382,130 @@
 		border-color: var(--dup);
 		color: var(--dup);
 	}
-	.browser {
-		margin-top: 12px;
-		border: 1px solid var(--border);
-		border-radius: 8px;
-		padding: 10px;
-		display: grid;
-		gap: 10px;
-	}
-	.where {
+	.activity {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 14px;
+		border-color: var(--accent);
+		margin-bottom: 8px;
+	}
+	.what {
+		display: grid;
+		gap: 6px;
+		flex: 1;
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
-	.browser ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		max-height: 300px;
-		overflow-y: auto;
+	.spinner {
+		width: 16px;
+		height: 16px;
+		flex: none;
+		border-radius: 50%;
+		border: 2px solid var(--accent-soft);
+		border-top-color: var(--accent);
+		animation: spin 0.9s linear infinite;
 	}
-	.dir {
-		display: flex;
-		align-items: baseline;
-		gap: 8px;
-		width: 100%;
-		text-align: start;
-		border-color: transparent;
-		background: none;
-		padding: 5px 8px;
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
 	}
-	.dir:hover {
+	@media (prefers-reduced-motion: reduce) {
+		.spinner {
+			animation: none;
+		}
+	}
+	.meter,
+	.bar {
+		height: 6px;
+		border-radius: 99px;
 		background: var(--surface-2);
+		overflow: hidden;
+	}
+	.meter div,
+	.bar div {
+		height: 100%;
+		background: var(--accent);
+		transition: width 0.4s;
+	}
+	.bar div {
+		background: var(--muted);
+		opacity: 0.6;
 	}
 	.ok-line {
 		color: var(--ok);
 	}
-	.analysis {
-		min-height: 1.4em;
-		margin: 0 0 8px;
+	.disks {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+		gap: 10px;
+		align-items: start;
+	}
+	.disk {
+		display: grid;
+		gap: 10px;
+		min-width: 0;
+	}
+	.disk .head {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.icon {
+		font-size: 20px;
+	}
+	.who {
+		display: grid;
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.space {
+		display: grid;
+		gap: 4px;
+	}
+	.actions {
+		display: flex;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+	.actions button {
+		padding: 4px 10px;
+		font-size: 13px;
+	}
+	.tree {
+		border-top: 1px solid var(--border);
+		padding-top: 8px;
+		max-height: 420px;
+		overflow: auto;
+	}
+	.tree ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.other {
+		margin-top: 14px;
+	}
+	.other summary {
+		cursor: pointer;
+		color: var(--muted);
+	}
+	.row {
+		display: flex;
+		gap: 8px;
+		flex-wrap: wrap;
+		margin-top: 8px;
+	}
+	.row input {
+		flex: 1 1 280px;
+		min-width: 0;
 	}
 	.list {
 		display: grid;
 		gap: 10px;
 	}
-	.head {
+	.folder .head {
 		display: flex;
 		align-items: center;
 		gap: 12px;
@@ -331,7 +538,7 @@
 		.title {
 			flex-direction: column;
 		}
-		.head {
+		.folder .head {
 			flex-wrap: wrap;
 		}
 	}

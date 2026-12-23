@@ -316,18 +316,62 @@ export type Folder = {
 	scanning: { dirs: number; files: number; bytes: number } | null;
 	pending: number;
 	next_scan: number | null;
+	dirs: number | null;
+	watched: number;
 };
+
+export type Activity =
+	| { phase: 'scanning'; key: number; stats: { dirs: number; files: number; bytes: number } }
+	| { phase: 'watching'; key: number; dirs: number }
+	| {
+			phase: 'hashing';
+			files_done: number;
+			files_total: number;
+			bytes_done: number;
+			bytes_total: number;
+	  }
+	| { phase: 'analysing' };
 
 export type FoldersView = {
 	folders: Folder[];
+	activity: Activity | null;
 	analysing: boolean;
 	last_analysis: number | null;
+	watch_budget: number | null;
+};
+
+/** How a folder relates to the folders kept up to date. */
+export type Coverage = 'folder' | 'inside' | 'contains' | null;
+
+export type BrowseDir = {
+	name: string;
+	path: string;
+	/** Another disk is mounted here. */
+	mount: boolean;
+	coverage: Coverage;
+	folder: number | null;
 };
 
 export type BrowseView = {
-	path: string | null;
+	path: string;
 	parent: string | null;
-	dirs: { name: string; path: string }[];
+	coverage: Coverage;
+	folder: number | null;
+	dirs: BrowseDir[];
+};
+
+export type Disk = {
+	mount_point: string;
+	fs_uuid: string;
+	label: string | null;
+	fs_type: string;
+	source: string;
+	total_bytes: number | null;
+	free_bytes: number | null;
+	removable: boolean;
+	network: boolean;
+	coverage: Coverage;
+	folder: number | null;
 };
 
 /** Error returned when adding a folder. */
@@ -427,6 +471,7 @@ export const api = {
 		send('DELETE', `/api/folders/${id}?forget=${forget}`),
 	rescanFolders: () => post('/api/folders/rescan'),
 	browse: (path?: string) => get<BrowseView>('/api/fs', path ? { path } : {}),
+	disks: () => get<Disk[]>('/api/disks'),
 	summary: () => get<Summary>('/api/summary'),
 	tree: (node: number, depth = 2) => get<TreeView | null>('/api/tree', { node, depth, max: 40 }),
 	twins: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>

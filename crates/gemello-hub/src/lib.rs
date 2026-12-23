@@ -391,6 +391,7 @@ fn router(state: AppState) -> Router {
         .route("/api/folders/rescan", post(folders::rescan))
         .route("/api/folders/{id}", axum::routing::delete(folders::remove))
         .route("/api/fs", get(folders::browse))
+        .route("/api/disks", get(folders::disks))
         .route("/api/nodes", get(nodes::list).post(nodes::pair))
         .route("/api/nodes/{id}", axum::routing::delete(nodes::remove))
         .route("/api/nodes/{id}/{action}", post(nodes::action))

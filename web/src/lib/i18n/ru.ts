@@ -489,12 +489,7 @@ const messages: Messages = {
 	'folders.intro':
 		'Gemello сам поддерживает эти папки в актуальном состоянии: изменения индексируются сразу же, а дубликаты анализируются заново вскоре после этого.',
 	'folders.add': 'Добавить папку',
-	'folders.add_hint': 'Она сканируется сразу, а затем поддерживается в актуальном состоянии.',
-	'folders.browse': 'Обзор…',
 	'folders.adding': 'Добавление…',
-	'folders.choose': 'Выбрать эту папку',
-	'folders.up': 'Вверх',
-	'folders.places': 'Расположения',
 	'folders.no_subfolders': 'Нет вложенных папок',
 	'folders.none': 'Папок пока нет. Добавьте папку, чтобы начать поиск дубликатов.',
 	'folders.rescan_all': 'Пересканировать все',
@@ -535,6 +530,38 @@ const messages: Messages = {
 	'folders.err.inside': 'Уже отслеживается в составе {path}.',
 	'folders.err.unreachable': 'Эта папка недоступна.',
 	'folders.busy': 'Эта папка сейчас сканируется: повторите попытку после завершения сканирования.',
-	'overview.empty_cta': 'Добавить папку'
+	'overview.empty_cta': 'Добавить папку',
+	'folders.disks': 'Диски',
+	'folders.disks_intro':
+		'Просканируйте диск целиком или откройте его, чтобы отметить папки для сканирования. Каждый диск независим: сканирование / не включает диски, смонтированные внутри него.',
+	'folders.disk.system': 'Системный диск',
+	'folders.disk.whole': 'Просканирован',
+	'folders.disk.partial': 'Частично просканирован',
+	'folders.disk.none': 'Не просканирован',
+	'folders.disk.space': 'Занято {used} из {total}',
+	'folders.disk.add_whole': 'Сканировать весь диск',
+	'folders.disk.choose': 'Выбрать папки…',
+	'folders.disk.hide_tree': 'Скрыть папки',
+	'folders.tree.open': 'Показать вложенные папки',
+	'folders.tree.close': 'Скрыть вложенные папки',
+	'folders.tree.mount': 'другой диск',
+	'folders.tree.mount_title': 'Здесь смонтирован другой диск: он сканируется отдельно.',
+	'folders.tree.followed': 'отслеживается',
+	'folders.tree.unreadable': 'Не читается',
+	'folders.other': 'Другое расположение (путь)…',
+	'folders.followed': 'Отслеживаемые папки',
+	'folders.activity.scanning': 'Сканирование {path}: файлов: {files}, {size}',
+	'folders.activity.watching': 'Настройка отслеживания {path}: папок: {n}',
+	'folders.activity.hashing':
+		'Вычисление отпечатков возможных дубликатов: {done} из {total} файлов, {size} из {size_total}',
+	'folders.activity.analysing': 'Поиск дубликатов и папок-близнецов…',
+	'folders.dirs': { one: '{n} папка', few: '{n} папки', many: '{n} папок', other: '{n} папки' },
+	'folders.watched': {
+		one: '{n} отслеживается',
+		few: '{n} отслеживаются',
+		many: '{n} отслеживаются',
+		other: '{n} отслеживаются'
+	},
+	'folders.budget': 'лимит отслеживания: {n}'
 };
 export default messages;

@@ -11,7 +11,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use gemello_core::autoscan::{self, AutoScan, Hooks, Mode, Reason, Root};
+use gemello_core::autoscan::{self, Activity, AutoScan, Hooks, Mode, Reason, Root};
 use gemello_core::folders::{self, FolderError};
 use gemello_core::scan::ScanStats;
 use gemello_core::{Index, volume};
@@ -55,8 +55,8 @@ impl Hooks for HubHooks {
         }
     }
 
-    fn after_changes(&self) -> Result<(), String> {
-        gemello_agent::client::hash_and_analyze(&self.index_path)
+    fn after_changes(&self, progress: &gemello_core::dupes::HashProgress) -> Result<(), String> {
+        gemello_agent::client::hash_and_analyze_with(&self.index_path, progress)
             .map(|_| ())
             .map_err(|e| format!("{e:#}"))
     }
@@ -96,13 +96,19 @@ struct FolderView {
     /// Changed folders waiting to be re-listed.
     pending: usize,
     next_scan: Option<i64>,
+    /// Folders found by the last full scan, and how many are watched.
+    dirs: Option<u64>,
+    watched: usize,
 }
 
 #[derive(Serialize)]
 struct FoldersView {
     folders: Vec<FolderView>,
+    /// What the engine is doing now (scan, watch set-up, hashing, analysis).
+    activity: Option<Activity>,
     analysing: bool,
     last_analysis: Option<i64>,
+    watch_budget: Option<u64>,
 }
 
 pub async fn list(State(s): State<AppState>) -> Response {
@@ -122,6 +128,10 @@ pub async fn list(State(s): State<AppState>) -> Response {
             .into_iter()
             .map(|f| {
                 let st = by_key.get(&f.id);
+                let scanning = match &status.activity {
+                    Some(Activity::Scanning { key, stats }) if *key == f.id => Some(stats.clone()),
+                    _ => None,
+                };
                 FolderView {
                     id: f.id,
                     path: f.path.display().to_string(),
@@ -130,14 +140,18 @@ pub async fn list(State(s): State<AppState>) -> Response {
                     last_error: st.and_then(|s| s.last_error.clone()).or(f.last_error),
                     mode: st.map_or(Mode::Pending, |s| s.mode),
                     reason: st.and_then(|s| s.reason),
-                    scanning: st.and_then(|s| s.scanning.clone()),
+                    scanning,
                     pending: st.map_or(0, |s| s.pending),
                     next_scan: st.and_then(|s| s.next_scan),
+                    dirs: st.and_then(|s| s.dirs),
+                    watched: st.map_or(0, |s| s.watched),
                 }
             })
             .collect(),
+        activity: status.activity.clone(),
         analysing: status.analysing,
         last_analysis: status.last_analysis,
+        watch_budget: status.watch_budget,
     })
     .into_response()
 }
@@ -205,12 +219,9 @@ pub async fn remove(
     UrlPath(id): UrlPath<i64>,
     Query(q): Query<RemoveQuery>,
 ) -> Response {
-    let scanning = s.autoscan.as_ref().is_some_and(|a| {
-        a.status()
-            .roots
-            .iter()
-            .any(|r| r.key == id && r.scanning.is_some())
-    });
+    let scanning = s.autoscan.as_ref().is_some_and(
+        |a| matches!(a.status().activity, Some(Activity::Scanning { key, .. }) if key == id),
+    );
     if scanning {
         return (StatusCode::CONFLICT, "this folder is being scanned").into_response();
     }
@@ -253,49 +264,123 @@ pub struct BrowseQuery {
     path: Option<String>,
 }
 
+/// How a folder relates to the folders kept up to date.
+#[derive(Serialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+enum Coverage {
+    /// It is one of them.
+    Folder,
+    /// Inside one of them (same disk).
+    Inside,
+    /// Some of them are below it.
+    Contains,
+}
+
 #[derive(Serialize)]
 struct Dir {
     name: String,
     path: String,
+    /// Another disk is mounted here.
+    mount: bool,
+    coverage: Option<Coverage>,
+    /// The folder's id when `coverage` is `folder`.
+    folder: Option<i64>,
 }
 
 #[derive(Serialize)]
 struct BrowseView {
-    /// Folder listed; `None` for the starting points.
-    path: Option<String>,
+    path: String,
     parent: Option<String>,
+    coverage: Option<Coverage>,
+    folder: Option<i64>,
     dirs: Vec<Dir>,
 }
 
-/// `GET /api/fs?path=`: sub-folders of `path`, or good starting points
-/// (home, NAS shares, removable drives) without it.
-pub async fn browse(Query(q): Query<BrowseQuery>) -> Response {
-    let res = tokio::task::spawn_blocking(move || match q.path {
-        None => Ok(BrowseView {
-            path: None,
-            parent: None,
-            dirs: starting_points(),
-        }),
-        Some(p) => {
-            let p = std::fs::canonicalize(&p)?;
-            let mut dirs: Vec<Dir> = std::fs::read_dir(&p)?
-                .filter_map(|e| e.ok())
-                .filter(|e| e.path().is_dir())
-                .filter_map(|e| {
-                    let name = e.file_name().to_str()?.to_string();
-                    (!name.starts_with('.')).then(|| Dir {
-                        path: e.path().display().to_string(),
-                        name,
-                    })
+/// Indexed folders with their device, to tell what covers a path.
+struct Covered(Vec<(i64, PathBuf, Option<u64>)>);
+
+impl Covered {
+    fn load(index_path: &Path) -> Self {
+        let list = Index::open(index_path)
+            .and_then(|i| folders::list(&i))
+            .unwrap_or_default();
+        Self(
+            list.into_iter()
+                .map(|f| {
+                    let dev = device(&f.path);
+                    (f.id, f.path, dev)
                 })
-                .collect();
-            dirs.sort_by_key(|d| d.name.to_lowercase());
-            Ok::<_, std::io::Error>(BrowseView {
-                parent: p.parent().map(|d| d.display().to_string()),
-                path: Some(p.display().to_string()),
-                dirs,
-            })
+                .collect(),
+        )
+    }
+
+    fn of(&self, p: &Path) -> (Option<Coverage>, Option<i64>) {
+        if let Some((id, ..)) = self.0.iter().find(|(_, f, _)| f == p) {
+            return (Some(Coverage::Folder), Some(*id));
         }
+        let dev = device(p);
+        if self
+            .0
+            .iter()
+            .any(|(_, f, d)| p.starts_with(f) && (dev.is_none() || *d == dev))
+        {
+            return (Some(Coverage::Inside), None);
+        }
+        if self.0.iter().any(|(_, f, _)| f.starts_with(p)) {
+            return (Some(Coverage::Contains), None);
+        }
+        (None, None)
+    }
+}
+
+#[cfg(unix)]
+fn device(p: &Path) -> Option<u64> {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::metadata(p).ok().map(|m| m.dev())
+}
+
+#[cfg(not(unix))]
+fn device(_: &Path) -> Option<u64> {
+    None
+}
+
+/// `GET /api/fs?path=`: sub-folders of `path` (default: the file system
+/// root), each with what it is to the folders kept up to date.
+pub async fn browse(State(s): State<AppState>, Query(q): Query<BrowseQuery>) -> Response {
+    let index_path = s.index_path.clone();
+    let res = tokio::task::spawn_blocking(move || {
+        let p = std::fs::canonicalize(q.path.as_deref().unwrap_or("/"))?;
+        let covered = Covered::load(&index_path);
+        let dev = device(&p);
+        let mut dirs: Vec<Dir> = std::fs::read_dir(&p)?
+            .filter_map(|e| e.ok())
+            // Not following symbolic links.
+            .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+            .filter_map(|e| {
+                let name = e.file_name().to_str()?.to_string();
+                if name.starts_with('.') {
+                    return None;
+                }
+                let path = e.path();
+                let (coverage, folder) = covered.of(&path);
+                Some(Dir {
+                    mount: dev.is_some() && device(&path) != dev,
+                    path: path.display().to_string(),
+                    name,
+                    coverage,
+                    folder,
+                })
+            })
+            .collect();
+        dirs.sort_by_key(|d| d.name.to_lowercase());
+        let (coverage, folder) = covered.of(&p);
+        Ok::<_, std::io::Error>(BrowseView {
+            parent: p.parent().map(|d| d.display().to_string()),
+            path: p.display().to_string(),
+            coverage,
+            folder,
+            dirs,
+        })
     })
     .await;
     match res {
@@ -305,48 +390,48 @@ pub async fn browse(Query(q): Query<BrowseQuery>) -> Response {
     }
 }
 
-fn starting_points() -> Vec<Dir> {
-    let mut out: Vec<PathBuf> = Vec::new();
-    if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
-        out.push(PathBuf::from(home));
-    }
-    // QNAP shares.
-    if let Ok(rd) = std::fs::read_dir("/share") {
-        let mut shares: Vec<PathBuf> = rd
-            .filter_map(|e| e.ok())
-            .map(|e| e.path())
-            .filter(|p| {
-                p.is_dir()
-                    && p.file_name()
-                        .and_then(|n| n.to_str())
-                        .is_some_and(|n| !n.starts_with(['.', '@']) && !n.contains("_DATA"))
+#[derive(Serialize)]
+struct DiskView {
+    #[serde(flatten)]
+    disk: volume::Disk,
+    /// What of this disk is kept up to date.
+    coverage: Option<Coverage>,
+    folder: Option<i64>,
+}
+
+/// `GET /api/disks`: mounted disks and shares, and what of each is indexed.
+pub async fn disks(State(s): State<AppState>) -> Response {
+    let index_path = s.index_path.clone();
+    let res = tokio::task::spawn_blocking(move || {
+        let list = Index::open(&index_path)
+            .and_then(|i| folders::list(&i))
+            .unwrap_or_default();
+        let covered = Covered::load(&index_path);
+        volume::disks()
+            .into_iter()
+            .map(|disk| {
+                let (mut coverage, folder) = covered.of(&disk.mount_point);
+                // "Contains" from a parent path means nothing for a disk:
+                // only folders on this very disk count.
+                if coverage == Some(Coverage::Contains)
+                    || (coverage.is_none() && list.iter().any(|f| f.fs_uuid == disk.fs_uuid))
+                {
+                    coverage = list
+                        .iter()
+                        .any(|f| f.fs_uuid == disk.fs_uuid)
+                        .then_some(Coverage::Contains);
+                }
+                DiskView {
+                    disk,
+                    coverage,
+                    folder,
+                }
             })
-            .collect();
-        shares.sort();
-        out.extend(shares);
+            .collect::<Vec<_>>()
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
-    // Removable drives and other mounted volumes worth indexing.
-    if let Ok(mounts) = volume::mounted() {
-        for (v, m) in mounts {
-            let p = &m.mount_point;
-            let user_mount = ["/media", "/run/media", "/mnt", "/Volumes"]
-                .iter()
-                .any(|r| p.starts_with(r));
-            if (v.removable || user_mount) && p.is_dir() && !out.contains(p) {
-                out.push(p.clone());
-            }
-        }
-    }
-    out.push(PathBuf::from("/"));
-    out.dedup();
-    out.into_iter()
-        .filter(|p| p.is_dir())
-        .map(|p| Dir {
-            name: p
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_else(|| p.display().to_string()),
-            path: p.display().to_string(),
-        })
-        .collect()
 }

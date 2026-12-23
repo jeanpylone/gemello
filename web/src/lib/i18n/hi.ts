@@ -408,12 +408,7 @@ const messages: Messages = {
 	'folders.intro':
 		'Gemello इन फ़ोल्डरों को अपने-आप अप-टू-डेट रखता है: बदलाव होते ही इंडेक्स हो जाते हैं, और कुछ ही देर बाद डुप्लिकेट का फिर से विश्लेषण होता है।',
 	'folders.add': 'फ़ोल्डर जोड़ें',
-	'folders.add_hint': 'इसे तुरंत स्कैन किया जाता है, फिर अप-टू-डेट रखा जाता है।',
-	'folders.browse': 'ब्राउज़ करें…',
 	'folders.adding': 'जोड़ा जा रहा है…',
-	'folders.choose': 'यह फ़ोल्डर चुनें',
-	'folders.up': 'ऊपर',
-	'folders.places': 'स्थान',
 	'folders.no_subfolders': 'कोई सब-फ़ोल्डर नहीं',
 	'folders.none': 'अभी कोई फ़ोल्डर नहीं। डुप्लिकेट खोजना शुरू करने के लिए एक फ़ोल्डर जोड़ें।',
 	'folders.rescan_all': 'सभी फिर से स्कैन करें',
@@ -450,6 +445,33 @@ const messages: Messages = {
 	'folders.err.inside': '{path} के हिस्से के रूप में पहले से अप-टू-डेट रखा जा रहा है।',
 	'folders.err.unreachable': 'इस फ़ोल्डर तक नहीं पहुँचा जा सकता।',
 	'folders.busy': 'यह फ़ोल्डर स्कैन हो रहा है: स्कैन पूरा होने पर फिर से कोशिश करें।',
-	'overview.empty_cta': 'फ़ोल्डर जोड़ें'
+	'overview.empty_cta': 'फ़ोल्डर जोड़ें',
+	'folders.disks': 'डिस्क',
+	'folders.disks_intro':
+		'पूरी डिस्क स्कैन करें, या स्कैन करने के फ़ोल्डर चुनने के लिए उसे खोलें। हर डिस्क अलग है: / को स्कैन करने में उसके अंदर माउंट की गई डिस्क शामिल नहीं होतीं।',
+	'folders.disk.system': 'सिस्टम डिस्क',
+	'folders.disk.whole': 'स्कैन की गई',
+	'folders.disk.partial': 'आंशिक रूप से स्कैन की गई',
+	'folders.disk.none': 'स्कैन नहीं की गई',
+	'folders.disk.space': '{total} में से {used} इस्तेमाल',
+	'folders.disk.add_whole': 'पूरी डिस्क स्कैन करें',
+	'folders.disk.choose': 'फ़ोल्डर चुनें…',
+	'folders.disk.hide_tree': 'फ़ोल्डर छिपाएँ',
+	'folders.tree.open': 'सब-फ़ोल्डर दिखाएँ',
+	'folders.tree.close': 'सब-फ़ोल्डर छिपाएँ',
+	'folders.tree.mount': 'दूसरी डिस्क',
+	'folders.tree.mount_title': 'यहाँ दूसरी डिस्क माउंट है: उसे अलग से स्कैन किया जाता है।',
+	'folders.tree.followed': 'फ़ॉलो किया',
+	'folders.tree.unreadable': 'पढ़ा नहीं जा सकता',
+	'folders.other': 'दूसरी जगह (पाथ)…',
+	'folders.followed': 'फ़ॉलो किए गए फ़ोल्डर',
+	'folders.activity.scanning': '{path} स्कैन हो रहा है: {files} फ़ाइलें, {size}',
+	'folders.activity.watching': '{path} की निगरानी सेट की जा रही है: {n} फ़ोल्डर',
+	'folders.activity.hashing':
+		'संभावित डुप्लिकेट के फ़िंगरप्रिंट बन रहे हैं: {total} में से {done} फ़ाइलें, {size_total} में से {size}',
+	'folders.activity.analysing': 'डुप्लिकेट और जुड़वां फ़ोल्डर खोजे जा रहे हैं…',
+	'folders.dirs': { one: '{n} फ़ोल्डर', other: '{n} फ़ोल्डर' },
+	'folders.watched': { one: '{n} निगरानी में', other: '{n} निगरानी में' },
+	'folders.budget': 'निगरानी सीमा {n}'
 };
 export default messages;

@@ -415,12 +415,7 @@ const messages: Messages = {
 	'folders.intro':
 		'Gemello hält diese Ordner selbstständig aktuell: Änderungen werden sofort indexiert, und Duplikate werden kurz darauf erneut analysiert.',
 	'folders.add': 'Ordner hinzufügen',
-	'folders.add_hint': 'Er wird sofort gescannt und danach aktuell gehalten.',
-	'folders.browse': 'Durchsuchen…',
 	'folders.adding': 'Wird hinzugefügt…',
-	'folders.choose': 'Diesen Ordner wählen',
-	'folders.up': 'Nach oben',
-	'folders.places': 'Orte',
 	'folders.no_subfolders': 'Keine Unterordner',
 	'folders.none': 'Noch kein Ordner. Fügen Sie einen hinzu, um Duplikate zu finden.',
 	'folders.rescan_all': 'Alle neu scannen',
@@ -460,6 +455,33 @@ const messages: Messages = {
 	'folders.err.unreachable': 'Dieser Ordner ist nicht erreichbar.',
 	'folders.busy':
 		'Dieser Ordner wird gerade gescannt: Versuchen Sie es nach Abschluss des Scans erneut.',
-	'overview.empty_cta': 'Ordner hinzufügen'
+	'overview.empty_cta': 'Ordner hinzufügen',
+	'folders.disks': 'Laufwerke',
+	'folders.disks_intro':
+		'Scannen Sie ein ganzes Laufwerk oder öffnen Sie es, um die zu scannenden Ordner anzuhaken. Jedes Laufwerk ist eigenständig: Das Scannen von / schließt die darin eingehängten Laufwerke nicht ein.',
+	'folders.disk.system': 'Systemlaufwerk',
+	'folders.disk.whole': 'Gescannt',
+	'folders.disk.partial': 'Teilweise gescannt',
+	'folders.disk.none': 'Nicht gescannt',
+	'folders.disk.space': '{used} von {total} belegt',
+	'folders.disk.add_whole': 'Ganzes Laufwerk scannen',
+	'folders.disk.choose': 'Ordner auswählen…',
+	'folders.disk.hide_tree': 'Ordner ausblenden',
+	'folders.tree.open': 'Unterordner anzeigen',
+	'folders.tree.close': 'Unterordner ausblenden',
+	'folders.tree.mount': 'anderes Laufwerk',
+	'folders.tree.mount_title': 'Hier ist ein anderes Laufwerk eingehängt: Es wird separat gescannt.',
+	'folders.tree.followed': 'verfolgt',
+	'folders.tree.unreadable': 'Nicht lesbar',
+	'folders.other': 'Anderer Ort (Pfad)…',
+	'folders.followed': 'Verfolgte Ordner',
+	'folders.activity.scanning': '{path} wird gescannt: {files} Dateien, {size}',
+	'folders.activity.watching': 'Überwachung von {path} wird eingerichtet: {n} Ordner',
+	'folders.activity.hashing':
+		'Fingerabdrücke möglicher Duplikate werden berechnet: {done} von {total} Dateien, {size} von {size_total}',
+	'folders.activity.analysing': 'Suche nach Duplikaten und Zwillingsordnern…',
+	'folders.dirs': { one: '{n} Ordner', other: '{n} Ordner' },
+	'folders.watched': { one: '{n} überwacht', other: '{n} überwacht' },
+	'folders.budget': 'Überwachungslimit {n}'
 };
 export default messages;

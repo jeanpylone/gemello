@@ -375,12 +375,7 @@ const messages: Messages = {
 	'folders.intro':
 		'Gemello menjaga folder ini tetap terbaru secara otomatis: perubahan diindeks saat terjadi, dan duplikat dianalisis ulang tak lama kemudian.',
 	'folders.add': 'Tambah folder',
-	'folders.add_hint': 'Folder langsung dipindai, lalu dijaga tetap terbaru.',
-	'folders.browse': 'Telusuri…',
 	'folders.adding': 'Menambahkan…',
-	'folders.choose': 'Pilih folder ini',
-	'folders.up': 'Naik',
-	'folders.places': 'Lokasi',
 	'folders.no_subfolders': 'Tidak ada subfolder',
 	'folders.none': 'Belum ada folder. Tambahkan satu untuk mulai mencari duplikat.',
 	'folders.rescan_all': 'Pindai ulang semua',
@@ -415,6 +410,33 @@ const messages: Messages = {
 	'folders.err.inside': 'Sudah dijaga tetap terbaru sebagai bagian dari {path}.',
 	'folders.err.unreachable': 'Folder ini tidak dapat dijangkau.',
 	'folders.busy': 'Folder ini sedang dipindai: coba lagi setelah pemindaian selesai.',
-	'overview.empty_cta': 'Tambah folder'
+	'overview.empty_cta': 'Tambah folder',
+	'folders.disks': 'Disk',
+	'folders.disks_intro':
+		'Pindai seluruh disk, atau buka untuk mencentang folder yang ingin dipindai. Setiap disk terpisah: memindai / tidak mencakup disk yang dipasang di dalamnya.',
+	'folders.disk.system': 'Disk sistem',
+	'folders.disk.whole': 'Dipindai',
+	'folders.disk.partial': 'Dipindai sebagian',
+	'folders.disk.none': 'Tidak dipindai',
+	'folders.disk.space': '{used} terpakai dari {total}',
+	'folders.disk.add_whole': 'Pindai seluruh disk',
+	'folders.disk.choose': 'Pilih folder…',
+	'folders.disk.hide_tree': 'Sembunyikan folder',
+	'folders.tree.open': 'Tampilkan subfolder',
+	'folders.tree.close': 'Sembunyikan subfolder',
+	'folders.tree.mount': 'disk lain',
+	'folders.tree.mount_title': 'Disk lain terpasang di sini: disk itu dipindai terpisah.',
+	'folders.tree.followed': 'diikuti',
+	'folders.tree.unreadable': 'Tidak dapat dibaca',
+	'folders.other': 'Lokasi lain (path)…',
+	'folders.followed': 'Folder yang diikuti',
+	'folders.activity.scanning': 'Memindai {path}: {files} file, {size}',
+	'folders.activity.watching': 'Menyiapkan pemantauan {path}: {n} folder',
+	'folders.activity.hashing':
+		'Menghitung sidik jari kemungkinan duplikat: {done} dari {total} file, {size} dari {size_total}',
+	'folders.activity.analysing': 'Mencari duplikat dan folder kembar…',
+	'folders.dirs': { other: '{n} folder' },
+	'folders.watched': { other: '{n} dipantau' },
+	'folders.budget': 'batas pemantauan {n}'
 };
 export default messages;

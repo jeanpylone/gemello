@@ -449,15 +449,19 @@ Testé de bout en bout (M2+) : amorçage, mise à jour 0.1.0 → 0.1.1 depuis l'
 
 ## 19. Dossiers tenus à jour automatiquement
 
-- Le hub garde la liste de ses dossiers dans l'index (table `folders`, schéma v7) : chemin canonique et volume (`fs_uuid`). On les ajoute depuis la page *Dossiers*, avec un sélecteur qui propose le dossier personnel, les partages `/share/*` d'un QNAP et les disques amovibles. Un dossier inclus dans un autre est refusé ; un parent remplace les dossiers qu'il contient. Le retrait peut aussi effacer les fichiers de l'index.
+- Le hub garde la liste de ses dossiers dans l'index (table `folders`, schéma v7) : chemin canonique et volume (`fs_uuid`). Un dossier inclus dans un autre est refusé ; un parent remplace les dossiers qu'il contient. Le retrait peut aussi effacer les fichiers de l'index.
+- Page *Dossiers* :
+  - **disques** (`/api/disks`) : chaque système de fichiers monté une fois (les montages liés sous leur point de montage le plus court), sans les pseudo-systèmes (proc, tmpfs, squashfs des snaps, overlay…) ni `/boot`, avec taille, espace libre, amovible ou réseau, et la part suivie (en entier, en partie, pas du tout). Un disque est indépendant : suivre `/` n'inclut pas les disques montés dessous ;
+  - **arborescence à cases à cocher** par disque (`/api/fs`, chargée à l'ouverture de chaque dossier) : cocher suit un dossier, décocher le retire ; un dossier couvert par un parent suivi apparaît coché et grisé, un dossier qui en contient apparaît indéterminé ; un autre disque monté dessous porte un badge ;
+  - **bandeau d'activité** : scan (fichiers, octets), mise en place de la surveillance (dossiers listés), calcul des empreintes (fichiers et octets faits sur le total), analyse.
 - Moteur `gemello_core::autoscan`, partagé par le hub et l'agent :
   - au démarrage, un scan incrémental complet de chaque dossier rattrape ce qui a changé pendant l'arrêt ;
-  - ensuite une surveillance récursive (crate `notify` : inotify, FSEvents, ReadDirectoryChangesW) note les dossiers modifiés ;
+  - ensuite une surveillance (crate `notify`) note les dossiers modifiés. Sous Linux, inotify surveille un dossier à la fois et le nombre de surveillances est limité pour tout le système (`fs.inotify.max_user_watches`) : Gemello les pose lui-même, sur le seul système de fichiers du dossier (la surveillance récursive de `notify` descend dans les autres disques montés dessous, ce qui épuisait la limite sur `/`), dans un budget de la moitié de la limite système, en lots, et suit les dossiers créés, déplacés ou supprimés. Ailleurs (FSEvents, ReadDirectoryChangesW), une surveillance récursive ;
   - une fois l'activité calmée (10 s sans événement, au plus 2 min), seuls ces dossiers sont relus : un scan *superficiel* (`ScanOptions::shallow`) ne descend que dans les sous-dossiers nouveaux ; au-delà de 1000 dossiers modifiés, scan complet ;
   - puis hachage des nouveaux candidats et analyse, limitée en fréquence (au moins 60 s, et dix fois sa propre durée, au plus 30 min, entre deux) ; tout de suite après le premier scan d'un dossier ajouté.
-- Pas de surveillance, scan périodique à la place (toutes les heures pour le hub, `--rescan-hours` pour l'agent), et la raison affichée, si :
+- Pas de surveillance, scan périodique à la place (60 fois la durée du dernier scan, entre 10 min et 1 h pour le hub, `--rescan-hours` au plus pour l'agent : un `/` scanné en 16 s l'est toutes les 16 min), et la raison affichée, si :
   - le système de fichiers est réseau (NFS, SMB… : les modifications faites ailleurs ne sont pas signalées) ;
-  - le dossier a plus de 250 000 sous-dossiers (mémoire noyau et limite `fs.inotify.max_user_watches`) ;
+  - le dossier a plus de sous-dossiers que le budget de surveillance restant ;
   - la limite de surveillance est atteinte ;
   - `--no-watch` (`WATCH=no` dans le QPKG).
 - Les dossiers surveillés sont aussi rescannés une fois par jour, par sécurité (les événements perdus sur débordement déclenchent un scan complet).

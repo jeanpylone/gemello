@@ -460,12 +460,7 @@ const messages: Messages = {
 	'folders.intro':
 		'Gemello tient ces dossiers à jour tout seul : les modifications sont indexées au fil de l’eau, et les doublons sont réanalysés peu après.',
 	'folders.add': 'Ajouter un dossier',
-	'folders.add_hint': 'Il est analysé tout de suite, puis tenu à jour.',
-	'folders.browse': 'Parcourir…',
 	'folders.adding': 'Ajout…',
-	'folders.choose': 'Choisir ce dossier',
-	'folders.up': 'Remonter',
-	'folders.places': 'Emplacements',
 	'folders.no_subfolders': 'Aucun sous-dossier',
 	'folders.none':
 		'Aucun dossier pour l’instant. Ajoutez-en un pour commencer à chercher les doublons.',
@@ -506,6 +501,33 @@ const messages: Messages = {
 	'folders.err.inside': 'Déjà tenu à jour via {path}.',
 	'folders.err.unreachable': 'Ce dossier est inaccessible.',
 	'folders.busy': 'Ce dossier est en cours d’analyse : réessayez une fois l’analyse terminée.',
-	'overview.empty_cta': 'Ajouter un dossier'
+	'overview.empty_cta': 'Ajouter un dossier',
+	'folders.disks': 'Disques',
+	'folders.disks_intro':
+		'Analysez un disque entier, ou ouvrez-le pour cocher les dossiers à analyser. Chaque disque est indépendant : analyser / n’inclut pas les disques montés à l’intérieur.',
+	'folders.disk.system': 'Disque système',
+	'folders.disk.whole': 'Analysé',
+	'folders.disk.partial': 'Analysé en partie',
+	'folders.disk.none': 'Non analysé',
+	'folders.disk.space': '{used} utilisés sur {total}',
+	'folders.disk.add_whole': 'Analyser tout le disque',
+	'folders.disk.choose': 'Choisir des dossiers…',
+	'folders.disk.hide_tree': 'Masquer les dossiers',
+	'folders.tree.open': 'Afficher les sous-dossiers',
+	'folders.tree.close': 'Masquer les sous-dossiers',
+	'folders.tree.mount': 'autre disque',
+	'folders.tree.mount_title': 'Un autre disque est monté ici : il est analysé séparément.',
+	'folders.tree.followed': 'suivi',
+	'folders.tree.unreadable': 'Illisible',
+	'folders.other': 'Autre emplacement (chemin)…',
+	'folders.followed': 'Dossiers suivis',
+	'folders.activity.scanning': 'Analyse de {path} : {files} fichiers, {size}',
+	'folders.activity.watching': 'Mise en place de la surveillance de {path} : {n} dossiers',
+	'folders.activity.hashing':
+		'Calcul des empreintes des doublons possibles : {done} fichiers sur {total}, {size} sur {size_total}',
+	'folders.activity.analysing': 'Recherche des doublons et des dossiers jumeaux…',
+	'folders.dirs': { one: '{n} dossier', many: '{n} dossiers', other: '{n} dossiers' },
+	'folders.watched': { one: '{n} surveillé', many: '{n} surveillés', other: '{n} surveillés' },
+	'folders.budget': 'limite de surveillance {n}'
 };
 export default messages;

@@ -460,12 +460,7 @@ const messages: Messages = {
 	'folders.intro':
 		'Gemello mantiene aggiornate queste cartelle da solo: le modifiche vengono indicizzate man mano che avvengono e i duplicati vengono rianalizzati poco dopo.',
 	'folders.add': 'Aggiungi una cartella',
-	'folders.add_hint': 'Viene scansionata subito, poi mantenuta aggiornata.',
-	'folders.browse': 'Sfoglia…',
 	'folders.adding': 'Aggiunta…',
-	'folders.choose': 'Scegli questa cartella',
-	'folders.up': 'Su',
-	'folders.places': 'Posizioni',
 	'folders.no_subfolders': 'Nessuna sottocartella',
 	'folders.none': 'Ancora nessuna cartella. Aggiungine una per iniziare a cercare i duplicati.',
 	'folders.rescan_all': 'Riscansiona tutto',
@@ -505,6 +500,33 @@ const messages: Messages = {
 	'folders.err.inside': 'Già mantenuta aggiornata come parte di {path}.',
 	'folders.err.unreachable': 'Questa cartella non è raggiungibile.',
 	'folders.busy': 'Questa cartella è in fase di scansione: riprova al termine della scansione.',
-	'overview.empty_cta': 'Aggiungi una cartella'
+	'overview.empty_cta': 'Aggiungi una cartella',
+	'folders.disks': 'Dischi',
+	'folders.disks_intro':
+		'Scansiona un intero disco, oppure aprilo per spuntare le cartelle da scansionare. Ogni disco è separato: scansionare / non include i dischi montati al suo interno.',
+	'folders.disk.system': 'Disco di sistema',
+	'folders.disk.whole': 'Scansionato',
+	'folders.disk.partial': 'Scansionato in parte',
+	'folders.disk.none': 'Non scansionato',
+	'folders.disk.space': '{used} usati su {total}',
+	'folders.disk.add_whole': 'Scansiona tutto il disco',
+	'folders.disk.choose': 'Scegli cartelle…',
+	'folders.disk.hide_tree': 'Nascondi cartelle',
+	'folders.tree.open': 'Mostra sottocartelle',
+	'folders.tree.close': 'Nascondi sottocartelle',
+	'folders.tree.mount': 'altro disco',
+	'folders.tree.mount_title': 'Qui è montato un altro disco: viene scansionato separatamente.',
+	'folders.tree.followed': 'seguita',
+	'folders.tree.unreadable': 'Illeggibile',
+	'folders.other': 'Altra posizione (percorso)…',
+	'folders.followed': 'Cartelle seguite',
+	'folders.activity.scanning': 'Scansione di {path}: {files} file, {size}',
+	'folders.activity.watching': 'Attivazione del monitoraggio di {path}: {n} cartelle',
+	'folders.activity.hashing':
+		'Calcolo delle impronte dei possibili duplicati: {done} file su {total}, {size} su {size_total}',
+	'folders.activity.analysing': 'Ricerca di duplicati e cartelle gemelle…',
+	'folders.dirs': { one: '{n} cartella', many: '{n} di cartelle', other: '{n} cartelle' },
+	'folders.watched': { one: '{n} monitorata', many: '{n} di monitorate', other: '{n} monitorate' },
+	'folders.budget': 'limite di monitoraggio {n}'
 };
 export default messages;

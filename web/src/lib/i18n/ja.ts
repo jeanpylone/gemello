@@ -375,12 +375,7 @@ const messages: Messages = {
 	'folders.intro':
 		'Gemello はこれらのフォルダーを自動で最新の状態に保ちます。変更は発生と同時にインデックスされ、重複はその直後に再分析されます。',
 	'folders.add': 'フォルダーを追加',
-	'folders.add_hint': 'すぐにスキャンされ、その後は最新の状態に保たれます。',
-	'folders.browse': '参照…',
 	'folders.adding': '追加中…',
-	'folders.choose': 'このフォルダーを選択',
-	'folders.up': '上へ',
-	'folders.places': '場所',
 	'folders.no_subfolders': 'サブフォルダーはありません',
 	'folders.none': 'まだフォルダーがありません。追加すると重複の検出を始められます。',
 	'folders.rescan_all': 'すべて再スキャン',
@@ -414,6 +409,34 @@ const messages: Messages = {
 	'folders.err.inside': '{path} の一部としてすでに最新の状態に保たれています。',
 	'folders.err.unreachable': 'このフォルダーにアクセスできません。',
 	'folders.busy': 'このフォルダーはスキャン中です。スキャンが終わってから再試行してください。',
-	'overview.empty_cta': 'フォルダーを追加'
+	'overview.empty_cta': 'フォルダーを追加',
+	'folders.disks': 'ディスク',
+	'folders.disks_intro':
+		'ディスク全体をスキャンするか、開いてスキャンするフォルダーにチェックを入れてください。各ディスクは独立しています。/ をスキャンしても、その中にマウントされたディスクは含まれません。',
+	'folders.disk.system': 'システムディスク',
+	'folders.disk.whole': 'スキャン済み',
+	'folders.disk.partial': '一部スキャン済み',
+	'folders.disk.none': '未スキャン',
+	'folders.disk.space': '{total} 中 {used} 使用',
+	'folders.disk.add_whole': 'ディスク全体をスキャン',
+	'folders.disk.choose': 'フォルダーを選択…',
+	'folders.disk.hide_tree': 'フォルダーを隠す',
+	'folders.tree.open': 'サブフォルダーを表示',
+	'folders.tree.close': 'サブフォルダーを隠す',
+	'folders.tree.mount': '別ディスク',
+	'folders.tree.mount_title':
+		'ここには別のディスクがマウントされています。そのディスクは個別にスキャンされます。',
+	'folders.tree.followed': '追跡中',
+	'folders.tree.unreadable': '読み取れません',
+	'folders.other': '別の場所（パス）…',
+	'folders.followed': '追跡中のフォルダー',
+	'folders.activity.scanning': '{path} をスキャン中：{files} 個のファイル、{size}',
+	'folders.activity.watching': '{path} の監視を設定中：{n} 個のフォルダー',
+	'folders.activity.hashing':
+		'重複候補のフィンガープリントを計算中：{total} 個中 {done} 個のファイル、{size_total} 中 {size}',
+	'folders.activity.analysing': '重複ファイルと双子フォルダーを検索中…',
+	'folders.dirs': { other: '{n} 個のフォルダー' },
+	'folders.watched': { other: '{n} 個を監視中' },
+	'folders.budget': '監視上限 {n}'
 };
 export default messages;

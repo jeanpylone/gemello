@@ -86,6 +86,126 @@ pub fn mounted() -> io::Result<Vec<(VolumeId, Mount)>> {
         .collect())
 }
 
+/// A mounted file system worth indexing (not a pseudo or system one).
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Disk {
+    pub mount_point: PathBuf,
+    pub fs_uuid: String,
+    pub label: Option<String>,
+    pub fs_type: String,
+    /// Device or share, e.g. `/dev/sda1`, `//nas/photos`.
+    pub source: String,
+    pub total_bytes: Option<u64>,
+    pub free_bytes: Option<u64>,
+    pub removable: bool,
+    pub network: bool,
+}
+
+/// File systems with nothing to index.
+const PSEUDO_FS: &[&str] = &[
+    "proc",
+    "sysfs",
+    "devtmpfs",
+    "devpts",
+    "tmpfs",
+    "ramfs",
+    "cgroup",
+    "cgroup2",
+    "pstore",
+    "bpf",
+    "debugfs",
+    "tracefs",
+    "securityfs",
+    "configfs",
+    "fusectl",
+    "hugetlbfs",
+    "mqueue",
+    "autofs",
+    "binfmt_misc",
+    "efivarfs",
+    "nsfs",
+    "rpc_pipefs",
+    "squashfs",
+    "overlay",
+    "fuse.portal",
+    "fuse.gvfsd-fuse",
+    "fuse.snapfuse",
+    "fuse.lxcfs",
+    "nfsd",
+    "selinuxfs",
+    "iso9660",
+    "udf",
+];
+
+pub(crate) const NETWORK_FS: &[&str] = &[
+    "nfs", "nfs4", "cifs", "smb3", "smbfs", "9p", "afpfs", "davfs", "sshfs", "rclone", "ncpfs",
+];
+
+pub fn is_network_fs(fs_type: &str) -> bool {
+    NETWORK_FS
+        .iter()
+        .any(|n| fs_type == *n || fs_type.ends_with(&format!(".{n}")))
+}
+
+/// Mounted disks and shares, each file system once (bind mounts and
+/// subvolumes mounted twice show under their shortest mount point).
+pub fn disks() -> Vec<Disk> {
+    let system = [
+        "/proc",
+        "/sys",
+        "/dev",
+        "/run",
+        "/snap",
+        "/boot",
+        "/var/lib/docker",
+        "/var/snap",
+    ];
+    let mut out: Vec<Disk> = Vec::new();
+    for (v, m) in mounted().unwrap_or_default() {
+        let p = &m.mount_point;
+        // Removable drives are mounted below /run/media on some systems.
+        let user_run = p.starts_with("/run/media");
+        if PSEUDO_FS.contains(&m.fs_type.as_str())
+            || (system.iter().any(|s| p.starts_with(s)) && !user_run)
+        {
+            continue;
+        }
+        let disk = Disk {
+            network: is_network_fs(&m.fs_type),
+            free_bytes: free_bytes(p),
+            mount_point: p.clone(),
+            fs_uuid: v.fs_uuid,
+            label: v.label,
+            fs_type: m.fs_type,
+            source: m.source,
+            total_bytes: v.total_bytes,
+            removable: v.removable,
+        };
+        match out.iter_mut().find(|d| d.fs_uuid == disk.fs_uuid) {
+            Some(d) if d.mount_point.components().count() > p.components().count() => *d = disk,
+            Some(_) => {}
+            None => out.push(disk),
+        }
+    }
+    if out.is_empty() {
+        // No mount table (macOS, Windows for now): the root of this system.
+        let root = fallback_mount(Path::new(if cfg!(windows) { "C:\\" } else { "/" }));
+        out.push(Disk {
+            free_bytes: free_bytes(&root.mount_point),
+            total_bytes: total_bytes(&root.mount_point),
+            mount_point: root.mount_point,
+            fs_uuid: String::new(),
+            label: None,
+            fs_type: root.fs_type,
+            source: root.source,
+            removable: false,
+            network: false,
+        });
+    }
+    out.sort_by(|a, b| a.mount_point.cmp(&b.mount_point));
+    out
+}
+
 /// Mount points strictly below `root`, which a scan must not cross into.
 pub fn nested_mount_points(root: &Path) -> Vec<PathBuf> {
     mounts()
@@ -147,6 +267,17 @@ fn total_bytes(p: &Path) -> Option<u64> {
 
 #[cfg(not(unix))]
 fn total_bytes(_: &Path) -> Option<u64> {
+    None
+}
+
+#[cfg(unix)]
+fn free_bytes(p: &Path) -> Option<u64> {
+    let s = rustix::fs::statvfs(p).ok()?;
+    Some(s.f_bavail.saturating_mul(s.f_frsize))
+}
+
+#[cfg(not(unix))]
+fn free_bytes(_: &Path) -> Option<u64> {
     None
 }
 

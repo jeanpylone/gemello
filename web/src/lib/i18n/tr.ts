@@ -414,12 +414,7 @@ const messages: Messages = {
 	'folders.intro':
 		'Gemello bu klasörleri kendiliğinden güncel tutar: değişiklikler gerçekleştiği anda dizinlenir ve yinelenenler kısa süre sonra yeniden analiz edilir.',
 	'folders.add': 'Klasör ekle',
-	'folders.add_hint': 'Hemen taranır, ardından güncel tutulur.',
-	'folders.browse': 'Gözat…',
 	'folders.adding': 'Ekleniyor…',
-	'folders.choose': 'Bu klasörü seç',
-	'folders.up': 'Yukarı',
-	'folders.places': 'Konumlar',
 	'folders.no_subfolders': 'Alt klasör yok',
 	'folders.none': 'Henüz klasör yok. Yinelenenleri bulmaya başlamak için bir klasör ekleyin.',
 	'folders.rescan_all': 'Tümünü yeniden tara',
@@ -456,6 +451,33 @@ const messages: Messages = {
 	'folders.err.inside': 'Zaten {path} kapsamında güncel tutuluyor.',
 	'folders.err.unreachable': 'Bu klasöre erişilemiyor.',
 	'folders.busy': 'Bu klasör taranıyor: tarama bittiğinde yeniden deneyin.',
-	'overview.empty_cta': 'Klasör ekle'
+	'overview.empty_cta': 'Klasör ekle',
+	'folders.disks': 'Diskler',
+	'folders.disks_intro':
+		'Bir diskin tamamını tarayın ya da taranacak klasörleri işaretlemek için açın. Her disk ayrıdır: / taranırken içine bağlanmış diskler dahil edilmez.',
+	'folders.disk.system': 'Sistem diski',
+	'folders.disk.whole': 'Taranmış',
+	'folders.disk.partial': 'Kısmen taranmış',
+	'folders.disk.none': 'Taranmamış',
+	'folders.disk.space': '{used} / {total} kullanılıyor',
+	'folders.disk.add_whole': 'Tüm diski tara',
+	'folders.disk.choose': 'Klasör seç…',
+	'folders.disk.hide_tree': 'Klasörleri gizle',
+	'folders.tree.open': 'Alt klasörleri göster',
+	'folders.tree.close': 'Alt klasörleri gizle',
+	'folders.tree.mount': 'başka disk',
+	'folders.tree.mount_title': 'Buraya başka bir disk bağlı: ayrı olarak taranır.',
+	'folders.tree.followed': 'takipte',
+	'folders.tree.unreadable': 'Okunamıyor',
+	'folders.other': 'Başka bir konum (yol)…',
+	'folders.followed': 'Takip edilen klasörler',
+	'folders.activity.scanning': '{path} taranıyor: {files} dosya, {size}',
+	'folders.activity.watching': '{path} için izleme kuruluyor: {n} klasör',
+	'folders.activity.hashing':
+		'Olası yinelenenlerin parmak izleri hesaplanıyor: {done} / {total} dosya, {size} / {size_total}',
+	'folders.activity.analysing': 'Yinelenenler ve ikiz klasörler aranıyor…',
+	'folders.dirs': { one: '{n} klasör', other: '{n} klasör' },
+	'folders.watched': { one: '{n} izleniyor', other: '{n} izleniyor' },
+	'folders.budget': 'izleme sınırı {n}'
 };
 export default messages;

@@ -371,12 +371,7 @@ const messages: Messages = {
 	'folders.intro':
 		'Gemello는 이 폴더들을 자동으로 최신 상태로 유지합니다. 변경 사항은 발생하는 즉시 색인되고, 중복 항목은 잠시 후 다시 분석됩니다.',
 	'folders.add': '폴더 추가',
-	'folders.add_hint': '즉시 스캔한 다음 최신 상태로 유지합니다.',
-	'folders.browse': '찾아보기…',
 	'folders.adding': '추가 중…',
-	'folders.choose': '이 폴더 선택',
-	'folders.up': '위로',
-	'folders.places': '위치',
 	'folders.no_subfolders': '하위 폴더 없음',
 	'folders.none': '아직 폴더가 없습니다. 폴더를 추가하면 중복 항목 찾기를 시작합니다.',
 	'folders.rescan_all': '모두 다시 스캔',
@@ -410,6 +405,34 @@ const messages: Messages = {
 	'folders.err.inside': '이미 {path}의 일부로 최신 상태로 유지되고 있습니다.',
 	'folders.err.unreachable': '이 폴더에 연결할 수 없습니다.',
 	'folders.busy': '이 폴더를 스캔하는 중입니다. 스캔이 끝나면 다시 시도하세요.',
-	'overview.empty_cta': '폴더 추가'
+	'overview.empty_cta': '폴더 추가',
+	'folders.disks': '디스크',
+	'folders.disks_intro':
+		'디스크 전체를 스캔하거나, 디스크를 열어 스캔할 폴더를 선택하세요. 각 디스크는 별개입니다. /를 스캔해도 그 안에 마운트된 디스크는 포함되지 않습니다.',
+	'folders.disk.system': '시스템 디스크',
+	'folders.disk.whole': '스캔됨',
+	'folders.disk.partial': '일부 스캔됨',
+	'folders.disk.none': '스캔 안 됨',
+	'folders.disk.space': '{total} 중 {used} 사용',
+	'folders.disk.add_whole': '디스크 전체 스캔',
+	'folders.disk.choose': '폴더 선택…',
+	'folders.disk.hide_tree': '폴더 숨기기',
+	'folders.tree.open': '하위 폴더 보기',
+	'folders.tree.close': '하위 폴더 숨기기',
+	'folders.tree.mount': '다른 디스크',
+	'folders.tree.mount_title':
+		'여기에 다른 디스크가 마운트되어 있습니다. 해당 디스크는 따로 스캔됩니다.',
+	'folders.tree.followed': '추적 중',
+	'folders.tree.unreadable': '읽을 수 없음',
+	'folders.other': '다른 위치(경로)…',
+	'folders.followed': '추적 중인 폴더',
+	'folders.activity.scanning': '{path} 스캔 중: 파일 {files}개, {size}',
+	'folders.activity.watching': '{path} 감시 설정 중: 폴더 {n}개',
+	'folders.activity.hashing':
+		'중복 후보의 지문 계산 중: 파일 {total}개 중 {done}개, {size_total} 중 {size}',
+	'folders.activity.analysing': '중복 파일과 쌍둥이 폴더를 찾는 중…',
+	'folders.dirs': { other: '폴더 {n}개' },
+	'folders.watched': { other: '{n}개 감시 중' },
+	'folders.budget': '감시 한도 {n}'
 };
 export default messages;

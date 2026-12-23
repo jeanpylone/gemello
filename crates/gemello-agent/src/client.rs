@@ -394,15 +394,28 @@ impl gemello_core::dupes::RemoteHasher for RemoteHashers {
 /// Hashing funnel over local and remote volumes, then analysis: run after
 /// syncing nodes so duplicates across machines are found. Blocking.
 pub fn hash_and_analyze(index_path: &Path) -> Result<gemello_core::dupes::HashReport> {
-    use gemello_core::dupes::{self, HashOptions, HashProgress};
+    hash_and_analyze_with(index_path, &gemello_core::dupes::HashProgress::default())
+}
+
+/// [`hash_and_analyze`], reporting on `progress` (stage
+/// [`gemello_core::autoscan::STAGE_ANALYSING`] once hashing is done).
+pub fn hash_and_analyze_with(
+    index_path: &Path,
+    progress: &gemello_core::dupes::HashProgress,
+) -> Result<gemello_core::dupes::HashReport> {
+    use gemello_core::dupes::{self, HashOptions};
     let mut idx = Index::open(index_path)?;
     let remote = RemoteHashers::new(index_path)?;
     let report = dupes::hash_candidates_with(
         &mut idx,
         &HashOptions::default(),
-        &HashProgress::default(),
+        progress,
         remote.as_ref().map(|r| r as &dyn dupes::RemoteHasher),
     )?;
+    progress.stage.store(
+        gemello_core::autoscan::STAGE_ANALYSING,
+        std::sync::atomic::Ordering::Relaxed,
+    );
     gemello_core::twins::analyze(&mut idx)?;
     Ok(report)
 }

@@ -455,12 +455,7 @@ const messages: Messages = {
 	'folders.intro':
 		'O Gemello mantém estas pastas atualizadas sozinho: as alterações são indexadas assim que acontecem, e os duplicados são reanalisados logo depois.',
 	'folders.add': 'Adicionar uma pasta',
-	'folders.add_hint': 'Ela é analisada imediatamente e depois mantida atualizada.',
-	'folders.browse': 'Procurar…',
 	'folders.adding': 'Adicionando…',
-	'folders.choose': 'Escolher esta pasta',
-	'folders.up': 'Subir',
-	'folders.places': 'Locais',
 	'folders.no_subfolders': 'Nenhuma subpasta',
 	'folders.none': 'Nenhuma pasta ainda. Adicione uma para começar a encontrar duplicados.',
 	'folders.rescan_all': 'Reanalisar tudo',
@@ -500,6 +495,33 @@ const messages: Messages = {
 	'folders.err.inside': 'Já é mantida atualizada como parte de {path}.',
 	'folders.err.unreachable': 'Não é possível acessar esta pasta.',
 	'folders.busy': 'Esta pasta está sendo analisada: tente novamente quando a análise terminar.',
-	'overview.empty_cta': 'Adicionar uma pasta'
+	'overview.empty_cta': 'Adicionar uma pasta',
+	'folders.disks': 'Discos',
+	'folders.disks_intro':
+		'Analise um disco inteiro ou abra-o para marcar as pastas a analisar. Cada disco é independente: analisar / não inclui os discos montados dentro dele.',
+	'folders.disk.system': 'Disco do sistema',
+	'folders.disk.whole': 'Analisado',
+	'folders.disk.partial': 'Analisado em parte',
+	'folders.disk.none': 'Não analisado',
+	'folders.disk.space': '{used} usados de {total}',
+	'folders.disk.add_whole': 'Analisar o disco inteiro',
+	'folders.disk.choose': 'Escolher pastas…',
+	'folders.disk.hide_tree': 'Ocultar pastas',
+	'folders.tree.open': 'Mostrar subpastas',
+	'folders.tree.close': 'Ocultar subpastas',
+	'folders.tree.mount': 'outro disco',
+	'folders.tree.mount_title': 'Outro disco está montado aqui: ele é analisado separadamente.',
+	'folders.tree.followed': 'seguida',
+	'folders.tree.unreadable': 'Ilegível',
+	'folders.other': 'Outro local (caminho)…',
+	'folders.followed': 'Pastas seguidas',
+	'folders.activity.scanning': 'Analisando {path}: {files} arquivos, {size}',
+	'folders.activity.watching': 'Configurando o monitoramento de {path}: {n} pastas',
+	'folders.activity.hashing':
+		'Calculando impressões digitais de possíveis duplicados: {done} de {total} arquivos, {size} de {size_total}',
+	'folders.activity.analysing': 'Procurando duplicados e pastas gêmeas…',
+	'folders.dirs': { one: '{n} pasta', many: '{n} pastas', other: '{n} pastas' },
+	'folders.watched': { one: '{n} monitorada', many: '{n} monitoradas', other: '{n} monitoradas' },
+	'folders.budget': 'limite de monitoramento {n}'
 };
 export default messages;

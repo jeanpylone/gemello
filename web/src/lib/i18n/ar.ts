@@ -549,12 +549,7 @@ const messages: Messages = {
 	'folders.intro':
 		'يُبقي Gemello هذه المجلدات محدَّثة تلقائيًا: تُفهرَس التغييرات فور حدوثها، ويُعاد تحليل الملفات المكررة بعد ذلك بوقت قصير.',
 	'folders.add': 'إضافة مجلد',
-	'folders.add_hint': 'يُفحص فورًا، ثم يُبقى محدَّثًا.',
-	'folders.browse': 'استعراض…',
 	'folders.adding': 'جارٍ الإضافة…',
-	'folders.choose': 'اختيار هذا المجلد',
-	'folders.up': 'للأعلى',
-	'folders.places': 'المواقع',
 	'folders.no_subfolders': 'لا توجد مجلدات فرعية',
 	'folders.none': 'لا توجد مجلدات بعد. أضف مجلدًا لبدء البحث عن الملفات المكررة.',
 	'folders.rescan_all': 'إعادة فحص الكل',
@@ -595,6 +590,47 @@ const messages: Messages = {
 	'folders.err.inside': 'يُبقى محدَّثًا بالفعل كجزء من {path}.',
 	'folders.err.unreachable': 'يتعذر الوصول إلى هذا المجلد.',
 	'folders.busy': 'يجري فحص هذا المجلد: أعد المحاولة عند انتهاء الفحص.',
-	'overview.empty_cta': 'إضافة مجلد'
+	'overview.empty_cta': 'إضافة مجلد',
+	'folders.disks': 'الأقراص',
+	'folders.disks_intro':
+		'افحص قرصًا كاملًا، أو افتحه لتحديد المجلدات المراد فحصها. كل قرص مستقل: فحص / لا يشمل الأقراص الموصولة داخله.',
+	'folders.disk.system': 'قرص النظام',
+	'folders.disk.whole': 'مفحوص',
+	'folders.disk.partial': 'مفحوص جزئيًا',
+	'folders.disk.none': 'غير مفحوص',
+	'folders.disk.space': '{used} مستخدَمة من {total}',
+	'folders.disk.add_whole': 'فحص القرص بالكامل',
+	'folders.disk.choose': 'اختيار مجلدات…',
+	'folders.disk.hide_tree': 'إخفاء المجلدات',
+	'folders.tree.open': 'إظهار المجلدات الفرعية',
+	'folders.tree.close': 'إخفاء المجلدات الفرعية',
+	'folders.tree.mount': 'قرص آخر',
+	'folders.tree.mount_title': 'قرص آخر موصول هنا: يُفحص على حدة.',
+	'folders.tree.followed': 'متابَع',
+	'folders.tree.unreadable': 'تتعذر قراءته',
+	'folders.other': 'موقع آخر (مسار)…',
+	'folders.followed': 'المجلدات المتابَعة',
+	'folders.activity.scanning': 'جارٍ فحص {path}: {files} ملف، {size}',
+	'folders.activity.watching': 'جارٍ إعداد مراقبة {path}: {n} مجلد',
+	'folders.activity.hashing':
+		'جارٍ حساب بصمات الملفات المكررة المحتملة: {done} من {total} ملف، {size} من {size_total}',
+	'folders.activity.analysing': 'جارٍ البحث عن الملفات المكررة والمجلدات التوأم…',
+	'folders.dirs': {
+		zero: 'لا مجلدات',
+		one: 'مجلد واحد',
+		two: 'مجلدان',
+		few: '{n} مجلدات',
+		many: '{n} مجلدًا',
+		other: '{n} مجلد'
+	},
+	'folders.watched': {
+		zero: 'لا شيء مراقَب',
+		one: 'واحد مراقَب',
+		two: 'اثنان مراقَبان',
+		few: '{n} مراقَبة',
+		many: '{n} مراقَبًا',
+		other: '{n} مراقَب'
+	},
+	'folders.budget': 'حد المراقبة {n}'
 };
 export default messages;

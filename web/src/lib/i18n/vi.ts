@@ -373,12 +373,7 @@ const messages: Messages = {
 	'folders.intro':
 		'Gemello tự động giữ các thư mục này luôn cập nhật: thay đổi được lập chỉ mục ngay khi xảy ra, và các bản trùng lặp được phân tích lại ngay sau đó.',
 	'folders.add': 'Thêm thư mục',
-	'folders.add_hint': 'Thư mục được quét ngay, rồi được giữ luôn cập nhật.',
-	'folders.browse': 'Duyệt…',
 	'folders.adding': 'Đang thêm…',
-	'folders.choose': 'Chọn thư mục này',
-	'folders.up': 'Lên trên',
-	'folders.places': 'Vị trí',
 	'folders.no_subfolders': 'Không có thư mục con',
 	'folders.none': 'Chưa có thư mục nào. Hãy thêm một thư mục để bắt đầu tìm bản trùng lặp.',
 	'folders.rescan_all': 'Quét lại tất cả',
@@ -414,6 +409,33 @@ const messages: Messages = {
 	'folders.err.inside': 'Đã được giữ cập nhật như một phần của {path}.',
 	'folders.err.unreachable': 'Không thể truy cập thư mục này.',
 	'folders.busy': 'Thư mục này đang được quét: hãy thử lại khi quét xong.',
-	'overview.empty_cta': 'Thêm thư mục'
+	'overview.empty_cta': 'Thêm thư mục',
+	'folders.disks': 'Ổ đĩa',
+	'folders.disks_intro':
+		'Quét toàn bộ một ổ đĩa, hoặc mở nó để đánh dấu các thư mục cần quét. Mỗi ổ đĩa là riêng biệt: quét / không bao gồm các ổ đĩa được gắn bên trong nó.',
+	'folders.disk.system': 'Ổ đĩa hệ thống',
+	'folders.disk.whole': 'Đã quét',
+	'folders.disk.partial': 'Đã quét một phần',
+	'folders.disk.none': 'Chưa quét',
+	'folders.disk.space': 'Đã dùng {used} / {total}',
+	'folders.disk.add_whole': 'Quét toàn bộ ổ đĩa',
+	'folders.disk.choose': 'Chọn thư mục…',
+	'folders.disk.hide_tree': 'Ẩn thư mục',
+	'folders.tree.open': 'Hiện thư mục con',
+	'folders.tree.close': 'Ẩn thư mục con',
+	'folders.tree.mount': 'ổ đĩa khác',
+	'folders.tree.mount_title': 'Một ổ đĩa khác được gắn tại đây: nó được quét riêng.',
+	'folders.tree.followed': 'đang theo dõi',
+	'folders.tree.unreadable': 'Không đọc được',
+	'folders.other': 'Vị trí khác (đường dẫn)…',
+	'folders.followed': 'Thư mục đang theo dõi',
+	'folders.activity.scanning': 'Đang quét {path}: {files} tệp, {size}',
+	'folders.activity.watching': 'Đang thiết lập theo dõi {path}: {n} thư mục',
+	'folders.activity.hashing':
+		'Đang tính dấu vân tay của các tệp có thể trùng lặp: {done} / {total} tệp, {size} / {size_total}',
+	'folders.activity.analysing': 'Đang tìm tệp trùng lặp và thư mục song sinh…',
+	'folders.dirs': { other: '{n} thư mục' },
+	'folders.watched': { other: '{n} đang theo dõi' },
+	'folders.budget': 'giới hạn theo dõi {n}'
 };
 export default messages;

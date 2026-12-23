@@ -7,22 +7,29 @@
 //! quiet. The duplicate analysis follows, throttled so a busy disk does not
 //! keep it running.
 //!
-//! Where watching cannot work — network file systems (changes made by other
-//! machines are not reported), too many folders for the OS watch limit — the
-//! folder is rescanned periodically instead. Watched folders also get a
-//! safety rescan now and then (watchers can drop events). Folders on a
+//! On Linux, inotify watches one directory at a time and the number of
+//! watches is limited system-wide: the engine adds them itself, only on the
+//! folder's own file system (never into other disks mounted below it), within
+//! a budget of half the system limit, and follows folders created, moved or
+//! deleted. Where watching cannot work — network file systems (changes made
+//! by other machines are not reported), more folders than the budget — the
+//! folder is rescanned periodically instead, more often when its scan is
+//! quick. Watched folders also get a safety rescan now and then. Folders on a
 //! removable drive that is not plugged in are skipped until it comes back.
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, Sender, select, unbounded};
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use notify::event::ModifyKind;
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
 
+use crate::dupes::HashProgress;
 use crate::index::Index;
 use crate::scan::{self, DEFAULT_EXCLUDES, ScanOptions, ScanProgress, ScanStats};
 use crate::util::now_secs;
@@ -47,10 +54,14 @@ pub trait Hooks: Send + Sync + 'static {
     fn exclusive(&self, f: &mut dyn FnMut());
     /// A scan of a root finished.
     fn scanned(&self, _key: i64, _result: Result<&ScanStats, &str>) {}
-    /// Files changed: hash the new candidates (and analyse). Called inside
-    /// [`Hooks::exclusive`].
-    fn after_changes(&self) -> Result<(), String>;
+    /// Files changed: hash the new candidates, reporting on `progress`; set
+    /// its stage to [`STAGE_ANALYSING`] before analysing, if it does. Called
+    /// inside [`Hooks::exclusive`].
+    fn after_changes(&self, progress: &HashProgress) -> Result<(), String>;
 }
+
+/// [`HashProgress::stage`] value meaning "hashing done, analysing".
+pub const STAGE_ANALYSING: u64 = 3;
 
 #[derive(Debug, Clone)]
 pub struct Settings {
@@ -59,12 +70,12 @@ pub struct Settings {
     pub ignore: Vec<PathBuf>,
     /// Use file system watchers at all.
     pub watch: bool,
-    /// Rescan of folders that are not watched; `None`: only at start.
+    /// Longest interval between rescans of folders that are not watched
+    /// (quick ones are rescanned more often); `None`: only at start.
     pub poll_every: Option<Duration>,
     /// Safety rescan of watched folders; `None`: never.
     pub full_every: Option<Duration>,
-    /// Above this many folders, poll instead of watching (the watch limit
-    /// and kernel memory grow with each watched folder).
+    /// Upper bound of watched folders, whatever the system allows.
     pub max_watch_dirs: u64,
     /// Rescan once changes stopped for this long…
     pub quiet: Duration,
@@ -80,7 +91,7 @@ impl Settings {
             watch: true,
             poll_every: Some(Duration::from_secs(3600)),
             full_every: Some(Duration::from_secs(24 * 3600)),
-            max_watch_dirs: 250_000,
+            max_watch_dirs: 500_000,
             quiet: Duration::from_secs(10),
             max_delay: Duration::from_secs(120),
         }
@@ -116,10 +127,12 @@ pub struct RootStatus {
     pub key: i64,
     pub mode: Mode,
     pub reason: Option<Reason>,
-    /// A scan of this folder is running: its live counters.
-    pub scanning: Option<ScanStats>,
     /// Folders reported changed, waiting for the next batch.
     pub pending: usize,
+    /// Folders found by the last full scan.
+    pub dirs: Option<u64>,
+    /// Folders watched.
+    pub watched: usize,
     /// Unix seconds of the last finished scan (full or partial).
     pub last_change_scan: Option<i64>,
     /// Unix seconds of the next periodic rescan.
@@ -127,12 +140,34 @@ pub struct RootStatus {
     pub last_error: Option<String>,
 }
 
+/// What the engine is doing right now.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "phase", rename_all = "snake_case")]
+pub enum Activity {
+    /// Full scan of a folder.
+    Scanning { key: i64, stats: ScanStats },
+    /// Setting up the watch of a folder (listing its sub-folders).
+    Watching { key: i64, dirs: u64 },
+    /// Hashing candidates after changes.
+    Hashing {
+        files_done: u64,
+        files_total: u64,
+        bytes_done: u64,
+        bytes_total: u64,
+    },
+    /// Looking for duplicates and twin folders.
+    Analysing,
+}
+
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Status {
     pub roots: Vec<RootStatus>,
-    /// Hashing and analysis after changes are running.
+    pub activity: Option<Activity>,
+    /// Hashing or analysis after changes is running.
     pub analysing: bool,
     pub last_analysis: Option<i64>,
+    /// Folders that may be watched in all (`None`: no system limit).
+    pub watch_budget: Option<u64>,
 }
 
 enum Msg {
@@ -146,11 +181,22 @@ pub struct AutoScan {
     shared: Arc<Shared>,
 }
 
+enum Current {
+    Scan(i64, Arc<ScanProgress>),
+    Watch(i64, Arc<AtomicU64>),
+    Hash(Arc<HashProgress>),
+}
+
 #[derive(Default)]
 struct Shared {
     status: Mutex<Status>,
-    /// Root being scanned and its counters.
-    current: Mutex<Option<(i64, Arc<ScanProgress>)>>,
+    current: Mutex<Option<Current>>,
+}
+
+impl Shared {
+    fn set(&self, c: Option<Current>) {
+        *self.current.lock().unwrap_or_else(|e| e.into_inner()) = c;
+    }
 }
 
 impl AutoScan {
@@ -181,21 +227,43 @@ impl AutoScan {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clone();
-        if let Some((key, p)) = &*self
+        st.activity = match &*self
             .shared
             .current
             .lock()
             .unwrap_or_else(|e| e.into_inner())
         {
-            for r in st.roots.iter_mut().filter(|r| r.key == *key) {
-                r.scanning = Some(p.snapshot());
+            None => None,
+            Some(Current::Scan(key, p)) => Some(Activity::Scanning {
+                key: *key,
+                stats: p.snapshot(),
+            }),
+            Some(Current::Watch(key, n)) => Some(Activity::Watching {
+                key: *key,
+                dirs: n.load(Relaxed),
+            }),
+            Some(Current::Hash(p)) if p.stage.load(Relaxed) >= STAGE_ANALYSING => {
+                Some(Activity::Analysing)
             }
-        }
+            Some(Current::Hash(p)) => Some(Activity::Hashing {
+                files_done: p.files_done.load(Relaxed),
+                files_total: p.files_total.load(Relaxed),
+                bytes_done: p.bytes_done.load(Relaxed),
+                bytes_total: p.bytes_total.load(Relaxed),
+            }),
+        };
         st
     }
 }
 
 // ---------------------------------------------------------------------------
+
+/// A watcher and the folders it watches.
+struct Watch {
+    watcher: RecommendedWatcher,
+    /// One watch per folder (inotify); empty with a recursive watcher.
+    dirs: BTreeSet<PathBuf>,
+}
 
 struct RootState {
     root: Root,
@@ -204,10 +272,14 @@ struct RootState {
     online: bool,
     /// Volume of the root, learnt from its scans.
     volume: Option<String>,
-    watcher: Option<RecommendedWatcher>,
+    watch: Option<Watch>,
     full_due: bool,
     next_full: Option<Instant>,
+    last_full_took: Duration,
+    dirs: Option<u64>,
     dirty: BTreeSet<PathBuf>,
+    /// Paths created, moved or deleted: watches to add or remove.
+    moved: BTreeSet<PathBuf>,
     first_event: Option<Instant>,
     last_event: Option<Instant>,
     last_change_scan: Option<i64>,
@@ -222,15 +294,34 @@ impl RootState {
             mode: Mode::Pending,
             reason: None,
             online: true,
-            watcher: None,
+            watch: None,
             full_due: true,
             next_full: None,
+            last_full_took: Duration::ZERO,
+            dirs: None,
             dirty: BTreeSet::new(),
+            moved: BTreeSet::new(),
             first_event: None,
             last_event: None,
             last_change_scan: None,
             last_error: None,
         }
+    }
+
+    fn watched(&self) -> usize {
+        self.watch.as_ref().map_or(0, |w| w.dirs.len())
+    }
+
+    fn poll(&mut self, settings: &Settings, reason: Reason) {
+        self.watch = None;
+        self.reason = Some(reason);
+        self.mode = Mode::Polling;
+        // A scan taking 15 s is repeated every 15 min, within bounds.
+        self.next_full = settings.poll_every.map(|max| {
+            let every = (self.last_full_took * 60)
+                .clamp(Duration::from_secs(600), max.max(Duration::from_secs(600)));
+            Instant::now() + every.min(max)
+        });
     }
 }
 
@@ -238,9 +329,18 @@ impl RootState {
 const MAX_SHALLOW: usize = 1000;
 const ONLINE_CHECK: Duration = Duration::from_secs(30);
 
-const NETWORK_FS: &[&str] = &[
-    "nfs", "nfs4", "cifs", "smb3", "smbfs", "9p", "afpfs", "davfs", "sshfs", "rclone", "ncpfs",
-];
+/// Watches this engine may use: half the system limit, so other programs
+/// (editors, sync clients) keep theirs.
+fn watch_budget(settings: &Settings) -> Option<u64> {
+    if !cfg!(target_os = "linux") {
+        return None;
+    }
+    let system = std::fs::read_to_string("/proc/sys/fs/inotify/max_user_watches")
+        .ok()
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .unwrap_or(8192);
+    Some((system / 2).min(settings.max_watch_dirs))
+}
 
 struct Engine {
     settings: Settings,
@@ -248,6 +348,7 @@ struct Engine {
     shared: Arc<Shared>,
     roots: Vec<RootState>,
     excludes: GlobSet,
+    budget: Option<u64>,
     events_tx: Sender<notify::Result<notify::Event>>,
     events_rx: Receiver<notify::Result<notify::Event>>,
     changed: bool,
@@ -267,6 +368,7 @@ impl Engine {
         }
         let (events_tx, events_rx) = unbounded();
         Self {
+            budget: watch_budget(&settings),
             settings,
             hooks,
             shared,
@@ -344,12 +446,22 @@ impl Engine {
                 r.full_due = true;
                 r.mode = Mode::Pending;
             } else if !online {
-                r.watcher = None;
+                r.watch = None;
                 r.dirty.clear();
+                r.moved.clear();
                 r.mode = Mode::Offline;
             }
             r.online = online;
         }
+    }
+
+    fn excluded(&self, root: &Path, path: &Path) -> bool {
+        self.settings.ignore.iter().any(|i| path.starts_with(i))
+            || path
+                .strip_prefix(root)
+                .unwrap_or(Path::new(""))
+                .components()
+                .any(|c| self.excludes.is_match(c.as_os_str()))
     }
 
     fn event(&mut self, ev: notify::Result<notify::Event>) {
@@ -357,42 +469,46 @@ impl Engine {
         if matches!(ev.kind, EventKind::Access(_)) {
             return;
         }
+        let structural = matches!(
+            ev.kind,
+            EventKind::Create(_) | EventKind::Remove(_) | EventKind::Modify(ModifyKind::Name(_))
+        );
         let now = Instant::now();
         for path in &ev.paths {
-            if self.settings.ignore.iter().any(|i| path.starts_with(i)) {
-                continue;
-            }
-            let Some(r) = self
+            let Some(i) = self
                 .roots
-                .iter_mut()
-                .filter(|r| r.watcher.is_some() && path.starts_with(&r.root.path))
-                .max_by_key(|r| r.root.path.as_os_str().len())
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| r.watch.is_some() && path.starts_with(&r.root.path))
+                .max_by_key(|(_, r)| r.root.path.as_os_str().len())
+                .map(|(i, _)| i)
             else {
                 continue;
             };
+            let root = self.roots[i].root.path.clone();
+            if self.excluded(&root, path) {
+                continue;
+            }
+            let r = &mut self.roots[i];
             if ev.need_rescan() {
                 r.full_due = true;
                 continue;
             }
-            let rel = path.strip_prefix(&r.root.path).unwrap_or(Path::new(""));
-            if rel
-                .components()
-                .any(|c| self.excludes.is_match(c.as_os_str()))
-            {
-                continue;
-            }
             // The listing of the parent holds the entry's metadata.
             let dir = match path.parent() {
-                Some(p) if p.starts_with(&r.root.path) => p.to_path_buf(),
-                _ => r.root.path.clone(),
+                Some(p) if p.starts_with(&root) => p.to_path_buf(),
+                _ => root.clone(),
             };
             r.dirty.insert(dir);
+            if structural && r.watch.as_ref().is_some_and(|w| !w.dirs.is_empty()) {
+                r.moved.insert(path.clone());
+            }
             r.first_event.get_or_insert(now);
             r.last_event = Some(now);
         }
         if ev.need_rescan() && ev.paths.is_empty() {
             // Overflow without a path: every watched root may have lost events.
-            for r in self.roots.iter_mut().filter(|r| r.watcher.is_some()) {
+            for r in self.roots.iter_mut().filter(|r| r.watch.is_some()) {
                 r.full_due = true;
             }
         }
@@ -445,9 +561,12 @@ impl Engine {
     fn analyse(&mut self) {
         self.set_analysing(true);
         let started = Instant::now();
+        let progress = Arc::new(HashProgress::default());
+        self.shared.set(Some(Current::Hash(progress.clone())));
         let hooks = self.hooks.clone();
         let mut result = Ok(());
-        hooks.exclusive(&mut || result = hooks.after_changes());
+        hooks.exclusive(&mut || result = hooks.after_changes(&progress));
+        self.shared.set(None);
         if let Err(e) = result {
             eprintln!("[gemello] analysis after changes failed: {e}");
         }
@@ -468,11 +587,7 @@ impl Engine {
     fn scan(&self, key: i64, path: &Path, shallow: bool) -> Result<scan::ScanReport, String> {
         let progress = Arc::new(ScanProgress::default());
         if !shallow {
-            *self
-                .shared
-                .current
-                .lock()
-                .unwrap_or_else(|e| e.into_inner()) = Some((key, progress.clone()));
+            self.shared.set(Some(Current::Scan(key, progress.clone())));
         }
         let opts = ScanOptions {
             shallow,
@@ -486,11 +601,7 @@ impl Engine {
                     scan::scan(&mut idx, path, &opts, &progress).map_err(|e| e.to_string())
                 });
         });
-        *self
-            .shared
-            .current
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = None;
+        self.shared.set(None);
         result
     }
 
@@ -503,12 +614,15 @@ impl Engine {
         self.roots[i].dirty.clear();
         self.roots[i].first_event = None;
         self.roots[i].last_event = None;
+        let started = Instant::now();
         let result = self.scan(key, &path, false);
         let r = &mut self.roots[i];
+        r.last_full_took = started.elapsed();
         match &result {
             Ok(report) => {
                 self.hooks.scanned(key, Ok(&report.stats));
                 r.volume = Some(report.volume.fs_uuid.clone());
+                r.dirs = Some(report.stats.dirs);
                 r.last_error = None;
                 r.last_change_scan = Some(now_secs());
                 let s = &report.stats;
@@ -524,68 +638,192 @@ impl Engine {
                 r.last_error = Some(e.clone());
             }
         }
-        let dirs = result.as_ref().map_or(0, |r| r.stats.dirs);
-        self.ensure_watch(i, dirs);
+        self.ensure_watch(i);
     }
 
     /// Starts watching a root after its full scan, or falls back to polling.
-    fn ensure_watch(&mut self, i: usize, dirs: u64) {
-        let settings = &self.settings;
-        let r = &mut self.roots[i];
-        let fs_type = volume::locate(&r.root.path)
+    fn ensure_watch(&mut self, i: usize) {
+        let fs_type = volume::locate(&self.roots[i].root.path)
             .map(|l| l.mount.fs_type)
             .unwrap_or_default();
-        let network = NETWORK_FS
-            .iter()
-            .any(|n| fs_type == *n || fs_type.ends_with(&format!(".{n}")));
-        let reason = if !settings.watch {
+        let network = volume::is_network_fs(&fs_type);
+        let reason = if !self.settings.watch {
             Some(Reason::Disabled)
         } else if network {
             Some(Reason::NetworkFs)
-        } else if dirs > settings.max_watch_dirs {
-            Some(Reason::TooManyDirs)
-        } else if r.watcher.is_some() {
+        } else if self.roots[i].watch.is_some() {
             None
         } else {
-            let tx = self.events_tx.clone();
-            let config = notify::Config::default().with_follow_symlinks(false);
-            match RecommendedWatcher::new(
-                move |ev| {
-                    let _ = tx.send(ev);
-                },
-                config,
-            )
-            .and_then(|mut w| w.watch(&r.root.path, RecursiveMode::Recursive).map(|()| w))
-            {
-                Ok(w) => {
-                    r.watcher = Some(w);
-                    None
-                }
-                Err(e) => {
-                    eprintln!(
-                        "[gemello] not watching {}: {e} (rescanning periodically instead)",
-                        r.root.path.display()
-                    );
-                    Some(match e.kind {
-                        notify::ErrorKind::MaxFilesWatch => Reason::WatchLimit,
-                        _ => Reason::WatchFailed,
-                    })
+            self.start_watch(i).err()
+        };
+        let settings = self.settings.clone();
+        let r = &mut self.roots[i];
+        match reason {
+            Some(reason) => r.poll(&settings, reason),
+            None => {
+                r.reason = None;
+                r.mode = Mode::Watching;
+                r.next_full = settings.full_every.map(|d| Instant::now() + d);
+            }
+        }
+    }
+
+    fn new_watcher(&self) -> notify::Result<RecommendedWatcher> {
+        let tx = self.events_tx.clone();
+        RecommendedWatcher::new(
+            move |ev| {
+                let _ = tx.send(ev);
+            },
+            notify::Config::default().with_follow_symlinks(false),
+        )
+    }
+
+    /// Watches left for root `i`.
+    fn budget_for(&self, i: usize) -> Option<u64> {
+        let used: usize = self
+            .roots
+            .iter()
+            .enumerate()
+            .filter(|(j, _)| *j != i)
+            .map(|(_, r)| r.watched())
+            .sum();
+        self.budget.map(|b| b.saturating_sub(used as u64))
+    }
+
+    fn start_watch(&mut self, i: usize) -> Result<(), Reason> {
+        let path = self.roots[i].root.path.clone();
+        let mut watcher = self.new_watcher().map_err(|_| Reason::WatchFailed)?;
+        let Some(budget) = self.budget_for(i) else {
+            // FSEvents, ReadDirectoryChangesW: one recursive watch is cheap.
+            if self.roots[i].dirs.unwrap_or(0) > self.settings.max_watch_dirs {
+                return Err(Reason::TooManyDirs);
+            }
+            watcher
+                .watch(&path, RecursiveMode::Recursive)
+                .map_err(|e| self.watch_error(&path, e))?;
+            self.roots[i].watch = Some(Watch {
+                watcher,
+                dirs: BTreeSet::new(),
+            });
+            return Ok(());
+        };
+        if self.roots[i].dirs.is_some_and(|d| d > budget) {
+            return Err(Reason::TooManyDirs);
+        }
+        let counter = Arc::new(AtomicU64::new(0));
+        self.shared.set(Some(Current::Watch(
+            self.roots[i].root.key,
+            counter.clone(),
+        )));
+        let dirs = self.list_dirs(&path, &path, budget, &counter);
+        self.shared.set(None);
+        let dirs = dirs.ok_or(Reason::TooManyDirs)?;
+        add_watches(&mut watcher, &dirs).map_err(|e| self.watch_error(&path, e))?;
+        self.roots[i].watch = Some(Watch {
+            watcher,
+            dirs: dirs.into_iter().collect(),
+        });
+        Ok(())
+    }
+
+    fn watch_error(&self, path: &Path, e: notify::Error) -> Reason {
+        eprintln!(
+            "[gemello] not watching {}: {e} (rescanning periodically instead)",
+            path.display()
+        );
+        match e.kind {
+            notify::ErrorKind::MaxFilesWatch => Reason::WatchLimit,
+            _ => Reason::WatchFailed,
+        }
+    }
+
+    /// `start` and the folders below it on the same file system, minus
+    /// excluded ones; `None` beyond `limit`.
+    fn list_dirs(
+        &self,
+        root: &Path,
+        start: &Path,
+        limit: u64,
+        counter: &AtomicU64,
+    ) -> Option<Vec<PathBuf>> {
+        let dev = device(start)?;
+        let mut out = vec![start.to_path_buf()];
+        let mut i = 0;
+        while i < out.len() {
+            if out.len() as u64 > limit {
+                return None;
+            }
+            if let Ok(rd) = std::fs::read_dir(&out[i]) {
+                for e in rd.flatten() {
+                    // Not following symbolic links.
+                    if !e.file_type().is_ok_and(|t| t.is_dir()) {
+                        continue;
+                    }
+                    let p = e.path();
+                    if self.excluded(root, &p) || device(&p) != Some(dev) {
+                        continue;
+                    }
+                    out.push(p);
                 }
             }
-        };
-        r.reason = reason;
-        if reason.is_some() {
-            r.watcher = None;
-            r.mode = Mode::Polling;
-            r.next_full = settings.poll_every.map(|d| Instant::now() + d);
-        } else {
-            r.mode = Mode::Watching;
-            r.next_full = settings.full_every.map(|d| Instant::now() + d);
+            i += 1;
+            counter.store(out.len() as u64, Relaxed);
+        }
+        (out.len() as u64 <= limit).then_some(out)
+    }
+
+    /// Follows folders created, moved or deleted (one watch per folder).
+    fn update_watches(&mut self, i: usize) {
+        let moved = std::mem::take(&mut self.roots[i].moved);
+        let root = self.roots[i].root.path.clone();
+        for p in moved {
+            let Some(w) = self.roots[i].watch.as_mut() else {
+                return;
+            };
+            // Gone (deleted, or renamed away): drop the watches below it.
+            if !p.exists() {
+                let gone: Vec<PathBuf> = w
+                    .dirs
+                    .range(p.clone()..)
+                    .take_while(|d| d.starts_with(&p))
+                    .cloned()
+                    .collect();
+                for d in gone {
+                    let _ = w.watcher.unwatch(&d);
+                    w.dirs.remove(&d);
+                }
+                continue;
+            }
+            if w.dirs.contains(&p) || !p.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+                continue;
+            }
+            let Some(left) = self.budget_for(i) else {
+                continue;
+            };
+            let left = left.saturating_sub(self.roots[i].watched() as u64);
+            let found = self.list_dirs(&root, &p, left, &AtomicU64::new(0));
+            let settings = self.settings.clone();
+            let r = &mut self.roots[i];
+            match found {
+                Some(dirs) => {
+                    let w = r.watch.as_mut().expect("checked above");
+                    if add_watches(&mut w.watcher, &dirs).is_err() {
+                        r.poll(&settings, Reason::WatchLimit);
+                        return;
+                    }
+                    w.dirs.extend(dirs);
+                }
+                None => {
+                    r.poll(&settings, Reason::TooManyDirs);
+                    return;
+                }
+            }
         }
     }
 
     /// Re-lists the folders the watcher reported.
     fn shallow_scan(&mut self, i: usize) {
+        self.update_watches(i);
         let r = &mut self.roots[i];
         let dirty = std::mem::take(&mut r.dirty);
         r.first_event = None;
@@ -633,8 +871,9 @@ impl Engine {
                 key: r.root.key,
                 mode: r.mode,
                 reason: r.reason,
-                scanning: None,
                 pending: r.dirty.len(),
+                dirs: r.dirs,
+                watched: r.watched(),
                 last_change_scan: r.last_change_scan,
                 next_scan: r
                     .next_full
@@ -644,7 +883,42 @@ impl Engine {
             })
             .collect();
         st.last_analysis = self.last_analysis_at;
+        st.watch_budget = self.budget;
     }
+}
+
+/// One non-recursive watch per folder, in batches.
+fn add_watches(w: &mut RecommendedWatcher, dirs: &[PathBuf]) -> notify::Result<()> {
+    let config = notify::WatchPathConfig::new(RecursiveMode::NonRecursive);
+    for chunk in dirs.chunks(4096) {
+        let mut ops: Vec<notify::PathOp> = chunk
+            .iter()
+            .map(|d| notify::PathOp::Watch(d.clone(), config.clone()))
+            .collect();
+        while !ops.is_empty() {
+            match w.update_paths(ops) {
+                Ok(()) => break,
+                // Out of watches: give up. A folder deleted meanwhile (or
+                // unreadable) is skipped and the rest of the batch goes on.
+                Err(e) if matches!(e.source.kind, notify::ErrorKind::MaxFilesWatch) => {
+                    return Err(e.source);
+                }
+                Err(e) => ops = e.remaining,
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn device(p: &Path) -> Option<u64> {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::symlink_metadata(p).ok().map(|m| m.dev())
+}
+
+#[cfg(not(unix))]
+fn device(_: &Path) -> Option<u64> {
+    Some(0)
 }
 
 /// Every key once (for hosts mapping status back to their folders).
@@ -670,7 +944,7 @@ mod tests {
         fn exclusive(&self, f: &mut dyn FnMut()) {
             f()
         }
-        fn after_changes(&self) -> Result<(), String> {
+        fn after_changes(&self, _: &HashProgress) -> Result<(), String> {
             self.analyses.fetch_add(1, Ordering::SeqCst);
             Ok(())
         }
@@ -738,6 +1012,19 @@ mod tests {
         fs::write(root.join("@eaDir/thumb"), b"t").unwrap();
         wait_for("changes indexed", || files(&db) == ["three", "two"]);
 
+        // Folders created after the watch started are watched too, and
+        // follow renames.
+        fs::write(root.join("b/c/four"), b"4").unwrap();
+        wait_for("change in a new folder", || {
+            files(&db) == ["four", "three", "two"]
+        });
+        fs::rename(root.join("b"), root.join("moved")).unwrap();
+        std::thread::sleep(Duration::from_millis(800));
+        fs::write(root.join("moved/c/five"), b"5").unwrap();
+        wait_for("change in a renamed folder", || {
+            files(&db) == ["five", "four", "three", "two"]
+        });
+
         // An unplugged root goes offline.
         drop(auto);
         let hooks = Arc::new(TestHooks {
@@ -755,5 +1042,38 @@ mod tests {
                 .first()
                 .is_some_and(|r| r.mode == Mode::Offline)
         });
+    }
+
+    #[test]
+    fn polls_beyond_the_watch_budget() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(tmp.path()).unwrap().join("r");
+        for i in 0..20 {
+            fs::create_dir_all(root.join(format!("d{i}"))).unwrap();
+        }
+        let db = tmp.path().join("i.db");
+        Index::open(&db).unwrap();
+        let hooks = Arc::new(TestHooks {
+            roots: vec![Root {
+                key: 1,
+                path: root.clone(),
+                fs_uuid: None,
+            }],
+            analyses: AtomicUsize::new(0),
+        });
+        let mut settings = Settings::new(db.clone());
+        settings.max_watch_dirs = 5;
+        let auto = AutoScan::start(settings, hooks).unwrap();
+        wait_for("polling", || {
+            auto.status()
+                .roots
+                .first()
+                .is_some_and(|r| r.mode == Mode::Polling && r.reason == Some(Reason::TooManyDirs))
+        });
+        let st = auto.status();
+        let r = &st.roots[0];
+        assert_eq!(r.dirs, Some(21));
+        // Rescanned soon: its scan is quick.
+        assert!(r.next_scan.unwrap() - now_secs() <= 600);
     }
 }

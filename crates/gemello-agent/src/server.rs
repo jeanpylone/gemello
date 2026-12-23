@@ -565,9 +565,9 @@ impl autoscan::Hooks for AgentHooks {
         }
     }
 
-    fn after_changes(&self) -> Result<(), String> {
+    fn after_changes(&self, progress: &HashProgress) -> Result<(), String> {
         let mut idx = Index::open(&self.index).map_err(|e| e.to_string())?;
-        dupes::hash_candidates(&mut idx, &HashOptions::default(), &HashProgress::default())
+        dupes::hash_candidates(&mut idx, &HashOptions::default(), progress)
             .map(|_| ())
             .map_err(|e| e.to_string())
     }

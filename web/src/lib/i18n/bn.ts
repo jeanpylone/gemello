@@ -409,12 +409,7 @@ const messages: Messages = {
 	'folders.intro':
 		'Gemello এই ফোল্ডারগুলো নিজে থেকেই হালনাগাদ রাখে: পরিবর্তন ঘটার সঙ্গে সঙ্গে ইনডেক্স হয়, আর অল্প পরেই ডুপ্লিকেট আবার বিশ্লেষণ করা হয়।',
 	'folders.add': 'ফোল্ডার যোগ করুন',
-	'folders.add_hint': 'এটি সঙ্গে সঙ্গে স্ক্যান করা হয়, তারপর হালনাগাদ রাখা হয়।',
-	'folders.browse': 'ব্রাউজ করুন…',
 	'folders.adding': 'যোগ করা হচ্ছে…',
-	'folders.choose': 'এই ফোল্ডারটি বেছে নিন',
-	'folders.up': 'উপরে',
-	'folders.places': 'অবস্থান',
 	'folders.no_subfolders': 'কোনো সাব-ফোল্ডার নেই',
 	'folders.none': 'এখনও কোনো ফোল্ডার নেই। ডুপ্লিকেট খোঁজা শুরু করতে একটি ফোল্ডার যোগ করুন।',
 	'folders.rescan_all': 'সব আবার স্ক্যান করুন',
@@ -451,6 +446,33 @@ const messages: Messages = {
 	'folders.err.inside': '{path}-এর অংশ হিসেবে ইতিমধ্যেই হালনাগাদ রাখা হচ্ছে।',
 	'folders.err.unreachable': 'এই ফোল্ডারে পৌঁছানো যাচ্ছে না।',
 	'folders.busy': 'এই ফোল্ডারটি স্ক্যান হচ্ছে: স্ক্যান শেষ হলে আবার চেষ্টা করুন।',
-	'overview.empty_cta': 'ফোল্ডার যোগ করুন'
+	'overview.empty_cta': 'ফোল্ডার যোগ করুন',
+	'folders.disks': 'ডিস্ক',
+	'folders.disks_intro':
+		'পুরো ডিস্ক স্ক্যান করুন, অথবা স্ক্যান করার ফোল্ডারে টিক দিতে এটি খুলুন। প্রতিটি ডিস্ক আলাদা: / স্ক্যান করলে এর ভেতরে মাউন্ট করা ডিস্কগুলো অন্তর্ভুক্ত হয় না।',
+	'folders.disk.system': 'সিস্টেম ডিস্ক',
+	'folders.disk.whole': 'স্ক্যান করা',
+	'folders.disk.partial': 'আংশিক স্ক্যান করা',
+	'folders.disk.none': 'স্ক্যান করা হয়নি',
+	'folders.disk.space': '{total}-এর মধ্যে {used} ব্যবহৃত',
+	'folders.disk.add_whole': 'পুরো ডিস্ক স্ক্যান করুন',
+	'folders.disk.choose': 'ফোল্ডার বেছে নিন…',
+	'folders.disk.hide_tree': 'ফোল্ডার লুকান',
+	'folders.tree.open': 'সাব-ফোল্ডার দেখান',
+	'folders.tree.close': 'সাব-ফোল্ডার লুকান',
+	'folders.tree.mount': 'অন্য ডিস্ক',
+	'folders.tree.mount_title': 'এখানে অন্য একটি ডিস্ক মাউন্ট করা আছে: সেটি আলাদাভাবে স্ক্যান করা হয়।',
+	'folders.tree.followed': 'ফলো করা',
+	'folders.tree.unreadable': 'পড়া যায় না',
+	'folders.other': 'অন্য অবস্থান (পাথ)…',
+	'folders.followed': 'ফলো করা ফোল্ডার',
+	'folders.activity.scanning': '{path} স্ক্যান হচ্ছে: {files}টি ফাইল, {size}',
+	'folders.activity.watching': '{path}-এর নজরদারি চালু করা হচ্ছে: {n}টি ফোল্ডার',
+	'folders.activity.hashing':
+		'সম্ভাব্য ডুপ্লিকেটের ফিঙ্গারপ্রিন্ট তৈরি হচ্ছে: {total}টির মধ্যে {done}টি ফাইল, {size_total}-এর মধ্যে {size}',
+	'folders.activity.analysing': 'ডুপ্লিকেট ও যমজ ফোল্ডার খোঁজা হচ্ছে…',
+	'folders.dirs': { one: '{n}টি ফোল্ডার', other: '{n}টি ফোল্ডার' },
+	'folders.watched': { one: '{n}টি নজরে', other: '{n}টি নজরে' },
+	'folders.budget': 'নজরদারির সীমা {n}'
 };
 export default messages;

@@ -454,12 +454,7 @@ const messages: Messages = {
 	'folders.intro':
 		'Gemello mantiene estas carpetas actualizadas por sí solo: los cambios se indexan a medida que ocurren y los duplicados se vuelven a analizar poco después.',
 	'folders.add': 'Añadir una carpeta',
-	'folders.add_hint': 'Se analiza de inmediato y luego se mantiene actualizada.',
-	'folders.browse': 'Examinar…',
 	'folders.adding': 'Añadiendo…',
-	'folders.choose': 'Elegir esta carpeta',
-	'folders.up': 'Subir',
-	'folders.places': 'Ubicaciones',
 	'folders.no_subfolders': 'Sin subcarpetas',
 	'folders.none': 'Aún no hay ninguna carpeta. Añade una para empezar a buscar duplicados.',
 	'folders.rescan_all': 'Volver a analizar todo',
@@ -499,6 +494,33 @@ const messages: Messages = {
 	'folders.err.inside': 'Ya se mantiene actualizada como parte de {path}.',
 	'folders.err.unreachable': 'No se puede acceder a esta carpeta.',
 	'folders.busy': 'Se está analizando esta carpeta: inténtalo de nuevo cuando termine el análisis.',
-	'overview.empty_cta': 'Añadir una carpeta'
+	'overview.empty_cta': 'Añadir una carpeta',
+	'folders.disks': 'Discos',
+	'folders.disks_intro':
+		'Analiza un disco entero o ábrelo para marcar las carpetas que quieres analizar. Cada disco es independiente: analizar / no incluye los discos montados dentro de él.',
+	'folders.disk.system': 'Disco del sistema',
+	'folders.disk.whole': 'Analizado',
+	'folders.disk.partial': 'Analizado en parte',
+	'folders.disk.none': 'Sin analizar',
+	'folders.disk.space': '{used} usados de {total}',
+	'folders.disk.add_whole': 'Analizar todo el disco',
+	'folders.disk.choose': 'Elegir carpetas…',
+	'folders.disk.hide_tree': 'Ocultar carpetas',
+	'folders.tree.open': 'Mostrar subcarpetas',
+	'folders.tree.close': 'Ocultar subcarpetas',
+	'folders.tree.mount': 'otro disco',
+	'folders.tree.mount_title': 'Aquí hay otro disco montado: se analiza por separado.',
+	'folders.tree.followed': 'seguida',
+	'folders.tree.unreadable': 'No se puede leer',
+	'folders.other': 'Otra ubicación (ruta)…',
+	'folders.followed': 'Carpetas seguidas',
+	'folders.activity.scanning': 'Analizando {path}: {files} archivos, {size}',
+	'folders.activity.watching': 'Preparando la vigilancia de {path}: {n} carpetas',
+	'folders.activity.hashing':
+		'Calculando huellas de posibles duplicados: {done} de {total} archivos, {size} de {size_total}',
+	'folders.activity.analysing': 'Buscando duplicados y carpetas gemelas…',
+	'folders.dirs': { one: '{n} carpeta', many: '{n} carpetas', other: '{n} carpetas' },
+	'folders.watched': { one: '{n} vigilada', many: '{n} vigiladas', other: '{n} vigiladas' },
+	'folders.budget': 'límite de vigilancia {n}'
 };
 export default messages;
