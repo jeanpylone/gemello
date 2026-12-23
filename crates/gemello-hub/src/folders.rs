@@ -297,36 +297,32 @@ struct BrowseView {
 }
 
 /// Indexed folders with their device, to tell what covers a path.
-struct Covered(Vec<(i64, PathBuf, Option<u64>)>);
+struct Covered {
+    folders: Vec<(i64, PathBuf)>,
+    mounts: Vec<PathBuf>,
+}
 
 impl Covered {
     fn load(index_path: &Path) -> Self {
         let list = Index::open(index_path)
             .and_then(|i| folders::list(&i))
             .unwrap_or_default();
-        Self(
-            list.into_iter()
-                .map(|f| {
-                    let dev = device(&f.path);
-                    (f.id, f.path, dev)
-                })
-                .collect(),
-        )
+        Self {
+            folders: list.into_iter().map(|f| (f.id, f.path)).collect(),
+            mounts: volume::mount_points(),
+        }
     }
 
     fn of(&self, p: &Path) -> (Option<Coverage>, Option<i64>) {
-        if let Some((id, ..)) = self.0.iter().find(|(_, f, _)| f == p) {
+        if let Some((id, _)) = self.folders.iter().find(|(_, f)| f == p) {
             return (Some(Coverage::Folder), Some(*id));
         }
-        let dev = device(p);
-        if self
-            .0
-            .iter()
-            .any(|(_, f, d)| p.starts_with(f) && (dev.is_none() || *d == dev))
-        {
+        let covers = |a: &Path, b: &Path| folders::covers(a, b, &self.mounts);
+        if self.folders.iter().any(|(_, f)| covers(f, p)) {
             return (Some(Coverage::Inside), None);
         }
-        if self.0.iter().any(|(_, f, _)| f.starts_with(p)) {
+        // Partly: a folder below, reached without crossing into another disk.
+        if self.folders.iter().any(|(_, f)| covers(p, f)) {
             return (Some(Coverage::Contains), None);
         }
         (None, None)

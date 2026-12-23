@@ -449,7 +449,7 @@ Testé de bout en bout (M2+) : amorçage, mise à jour 0.1.0 → 0.1.1 depuis l'
 
 ## 19. Dossiers tenus à jour automatiquement
 
-- Le hub garde la liste de ses dossiers dans l'index (table `folders`, schéma v7) : chemin canonique et volume (`fs_uuid`). Un dossier inclus dans un autre est refusé ; un parent remplace les dossiers qu'il contient. Le retrait peut aussi effacer les fichiers de l'index.
+- Le hub garde la liste de ses dossiers dans l'index (table `folders`, schéma v7) : chemin canonique et volume (`fs_uuid`). Un dossier inclus dans un autre est refusé ; un parent remplace les dossiers qu'il contient. « Inclus » s'entend sur le même système de fichiers : les scans s'arrêtent aux autres disques montés à l'intérieur, donc suivre `/` ne couvre pas `/data/datax` si un disque y est monté, et ajouter `/` ne remplace pas le suivi de ce disque (`folders::covers`, partagé avec l'arborescence de la page *Dossiers*). Le retrait peut aussi effacer les fichiers de l'index.
 - Page *Dossiers* :
   - **disques** (`/api/disks`) : chaque système de fichiers monté une fois (les montages liés sous leur point de montage le plus court), sans les pseudo-systèmes (proc, tmpfs, squashfs des snaps, overlay…) ni `/boot`, avec taille, espace libre, amovible ou réseau, et la part suivie (en entier, en partie, pas du tout). Un disque est indépendant : suivre `/` n'inclut pas les disques montés dessous ;
   - **arborescence à cases à cocher** par disque (`/api/fs`, chargée à l'ouverture de chaque dossier) : cocher suit un dossier, décocher le retire ; un dossier couvert par un parent suivi apparaît coché et grisé, un dossier qui en contient apparaît indéterminé ; un autre disque monté dessous porte un badge ;

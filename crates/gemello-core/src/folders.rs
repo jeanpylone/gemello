@@ -74,13 +74,14 @@ pub fn add(index: &Index, path: &Path) -> Result<Folder, FolderError> {
     }
     let loc = volume::locate(&canon).map_err(|e| FolderError::Io(canon.clone(), e))?;
     let existing = list(index)?;
-    if let Some(p) = existing.iter().find(|f| canon.starts_with(&f.path)) {
+    let mounts = volume::mount_points();
+    if let Some(p) = existing.iter().find(|f| covers(&f.path, &canon, &mounts)) {
         return Err(FolderError::Inside {
             path: canon,
             parent: p.path.clone(),
         });
     }
-    for f in existing.iter().filter(|f| f.path.starts_with(&canon)) {
+    for f in existing.iter().filter(|f| covers(&canon, &f.path, &mounts)) {
         index
             .conn
             .execute("DELETE FROM folders WHERE id = ?1", [f.id])?;
@@ -98,6 +99,17 @@ pub fn add(index: &Index, path: &Path) -> Result<Folder, FolderError> {
         .into_iter()
         .find(|f| f.id == id)
         .expect("just inserted"))
+}
+
+/// Is `path` kept up to date through `folder`? It must lie below it on the
+/// same file system: scans stop at other file systems mounted inside
+/// (`mounts`: every mount point), so `/data/disk` is not inside `/` when a
+/// disk is mounted there.
+pub fn covers(folder: &Path, path: &Path, mounts: &[PathBuf]) -> bool {
+    path.starts_with(folder)
+        && !mounts
+            .iter()
+            .any(|m| m != folder && m.starts_with(folder) && path.starts_with(m))
 }
 
 /// Stops keeping a folder up to date. With `forget`, its files also leave
@@ -171,6 +183,24 @@ fn entry_of(index: &Index, f: &Folder) -> Result<Option<i64>, IndexError> {
 mod tests {
     use super::*;
     use crate::scan::{self, ScanOptions, ScanProgress};
+
+    #[test]
+    fn covers_stops_at_mount_points() {
+        let mounts: Vec<PathBuf> = ["/", "/data/datax", "/run/media/usb"]
+            .iter()
+            .map(PathBuf::from)
+            .collect();
+        let c = |f: &str, p: &str| covers(Path::new(f), Path::new(p), &mounts);
+        assert!(c("/", "/"));
+        assert!(c("/", "/home/jp"));
+        assert!(c("/", "/data"));
+        assert!(!c("/", "/data/datax"));
+        assert!(!c("/", "/data/datax/photos"));
+        assert!(c("/data/datax", "/data/datax/photos"));
+        assert!(c("/data/datax/photos", "/data/datax/photos/2024"));
+        assert!(!c("/home", "/data"));
+        assert!(!c("/home", "/homes"));
+    }
 
     #[test]
     fn add_nest_and_forget() {

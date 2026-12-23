@@ -207,6 +207,15 @@ pub fn disks() -> Vec<Disk> {
 }
 
 /// Mount points strictly below `root`, which a scan must not cross into.
+/// Every current mount point (empty where they cannot be listed).
+pub fn mount_points() -> Vec<PathBuf> {
+    mounts()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|m| m.mount_point)
+        .collect()
+}
+
 pub fn nested_mount_points(root: &Path) -> Vec<PathBuf> {
     mounts()
         .unwrap_or_default()
