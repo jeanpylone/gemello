@@ -307,7 +307,15 @@ export const api = {
 	search: (q: string) => get<SearchHit[]>('/api/search', { q }),
 	emptyDirs: () => get<EmptyDirs>('/api/empty'),
 	previewUrl: (id: number) => `/api/preview/${id}`,
-	config: () => get<{ version: string; allow_actions: boolean }>('/api/config'),
+	config: () =>
+		get<{
+			version: string;
+			allow_actions: boolean;
+			auth_required: boolean;
+			authenticated: boolean;
+		}>('/api/config'),
+	login: (key: string) => post('/api/login', { key }),
+	logout: () => post('/api/logout'),
 	plans: () => get<PlanSummary[]>('/api/plans'),
 	createPlan: async (o: PlanOptions) =>
 		(await (await send('POST', '/api/plans', o)).json()) as { id: number },

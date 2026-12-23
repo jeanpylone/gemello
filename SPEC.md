@@ -304,7 +304,7 @@ service Agent {
 | POST | `/api/plans` · POST `/api/plans/:id/apply` · `/undo` | Plans d'actions |
 | GET | `/api/events` | Flux SSE |
 
-Par défaut le hub écoute sur `127.0.0.1:7460`. Une exposition réseau exige l'activation d'une authentification (mot de passe ou jeton).
+Par défaut le hub écoute sur `127.0.0.1:7460` (ouvert). Lié à une autre adresse, il exige une **clé d'accès** (générée dans `<data>/hub/access.key`, affichée au démarrage ; en QPKG transmise au journal système QTS) échangée contre une session (cookie HttpOnly, SameSite=Strict) ; `/api/health` reste public.
 
 ---
 

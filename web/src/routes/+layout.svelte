@@ -18,6 +18,27 @@
 		{ href: '/system', label: 'System' }
 	];
 
+	// Hubs reachable from the network ask for their access key.
+	let gate = $state<'checking' | 'open' | 'login'>('checking');
+	let key = $state('');
+	let loginError = $state<string | null>(null);
+	$effect(() => {
+		api
+			.config()
+			.then((c) => (gate = c.auth_required && !c.authenticated ? 'login' : 'open'))
+			.catch(() => (gate = 'open'));
+	});
+	async function login(e: SubmitEvent) {
+		e.preventDefault();
+		loginError = null;
+		try {
+			await api.login(key);
+			location.reload();
+		} catch (err) {
+			loginError = (err as Error).message;
+		}
+	}
+
 	let q = $state('');
 	function search(e: SubmitEvent) {
 		e.preventDefault();
@@ -54,27 +75,50 @@
 			</svg>
 			Gemello
 		</a>
-		<nav>
-			{#each nav as n (n.href)}
-				<a href={n.href} class={{ active: active(n.href) }}
-					>{n.label}{#if n.href === '/system' && updateAvailable}<span
-							class="dot"
-							title="Update available"
-						></span>{/if}</a
-				>
-			{/each}
-		</nav>
-		<form class="search" onsubmit={search} role="search">
-			<input
-				type="search"
-				bind:value={q}
-				placeholder="Search files and folders…"
-				aria-label="Search"
-			/>
-		</form>
+		{#if gate === 'open'}
+			<nav>
+				{#each nav as n (n.href)}
+					<a href={n.href} class={{ active: active(n.href) }}
+						>{n.label}{#if n.href === '/system' && updateAvailable}<span
+								class="dot"
+								title="Update available"
+							></span>{/if}</a
+					>
+				{/each}
+			</nav>
+			<form class="search" onsubmit={search} role="search">
+				<input
+					type="search"
+					bind:value={q}
+					placeholder="Search files and folders…"
+					aria-label="Search"
+				/>
+			</form>
+		{/if}
 	</header>
 	<main>
-		{@render children()}
+		{#if gate === 'login'}
+			<form class="card login" onsubmit={login}>
+				<h1>Gemello</h1>
+				<p class="sub">
+					This hub is reachable from the network: enter its access key. It is printed when the hub
+					starts (on a QNAP: <em>QTS › System Logs</em>).
+				</p>
+				<!-- svelte-ignore a11y_autofocus -->
+				<input
+					class="mono"
+					type="password"
+					bind:value={key}
+					placeholder="Access key"
+					autocomplete="current-password"
+					autofocus
+				/>
+				{#if loginError}<p class="error">{loginError}</p>{/if}
+				<button class="primary" disabled={key.trim().length < 8}>Open</button>
+			</form>
+		{:else if gate === 'open'}
+			{@render children()}
+		{/if}
 	</main>
 </div>
 
@@ -127,6 +171,18 @@
 	nav a.active {
 		color: var(--accent);
 		background: var(--accent-soft);
+		font-weight: 600;
+	}
+	.login {
+		max-width: 420px;
+		margin: 10vh auto 0;
+		display: grid;
+		gap: 12px;
+	}
+	.login .primary {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: #fff;
 		font-weight: 600;
 	}
 	.search {

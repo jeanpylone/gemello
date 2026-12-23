@@ -15,6 +15,7 @@ use axum::{
 use gemello_core::{Index, dupes, index::IndexError, report, twins};
 use rust_embed::RustEmbed;
 
+mod auth;
 mod nodes;
 mod plans;
 use serde::{Deserialize, Serialize};
@@ -37,6 +38,7 @@ struct AppState {
     allow_actions: bool,
     job: Arc<Mutex<Option<plans::Job>>>,
     nodes: nodes::Activity,
+    auth: auth::Auth,
 }
 
 /// A long operation runs: the daemon must not restart or update the hub.
@@ -147,12 +149,16 @@ async fn system_request(Json(req): Json<SystemRequest>) -> Response {
 struct Config {
     version: &'static str,
     allow_actions: bool,
+    auth_required: bool,
+    authenticated: bool,
 }
 
-async fn config(State(s): State<AppState>) -> Json<Config> {
+async fn config(State(s): State<AppState>, headers: axum::http::HeaderMap) -> Json<Config> {
     Json(Config {
         version: gemello_core::VERSION,
         allow_actions: s.allow_actions,
+        auth_required: s.auth.required(),
+        authenticated: s.auth.is_authenticated(&headers),
     })
 }
 
@@ -357,7 +363,13 @@ fn router(state: AppState) -> Router {
         .route("/api/nodes", get(nodes::list).post(nodes::pair))
         .route("/api/nodes/{id}", axum::routing::delete(nodes::remove))
         .route("/api/nodes/{id}/{action}", post(nodes::action))
+        .route("/api/login", post(auth::login))
+        .route("/api/logout", post(auth::logout))
         .fallback(static_handler)
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            auth::guard,
+        ))
         .with_state(state)
 }
 
@@ -369,12 +381,23 @@ pub async fn serve(
 ) -> anyhow::Result<()> {
     STARTED.get_or_init(std::time::Instant::now);
     let index = Index::open(&index_path)?;
+    // Reachable from the network: require the access key.
+    let auth = if addr.ip().is_loopback() {
+        auth::Auth::open()
+    } else {
+        let data = index_path.parent().unwrap_or(std::path::Path::new("."));
+        let (a, key) = auth::Auth::with_key_file(data)?;
+        // Printed for the operator (QNAP: forwarded to the admin-only system log).
+        println!("Gemello hub access key: {key}");
+        a
+    };
     let state = AppState {
         index: Arc::new(Mutex::new(index)),
         index_path: index_path.clone(),
         allow_actions,
         job: Arc::new(Mutex::new(None)),
         nodes: nodes::Activity::default(),
+        auth,
     };
     nodes::spawn_periodic_sync(state.clone());
     if allow_actions {

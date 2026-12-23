@@ -58,21 +58,22 @@ start() {
 	$PRIO "$BIN" "$@" >>"$LOG" 2>&1 &
 	echo $! >"$PIDFILE"
 
-	if [ "$ROLE" != "hub" ]; then
-		# Hand the pairing line to administrators only (QTS > System Logs).
-		(
-			i=0
-			while [ $i -lt 30 ]; do
+	# Hand secrets to administrators only (QTS > System Logs): the pairing
+	# line of an agent, or the access key of a hub reachable from the LAN.
+	(
+		i=0
+		while [ $i -lt 30 ]; do
+			if [ "$ROLE" = "hub" ]; then
+				KEY=$(grep -o 'access key: [a-z0-9]*' "$LOG" | tail -n 1 | cut -d' ' -f3)
+				[ -n "$KEY" ] && { qts_log "Gemello is ready on port $WEB_PORT. Access key: $KEY"; break; }
+			else
 				LINE=$(grep -o 'gemello://[^ ]*' "$LOG" | tail -n 1)
-				if [ -n "$LINE" ]; then
-					qts_log "Gemello agent ready. To pair a hub, paste: $LINE"
-					break
-				fi
-				sleep 1
-				i=$((i + 1))
-			done
-		) &
-	fi
+				[ -n "$LINE" ] && { qts_log "Gemello agent ready. To pair a hub, paste: $LINE"; break; }
+			fi
+			sleep 1
+			i=$((i + 1))
+		done
+	) &
 	echo "$QPKG_NAME started ($ROLE)."
 }
 

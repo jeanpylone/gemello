@@ -757,8 +757,10 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
+ "data-encoding",
  "gemello-agent",
  "gemello-core",
+ "getrandom 0.4.4",
  "mime_guess",
  "rust-embed",
  "serde",
