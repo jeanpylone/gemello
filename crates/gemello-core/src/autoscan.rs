@@ -284,6 +284,8 @@ struct RootState {
     last_event: Option<Instant>,
     last_change_scan: Option<i64>,
     last_error: Option<String>,
+    /// Full scans failed in a row (retried sooner than the usual schedule).
+    failures: u32,
 }
 
 impl RootState {
@@ -305,6 +307,7 @@ impl RootState {
             last_event: None,
             last_change_scan: None,
             last_error: None,
+            failures: 0,
         }
     }
 
@@ -328,6 +331,9 @@ impl RootState {
 /// Above this many changed folders in one batch, a full rescan is cheaper.
 const MAX_SHALLOW: usize = 1000;
 const ONLINE_CHECK: Duration = Duration::from_secs(30);
+/// A failed full scan is retried after this, doubling up to RETRY_MAX.
+const RETRY_FIRST: Duration = Duration::from_secs(60);
+const RETRY_MAX: Duration = Duration::from_secs(30 * 60);
 
 /// Watches this engine may use: half the system limit, so other programs
 /// (editors, sync clients) keep theirs.
@@ -624,6 +630,7 @@ impl Engine {
                 r.volume = Some(report.volume.fs_uuid.clone());
                 r.dirs = Some(report.stats.dirs);
                 r.last_error = None;
+                r.failures = 0;
                 r.last_change_scan = Some(now_secs());
                 let s = &report.stats;
                 if s.added + s.changed + s.removed > 0 || self.last_analysis.is_none() {
@@ -636,9 +643,19 @@ impl Engine {
             Err(e) => {
                 self.hooks.scanned(key, Err(e));
                 r.last_error = Some(e.clone());
+                r.failures += 1;
             }
         }
         self.ensure_watch(i);
+        // Failed (index busy, disk error…): try again soon, not in a day.
+        let r = &mut self.roots[i];
+        if r.failures > 0 {
+            let retry = RETRY_FIRST
+                .saturating_mul(1 << (r.failures - 1).min(10))
+                .min(RETRY_MAX);
+            let at = Instant::now() + retry;
+            r.next_full = Some(r.next_full.map_or(at, |t| t.min(at)));
+        }
     }
 
     /// Starts watching a root after its full scan, or falls back to polling.
@@ -877,7 +894,7 @@ impl Engine {
                 last_change_scan: r.last_change_scan,
                 next_scan: r
                     .next_full
-                    .filter(|_| r.mode == Mode::Polling)
+                    .filter(|_| r.mode == Mode::Polling || r.failures > 0)
                     .map(|t| now_secs() + t.saturating_duration_since(now).as_secs() as i64),
                 last_error: r.last_error.clone(),
             })
@@ -1075,5 +1092,32 @@ mod tests {
         assert_eq!(r.dirs, Some(21));
         // Rescanned soon: its scan is quick.
         assert!(r.next_scan.unwrap() - now_secs() <= 600);
+    }
+
+    #[test]
+    fn retries_a_failed_scan_soon() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(tmp.path()).unwrap().join("r");
+        fs::create_dir_all(root.join("a")).unwrap();
+        let hooks = Arc::new(TestHooks {
+            roots: vec![Root {
+                key: 1,
+                path: root.clone(),
+                fs_uuid: None,
+            }],
+            analyses: AtomicUsize::new(0),
+        });
+        // No index can be opened below a file: every scan fails.
+        let file = tmp.path().join("file");
+        fs::write(&file, b"").unwrap();
+        let auto = AutoScan::start(Settings::new(file.join("i.db")), hooks).unwrap();
+        wait_for("failure", || {
+            auto.status()
+                .roots
+                .first()
+                .is_some_and(|r| r.last_error.is_some() && r.next_scan.is_some())
+        });
+        let r = &auto.status().roots[0];
+        assert!(r.next_scan.unwrap() - now_secs() <= 60, "{r:?}");
     }
 }

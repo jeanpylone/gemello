@@ -172,8 +172,13 @@ struct AddError {
 pub async fn add(State(s): State<AppState>, Json(b): Json<AddBody>) -> Response {
     let path = s.index_path.clone();
     let wanted = PathBuf::from(b.path.trim());
-    let res =
-        tokio::task::spawn_blocking(move || folders::add(&Index::open(&path)?, &wanted)).await;
+    let res = tokio::task::spawn_blocking(move || {
+        let idx = Index::open(&path)?;
+        // The analysis of duplicates writes for a while: wait for it.
+        idx.set_busy_timeout(std::time::Duration::from_secs(120))?;
+        folders::add(&idx, &wanted)
+    })
+    .await;
     match res {
         Ok(Ok(f)) => {
             if let Some(a) = &s.autoscan {

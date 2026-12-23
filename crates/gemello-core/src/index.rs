@@ -148,10 +148,20 @@ impl Index {
                 if v < 7 {
                     conn.execute_batch(section("-- v7:", None))?;
                 }
-                conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+                // Only when migrating: a write here would make every opening
+                // wait for (and time out behind) long writers such as hashing.
+                if v < SCHEMA_VERSION {
+                    conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+                }
             }
         }
         Ok(Self { conn })
+    }
+
+    /// How long a write waits for another writer (10 s by default). Small
+    /// writes asked for by the user can afford to wait for an analysis.
+    pub fn set_busy_timeout(&self, d: Duration) -> Result<(), IndexError> {
+        Ok(self.conn.busy_timeout(d)?)
     }
 
     pub fn schema_version(&self) -> Result<i32, IndexError> {

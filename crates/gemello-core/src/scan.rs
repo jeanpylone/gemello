@@ -388,8 +388,9 @@ fn write_loop(
     .expect("walkers alive");
     let mut pending = 1usize;
 
-    conn.execute_batch("BEGIN")?;
-    let mut last_commit = Instant::now();
+    // Short transactions, also while waiting on a slow listing (network or
+    // FUSE file systems): other writers wait at most about COMMIT_EVERY.
+    let mut open_since: Option<Instant> = None;
     let mut w = Writer {
         conn,
         volume_id,
@@ -398,10 +399,23 @@ fn write_loop(
         shallow,
     };
     while pending > 0 {
-        let listing = listings
-            .recv()
-            .expect("walkers alive while jobs are pending");
+        let listing = match listings.recv_timeout(COMMIT_EVERY) {
+            Ok(l) => l,
+            Err(crossbeam_channel::RecvTimeoutError::Timeout) => {
+                if open_since.take().is_some() {
+                    conn.execute_batch("COMMIT")?;
+                }
+                continue;
+            }
+            Err(crossbeam_channel::RecvTimeoutError::Disconnected) => {
+                panic!("walkers alive while jobs are pending")
+            }
+        };
         pending -= 1;
+        if open_since.is_none() {
+            conn.execute_batch("BEGIN")?;
+            open_since = Some(Instant::now());
+        }
         let subdirs = match w.apply(listing) {
             Ok(s) => s,
             Err(e) => {
@@ -413,12 +427,14 @@ fn write_loop(
         for j in subdirs {
             jobs.send(j).expect("walkers alive");
         }
-        if last_commit.elapsed() >= COMMIT_EVERY {
-            conn.execute_batch("COMMIT; BEGIN")?;
-            last_commit = Instant::now();
+        if open_since.is_some_and(|t| t.elapsed() >= COMMIT_EVERY) {
+            conn.execute_batch("COMMIT")?;
+            open_since = None;
         }
     }
-    conn.execute_batch("COMMIT")?;
+    if open_since.is_some() {
+        conn.execute_batch("COMMIT")?;
+    }
     Ok(())
 }
 

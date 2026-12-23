@@ -10,6 +10,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::time::{Duration, Instant};
 
 use rayon::prelude::*;
 use rusqlite::{OptionalExtension, params};
@@ -528,10 +529,22 @@ fn run(
             });
         });
 
+        // Short transactions, also while waiting on slow disks: other
+        // writers (adding a folder, photo fingerprints…) wait at most this.
+        const COMMIT_EVERY: Duration = Duration::from_millis(500);
         let conn = &index.conn;
-        conn.execute_batch("BEGIN")?;
-        let mut since_commit = 0;
-        for (n, outcome, read) in rx {
+        let mut open_since: Option<Instant> = None;
+        loop {
+            let (n, outcome, read) = match rx.recv_timeout(COMMIT_EVERY) {
+                Ok(m) => m,
+                Err(crossbeam_channel::RecvTimeoutError::Timeout) => {
+                    if open_since.take().is_some() {
+                        conn.execute_batch("COMMIT")?;
+                    }
+                    continue;
+                }
+                Err(crossbeam_channel::RecvTimeoutError::Disconnected) => break,
+            };
             let (p, f) = match outcome {
                 Outcome::Partial(p) => (Some(p), None),
                 Outcome::Both(p, f) => (Some(p), Some(f)),
@@ -552,6 +565,10 @@ fn run(
             if f.is_some() {
                 report.full_hashed += 1;
             }
+            if open_since.is_none() {
+                conn.execute_batch("BEGIN")?;
+                open_since = Some(Instant::now());
+            }
             let mut stmt = conn.prepare_cached(
                 "UPDATE entries SET partial_h = coalesce(?2, partial_h), full_h = coalesce(?3, full_h)
                  WHERE id = ?1",
@@ -566,13 +583,14 @@ fn run(
                     f.as_ref().map(|x| &x[..])
                 ])?;
             }
-            since_commit += 1;
-            if since_commit >= 1000 {
-                conn.execute_batch("COMMIT; BEGIN")?;
-                since_commit = 0;
+            if open_since.is_some_and(|t| t.elapsed() >= COMMIT_EVERY) {
+                conn.execute_batch("COMMIT")?;
+                open_since = None;
             }
         }
-        conn.execute_batch("COMMIT")?;
+        if open_since.is_some() {
+            conn.execute_batch("COMMIT")?;
+        }
         Ok(())
     })
 }
