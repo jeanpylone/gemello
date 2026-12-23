@@ -1,0 +1,31 @@
+# Gemello settings — edit, then restart Gemello in App Center.
+
+# agent: this NAS indexes its shares and a hub (e.g. on your computer) pairs
+#        with it; the pairing line appears in QTS > System Logs.
+# hub:   the whole application runs here; web UI on WEB_PORT (Open button).
+ROLE=agent
+
+# Shared folders to index (space-separated, no spaces inside paths).
+ROOTS="/share/Multimedia /share/Public"
+
+# Name shown on hubs.
+NAME=nas
+
+# Agent port (hubs connect here) and the address hubs should use.
+AGENT_PORT=7461
+ADVERTISE=""
+
+# Hub web UI port.
+WEB_PORT=7460
+
+# Rescan every N hours (agent).
+RESCAN_HOURS=6
+
+# Signed updates of the Gemello program: a folder or an https:// feed.
+# Leave empty to only update through App Center.
+UPDATE_SOURCE=""
+# notify (default: shown in the hub's System page) | auto | off
+UPDATE_POLICY=notify
+
+# Allow quarantine / hard links on this NAS (off: Gemello only reads).
+ALLOW_ACTIONS=no

@@ -54,6 +54,17 @@ enum Task {
     Keygen,
     /// Sign a release manifest (writes `<manifest>.sig`).
     Sign { manifest: PathBuf },
+    /// (Re)write `<dir>/index.json` listing the release manifests in `dir`.
+    FeedIndex { dir: PathBuf },
+    /// QNAP package (QPKG, x86_64) and its App Center repository file in dist/.
+    Qpkg {
+        /// Where the .qpkg and icons will be downloadable from (for repo.xml).
+        #[arg(
+            long,
+            default_value = "https://github.com/gemello-dev/gemello/releases/latest/download/"
+        )]
+        repo_url: String,
+    },
 }
 
 fn main() -> Result<()> {
@@ -95,6 +106,11 @@ fn main() -> Result<()> {
         }
         Task::Dist { target } => dist(&root, target.as_deref())?,
         Task::Keygen => keygen(&root)?,
+        Task::FeedIndex { dir } => {
+            write_feed_index(&dir)?;
+            done(&format!("wrote {}", dir.join("index.json").display()));
+        }
+        Task::Qpkg { repo_url } => qpkg(&root, &repo_url)?,
         Task::Sign { manifest } => {
             let secret = signing_key()?.context("no signing key: run `cargo xtask keygen`")?;
             let bytes = fs::read(&manifest)?;
@@ -404,6 +420,230 @@ fn keygen(root: &Path) -> Result<()> {
         pubfile.display()
     ));
     Ok(())
+}
+
+/// Official QDK release used when `qbuild` is not installed (pinned digest).
+const QDK_URL: &str =
+    "https://github.com/qnap-dev/QDK/releases/download/v2.5.4/qdk_2.5.4_amd64.deb";
+const QDK_SHA256: &str = "b6c0b95b61c11e24b9b50d76a647a7d420fdd5d31d36176e411ab8d604ff55d3";
+
+/// `qbuild` from PATH, `$QBUILD`, or the official QDK unpacked in target/qdk.
+fn qbuild(root: &Path) -> Result<PathBuf> {
+    if let Some(q) = std::env::var_os("QBUILD") {
+        return Ok(PathBuf::from(q));
+    }
+    if which("qbuild") {
+        return Ok(PathBuf::from("qbuild"));
+    }
+    let dir = root.join("target/qdk");
+    let bin = dir.join("x/usr/share/QDK/bin/qbuild");
+    if bin.exists() {
+        return Ok(bin);
+    }
+    step("downloading the QNAP Development Kit (QDK 2.5.4)");
+    fs::create_dir_all(&dir)?;
+    let deb = dir.join("qdk.deb");
+    run(Command::new("curl")
+        .args(["-fsSL", "-o"])
+        .arg(&deb)
+        .arg(QDK_URL))?;
+    let digest: String = Sha256::digest(fs::read(&deb)?)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    if digest != QDK_SHA256 {
+        let _ = fs::remove_file(&deb);
+        bail!("QDK download does not match its pinned SHA-256 ({digest})");
+    }
+    if which("dpkg-deb") {
+        run(Command::new("dpkg-deb")
+            .arg("-x")
+            .arg(&deb)
+            .arg(dir.join("x")))?;
+    } else {
+        // A .deb is an ar archive holding data.tar.*.
+        run(Command::new("ar").arg("x").arg(&deb).current_dir(&dir))?;
+        fs::create_dir_all(dir.join("x"))?;
+        let data = fs::read_dir(&dir)?
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| {
+                p.file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with("data.tar"))
+            })
+            .context("no data.tar in the QDK package")?;
+        run(Command::new("tar")
+            .arg("xf")
+            .arg(&data)
+            .arg("-C")
+            .arg(dir.join("x")))?;
+    }
+    Ok(bin)
+}
+
+fn qpkg(root: &Path, repo_url: &str) -> Result<()> {
+    const TARGET: &str = "x86_64-unknown-linux-musl";
+    web_build(root)?;
+    let bin = cargo_build(root, true, Some(TARGET))?;
+    let qbuild = qbuild(root)?;
+
+    step("assembling the QPKG tree");
+    let src = root.join("deploy/qpkg");
+    let stage = root.join("target/qpkg/Gemello");
+    let _ = fs::remove_dir_all(&stage);
+    for d in ["shared", "x86_64", "icons", "config"] {
+        fs::create_dir_all(stage.join(d))?;
+    }
+    let cfg = fs::read_to_string(src.join("qpkg.cfg"))?.replace("@VERSION@", VERSION);
+    fs::write(stage.join("qpkg.cfg"), cfg)?;
+    fs::copy(src.join("package_routines"), stage.join("package_routines"))?;
+    for f in ["gemello.sh", "gemello.conf.default"] {
+        fs::copy(src.join("shared").join(f), stage.join("shared").join(f))?;
+    }
+    for f in ["Gemello.gif", "Gemello_gray.gif", "Gemello_80.gif"] {
+        fs::copy(src.join("icons").join(f), stage.join("icons").join(f))?;
+    }
+    fs::copy(&bin, stage.join("x86_64/gemello"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        for f in ["x86_64/gemello", "shared/gemello.sh"] {
+            fs::set_permissions(stage.join(f), fs::Permissions::from_mode(0o755))?;
+        }
+    }
+
+    step("building with qbuild");
+    // qbuild only uses `pv` for a progress bar: provide a pass-through.
+    let shim = root.join("target/qpkg/shim");
+    fs::create_dir_all(&shim)?;
+    if !which("pv") {
+        fs::write(shim.join("pv"), "#!/bin/sh\nexec cat\n")?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(shim.join("pv"), fs::Permissions::from_mode(0o755))?;
+        }
+    }
+    // The QDK's own tools (qpkg_encrypt adds the package checksum) next to qbuild.
+    let qdk_bin = qbuild
+        .parent()
+        .and_then(Path::parent)
+        .and_then(Path::parent)
+        .map(|share| share.parent().unwrap_or(share).join("bin"));
+    let path = std::env::join_paths([Some(shim.clone()), qdk_bin].into_iter().flatten().chain(
+        std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()),
+    ))?;
+    let out = root.join("target/qpkg/build");
+    let _ = fs::remove_dir_all(&out);
+    let output = Command::new(&qbuild)
+        .current_dir(&stage)
+        .env("PATH", path)
+        .args(["--root", "."])
+        .arg("--build-dir")
+        .arg(&out)
+        .output()
+        .context("running qbuild")?;
+    let log = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    eprint!("{log}");
+    // qbuild exits 0 even when a step fails: never ship a half-built package.
+    if !output.status.success() || log.contains("command not found") || log.contains("rror") {
+        bail!("qbuild failed (see output above)");
+    }
+
+    let built = fs::read_dir(&out)?
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| p.extension().is_some_and(|x| x == "qpkg"))
+        .context("qbuild produced no .qpkg")?;
+    let name = format!("Gemello_{VERSION}_x86_64.qpkg");
+    let dist = root.join("dist");
+    fs::create_dir_all(&dist)?;
+    fs::copy(&built, dist.join(&name))?;
+    let hex: String = Sha256::digest(fs::read(dist.join(&name))?)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    fs::write(
+        dist.join(format!("{name}.sha256")),
+        format!("{hex}  {name}\n"),
+    )?;
+    fs::copy(
+        src.join("icons/Gemello_80.gif"),
+        dist.join("Gemello_80.gif"),
+    )?;
+    fs::copy(
+        src.join("icons/Gemello_100.png"),
+        dist.join("Gemello_100.png"),
+    )?;
+    fs::write(dist.join("repo.xml"), repo_xml(repo_url, &name))?;
+    done(&format!(
+        "{} ({:.1} MiB)\n  App Center repository: {} (add its URL in App Center > Settings > App Repository)",
+        dist.join(&name).display(),
+        fs::metadata(dist.join(&name))?.len() as f64 / 1048576.0,
+        dist.join("repo.xml").display()
+    ));
+    Ok(())
+}
+
+/// App Center third-party repository, in the format used by community
+/// repositories (Qnapclub, MyQNAP); to be validated on a real NAS.
+fn repo_xml(base: &str, qpkg: &str) -> String {
+    let base = if base.ends_with('/') {
+        base.to_string()
+    } else {
+        format!("{base}/")
+    };
+    let now = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    format!(
+        r#"<?xml version="1.0" encoding="utf-8"?>
+<plugins>
+  <cachechk>{now}</cachechk>
+  <item>
+    <name>Gemello</name>
+    <internalName>Gemello</internalName>
+    <changeLog>See https://github.com/gemello-dev/gemello/releases</changeLog>
+    <category>Utilities</category>
+    <type>Utilities</type>
+    <icon80>{base}Gemello_80.gif</icon80>
+    <icon100>{base}Gemello_100.png</icon100>
+    <description>Find twin files and folder trees on your NAS, computers and removable drives. Reversible clean-up plans, duplicates across machines, signed self-updates.</description>
+    <fwVersion>4.3.0</fwVersion>
+    <version>{VERSION}</version>
+    <platform>
+      <platformID>TS-NASX86</platformID>
+      <location>{base}{qpkg}</location>
+    </platform>
+    <publishedDate>{date}</publishedDate>
+    <maintainer>The Gemello contributors</maintainer>
+    <developer>The Gemello contributors</developer>
+    <forumLink>https://github.com/gemello-dev/gemello</forumLink>
+    <language>English</language>
+  </item>
+</plugins>
+"#,
+        date = civil_date(now)
+    )
+}
+
+/// `YYYY/MM/DD` from Unix seconds (no date crate needed).
+fn civil_date(secs: u64) -> String {
+    let z = (secs / 86400) as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}/{m:02}/{d:02}")
 }
 
 fn host_triple() -> Result<String> {

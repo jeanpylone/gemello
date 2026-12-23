@@ -1,0 +1,16 @@
+######################################################################
+# Gemello install / remove hooks (sourced by the QDK installer).
+######################################################################
+
+# Keep user settings and data across upgrades: they live in
+# $SYS_QPKG_DIR/gemello.conf and $SYS_QPKG_DIR/data, which the installer
+# does not overwrite (gemello.sh creates them from defaults when missing).
+
+PKG_PRE_REMOVE="{
+	/bin/sh \$SYS_QPKG_DIR/gemello.sh stop
+}"
+
+pkg_post_install(){
+	/bin/chmod 755 "$SYS_QPKG_DIR/gemello" "$SYS_QPKG_DIR/gemello.sh" 2>/dev/null
+	[ -f "$SYS_QPKG_DIR/gemello.conf" ] || /bin/cp "$SYS_QPKG_DIR/gemello.conf.default" "$SYS_QPKG_DIR/gemello.conf"
+}

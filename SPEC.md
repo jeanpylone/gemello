@@ -388,3 +388,12 @@ OS (systemd / Docker / service Windows)
 - **Docker** : l'image ne fournit que le binaire d'amorçage ; les versions sont installées dans le volume `/data`. Une image plus récente que la version installée reprend la main au démarrage.
 
 Testé de bout en bout (M2+) : amorçage, mise à jour 0.1.0 → 0.1.1 depuis l'UI avec période d'essai, `kill -9` du travailleur (relancé en 1 s), version 0.1.2 signée mais défaillante (retour arrière automatique, liste noire), manifeste falsifié (refusé), SIGTERM (arrêt propre des deux processus).
+
+## 13. Paquet QNAP (QPKG)
+
+- `cargo xtask qpkg` : binaire statique musl x86_64, arborescence QDK (`deploy/qpkg/` : `qpkg.cfg`, `package_routines`, `shared/gemello.sh`, `gemello.conf.default`, icônes), puis `qbuild` (QDK officiel 2.5.4 téléchargé avec SHA-256 épinglé si absent ; `qpkg_encrypt` ajoute la somme de contrôle ; échec si `qbuild` signale une erreur).
+- Service : `gemello daemon` en rôle **agent** (défaut) ou **hub**, priorité basse (nice/ionice), réglages conservés lors des mises à jour. En agent, la ligne d'appairage est transmise au journal système QTS (`log_tool`), visible des seuls administrateurs ; l'agent annonce l'adresse LAN réelle quand il écoute sur `0.0.0.0`.
+- Mises à jour : (1) le programme via le démon (releases signées, période d'essai, retour arrière) ; (2) le paquet lui-même via un dépôt App Center tiers (`repo.xml`, format des dépôts communautaires — **à valider sur un NAS réel**).
+- Signature QNAP absente : App Center doit autoriser les applications sans signature numérique (option à laisser active). Publication dans l'App Center officiel envisageable plus tard.
+- Release GitHub (`.github/workflows/release.yml`, sur tag `v*`) : binaires signés (Linux musl/gnu, macOS, Windows), QPKG, `repo.xml`, `index.json` du flux de mises à jour. Secret requis : `GEMELLO_SIGNING_KEY`.
+- Testé ici : construction et extraction du QPKG, script de service avec `getcfg`/`setcfg`/`log_tool` simulés (démarrage agent, santé, ligne d'appairage, arrêt). **Non testé** : installation sur QTS, `repo.xml` dans App Center, workflow GitHub.

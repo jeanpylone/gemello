@@ -31,6 +31,7 @@ Requirements: Rust (stable) and Node.js 24+. Everything goes through `cargo xtas
 | `cargo xtask fmt` | Format Rust and web sources |
 | `cargo xtask dist [--target <triple>]` | Signed release (archive, manifest, signature) in `dist/` |
 | `cargo xtask keygen` | Create the release signing key (secret stays in `~/.config/gemello/`) |
+| `cargo xtask qpkg` | QNAP package (`dist/Gemello_<v>_x86_64.qpkg`) and App Center `repo.xml` |
 
 A static Linux binary (`--target x86_64-unknown-linux-musl`, for Docker and NAS) needs a
 musl C compiler for SQLite: `sudo apt install musl-tools`.
@@ -52,6 +53,20 @@ gemello plan purge 1      # …or free the space for good
 ```
 
 The web UI does the same (*Plans* page) when the hub runs with `--allow-actions`.
+
+## QNAP NAS
+
+Install `Gemello_<version>_x86_64.qpkg` from App Center (*Install manually*), or add
+the release's `repo.xml` as a third-party *App Repository* to get updates from App
+Center. The package is not signed by QNAP yet: App Center must allow applications
+without a digital signature. Settings live in `gemello.conf` in the app folder:
+
+- `ROLE=agent` (default): the NAS indexes `ROOTS` and your computer's hub pairs with
+  it — the pairing line appears in **QTS › System Logs** (administrators only).
+- `ROLE=hub`: the whole application runs on the NAS (App Center *Open* button).
+
+Either way `gemello daemon` supervises it and installs signed updates of the program
+itself (with rollback) when `UPDATE_SOURCE` points to a release feed.
 
 ## Running as a service
 

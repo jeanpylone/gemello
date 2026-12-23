@@ -446,7 +446,7 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
     let advertise = cfg
         .advertise
         .clone()
-        .unwrap_or_else(|| cfg.bind.to_string());
+        .unwrap_or_else(|| advertised_addr(cfg.bind));
     println!(
         "Gemello agent {} — device ID {}",
         cfg.name, identity.device_id
@@ -505,6 +505,24 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
         .serve_with_incoming_shutdown(incoming, shutdown_signal())
         .await?;
     Ok(())
+}
+
+/// The address hubs should dial: `bind`, or when it is a wildcard, the LAN
+/// address of the interface holding the default route (a connected UDP
+/// socket reveals it without sending anything).
+fn advertised_addr(bind: SocketAddr) -> String {
+    if !bind.ip().is_unspecified() {
+        return bind.to_string();
+    }
+    let probe = std::net::UdpSocket::bind("0.0.0.0:0")
+        .and_then(|s| s.connect("192.0.2.1:9").map(|_| s))
+        .and_then(|s| s.local_addr());
+    match probe {
+        Ok(local) if !local.ip().is_unspecified() => {
+            SocketAddr::new(local.ip(), bind.port()).to_string()
+        }
+        _ => bind.to_string(),
+    }
 }
 
 /// Minimal HTTP/1.1 liveness answer, same shape as the hub's `/api/health`.
