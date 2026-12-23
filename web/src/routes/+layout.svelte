@@ -2,6 +2,7 @@
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
+	import { api } from '#lib/api.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -10,8 +11,22 @@
 		{ href: '/', label: 'Overview' },
 		{ href: '/map', label: 'Duplication map' },
 		{ href: '/twins', label: 'Twin folders' },
-		{ href: '/dupes', label: 'Duplicate files' }
+		{ href: '/dupes', label: 'Duplicate files' },
+		{ href: '/system', label: 'System' }
 	];
+
+	// Dot on "System" when the daemon announces an update.
+	let updateAvailable = $state(false);
+	$effect(() => {
+		const poll = () =>
+			api
+				.system()
+				.then((s) => (updateAvailable = s.supervised && s.available !== null))
+				.catch(() => {});
+		poll();
+		const t = setInterval(poll, 60_000);
+		return () => clearInterval(t);
+	});
 	const active = (href: string) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
 </script>
@@ -32,7 +47,12 @@
 		</a>
 		<nav>
 			{#each nav as n (n.href)}
-				<a href={n.href} class={{ active: active(n.href) }}>{n.label}</a>
+				<a href={n.href} class={{ active: active(n.href) }}
+					>{n.label}{#if n.href === '/system' && updateAvailable}<span
+							class="dot"
+							title="Update available"
+						></span>{/if}</a
+				>
 			{/each}
 		</nav>
 	</header>
@@ -91,6 +111,15 @@
 		color: var(--accent);
 		background: var(--accent-soft);
 		font-weight: 600;
+	}
+	.dot {
+		display: inline-block;
+		width: 7px;
+		height: 7px;
+		margin-left: 6px;
+		border-radius: 50%;
+		background: var(--dup);
+		vertical-align: 2px;
 	}
 	main {
 		max-width: 1200px;

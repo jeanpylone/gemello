@@ -10,7 +10,7 @@ use axum::{
     extract::{Query, State},
     http::{StatusCode, Uri, header},
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{get, post},
 };
 use gemello_core::{Index, dupes, index::IndexError, report, twins};
 use rust_embed::RustEmbed;
@@ -53,13 +53,79 @@ where
 struct Health {
     status: &'static str,
     version: &'static str,
+    pid: u32,
+    uptime_s: u64,
+    /// A long operation is running: the daemon must not restart or update.
+    busy: bool,
 }
 
+static STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+
+/// Liveness: answering at all proves the async runtime is not stalled.
 async fn health() -> Json<Health> {
     Json(Health {
         status: "ok",
         version: gemello_core::VERSION,
+        pid: std::process::id(),
+        uptime_s: STARTED.get().map_or(0, |s| s.elapsed().as_secs()),
+        busy: false, // scans and plans will run in the hub (M3)
     })
+}
+
+fn daemon_dir() -> Option<PathBuf> {
+    std::env::var_os("GEMELLO_DAEMON_DIR").map(PathBuf::from)
+}
+
+/// Daemon status as written by `gemello daemon`, or `{"supervised": false}`.
+async fn system() -> Response {
+    let status = daemon_dir()
+        .and_then(|d| std::fs::read(d.join("status.json")).ok())
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+    match status {
+        Some(mut v) => {
+            v["supervised"] = true.into();
+            Json(v).into_response()
+        }
+        None => Json(serde_json::json!({
+            "supervised": false,
+            "version": gemello_core::VERSION,
+        }))
+        .into_response(),
+    }
+}
+
+#[derive(Deserialize, Serialize)]
+struct SystemRequest {
+    action: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    version: Option<String>,
+}
+
+/// Forwards a request (install, check, restart, rollback) to the daemon.
+async fn system_request(Json(req): Json<SystemRequest>) -> Response {
+    if !matches!(
+        req.action.as_str(),
+        "install" | "check" | "restart" | "rollback"
+    ) {
+        return (StatusCode::BAD_REQUEST, "unknown action").into_response();
+    }
+    let Some(dir) = daemon_dir() else {
+        return (StatusCode::CONFLICT, "not running under `gemello daemon`").into_response();
+    };
+    let name = format!(
+        "{}-{}.json",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0),
+        req.action
+    );
+    let path = dir.join("requests").join(name);
+    match serde_json::to_vec(&req).map(|b| std::fs::write(&path, b)) {
+        Ok(Ok(())) => StatusCode::ACCEPTED.into_response(),
+        Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
 }
 
 async fn summary(State(s): State<AppState>) -> Response {
@@ -168,12 +234,15 @@ fn router(state: AppState) -> Router {
         .route("/api/tree", get(tree))
         .route("/api/twins", get(twin_list))
         .route("/api/dupes", get(dupe_list))
+        .route("/api/system", get(system))
+        .route("/api/system/request", post(system_request))
         .fallback(static_handler)
         .with_state(state)
 }
 
-/// Runs the hub on the index at `index_path` until Ctrl-C.
+/// Runs the hub on the index at `index_path` until Ctrl-C or SIGTERM.
 pub async fn serve(addr: SocketAddr, index_path: PathBuf) -> anyhow::Result<()> {
+    STARTED.get_or_init(std::time::Instant::now);
     let index = Index::open(&index_path)?;
     let state = AppState {
         index: Arc::new(Mutex::new(index)),
@@ -185,9 +254,29 @@ pub async fn serve(addr: SocketAddr, index_path: PathBuf) -> anyhow::Result<()> 
         index_path.display()
     );
     axum::serve(listener, router(state))
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
-        })
+        .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
+}
+
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let term = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut s) => {
+                s.recv().await;
+            }
+            Err(_) => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(not(unix))]
+    let term = std::future::pending::<()>();
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = term => {},
+    }
+    tracing::info!("shutting down");
 }

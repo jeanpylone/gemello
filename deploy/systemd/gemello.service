@@ -1,0 +1,28 @@
+# Gemello as a systemd service (Linux desktop, server or NAS with systemd).
+#   sudo cp gemello /usr/local/bin/ && sudo cp gemello.service /etc/systemd/system/
+#   sudo systemctl enable --now gemello
+# systemd watches the daemon; the daemon watches the hub and installs updates.
+[Unit]
+Description=Gemello duplicate finder (daemon)
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gemello
+Environment=GEMELLO_DATA=/var/lib/gemello
+# Signed releases dropped here are offered in the web UI (System page).
+Environment=GEMELLO_UPDATE_SOURCE=/var/lib/gemello/updates
+ExecStart=/usr/local/bin/gemello daemon --bind 127.0.0.1:7460
+Restart=always
+RestartSec=5
+StateDirectory=gemello
+Nice=10
+IOSchedulingClass=idle
+ProtectSystem=strict
+ReadWritePaths=/var/lib/gemello
+# Scanned folders are read-only until actions are enabled (M3).
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

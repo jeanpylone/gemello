@@ -29,12 +29,26 @@ Requirements: Rust (stable) and Node.js 24+. Everything goes through `cargo xtas
 | `cargo xtask dev` | Hub + UI with hot reload: http://localhost:5173 |
 | `cargo xtask check` | rustfmt, clippy, tests, svelte-check (same as CI) |
 | `cargo xtask fmt` | Format Rust and web sources |
-| `cargo xtask dist [--target <triple>]` | Release archive + SHA-256 in `dist/` |
+| `cargo xtask dist [--target <triple>]` | Signed release (archive, manifest, signature) in `dist/` |
+| `cargo xtask keygen` | Create the release signing key (secret stays in `~/.config/gemello/`) |
 
 A static Linux binary (`--target x86_64-unknown-linux-musl`, for Docker and NAS) needs a
 musl C compiler for SQLite: `sudo apt install musl-tools`.
 
 Docker / QNAP Container Station: see [`deploy/`](deploy/).
+
+## Running as a service
+
+`gemello daemon` supervises the hub: health checks, automatic restarts, and signed
+updates with a 60-second probation and automatic rollback. Drop releases built with
+`cargo xtask dist` in a folder and point the daemon to it:
+
+```sh
+gemello daemon --source /path/to/releases   # updates offered in the web UI (System page)
+gemello daemon --source … --auto-update     # or installed automatically
+```
+
+See [`deploy/systemd`](deploy/systemd/) and [`deploy/docker`](deploy/docker/).
 
 ## License
 

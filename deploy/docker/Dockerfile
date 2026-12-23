@@ -21,9 +21,14 @@ FROM alpine:3
 RUN adduser -D -u 1000 gemello
 COPY --from=build /src/target/release/gemello /usr/local/bin/gemello
 USER gemello
+# /data: index, installed versions, backups. /updates: optional signed releases.
 VOLUME ["/data"]
 ENV GEMELLO_DATA=/data
 # 7460: hub (web UI + API), 7461: agent (gRPC)
 EXPOSE 7460 7461
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
+  CMD wget -qO- http://127.0.0.1:7460/api/health || exit 1
 ENTRYPOINT ["gemello"]
-CMD ["serve", "--bind", "0.0.0.0:7460"]
+# The daemon supervises the hub and installs signed updates into /data,
+# so updating does not require recreating the container.
+CMD ["daemon", "--bind", "0.0.0.0:7460"]

@@ -351,3 +351,21 @@ Machine de dev (NVMe, cache chaud), `/usr` : 943 k fichiers, 121 k dossiers, 22,
 
 - Les groupes de jumeaux peuvent se chevaucher (`A ≡ B` et, dans un autre groupe, `A/x ≡ B/x ≡ C/x`) : le total « récupérable » est un majorant. Le calcul exact (union des octets réellement libérés) viendra avec les plans d'actions (M3).
 - Empreinte de contenu = somme (par voies de 64 bits) des empreintes des fichiers : indépendante de l'ordre et calculable en O(1) par dossier ; la clé de regroupement inclut aussi taille totale et nombre de fichiers.
+
+## 12. Supervision et mises à jour
+
+```
+OS (systemd / Docker / service Windows)
+ └── gemello daemon     superviseur : minimal, relancé par l'OS
+      └── gemello serve  travailleur : <data>/daemon/versions/<v>/gemello
+```
+
+- **Santé** : `/api/health` toutes les 10 s (3 s en période d'essai) ; 3 échecs → redémarrage. Redémarrage après plantage avec attente exponentielle (1 s → 60 s), état *dégradé* à partir de 5 échecs en 10 min. Option `--max-rss` (redémarrage quand inactif). Espace disque surveillé, `PRAGMA quick_check` quotidien.
+- **Sources de mises à jour** : dossier local (`--source`, `GEMELLO_UPDATE_SOURCE`) ; à venir : GitHub Releases, hub → agents (M4).
+- **Format** : `gemello-<v>-<target>.tar.gz` + manifeste `.json` (version, cible, schéma d'index, SHA-256, taille) + signature Ed25519 `.json.sig`. Clé(s) publique(s) dans `crates/gemello-supervisor/keys/release.pub`, embarquées ; clé secrète hors dépôt (`cargo xtask keygen`, ou `GEMELLO_SIGNING_KEY` en CI). Sans signature valide : refus (option cachée `--allow-unsigned` pour le développement).
+- **Politique** : *notify* (défaut : annonce + bouton dans l'UI), *auto* (`--auto-update`), *off* (`--no-update`). Jamais pendant qu'un travail est en cours (`busy`).
+- **Bascule** : vérification → extraction → `version --json` doit correspondre → sauvegarde de l'index (`VACUUM INTO`) si le schéma change → arrêt propre (SIGTERM) → démarrage en **période d'essai** (60 s, ≥ 3 contrôles sains) → validation, ou **retour arrière automatique** (version précédente + restauration de l'index) et mise sur liste noire de la version fautive. 3 versions conservées.
+- **Communication** démon ↔ UI par fichiers dans `<data>/daemon/` : `status.json` (lu par `/api/system`), `requests/*.json` (écrits par `POST /api/system/request` : `install`, `check`, `restart`, `rollback`).
+- **Docker** : l'image ne fournit que le binaire d'amorçage ; les versions sont installées dans le volume `/data`. Une image plus récente que la version installée reprend la main au démarrage.
+
+Testé de bout en bout (M2+) : amorçage, mise à jour 0.1.0 → 0.1.1 depuis l'UI avec période d'essai, `kill -9` du travailleur (relancé en 1 s), version 0.1.2 signée mais défaillante (retour arrière automatique, liste noire), manifeste falsifié (refusé), SIGTERM (arrêt propre des deux processus).

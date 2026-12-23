@@ -1,0 +1,3 @@
+# Ed25519 public keys trusted for Gemello releases, one base64 key per line.
+# Generate a key pair with `cargo xtask keygen` (the secret key stays outside the repository).
+Eh/92S2eXT/xygqh5Wt1JoV5G3P/gGtjbOkEdK42LNU=

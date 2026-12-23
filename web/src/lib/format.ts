@@ -35,3 +35,14 @@ export function splitPath(p: string): [string, string] {
   const i = p.lastIndexOf("/");
   return i < 0 ? ["", p] : [p.slice(0, i + 1), p.slice(i + 1)];
 }
+
+export function duration(secs: number): string {
+  if (secs < 60) return `${Math.round(secs)} s`;
+  if (secs < 3600) return `${Math.round(secs / 60)} min`;
+  if (secs < 86400) return `${(secs / 3600).toFixed(1)} h`;
+  return `${(secs / 86400).toFixed(1)} days`;
+}
+
+export function time(secs: number): string {
+  return new Date(secs * 1000).toLocaleString();
+}

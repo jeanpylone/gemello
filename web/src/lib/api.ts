@@ -76,6 +76,70 @@ export type DupGroup = {
 
 export type Page<T> = { total: number; reclaimable: number; items: T[] };
 
+export type DaemonEvent = {
+  at: number;
+  level: "info" | "warn" | "error";
+  message: string;
+};
+
+export type SystemStatus =
+  | { supervised: false; version: string }
+  | {
+      supervised: true;
+      daemon_version: string;
+      target: string;
+      pid: number;
+      started_at: number;
+      updated_at: number;
+      state:
+        | "starting"
+        | "running"
+        | "probation"
+        | "restarting"
+        | "degraded"
+        | "updating"
+        | "stopping";
+      policy: "notify" | "auto" | "off";
+      sources: string[];
+      current: string | null;
+      previous: string | null;
+      installed: string[];
+      bad: string[];
+      worker: {
+        version: string;
+        pid: number;
+        started_at: number;
+        healthy: boolean;
+        last_health_ok: number | null;
+        consecutive_failures: number;
+        rss_bytes: number | null;
+        busy: boolean;
+      } | null;
+      restarts: number;
+      last_exit: string | null;
+      available: {
+        version: string;
+        released: number;
+        source: string;
+        schema_change: boolean;
+      } | null;
+      last_check: number | null;
+      check_problems: string[];
+      last_update: {
+        from: string | null;
+        to: string;
+        at: number;
+        ok: boolean;
+        message: string;
+      } | null;
+      disk_free_bytes: number | null;
+      index_bytes: number | null;
+      integrity: { at: number; ok: boolean; message: string } | null;
+      events: DaemonEvent[];
+    };
+
+export type SystemAction = "install" | "check" | "restart" | "rollback";
+
 async function get<T>(
   path: string,
   params: Record<string, string | number> = {},
@@ -89,7 +153,19 @@ async function get<T>(
   return r.json();
 }
 
+async function post(path: string, body: unknown): Promise<void> {
+  const r = await fetch(path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`${r.status} ${(await r.text()) || r.statusText}`);
+}
+
 export const api = {
+  system: () => get<SystemStatus>("/api/system"),
+  systemRequest: (action: SystemAction, version?: string) =>
+    post("/api/system/request", { action, version }),
   summary: () => get<Summary>("/api/summary"),
   tree: (node: number, depth = 2) =>
     get<TreeView | null>("/api/tree", { node, depth, max: 40 }),

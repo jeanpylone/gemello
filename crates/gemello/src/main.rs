@@ -86,6 +86,34 @@ enum Command {
     },
     /// Run the network agent.
     Agent,
+    /// Supervise the hub: health checks, restarts, signed updates with rollback.
+    Daemon {
+        #[arg(long, default_value = gemello_hub::DEFAULT_BIND)]
+        bind: SocketAddr,
+        /// Directory holding signed releases (repeatable), e.g. a NAS share or dist/.
+        #[arg(long, env = "GEMELLO_UPDATE_SOURCE")]
+        source: Vec<PathBuf>,
+        /// Install updates without asking (they are still verified and rolled back on failure).
+        #[arg(long)]
+        auto_update: bool,
+        /// Never look for updates.
+        #[arg(long, conflicts_with = "auto_update")]
+        no_update: bool,
+        /// How often to look for updates, in minutes.
+        #[arg(long, default_value_t = 60)]
+        check_minutes: u64,
+        /// Restart the worker when idle above this memory use (e.g. 1500M).
+        #[arg(long, value_parser = parse_size)]
+        max_rss: Option<u64>,
+        /// Accept unsigned releases (development only).
+        #[arg(long, hide = true)]
+        allow_unsigned: bool,
+    },
+    /// Print version information.
+    Version {
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[tokio::main]
@@ -140,6 +168,41 @@ async fn main() -> anyhow::Result<()> {
         Command::Volumes { json } => show_volumes(&open()?, json),
         Command::Serve { bind } => gemello_hub::serve(bind, index_path).await,
         Command::Agent => gemello_agent::run(),
+        Command::Daemon {
+            bind,
+            source,
+            auto_update,
+            no_update,
+            check_minutes,
+            max_rss,
+            allow_unsigned,
+        } => {
+            let mut o = gemello_supervisor::DaemonOptions::new(bind, index_path);
+            o.sources = source;
+            o.policy = if no_update {
+                gemello_supervisor::Policy::Off
+            } else if auto_update {
+                gemello_supervisor::Policy::Auto
+            } else {
+                gemello_supervisor::Policy::Notify
+            };
+            o.check_interval = Duration::from_secs(check_minutes.max(1) * 60);
+            o.max_rss = max_rss;
+            o.allow_unsigned = allow_unsigned;
+            gemello_supervisor::run(o)
+        }
+        Command::Version { json } => {
+            let info = gemello_supervisor::daemon::build_info();
+            if json {
+                println!("{}", serde_json::to_string(&info)?);
+            } else {
+                println!(
+                    "gemello {} ({}, index schema {})",
+                    info.version, info.target, info.schema
+                );
+            }
+            Ok(())
+        }
         Command::Twins {
             min_size,
             min_files,

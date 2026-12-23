@@ -10,7 +10,10 @@ services:
       - "7460:7460"              # web UI — do not expose beyond the LAN
       - "7461:7461"              # agent
     volumes:
-      - ./gemello-data:/data     # index and settings
+      - ./gemello-data:/data     # index, installed versions, backups
+      - ./gemello-updates:/updates:ro   # drop signed releases here
+    environment:
+      GEMELLO_UPDATE_SOURCE: /updates
       - /share/Multimedia:/shares/Multimedia:ro
       - /share/Public:/shares/Public:ro
     # Lower priority so the NAS stays responsive during scans.

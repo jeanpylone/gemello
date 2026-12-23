@@ -11,6 +11,7 @@ rust-version.workspace = true
 gemello-core.workspace = true
 gemello-agent.workspace = true
 gemello-hub.workspace = true
+gemello-supervisor.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 indicatif.workspace = true

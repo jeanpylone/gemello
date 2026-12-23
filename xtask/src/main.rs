@@ -50,6 +50,10 @@ enum Task {
     },
     /// Remove build outputs (target/ is left to `cargo clean`).
     Clean,
+    /// Create the release signing key (secret kept outside the repository).
+    Keygen,
+    /// Sign a release manifest (writes `<manifest>.sig`).
+    Sign { manifest: PathBuf },
 }
 
 fn main() -> Result<()> {
@@ -89,6 +93,14 @@ fn main() -> Result<()> {
             run(npm(&root).args(["exec", "--", "prettier", "--write", "src"]))?;
         }
         Task::Dist { target } => dist(&root, target.as_deref())?,
+        Task::Keygen => keygen(&root)?,
+        Task::Sign { manifest } => {
+            let secret = signing_key()?.context("no signing key: run `cargo xtask keygen`")?;
+            let bytes = fs::read(&manifest)?;
+            let sig = gemello_supervisor::release::sign(&secret, &bytes)?;
+            fs::write(manifest.with_extension("json.sig"), sig + "\n")?;
+            done(&format!("signed {}", manifest.display()));
+        }
         Task::Clean => {
             for d in ["web/build", "web/.svelte-kit", "dist"] {
                 let _ = fs::remove_dir_all(root.join(d));
@@ -278,17 +290,103 @@ fn dist(root: &Path, target: Option<&str>) -> Result<()> {
     ]))?;
     fs::remove_dir_all(&stage)?;
 
-    let digest = Sha256::digest(fs::read(&archive)?);
+    let bytes = fs::read(&archive)?;
+    let digest = Sha256::digest(&bytes);
     let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
     let sum = format!("{hex}  {name}.tar.gz\n");
     fs::write(
         root.join("dist").join(format!("{name}.tar.gz.sha256")),
         &sum,
     )?;
+
+    // Signed manifest for `gemello daemon` updates.
+    let info = probe(&bin);
+    let manifest = gemello_supervisor::release::Manifest {
+        name: "gemello".into(),
+        version: VERSION.into(),
+        target: triple.clone(),
+        schema: info.as_ref().map_or(0, |i| i.schema),
+        archive: format!("{name}.tar.gz"),
+        sha256: hex.clone(),
+        size: bytes.len() as u64,
+        released: SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)?
+            .as_secs() as i64,
+    };
+    if info.is_none() {
+        eprintln!("warning: cannot run the {triple} binary here: manifest schema left at 0");
+    }
+    let manifest_path = root.join("dist").join(format!("{name}.json"));
+    let manifest_bytes = serde_json::to_vec_pretty(&manifest)?;
+    fs::write(&manifest_path, &manifest_bytes)?;
+    let signed = match signing_key()? {
+        Some(secret) => {
+            let sig = gemello_supervisor::release::sign(&secret, &manifest_bytes)?;
+            fs::write(manifest_path.with_extension("json.sig"), sig + "\n")?;
+            "signed"
+        }
+        None => {
+            let _ = fs::remove_file(manifest_path.with_extension("json.sig"));
+            "UNSIGNED (run `cargo xtask keygen`)"
+        }
+    };
     done(&format!(
-        "{} ({:.1} MiB)\n  sha256 {hex}",
+        "{} ({:.1} MiB), manifest {signed}\n  sha256 {hex}",
         archive.display(),
-        fs::metadata(&archive)?.len() as f64 / 1048576.0
+        bytes.len() as f64 / 1048576.0
+    ));
+    Ok(())
+}
+
+fn probe(bin: &Path) -> Option<gemello_supervisor::store::BuildInfo> {
+    gemello_supervisor::store::probe(bin).ok()
+}
+
+fn key_path() -> PathBuf {
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+        .or_else(|| std::env::var_os("APPDATA").map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from("."));
+    base.join("gemello").join("release-signing.key")
+}
+
+/// `GEMELLO_SIGNING_KEY` (base64, for CI) or the key file from `keygen`.
+fn signing_key() -> Result<Option<String>> {
+    if let Ok(k) = std::env::var("GEMELLO_SIGNING_KEY") {
+        return Ok(Some(k));
+    }
+    let p = key_path();
+    if p.exists() {
+        return Ok(Some(fs::read_to_string(&p)?.trim().to_string()));
+    }
+    Ok(None)
+}
+
+fn keygen(root: &Path) -> Result<()> {
+    let p = key_path();
+    if p.exists() {
+        bail!(
+            "{} already exists: refusing to overwrite a signing key",
+            p.display()
+        );
+    }
+    let (secret, public) = gemello_supervisor::release::generate_key()?;
+    fs::create_dir_all(p.parent().expect("parent"))?;
+    fs::write(&p, format!("{secret}\n"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&p, fs::Permissions::from_mode(0o600))?;
+    }
+    let pubfile = root.join("crates/gemello-supervisor/keys/release.pub");
+    let mut keys = fs::read_to_string(&pubfile).unwrap_or_default();
+    keys.push_str(&format!("{public}\n"));
+    fs::write(&pubfile, keys)?;
+    done(&format!(
+        "secret key: {} (keep it safe, never commit it)\n  public key added to {}",
+        p.display(),
+        pubfile.display()
     ));
     Ok(())
 }
