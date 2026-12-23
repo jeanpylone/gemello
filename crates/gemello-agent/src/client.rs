@@ -28,7 +28,7 @@ impl PairingLine {
         for kv in query.split('&') {
             match kv.split_once('=') {
                 Some(("id", v)) => id = Some(DeviceId::parse(v)?),
-                Some(("token", v)) => token = Some(v.to_string()),
+                Some(("token", v)) => token = Some(crate::server::normalize_token(v)),
                 _ => {}
             }
         }

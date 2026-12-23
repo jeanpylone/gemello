@@ -40,6 +40,8 @@ struct AppState {
     job: Arc<Mutex<Option<plans::Job>>>,
     nodes: nodes::Activity,
     similar: similar::Activity,
+    /// Agents heard on the local network (mDNS), if it could be started.
+    discovery: Option<Arc<gemello_proto::discovery::Browser>>,
     auth: auth::Auth,
 }
 
@@ -410,6 +412,13 @@ pub async fn serve(
         job: Arc::new(Mutex::new(None)),
         nodes: nodes::Activity::default(),
         similar: similar::Activity::default(),
+        discovery: match gemello_proto::discovery::Browser::start() {
+            Ok(b) => Some(Arc::new(b)),
+            Err(e) => {
+                tracing::warn!("no local network discovery: {e:#}");
+                None
+            }
+        },
         auth,
     };
     nodes::spawn_periodic_sync(state.clone());

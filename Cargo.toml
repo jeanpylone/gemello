@@ -60,6 +60,7 @@ tonic-prost-build = "0.14"
 protoc-bin-vendored = "3"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff"] }
 jpeg-decoder = { version = "0.3", default-features = false }
+mdns-sd = { version = "0.23", default-features = false }
 
 [profile.release]
 lto = "thin"

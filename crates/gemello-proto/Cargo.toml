@@ -8,6 +8,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+mdns-sd.workspace = true
 tonic.workspace = true
 tonic-prost.workspace = true
 prost.workspace = true

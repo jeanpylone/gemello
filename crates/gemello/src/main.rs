@@ -131,6 +131,9 @@ enum Command {
         /// Let paired hubs execute plans on this machine's files.
         #[arg(long)]
         allow_actions: bool,
+        /// Do not announce this agent on the local network (mDNS).
+        #[arg(long)]
+        no_discovery: bool,
     },
     /// Remote nodes (agents) of this hub.
     Node {
@@ -329,6 +332,7 @@ async fn main() -> anyhow::Result<()> {
             advertise,
             health,
             allow_actions,
+            no_discovery,
         } => {
             let roots = roots
                 .into_iter()
@@ -343,6 +347,7 @@ async fn main() -> anyhow::Result<()> {
                 advertise,
                 health,
                 allow_actions,
+                discovery: !no_discovery,
             })
             .await
         }

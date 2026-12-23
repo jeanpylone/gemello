@@ -22,6 +22,9 @@ services:
       - --root=/shares/Public
     ports:
       - "7461:7461"
+    # Hubs on the LAN find the agent through mDNS, which does not cross
+    # Docker's bridge network: use `network_mode: host` (and drop `ports:`)
+    # for that, or pair with the full gemello:// line.
     volumes:
       - ./gemello-agent:/data         # agent index, identity, paired hubs
       - /share/Multimedia:/shares/Multimedia:ro

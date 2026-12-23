@@ -280,7 +280,8 @@ export type NodeView = {
 	activity: { state: 'syncing' | 'scanning'; since: number; detail: string } | null;
 };
 
-export type NodesView = { hub_device_id: string; nodes: NodeView[] };
+export type Discovered = { name: string; device_id: string; addr: string; version: string };
+export type NodesView = { hub_device_id: string; nodes: NodeView[]; discovered: Discovered[] };
 
 export type JobView = {
 	kind: JobKind;

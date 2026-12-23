@@ -68,7 +68,8 @@ start() {
 				[ -n "$KEY" ] && { qts_log "Gemello is ready on port $WEB_PORT. Access key: $KEY"; break; }
 			else
 				LINE=$(grep -o 'gemello://[^ ]*' "$LOG" | tail -n 1)
-				[ -n "$LINE" ] && { qts_log "Gemello agent ready. To pair a hub, paste: $LINE"; break; }
+				CODE=$(grep -o 'Pairing code: [A-Z0-9-]*' "$LOG" | tail -n 1 | cut -d' ' -f3)
+				[ -n "$LINE" ] && { qts_log "Gemello agent ready. Pairing code: $CODE (hubs on this network list the agent), or paste: $LINE"; break; }
 			fi
 			sleep 1
 			i=$((i + 1))

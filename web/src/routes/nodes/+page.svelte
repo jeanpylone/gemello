@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api, type NodesView } from '#lib/api.ts';
+	import { api, type Discovered, type NodesView } from '#lib/api.ts';
 	import { ago, bytes } from '#lib/format.ts';
 	import { t, th, type Key } from '#lib/i18n.svelte.ts';
 	import en from '#lib/i18n/en.ts';
@@ -9,6 +9,8 @@
 	let line = $state('');
 	let pairing = $state(false);
 	let message = $state<string | null>(null);
+	// Pairing codes typed for discovered agents, by device ID.
+	let codes = $state<Record<string, string>>({});
 
 	async function refresh() {
 		try {
@@ -25,22 +27,39 @@
 		return () => clearInterval(t);
 	});
 
-	async function pair(e: SubmitEvent) {
-		e.preventDefault();
+	async function pairWith(pairingLine: string): Promise<boolean> {
 		pairing = true;
 		message = null;
 		error = null;
 		try {
-			const n = await api.pairNode(line);
+			const n = await api.pairNode(pairingLine);
 			message = t('nodes.paired', { name: n.name });
-			line = '';
 			await refresh();
+			return true;
 		} catch (err) {
 			error = (err as Error).message;
+			return false;
 		} finally {
 			pairing = false;
 		}
 	}
+
+	async function pair(e: SubmitEvent) {
+		e.preventDefault();
+		if (await pairWith(line)) line = '';
+	}
+
+	// A discovered agent: its address and device ID come from the network,
+	// only the secret code is typed.
+	async function pairFound(e: SubmitEvent, d: Discovered) {
+		e.preventDefault();
+		const code = (codes[d.device_id] ?? '').trim();
+		const ok = await pairWith(
+			`gemello://${d.addr}?id=${d.device_id}&token=${encodeURIComponent(code)}`
+		);
+		if (ok) delete codes[d.device_id];
+	}
+	const codeOk = (c: string | undefined) => (c ?? '').replace(/[^a-z0-9]/gi, '').length >= 16;
 
 	async function act(id: number, action: 'sync' | 'scan') {
 		try {
@@ -71,6 +90,37 @@
 
 <h1>{t('nodes.title')}</h1>
 <p class="sub">{@html th('nodes.intro', { cmd: 'gemello agent' })}</p>
+
+{#if view?.discovered.length}
+	<section class="card found">
+		<h2>{t('nodes.found')}</h2>
+		<p class="hint">{@html th('nodes.found_intro')}</p>
+		<div class="found-list">
+			{#each view.discovered as d (d.device_id)}
+				<form class="found-item" onsubmit={(e) => pairFound(e, d)}>
+					<div class="who">
+						<span class="pulse" aria-hidden="true"></span>
+						<div>
+							<strong>{d.name}</strong>
+							<p class="mono hint">{d.addr} · {d.device_id.slice(0, 9)}… · v{d.version}</p>
+						</div>
+					</div>
+					<input
+						class="mono code"
+						aria-label={t('nodes.code')}
+						placeholder={t('nodes.code_placeholder')}
+						bind:value={codes[d.device_id]}
+						spellcheck="false"
+						autocomplete="off"
+					/>
+					<button class="primary" disabled={pairing || !codeOk(codes[d.device_id])}
+						>{t('nodes.pair')}</button
+					>
+				</form>
+			{/each}
+		</div>
+	</section>
+{/if}
 
 <section class="cols">
 	<form class="card" onsubmit={pair}>
@@ -152,6 +202,63 @@
 {/if}
 
 <style>
+	.found {
+		margin-bottom: 16px;
+		border-color: var(--accent);
+	}
+	.found h2 {
+		margin-top: 0;
+	}
+	.found-list {
+		display: grid;
+		gap: 10px;
+		margin-top: 12px;
+	}
+	.found-item {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px;
+	}
+	.who {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex: 1 1 260px;
+		min-width: 0;
+	}
+	.who p {
+		margin: 2px 0 0;
+		overflow-wrap: anywhere;
+	}
+	.code {
+		width: 210px;
+		text-transform: uppercase;
+	}
+	.pulse {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: var(--ok);
+		flex: none;
+		animation: pulse 2s infinite;
+	}
+	@keyframes pulse {
+		0% {
+			box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent);
+		}
+		70% {
+			box-shadow: 0 0 0 8px transparent;
+		}
+		100% {
+			box-shadow: 0 0 0 0 transparent;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pulse {
+			animation: none;
+		}
+	}
 	.cols {
 		display: grid;
 		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);

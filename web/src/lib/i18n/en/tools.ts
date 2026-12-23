@@ -4,6 +4,11 @@ export default {
 	'nodes.intro':
 		'Other machines (a NAS, another computer) run <code class="mono">{cmd}</code>: they index their own disks and send only metadata and digests here, never file contents.',
 	'nodes.add': 'Add a node',
+	'nodes.found': 'Found on your network',
+	'nodes.found_intro':
+		'These agents announce themselves on the local network. Enter the pairing code the agent shows (on a QNAP: <em>QTS › System Logs</em>) to pair it.',
+	'nodes.code': 'Pairing code',
+	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':
 		'On the other machine, run <code class="mono">{cmd}</code> (or the <em>agent</em> Docker image on a NAS).',
 	'nodes.step_paste':

@@ -34,6 +34,8 @@ pub struct AgentConfig {
     pub health: Option<SocketAddr>,
     /// Paired hubs may execute plans on this machine (M4c).
     pub allow_actions: bool,
+    /// Announce this agent on the local network (mDNS).
+    pub discovery: bool,
 }
 
 /// Hubs allowed to talk to this agent.
@@ -104,6 +106,25 @@ fn same_secret(a: &str, b: &str) -> bool {
 /// What a hub pastes to pair with this agent.
 pub fn pairing_line(addr: &str, id: &DeviceId, token: &str) -> String {
     format!("gemello://{addr}?id={id}&token={token}")
+}
+
+/// The token as a code to type: `ABCD-EFGH-IJKL-MNOP`.
+pub fn pairing_code(token: &str) -> String {
+    token
+        .to_uppercase()
+        .as_bytes()
+        .chunks(4)
+        .map(|c| String::from_utf8_lossy(c).into_owned())
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
+/// Accepts a pairing code as typed (case, dashes and spaces ignored).
+pub fn normalize_token(code: &str) -> String {
+    code.chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .map(|c| c.to_ascii_lowercase())
+        .collect()
 }
 
 #[derive(Clone)]
@@ -181,7 +202,7 @@ impl agent_server::Agent for Service {
         tokio::time::sleep(Duration::from_millis(300)).await;
         {
             let mut trust = self.trust.lock().unwrap_or_else(|e| e.into_inner());
-            if !same_secret(&req.get_ref().token, &trust.token) {
+            if !same_secret(&normalize_token(&req.get_ref().token), &trust.token) {
                 tracing::warn!(
                     "pairing refused for {} ({}): bad token",
                     peer.device_id,
@@ -526,6 +547,26 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
         "Pair a hub with:\n  {}",
         pairing_line(&advertise, &identity.device_id, &trust.token)
     );
+    println!("Pairing code: {}", pairing_code(&trust.token));
+    // Hubs on the local network list this agent; they still need the code.
+    let _announcement = if cfg.discovery {
+        let explicit = cfg.advertise.as_deref();
+        match gemello_proto::discovery::announce(
+            &cfg.name,
+            &identity.device_id.to_string(),
+            cfg.bind.port(),
+            explicit,
+            gemello_core::VERSION,
+        ) {
+            Ok(a) => Some(a),
+            Err(e) => {
+                tracing::warn!("not announced on the local network: {e:#}");
+                None
+            }
+        }
+    } else {
+        None
+    };
 
     let svc = Service {
         cfg: Arc::new(cfg.clone()),

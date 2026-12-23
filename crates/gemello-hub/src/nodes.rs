@@ -68,10 +68,21 @@ struct NodeView {
 struct NodesView {
     hub_device_id: String,
     nodes: Vec<NodeView>,
+    /// Agents announced on the local network and not paired yet.
+    discovered: Vec<DiscoveredView>,
+}
+
+#[derive(Serialize)]
+struct DiscoveredView {
+    name: String,
+    device_id: String,
+    addr: String,
+    version: String,
 }
 
 pub async fn list(State(s): State<AppState>) -> Response {
     let activity = s.nodes.get();
+    let heard = s.discovery.as_ref().map(|b| b.list()).unwrap_or_default();
     let path = s.index_path.clone();
     let res = tokio::task::spawn_blocking(move || {
         let idx = Index::open(&path).map_err(|e| e.to_string())?;
@@ -82,6 +93,16 @@ pub async fn list(State(s): State<AppState>) -> Response {
     .await;
     match res {
         Ok(Ok((hub, nodes))) => Json(NodesView {
+            discovered: heard
+                .into_iter()
+                .filter(|d| !nodes.iter().any(|n| n.device_id == d.device_id))
+                .map(|d| DiscoveredView {
+                    name: d.name,
+                    device_id: d.device_id,
+                    addr: d.addr,
+                    version: d.version,
+                })
+                .collect(),
             hub_device_id: hub,
             nodes: nodes
                 .into_iter()
