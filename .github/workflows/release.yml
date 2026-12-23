@@ -7,14 +7,23 @@ name: Release
 # (amd64, arm64) are attached too.
 #
 # Required secret: GEMELLO_SIGNING_KEY (contents of ~/.config/gemello/release-signing.key).
+#
+# Pushes to main run the builds too, without publishing: tag runs can only
+# restore caches saved on the default branch, so this keeps them warm.
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write # starts the APT repository workflow
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 jobs:
   web:
@@ -58,6 +67,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+          save-if: ${{ github.ref_type == 'branch' }}
       - if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - run: cargo xtask dist --target ${{ matrix.target }}
@@ -65,7 +78,8 @@ jobs:
         run: cargo xtask deb --target ${{ matrix.target }}
       - if: matrix.qpkg
         run: cargo xtask qpkg --repo-url "https://github.com/${{ github.repository }}/releases/latest/download/"
-      - uses: actions/upload-artifact@v5
+      - if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@v5
         with:
           name: dist-${{ matrix.target }}
           path: dist/*
@@ -73,11 +87,14 @@ jobs:
   publish:
     needs: [web, build]
     # Publish whatever was built, as long as the web UI made it.
-    if: ${{ !cancelled() && needs.web.result == 'success' }}
+    if: ${{ !cancelled() && needs.web.result == 'success' && github.ref_type == 'tag' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
       - uses: actions/download-artifact@v5
         with:
           pattern: dist-*
@@ -89,6 +106,13 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: true
+      # The .deb files are attached: update the APT repository now rather
+      # than after macOS (it runs on main, the github-pages environment
+      # refuses tag refs).
+      - name: Update the APT repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run apt.yml --repo "$GITHUB_REPOSITORY" --ref main
 
   # macOS runners are often unavailable for hours: built after publishing,
   # so they never hold the release back; the update feed is then refreshed.
@@ -112,6 +136,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: aarch64-apple-darwin
       - run: cargo xtask dist --target aarch64-apple-darwin
       - name: Attach to the release and refresh the feed index
         run: |

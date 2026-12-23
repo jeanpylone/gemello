@@ -2,17 +2,15 @@ name: APT repository
 
 # Publishes the signed APT repository on GitHub Pages after each release:
 #   https://jeanpylone.github.io/gemello/  (see its index.html)
-# It runs on the default branch (workflow_run), which the github-pages
-# environment accepts, unlike tag refs.
+# Started by the Release workflow as soon as the release is published, on
+# the default branch, which the github-pages environment accepts (unlike
+# tag refs). Can also be run by hand.
 #
 # One-off setup:
 #   - Settings > Pages > Source: "GitHub Actions"
 #   - secret GEMELLO_APT_KEY: contents of ~/.config/gemello/apt-signing.asc
 
 on:
-  workflow_run:
-    workflows: [Release]
-    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -26,9 +24,6 @@ concurrency:
 
 jobs:
   publish:
-    # Also after a partly failed release (e.g. no macOS runner): the .deb
-    # files of the published releases are what matters.
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -36,6 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - run: sudo apt-get update && sudo apt-get install -y apt-utils
       # The packages of the last three releases (apt picks the newest;
       # older ones allow a downgrade).
