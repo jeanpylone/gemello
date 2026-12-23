@@ -10,7 +10,7 @@ use crate::util::now_secs;
 use crate::volume::VolumeId;
 
 /// Current schema version, stored in `PRAGMA user_version`.
-pub const SCHEMA_VERSION: i32 = 5;
+pub const SCHEMA_VERSION: i32 = 6;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -140,7 +140,10 @@ impl Index {
                     conn.execute_batch(crate::twins::DUP_GROUPS_SQL)?;
                 }
                 if v < 5 {
-                    conn.execute_batch(section("-- v5:", None))?;
+                    conn.execute_batch(section("-- v5:", Some("-- v6:")))?;
+                }
+                if v < 6 {
+                    conn.execute_batch(section("-- v6:", None))?;
                 }
                 conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
             }
@@ -408,7 +411,7 @@ mod tests {
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(tables, 11);
+        assert_eq!(tables, 12);
     }
 
     #[test]

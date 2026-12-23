@@ -610,7 +610,9 @@ pub fn empty_dirs(index: &Index, limit: usize) -> Result<(u64, Vec<EmptyDir>), I
 
 /// Local path of an indexed file that looks like a picture (for previews).
 pub fn image_path(index: &Index, entry_id: i64) -> Result<Option<std::path::PathBuf>, IndexError> {
-    const IMAGES: &[&str] = &["jpg", "jpeg", "png", "gif", "webp", "avif", "bmp", "svg"];
+    const IMAGES: &[&str] = &[
+        "jpg", "jpeg", "png", "gif", "webp", "avif", "bmp", "svg", "tif", "tiff",
+    ];
     let row: Option<(i64, i64, Vec<u8>, i64)> = index
         .conn
         .query_row(
@@ -627,7 +629,7 @@ pub fn image_path(index: &Index, entry_id: i64) -> Result<Option<std::path::Path
         .next()
         .unwrap_or("")
         .to_lowercase();
-    if !IMAGES.contains(&ext.as_str()) || size > 50 << 20 {
+    if !IMAGES.contains(&ext.as_str()) || size > 200 << 20 {
         return Ok(None);
     }
     let rel = PathResolver::new(index).child(parent, &name)?;

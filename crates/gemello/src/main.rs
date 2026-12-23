@@ -82,6 +82,20 @@ enum Command {
     },
     /// Recompute folder digests (done automatically after `scan`).
     Analyze,
+    /// Similar photos: the same picture resized, recompressed or lightly
+    /// edited (perceptual fingerprints, computed for new pictures first).
+    Similar {
+        /// Differing bits (of 64) still considered similar, 0-7.
+        #[arg(long, default_value_t = gemello_core::similar::DEFAULT_DISTANCE)]
+        distance: u32,
+        #[arg(long, short = 'n', default_value_t = 20)]
+        limit: usize,
+        /// Only list, do not fingerprint new pictures.
+        #[arg(long)]
+        no_compute: bool,
+        #[arg(long)]
+        json: bool,
+    },
     /// Run the hub: HTTP API and web UI.
     Serve {
         #[arg(long, default_value = gemello_hub::DEFAULT_BIND)]
@@ -415,6 +429,12 @@ async fn main() -> anyhow::Result<()> {
             json,
         ),
         Command::Analyze => run_analyze(&mut open()?),
+        Command::Similar {
+            distance,
+            limit,
+            no_compute,
+            json,
+        } => run_similar(&mut open()?, distance, limit, !no_compute, json),
     }
 }
 
@@ -614,6 +634,80 @@ fn run_analyze(idx: &mut Index) -> anyhow::Result<()> {
         r.files,
         r.elapsed_ms as f64 / 1000.0
     );
+    Ok(())
+}
+
+fn run_similar(
+    idx: &mut Index,
+    distance: u32,
+    limit: usize,
+    compute: bool,
+    json: bool,
+) -> anyhow::Result<()> {
+    use gemello_core::similar;
+    if compute {
+        let progress = similar::Progress::default();
+        let pb = ProgressBar::new(0);
+        pb.set_style(
+            indicatif::ProgressStyle::with_template(
+                "fingerprinting pictures {bar:30} {pos}/{len} · {per_sec} · eta {eta}",
+            )
+            .expect("template"),
+        );
+        let n = std::thread::scope(|s| {
+            let p = &progress;
+            let pb2 = pb.clone();
+            s.spawn(move || {
+                while !pb2.is_finished() {
+                    pb2.set_length(p.total.load(std::sync::atomic::Ordering::Relaxed));
+                    pb2.set_position(p.done.load(std::sync::atomic::Ordering::Relaxed));
+                    std::thread::sleep(Duration::from_millis(200));
+                }
+            });
+            let r = similar::compute(idx, p);
+            pb.finish_and_clear();
+            r
+        })?;
+        if !json {
+            eprintln!("{n} new pictures fingerprinted");
+        }
+    }
+    let report = similar::groups(idx, distance, if limit == 0 { usize::MAX } else { limit })?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+        return Ok(());
+    }
+    println!(
+        "{} pictures fingerprinted ({} not decodable); groups of similar pictures (distance <= {}):\n",
+        report.fingerprinted, report.undecodable, report.distance
+    );
+    for (n, g) in report.groups.iter().enumerate() {
+        println!(
+            "#{:<4} {} pictures — {} reclaimable",
+            n + 1,
+            g.photos.len(),
+            human_bytes(g.reclaimable)
+        );
+        for p in &g.photos {
+            let tag = if p.best {
+                "best".to_string()
+            } else {
+                format!("Δ{}", p.distance)
+            };
+            let copies = if p.copies > 0 {
+                format!("  (+{} identical copies)", p.copies)
+            } else {
+                String::new()
+            };
+            println!(
+                "      {tag:>4}  {:>5}×{:<5} {:>9}  {}{copies}",
+                p.width,
+                p.height,
+                human_bytes(p.size),
+                p.path
+            );
+        }
+    }
     Ok(())
 }
 

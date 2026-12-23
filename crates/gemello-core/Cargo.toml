@@ -16,6 +16,8 @@ crossbeam-channel.workspace = true
 globset.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+image.workspace = true
+jpeg-decoder.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true

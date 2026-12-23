@@ -18,6 +18,7 @@ use rust_embed::RustEmbed;
 mod auth;
 mod nodes;
 mod plans;
+mod similar;
 use serde::{Deserialize, Serialize};
 
 /// Default address of the hub: loopback only until authentication exists.
@@ -38,6 +39,7 @@ struct AppState {
     allow_actions: bool,
     job: Arc<Mutex<Option<plans::Job>>>,
     nodes: nodes::Activity,
+    similar: similar::Activity,
     auth: auth::Auth,
 }
 
@@ -277,6 +279,13 @@ async fn preview(
     let Ok(Ok(Some(path))) = res else {
         return StatusCode::NOT_FOUND.into_response();
     };
+    // Served whole: large pictures only get thumbnails.
+    if tokio::fs::metadata(&path)
+        .await
+        .is_ok_and(|m| m.len() > 50 << 20)
+    {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     match tokio::fs::read(&path).await {
         Ok(bytes) => {
             let mime = mime_guess::from_path(&path).first_or_octet_stream();
@@ -351,6 +360,9 @@ fn router(state: AppState) -> Router {
         .route("/api/search", get(search))
         .route("/api/empty", get(empty))
         .route("/api/preview/{id}", get(preview))
+        .route("/api/thumb/{id}", get(similar::thumb))
+        .route("/api/similar", get(similar::list))
+        .route("/api/similar/scan", post(similar::scan))
         .route("/api/system", get(system))
         .route("/api/system/request", post(system_request))
         .route("/api/config", get(config))
@@ -397,6 +409,7 @@ pub async fn serve(
         allow_actions,
         job: Arc::new(Mutex::new(None)),
         nodes: nodes::Activity::default(),
+        similar: similar::Activity::default(),
         auth,
     };
     nodes::spawn_periodic_sync(state.clone());

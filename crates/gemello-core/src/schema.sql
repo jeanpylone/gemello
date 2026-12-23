@@ -128,3 +128,13 @@ CREATE TABLE counters (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
 INSERT INTO counters VALUES ('seq', 0);
 CREATE TABLE tombstones (id INTEGER NOT NULL, seq INTEGER NOT NULL);
 CREATE INDEX tombstones_seq ON tombstones(seq);
+
+-- v6: perceptual fingerprints of pictures (similar photos)
+CREATE TABLE phashes (
+  entry_id INTEGER PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE,
+  size     INTEGER NOT NULL,         -- size and mtime when computed (staleness)
+  mtime    INTEGER NOT NULL,
+  phash    INTEGER,                  -- 64-bit DCT hash; NULL: not decodable
+  width    INTEGER,
+  height   INTEGER
+);
