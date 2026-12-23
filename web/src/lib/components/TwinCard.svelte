@@ -23,7 +23,9 @@
 				{#if layouts > 1}<span class="layout">{String.fromCharCode(65 + (d.variant % 26))}</span
 					>{/if}
 				<PathLabel path={d.path} online={d.online} />
-				{#if !d.online}<span class="badge">offline</span>{/if}
+				{#if d.remote}<span class="badge acc">remote</span>{:else if !d.online}<span class="badge"
+						>offline</span
+					>{/if}
 			</li>
 		{/each}
 	</ul>

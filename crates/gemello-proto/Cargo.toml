@@ -1,6 +1,6 @@
 [package]
 name = "gemello-proto"
-description = "Gemello agent <-> hub protocol (gRPC)"
+description = "Gemello agent <-> hub protocol (gRPC over pinned TLS)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,7 +11,20 @@ rust-version.workspace = true
 tonic.workspace = true
 tonic-prost.workspace = true
 prost.workspace = true
+rustls.workspace = true
+tokio-rustls.workspace = true
+rcgen.workspace = true
+hyper-util.workspace = true
+tower.workspace = true
+data-encoding.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+tokio-stream.workspace = true
+anyhow.workspace = true
 
 [build-dependencies]
 tonic-prost-build.workspace = true
 protoc-bin-vendored.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

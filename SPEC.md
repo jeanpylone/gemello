@@ -262,9 +262,10 @@ Pour l'analyse, le hub charge une représentation compacte en mémoire (identifi
 
 ## 6. Protocole agent ↔ hub
 
-- **Transport** : gRPC (HTTP/2) sur TLS, port par défaut **7461**.
-- **Identité** : chaque nœud génère un certificat auto-signé ; *device ID* = SHA-256 du certificat, encodé en base32 (affiché groupé, façon Syncthing).
-- **Appairage** : le hub affiche un code court à usage unique ; saisi sur l'agent (ou l'inverse), il échange et épingle les device ID. Ensuite, mTLS obligatoire.
+- **Transport** : gRPC (HTTP/2) sur TLS 1.3 (rustls + `ring`), port par défaut **7461**.
+- **Identité** : chaque nœud génère un certificat auto-signé ; *device ID* = SHA-256 du certificat (160 premiers bits en base32, `XXXX-XXXX-…`, façon Syncthing). Pas d'autorité de certification : le client épingle le device ID attendu, le serveur exige un certificat client et autorise selon le device ID.
+- **Appairage** (M4a) : l'agent affiche `gemello://<adresse>?id=<device-id>&token=<jeton>` ; le hub s'y connecte en exigeant ce device ID (anti-usurpation) et présente le jeton (comparaison à temps constant, délai anti-devinette) ; l'agent ajoute alors le device ID du hub à ses pairs de confiance (`agent/trust.json`). Toute autre requête d'un pair inconnu est refusée.
+- **Synchronisation** (M4a) : côté agent, des déclencheurs SQLite numérotent chaque modification (`seq`) et laissent des pierres tombales ; `Pull(since)` renvoie, depuis un instantané cohérent, les pierres tombales puis les entrées par id croissant (parents d'abord). Côté hub, les entrées distantes vivent dans l'index commun (`remote_id`), d'où une analyse unique toutes machines confondues ; resynchronisation automatique toutes les 15 min. Les volumes distants ne sont **jamais** résolus en chemins locaux (identités faibles possiblement identiques entre machines).
 - **Découverte** : annonce mDNS `_gemello._tcp` sur le réseau local ; ajout manuel par adresse sinon.
 - **Principe** : aucun contenu de fichier ne transite ; l'agent garde son propre index et envoie des **deltas**.
 
@@ -322,7 +323,10 @@ Par défaut le hub écoute sur `127.0.0.1:7460`. Une exposition réseau exige l'
 | **M1** | Scan local + identité des volumes + index SQLite incrémental + doublons de fichiers (CLI). |
 | **M2** | Empreintes de Merkle, dossiers identiques ; hub web : tableau de bord, carte de duplication, jumeaux, groupes (lecture seule). |
 | **M3** ✓ | Plans d'actions : règles de sélection, quarantaine, hardlinks, journal, `undo`, purge (CLI `gemello plan …`, UI *Plans*). |
-| **M4** | Agent réseau : protocole gRPC, appairage, mDNS, image Docker pour le QNAP. |
+| **M4a** ✓ | Identité des nœuds, TLS épinglé, appairage par jeton, synchronisation incrémentale agent → hub, page *Nodes*. |
+| **M4b** | Empreintes à distance : doublons *entre* machines (le hub demande aux agents les empreintes manquantes). |
+| **M4c** | Plans exécutés par l'agent propriétaire des fichiers. |
+| **M4d** | mDNS, démon superviseur pour l'agent, mises à jour des agents par le hub. |
 | **M5** | Inclusion et similarité (MinHash/LSH), catalogue hors ligne des disques amovibles, diff côte à côte. |
 | **M6** | Quasi-doublons d'images ; connecteurs SFTP/S3. |
 

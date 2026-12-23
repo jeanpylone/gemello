@@ -13,6 +13,8 @@ export type Volume = {
 	bytes: number;
 	online: boolean;
 	root_entry: number | null;
+	node: string;
+	remote: boolean;
 };
 
 export type Summary = {
@@ -47,6 +49,7 @@ export type TwinDir = {
 	volume: string;
 	path: string;
 	online: boolean;
+	remote: boolean;
 	variant: number;
 };
 
@@ -64,6 +67,7 @@ export type DupFile = {
 	volume: string;
 	path: string;
 	online: boolean;
+	remote: boolean;
 	hardlink: boolean;
 };
 
@@ -193,6 +197,23 @@ export type PlanView = { summary: PlanSummary; total_groups: number; groups: Pla
 
 export type JobKind = 'execute' | 'undo' | 'purge';
 
+export type NodeView = {
+	id: number;
+	device_id: string;
+	name: string;
+	address: string | null;
+	last_seen: number | null;
+	last_sync: number | null;
+	last_error: string | null;
+	sync_seq: number;
+	volumes: number;
+	files: number;
+	bytes: number;
+	activity: { state: 'syncing' | 'scanning'; since: number; detail: string } | null;
+};
+
+export type NodesView = { hub_device_id: string; nodes: NodeView[] };
+
 export type JobView = {
 	kind: JobKind;
 	plan_id: number;
@@ -249,6 +270,15 @@ export const api = {
 	setKeeper: (id: number, item_id: number) => post(`/api/plans/${id}/keep`, { item_id }),
 	startJob: (id: number, kind: JobKind) => post(`/api/plans/${id}/${kind}`),
 	job: () => get<JobView>('/api/job'),
+	nodes: () => get<NodesView>('/api/nodes'),
+	pairNode: async (line: string) =>
+		(await (await send('POST', '/api/nodes', { line })).json()) as {
+			id: number;
+			name: string;
+			device_id: string;
+		},
+	nodeAction: (id: number, action: 'sync' | 'scan') => post(`/api/nodes/${id}/${action}`),
+	removeNode: (id: number) => send('DELETE', `/api/nodes/${id}`),
 	summary: () => get<Summary>('/api/summary'),
 	tree: (node: number, depth = 2) => get<TreeView | null>('/api/tree', { node, depth, max: 40 }),
 	twins: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>

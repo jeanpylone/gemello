@@ -78,12 +78,14 @@
 						<tr>
 							<td>
 								<a href={v.root_entry ? `/map?node=${v.root_entry}` : '/map'}>
-									{v.label ?? v.mount_hint ?? v.fs_uuid}
+									{v.remote ? `${v.node}:` : ''}{v.label ?? v.mount_hint ?? v.fs_uuid}
 								</a>
 								{#if v.removable}<span class="badge">removable</span>{/if}
 							</td>
 							<td>
-								<span class={['badge', { ok: v.online }]}>{v.online ? 'online' : 'offline'}</span>
+								<span class={['badge', { ok: v.online }]}
+									>{v.remote ? `on ${v.node}` : v.online ? 'online' : 'offline'}</span
+								>
 							</td>
 							<td class="r num">{count(v.files)}</td>
 							<td class="r num">{bytes(v.bytes)}</td>

@@ -1,8 +1,8 @@
-//! Gemello agent: indexes local volumes and executes actions on behalf of a hub.
-//! Implementation lands in milestone M4 (see SPEC §9).
+//! Gemello agent (indexes local volumes, serves them over pinned TLS) and
+//! the hub-side client that pairs with agents and pulls their index.
+
+pub mod client;
+pub mod server;
 
 pub use gemello_proto::DEFAULT_AGENT_PORT;
-
-pub fn run() -> anyhow::Result<()> {
-    anyhow::bail!("the network agent is not implemented yet (milestone M4)")
-}
+pub use server::{AgentConfig, run};

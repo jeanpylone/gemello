@@ -3,16 +3,23 @@ syntax = "proto3";
 package gemello.v1;
 
 // Service exposed by every agent (NAS, PC, removable-drive host).
-// Draft for M4 — only Hello and ListVolumes are specified for now.
+// Transport: TLS with self-signed certificates pinned by device ID (SHA-256
+// of the certificate). Only metadata and digests travel, never file contents.
 service Agent {
+  // Identity and state of the agent (any paired peer).
   rpc Hello(HelloRequest) returns (NodeInfo);
+  // Becomes trusted by presenting the agent's pairing token.
+  rpc Pair(PairRequest) returns (NodeInfo);
   rpc ListVolumes(ListVolumesRequest) returns (VolumeList);
-  // To come: StartScan, StreamIndexDelta, HashCandidates, VerifyIdentical,
-  //          ExecutePlan, Undo, Events.
+  // Rescans roots (all configured roots when empty), streaming progress.
+  rpc Scan(ScanRequest) returns (stream ScanEvent);
+  // Index changes since a sequence number: tombstones first, then entries
+  // with parents before children.
+  rpc Pull(PullRequest) returns (stream PullBatch);
 }
 
 message HelloRequest {
-  string hub_device_id = 1;
+  string hub_name = 1;
   string hub_version = 2;
 }
 
@@ -23,19 +30,68 @@ message NodeInfo {
   string os = 4;
   string arch = 5;
   bool actions_allowed = 6;
+  // Current change sequence of the agent's index.
+  uint64 seq = 7;
+  repeated string roots = 8;
+}
+
+message PairRequest {
+  string token = 1;
+  string hub_name = 2;
 }
 
 message ListVolumesRequest {}
 
 message Volume {
-  string fs_uuid = 1;
-  string label = 2;
-  string fs_type = 3;
-  uint64 total_bytes = 4;
-  string mount_point = 5;
-  bool removable = 6;
+  int64 id = 1;
+  string fs_uuid = 2;
+  string label = 3;
+  string fs_type = 4;
+  uint64 total_bytes = 5;
+  string mount_point = 6;
+  string fs_root = 7;
+  bool removable = 8;
 }
 
 message VolumeList {
   repeated Volume volumes = 1;
+}
+
+message ScanRequest {
+  repeated string roots = 1;
+}
+
+message ScanEvent {
+  string root = 1;
+  uint64 dirs = 2;
+  uint64 files = 3;
+  uint64 bytes = 4;
+  bool finished = 5;
+  string error = 6;
+}
+
+message PullRequest {
+  uint64 since = 1;
+}
+
+message Entry {
+  int64 id = 1;
+  int64 volume_id = 2;
+  int64 parent_id = 3;  // 0 for a volume root
+  bytes name = 4;
+  uint32 kind = 5;
+  int64 size = 6;
+  int64 mtime = 7;
+  optional int64 inode = 8;
+  optional int64 dev = 9;
+  optional int64 nlink = 10;
+  bytes partial = 11;
+  bytes full = 12;
+}
+
+message PullBatch {
+  // Sequence number the stream is consistent with (set on the first batch).
+  uint64 seq = 1;
+  repeated int64 tombstones = 2;
+  repeated Entry entries = 3;
 }

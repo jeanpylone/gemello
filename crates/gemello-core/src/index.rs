@@ -10,7 +10,7 @@ use crate::util::now_secs;
 use crate::volume::VolumeId;
 
 /// Current schema version, stored in `PRAGMA user_version`.
-pub const SCHEMA_VERSION: i32 = 4;
+pub const SCHEMA_VERSION: i32 = 5;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -65,15 +65,28 @@ pub struct VolumeRecord {
     pub last_seen: Option<i64>,
     pub files: u64,
     pub bytes: u64,
+    /// Name of the node holding the volume.
+    pub node: String,
+    /// On another machine (synchronised from an agent).
+    pub remote: bool,
+    /// Subtree of the file system exposed at `mount_hint` (remote volumes).
+    pub fs_root: Option<String>,
 }
 
 impl VolumeRecord {
-    /// Label if any, otherwise the last known mount point, otherwise the id.
+    /// Label if any, otherwise the last known mount point, otherwise the id;
+    /// prefixed with the node name for remote volumes.
     pub fn display_name(&self) -> String {
-        self.label
+        let name = self
+            .label
             .clone()
             .or_else(|| self.mount_hint.clone())
-            .unwrap_or_else(|| self.fs_uuid.clone())
+            .unwrap_or_else(|| self.fs_uuid.clone());
+        if self.remote {
+            format!("{}:{name}", self.node)
+        } else {
+            name
+        }
     }
 }
 
@@ -120,7 +133,10 @@ impl Index {
                     conn.execute_batch(section("-- v3:", Some("-- v4:")))?;
                 }
                 if v < 4 {
-                    conn.execute_batch(section("-- v4:", None))?;
+                    conn.execute_batch(section("-- v4:", Some("-- v5:")))?;
+                }
+                if v < 5 {
+                    conn.execute_batch(section("-- v5:", None))?;
                 }
                 conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
             }
@@ -185,8 +201,10 @@ impl Index {
             // (instant, instead of a full scan of `entries`).
             "SELECT v.id, v.fs_uuid, v.label, v.fs_type, v.total_bytes, v.mount_hint,
                     v.removable, v.last_seen,
-                    coalesce(d.file_count, 0), coalesce(d.total_bytes, 0)
+                    coalesce(d.file_count, 0), coalesce(d.total_bytes, 0),
+                    n.name, n.device_id != 'local', v.fs_root
              FROM volumes v
+             JOIN nodes n ON n.id = v.node_id
              LEFT JOIN entries r ON r.volume_id = v.id AND r.parent_id IS NULL
              LEFT JOIN dir_digests d ON d.entry_id = r.id
              ORDER BY v.id",
@@ -203,6 +221,9 @@ impl Index {
                 last_seen: r.get(7)?,
                 files: r.get::<_, i64>(8)? as u64,
                 bytes: r.get::<_, i64>(9)? as u64,
+                node: r.get(10)?,
+                remote: r.get(11)?,
+                fs_root: r.get(12)?,
             })
         })?;
         Ok(rows.collect::<Result<_, _>>()?)
@@ -297,6 +318,48 @@ fn hostname() -> String {
         .unwrap_or_else(|| "local".into())
 }
 
+impl Index {
+    /// Agent mode: every change to `entries` gets a sequence number and
+    /// deletions leave tombstones, so hubs can pull deltas. Costs a little
+    /// write throughput, hence off for plain hubs.
+    pub fn enable_sync_tracking(&self) -> Result<(), IndexError> {
+        self.conn.execute_batch(
+            "CREATE TRIGGER IF NOT EXISTS entries_seq_ins AFTER INSERT ON entries BEGIN
+               UPDATE counters SET value = value + 1 WHERE name = 'seq';
+               UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq') WHERE id = NEW.id;
+             END;
+             CREATE TRIGGER IF NOT EXISTS entries_seq_upd
+             AFTER UPDATE OF parent_id, name, kind, size, mtime, inode, dev, nlink, partial_h, full_h ON entries
+             BEGIN
+               UPDATE counters SET value = value + 1 WHERE name = 'seq';
+               UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq') WHERE id = NEW.id;
+             END;
+             CREATE TRIGGER IF NOT EXISTS entries_seq_del AFTER DELETE ON entries BEGIN
+               UPDATE counters SET value = value + 1 WHERE name = 'seq';
+               INSERT INTO tombstones (id, seq) VALUES (OLD.id, (SELECT value FROM counters WHERE name = 'seq'));
+             END;
+             -- Entries indexed before tracking was enabled.
+             UPDATE entries SET seq = 1 WHERE seq = 0;
+             UPDATE counters SET value = max(value, 1) WHERE name = 'seq';",
+        )?;
+        Ok(())
+    }
+
+    /// Current change sequence (agent side).
+    pub fn seq(&self) -> Result<u64, IndexError> {
+        Ok(self
+            .conn
+            .query_row("SELECT value FROM counters WHERE name = 'seq'", [], |r| {
+                r.get::<_, i64>(0)
+            })? as u64)
+    }
+
+    /// Direct access for crates building on the index (sync, agent).
+    pub fn connection(&self) -> &Connection {
+        &self.conn
+    }
+}
+
 /// Default location of the index: `$GEMELLO_DATA/index.db`, or the
 /// platform's per-user data directory.
 pub fn default_index_path() -> PathBuf {
@@ -340,7 +403,7 @@ mod tests {
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(tables, 9);
+        assert_eq!(tables, 11);
     }
 
     #[test]

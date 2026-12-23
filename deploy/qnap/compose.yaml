@@ -1,22 +1,47 @@
 # Gemello on a QNAP NAS (Container Station > Applications > Create).
-# Shares are mounted read-only: Gemello only analyses until actions are
-# explicitly enabled (milestone M3).
+#
+# Two ways to use it — keep the service you need:
+#
+#  * agent (recommended when Gemello runs on your computer): the NAS indexes
+#    its own shares and your computer's hub pairs with it (Nodes page).
+#  * hub: the whole application on the NAS, web UI at http://nas:7460.
+#
+# Shares are mounted read-only: nothing on the NAS can be modified until you
+# explicitly allow actions.
+
 services:
-  gemello:
+  agent:
     image: gemello:latest        # until images are published: build with deploy/docker/Dockerfile
-    container_name: gemello
+    container_name: gemello-agent
     restart: unless-stopped
+    command:
+      - agent
+      - --name=nas
+      - --advertise=nas.local:7461   # how your computer reaches the NAS
+      - --root=/shares/Multimedia
+      - --root=/shares/Public
     ports:
-      - "7460:7460"              # web UI — do not expose beyond the LAN
-      - "7461:7461"              # agent
+      - "7461:7461"
     volumes:
-      - ./gemello-data:/data     # index, installed versions, backups
-      - ./gemello-updates:/updates:ro   # drop signed releases here
-    environment:
-      GEMELLO_UPDATE_SOURCE: /updates
+      - ./gemello-agent:/data         # agent index, identity, paired hubs
       - /share/Multimedia:/shares/Multimedia:ro
       - /share/Public:/shares/Public:ro
+    environment:
+      GEMELLO_INDEX: /data/index.db
     # Lower priority so the NAS stays responsive during scans.
     cpu_shares: 256
     blkio_config:
       weight: 100
+
+  # hub:
+  #   image: gemello:latest
+  #   container_name: gemello
+  #   restart: unless-stopped
+  #   ports:
+  #     - "7460:7460"              # web UI — do not expose beyond the LAN
+  #   volumes:
+  #     - ./gemello-data:/data     # index, installed versions, backups
+  #     - ./gemello-updates:/updates:ro
+  #     - /share/Multimedia:/shares/Multimedia:ro
+  #   environment:
+  #     GEMELLO_UPDATE_SOURCE: /updates

@@ -1,6 +1,6 @@
 [package]
 name = "gemello-agent"
-description = "Gemello agent: indexes local volumes and executes actions"
+description = "Gemello agent: indexes local volumes and serves them to hubs; hub-side client"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,5 +8,17 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+gemello-core.workspace = true
 gemello-proto.workspace = true
 anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-stream.workspace = true
+tonic.workspace = true
+tracing.workspace = true
+getrandom.workspace = true
+data-encoding.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

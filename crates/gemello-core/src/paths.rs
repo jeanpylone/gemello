@@ -55,9 +55,27 @@ impl<'a> PathResolver<'a> {
     }
 }
 
+/// How to show and reach an indexed path.
+#[derive(Debug, Clone)]
+pub struct Located {
+    /// Absolute local path, `node:/path` for remote volumes, or
+    /// `[volume] relative/path` for offline ones.
+    pub path: String,
+    /// Reachable from this machine right now.
+    pub online: bool,
+    /// On another node (synchronised from an agent).
+    pub remote: bool,
+}
+
 /// Where each indexed volume is currently mounted on this machine, if at all.
+///
+/// Only volumes of the local node are matched against local mounts: weak
+/// identities (`src:…`) can coincide between machines, and a remote volume
+/// must never be mistaken for a local one.
 pub struct VolumeLocator {
     mounts: HashMap<i64, Vec<Mount>>,
+    remote: HashMap<i64, (String, PathBuf, PathBuf)>,
+    names: HashMap<i64, String>,
 }
 
 impl VolumeLocator {
@@ -69,9 +87,21 @@ impl VolumeLocator {
         // Without a mount table, a volume is reachable through its last mount point.
         let has_table = !by_uuid.is_empty();
         let mut mounts = HashMap::new();
+        let mut remote = HashMap::new();
+        let mut names = HashMap::new();
         for v in index.volumes()? {
-            if let Some(ms) = by_uuid.remove(&v.fs_uuid) {
-                mounts.insert(v.id, ms);
+            names.insert(v.id, v.display_name());
+            if v.remote {
+                remote.insert(
+                    v.id,
+                    (
+                        v.node.clone(),
+                        PathBuf::from(v.mount_hint.clone().unwrap_or_default()),
+                        PathBuf::from(v.fs_root.clone().unwrap_or_default()),
+                    ),
+                );
+            } else if let Some(ms) = by_uuid.get(&v.fs_uuid) {
+                mounts.insert(v.id, ms.clone());
             } else if !has_table && let Some(hint) = v.mount_hint.filter(|h| Path::new(h).exists())
             {
                 mounts.insert(
@@ -85,18 +115,59 @@ impl VolumeLocator {
                 );
             }
         }
-        Ok(Self { mounts })
+        Ok(Self {
+            mounts,
+            remote,
+            names,
+        })
     }
 
     pub fn is_online(&self, volume_id: i64) -> bool {
         self.mounts.contains_key(&volume_id)
     }
 
-    /// Absolute path of `rel` on `volume_id`, if currently reachable.
+    pub fn is_remote(&self, volume_id: i64) -> bool {
+        self.remote.contains_key(&volume_id)
+    }
+
+    /// Absolute local path of `rel` on `volume_id`, if reachable from here.
     pub fn resolve(&self, volume_id: i64, rel: &Path) -> Option<PathBuf> {
         self.mounts
             .get(&volume_id)?
             .iter()
             .find_map(|m| m.resolve(rel))
+    }
+
+    /// Path of `rel` on its node (remote volumes only).
+    pub fn remote_path(&self, volume_id: i64, rel: &Path) -> Option<PathBuf> {
+        let (_, mount, root) = self.remote.get(&volume_id)?;
+        let below = rel.strip_prefix(root).unwrap_or(rel);
+        Some(mount.join(below))
+    }
+
+    pub fn locate(&self, volume_id: i64, rel: &Path) -> Located {
+        if let Some(abs) = self.resolve(volume_id, rel) {
+            return Located {
+                path: abs.display().to_string(),
+                online: true,
+                remote: false,
+            };
+        }
+        if let (Some((node, _, _)), Some(p)) = (
+            self.remote.get(&volume_id),
+            self.remote_path(volume_id, rel),
+        ) {
+            return Located {
+                path: format!("{node}:{}", p.display()),
+                online: false,
+                remote: true,
+            };
+        }
+        let name = self.names.get(&volume_id).cloned().unwrap_or_default();
+        Located {
+            path: format!("[{name}] {}", rel.display()),
+            online: false,
+            remote: false,
+        }
     }
 }

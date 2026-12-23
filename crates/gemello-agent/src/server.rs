@@ -1,0 +1,483 @@
+//! The agent service (`gemello agent`).
+
+use std::collections::BTreeMap;
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use anyhow::{Context, Result};
+use gemello_core::Index;
+use gemello_core::dupes::{self, HashOptions, HashProgress};
+use gemello_core::scan::{self, ScanOptions, ScanProgress};
+use gemello_core::sync;
+use gemello_core::util::now_secs;
+use gemello_proto::tls::{self, DeviceId, Identity, Peer};
+use gemello_proto::v1::{self, agent_server};
+use serde::{Deserialize, Serialize};
+use tokio_stream::wrappers::ReceiverStream;
+use tonic::{Request, Response, Status};
+
+#[derive(Debug, Clone)]
+pub struct AgentConfig {
+    pub name: String,
+    pub bind: SocketAddr,
+    /// Folders this agent indexes and may scan on request.
+    pub roots: Vec<PathBuf>,
+    /// Holds `index.db`, `identity/` and `agent/` (trust and pairing).
+    pub index: PathBuf,
+    /// Rescan the roots this often (0 = only on request).
+    pub rescan: Duration,
+    /// Address to advertise in the pairing line (defaults to `bind`).
+    pub advertise: Option<String>,
+}
+
+/// Hubs allowed to talk to this agent.
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+struct Trust {
+    #[serde(default)]
+    peers: BTreeMap<String, TrustedPeer>,
+    #[serde(default)]
+    token: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct TrustedPeer {
+    name: String,
+    paired_at: i64,
+}
+
+impl Trust {
+    fn path(dir: &Path) -> PathBuf {
+        dir.join("agent").join("trust.json")
+    }
+
+    fn load(dir: &Path) -> Result<Self> {
+        let mut t: Trust = std::fs::read(Self::path(dir))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
+        if t.token.is_empty() {
+            t.token = new_token()?;
+            t.save(dir)?;
+        }
+        Ok(t)
+    }
+
+    fn save(&self, dir: &Path) -> Result<()> {
+        let p = Self::path(dir);
+        std::fs::create_dir_all(p.parent().expect("parent"))?;
+        let tmp = p.with_extension("tmp");
+        std::fs::write(&tmp, serde_json::to_vec_pretty(self)?)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600))?;
+        }
+        std::fs::rename(tmp, p)?;
+        Ok(())
+    }
+}
+
+fn new_token() -> Result<String> {
+    let mut b = [0u8; 10];
+    getrandom::fill(&mut b).map_err(|e| anyhow::anyhow!("randomness: {e}"))?;
+    Ok(data_encoding::BASE32_NOPAD.encode(&b).to_lowercase())
+}
+
+/// Constant-time comparison (the token is a secret).
+fn same_secret(a: &str, b: &str) -> bool {
+    a.len() == b.len()
+        && a.bytes()
+            .zip(b.bytes())
+            .fold(0u8, |acc, (x, y)| acc | (x ^ y))
+            == 0
+}
+
+/// What a hub pastes to pair with this agent.
+pub fn pairing_line(addr: &str, id: &DeviceId, token: &str) -> String {
+    format!("gemello://{addr}?id={id}&token={token}")
+}
+
+#[derive(Clone)]
+struct Service {
+    cfg: Arc<AgentConfig>,
+    data: PathBuf,
+    identity: Identity,
+    trust: Arc<Mutex<Trust>>,
+    /// One scan at a time (requested or periodic).
+    scanning: Arc<tokio::sync::Mutex<()>>,
+}
+
+impl Service {
+    fn peer(req: &Request<impl Sized>) -> Result<Peer, Status> {
+        req.extensions()
+            .get::<Peer>()
+            .cloned()
+            .ok_or_else(|| Status::unauthenticated("no peer identity"))
+    }
+
+    fn authorize<T>(&self, req: &Request<T>) -> Result<Peer, Status> {
+        let peer = Self::peer(req)?;
+        let trust = self.trust.lock().unwrap_or_else(|e| e.into_inner());
+        if trust.peers.contains_key(peer.device_id.as_str()) {
+            Ok(peer)
+        } else {
+            Err(Status::permission_denied(format!(
+                "device {} is not paired with this agent",
+                peer.device_id
+            )))
+        }
+    }
+
+    fn open(&self) -> Result<Index, Status> {
+        Index::open(&self.cfg.index).map_err(|e| Status::internal(e.to_string()))
+    }
+
+    fn info(&self) -> Result<v1::NodeInfo, Status> {
+        let seq = self
+            .open()?
+            .seq()
+            .map_err(|e| Status::internal(e.to_string()))?;
+        Ok(v1::NodeInfo {
+            device_id: self.identity.device_id.to_string(),
+            name: self.cfg.name.clone(),
+            version: gemello_core::VERSION.into(),
+            os: std::env::consts::OS.into(),
+            arch: std::env::consts::ARCH.into(),
+            actions_allowed: false,
+            seq,
+            roots: self
+                .cfg
+                .roots
+                .iter()
+                .map(|r| r.display().to_string())
+                .collect(),
+        })
+    }
+}
+
+#[tonic::async_trait]
+impl agent_server::Agent for Service {
+    async fn hello(
+        &self,
+        req: Request<v1::HelloRequest>,
+    ) -> Result<Response<v1::NodeInfo>, Status> {
+        let peer = self.authorize(&req)?;
+        tracing::debug!("hello from {} ({})", req.get_ref().hub_name, peer.device_id);
+        Ok(Response::new(self.info()?))
+    }
+
+    async fn pair(&self, req: Request<v1::PairRequest>) -> Result<Response<v1::NodeInfo>, Status> {
+        let peer = Self::peer(&req)?;
+        // Slow down guessing.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        {
+            let mut trust = self.trust.lock().unwrap_or_else(|e| e.into_inner());
+            if !same_secret(&req.get_ref().token, &trust.token) {
+                tracing::warn!(
+                    "pairing refused for {} ({}): bad token",
+                    peer.device_id,
+                    peer.addr
+                );
+                return Err(Status::permission_denied("wrong pairing token"));
+            }
+            trust.peers.insert(
+                peer.device_id.to_string(),
+                TrustedPeer {
+                    name: req.get_ref().hub_name.clone(),
+                    paired_at: now_secs(),
+                },
+            );
+            trust
+                .save(&self.data)
+                .map_err(|e| Status::internal(e.to_string()))?;
+        }
+        tracing::info!(
+            "paired with {} ({})",
+            req.get_ref().hub_name,
+            peer.device_id
+        );
+        Ok(Response::new(self.info()?))
+    }
+
+    async fn list_volumes(
+        &self,
+        req: Request<v1::ListVolumesRequest>,
+    ) -> Result<Response<v1::VolumeList>, Status> {
+        self.authorize(&req)?;
+        let idx = self.open()?;
+        let mounted = gemello_core::volume::mounted().unwrap_or_default();
+        let volumes = idx
+            .volumes()
+            .map_err(|e| Status::internal(e.to_string()))?
+            .into_iter()
+            .map(|v| {
+                // Where the volume is mounted here, and which subtree it shows.
+                let m = mounted
+                    .iter()
+                    .find(|(id, _)| id.fs_uuid == v.fs_uuid)
+                    .map(|(_, m)| m);
+                v1::Volume {
+                    id: v.id,
+                    fs_uuid: v.fs_uuid,
+                    label: v.label.unwrap_or_default(),
+                    fs_type: v.fs_type.unwrap_or_default(),
+                    total_bytes: v.total_bytes.unwrap_or(0),
+                    mount_point: m
+                        .map(|m| m.mount_point.display().to_string())
+                        .or(v.mount_hint)
+                        .unwrap_or_default(),
+                    fs_root: m
+                        .map(|m| m.fs_root.display().to_string())
+                        .unwrap_or_default(),
+                    removable: v.removable,
+                }
+            })
+            .collect();
+        Ok(Response::new(v1::VolumeList { volumes }))
+    }
+
+    type ScanStream = ReceiverStream<Result<v1::ScanEvent, Status>>;
+
+    async fn scan(
+        &self,
+        req: Request<v1::ScanRequest>,
+    ) -> Result<Response<Self::ScanStream>, Status> {
+        self.authorize(&req)?;
+        let wanted: Vec<PathBuf> = req
+            .into_inner()
+            .roots
+            .into_iter()
+            .map(PathBuf::from)
+            .collect();
+        let roots = if wanted.is_empty() {
+            self.cfg.roots.clone()
+        } else {
+            // Only folders inside the configured roots.
+            for w in &wanted {
+                if !self.cfg.roots.iter().any(|r| w.starts_with(r)) {
+                    return Err(Status::permission_denied(format!(
+                        "{} is outside this agent's roots",
+                        w.display()
+                    )));
+                }
+            }
+            wanted
+        };
+        let (tx, rx) = tokio::sync::mpsc::channel(16);
+        let svc = self.clone();
+        tokio::spawn(async move {
+            let _guard = svc.scanning.lock().await;
+            let cfg = svc.cfg.clone();
+            let _ = tokio::task::spawn_blocking(move || run_scans(&cfg, &roots, Some(&tx))).await;
+        });
+        Ok(Response::new(ReceiverStream::new(rx)))
+    }
+
+    type PullStream = ReceiverStream<Result<v1::PullBatch, Status>>;
+
+    async fn pull(
+        &self,
+        req: Request<v1::PullRequest>,
+    ) -> Result<Response<Self::PullStream>, Status> {
+        self.authorize(&req)?;
+        let since = req.get_ref().since;
+        let path = self.cfg.index.clone();
+        let (tx, rx) = tokio::sync::mpsc::channel(4);
+        tokio::task::spawn_blocking(move || {
+            let res = Index::open(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|idx| {
+                    let seq = idx.seq().map_err(|e| e.to_string())?;
+                    let mut first = true;
+                    sync::read_changes(&idx, since, 5000, |tomb, entries| {
+                        let batch = v1::PullBatch {
+                            seq: if std::mem::take(&mut first) { seq } else { 0 },
+                            tombstones: tomb,
+                            entries: entries.into_iter().map(to_proto).collect(),
+                        };
+                        tx.blocking_send(Ok(batch)).is_ok()
+                    })
+                    .map_err(|e| e.to_string())?;
+                    if first {
+                        // Nothing changed: still report the sequence.
+                        let _ = tx.blocking_send(Ok(v1::PullBatch {
+                            seq,
+                            ..Default::default()
+                        }));
+                    }
+                    Ok(())
+                });
+            if let Err(e) = res {
+                let _ = tx.blocking_send(Err(Status::internal(e)));
+            }
+        });
+        Ok(Response::new(ReceiverStream::new(rx)))
+    }
+}
+
+fn to_proto(e: sync::SyncEntry) -> v1::Entry {
+    v1::Entry {
+        id: e.id,
+        volume_id: e.volume_id,
+        parent_id: e.parent_id.unwrap_or(0),
+        name: e.name,
+        kind: e.kind as u32,
+        size: e.size,
+        mtime: e.mtime,
+        inode: e.inode,
+        dev: e.dev,
+        nlink: e.nlink,
+        partial: e.partial.unwrap_or_default(),
+        full: e.full.unwrap_or_default(),
+    }
+}
+
+/// Scans `roots`, then hashes local candidates. Progress goes to `tx`.
+fn run_scans(
+    cfg: &AgentConfig,
+    roots: &[PathBuf],
+    tx: Option<&tokio::sync::mpsc::Sender<Result<v1::ScanEvent, Status>>>,
+) {
+    let send = |ev: v1::ScanEvent| {
+        if let Some(tx) = tx {
+            let _ = tx.blocking_send(Ok(ev));
+        }
+    };
+    let mut idx = match Index::open(&cfg.index) {
+        Ok(i) => i,
+        Err(e) => {
+            send(v1::ScanEvent {
+                error: e.to_string(),
+                finished: true,
+                ..Default::default()
+            });
+            return;
+        }
+    };
+    for root in roots {
+        let progress = ScanProgress::default();
+        let done = std::sync::atomic::AtomicBool::new(false);
+        let r = std::thread::scope(|s| {
+            s.spawn(|| {
+                while !done.load(std::sync::atomic::Ordering::Relaxed) {
+                    let st = progress.snapshot();
+                    send(v1::ScanEvent {
+                        root: root.display().to_string(),
+                        dirs: st.dirs,
+                        files: st.files,
+                        bytes: st.bytes,
+                        ..Default::default()
+                    });
+                    std::thread::sleep(Duration::from_millis(500));
+                }
+            });
+            let r = scan::scan(&mut idx, root, &ScanOptions::default(), &progress);
+            done.store(true, std::sync::atomic::Ordering::Relaxed);
+            r
+        });
+        let st = progress.snapshot();
+        send(v1::ScanEvent {
+            root: root.display().to_string(),
+            dirs: st.dirs,
+            files: st.files,
+            bytes: st.bytes,
+            error: r.err().map(|e| e.to_string()).unwrap_or_default(),
+            finished: false,
+        });
+    }
+    let r = dupes::hash_candidates(&mut idx, &HashOptions::default(), &HashProgress::default());
+    send(v1::ScanEvent {
+        finished: true,
+        error: r.err().map(|e| e.to_string()).unwrap_or_default(),
+        ..Default::default()
+    });
+}
+
+/// Runs the agent until Ctrl-C.
+pub async fn run(cfg: AgentConfig) -> Result<()> {
+    let data = cfg
+        .index
+        .parent()
+        .context("index path has no parent directory")?
+        .to_path_buf();
+    let identity = Identity::load_or_create(&data.join("identity"))?;
+    let trust = Trust::load(&data)?;
+    {
+        let idx = Index::open(&cfg.index)?;
+        idx.enable_sync_tracking()?;
+    }
+
+    let advertise = cfg
+        .advertise
+        .clone()
+        .unwrap_or_else(|| cfg.bind.to_string());
+    println!(
+        "Gemello agent {} — device ID {}",
+        cfg.name, identity.device_id
+    );
+    println!("Paired hubs: {}", trust.peers.len());
+    println!(
+        "Pair a hub with:\n  {}",
+        pairing_line(&advertise, &identity.device_id, &trust.token)
+    );
+
+    let svc = Service {
+        cfg: Arc::new(cfg.clone()),
+        data,
+        identity: identity.clone(),
+        trust: Arc::new(Mutex::new(trust)),
+        scanning: Arc::new(tokio::sync::Mutex::new(())),
+    };
+
+    // Periodic rescans (the first one right away).
+    if !cfg.roots.is_empty() {
+        let svc = svc.clone();
+        tokio::spawn(async move {
+            loop {
+                {
+                    let _guard = svc.scanning.lock().await;
+                    let cfg = svc.cfg.clone();
+                    let roots = cfg.roots.clone();
+                    tracing::info!("scanning {} root(s)", roots.len());
+                    let _ =
+                        tokio::task::spawn_blocking(move || run_scans(&cfg, &roots, None)).await;
+                    tracing::info!("scan finished");
+                }
+                if svc.cfg.rescan.is_zero() {
+                    break;
+                }
+                tokio::time::sleep(svc.cfg.rescan).await;
+            }
+        });
+    }
+
+    let listener = tokio::net::TcpListener::bind(cfg.bind)
+        .await
+        .with_context(|| format!("binding {}", cfg.bind))?;
+    tracing::info!("agent listening on {}", listener.local_addr()?);
+    let incoming = tls::incoming(listener, &identity)?;
+    tonic::transport::Server::builder()
+        .add_service(agent_server::AgentServer::new(svc))
+        .serve_with_incoming_shutdown(incoming, async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn secrets_and_lines() {
+        assert!(same_secret("abc", "abc"));
+        assert!(!same_secret("abc", "abd"));
+        assert!(!same_secret("abc", "abcd"));
+        let t = new_token().unwrap();
+        assert_eq!(t.len(), 16);
+        assert_ne!(t, new_token().unwrap());
+    }
+}

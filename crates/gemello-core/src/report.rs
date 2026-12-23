@@ -33,7 +33,7 @@ pub fn summary(index: &Index) -> Result<Summary, IndexError> {
     let mut volumes = Vec::new();
     for v in index.volumes()? {
         volumes.push(VolumeSummary {
-            online: locator.is_online(v.id),
+            online: locator.is_online(v.id) || v.remote,
             root_entry: default_node(index, v.id)?,
             volume: v,
         });
@@ -135,7 +135,7 @@ pub fn tree(
 
     let locator = VolumeLocator::new(index)?;
     let rel = PathResolver::new(index).dir(entry_id)?;
-    let abs = locator.resolve(volume_id, &rel);
+    let loc = locator.locate(volume_id, &rel);
 
     let mut crumbs = Vec::new();
     let mut cur = Some(entry_id);
@@ -157,10 +157,8 @@ pub fn tree(
 
     Ok(Some(TreeView {
         volume_id,
-        online: abs.is_some(),
-        path: abs
-            .map(|p| p.display().to_string())
-            .unwrap_or_else(|| format!("/{}", rel.display())),
+        online: loc.online,
+        path: loc.path,
         crumbs,
         root,
     }))

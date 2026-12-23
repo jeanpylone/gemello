@@ -11,6 +11,7 @@ pub mod paths;
 pub mod plan;
 pub mod report;
 pub mod scan;
+pub mod sync;
 pub mod twins;
 pub mod util;
 pub mod volume;

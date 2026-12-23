@@ -409,6 +409,8 @@ pub struct DupFile {
     /// Absolute path if the volume is online, otherwise `[volume] relative/path`.
     pub path: String,
     pub online: bool,
+    /// On another node.
+    pub remote: bool,
     /// Shares its data with another member of the group (hard link).
     pub hardlink: bool,
 }
@@ -511,15 +513,13 @@ fn materialize(index: &Index, heads: Vec<Vec<u8>>, min: i64) -> Result<Vec<DupGr
             let (id, volume_id, parent, name) = (row.0, row.1, row.2, &row.3);
             let rel = resolver.child(parent, name)?;
             let volume = volumes.get(&volume_id).cloned().unwrap_or_default();
-            let abs = locator.resolve(volume_id, &rel);
+            let loc = locator.locate(volume_id, &rel);
             files.push(DupFile {
                 entry_id: id,
                 volume_id,
-                online: abs.is_some(),
-                path: match abs {
-                    Some(p) => p.display().to_string(),
-                    None => format!("[{volume}] {}", rel.display()),
-                },
+                online: loc.online,
+                remote: loc.remote,
+                path: loc.path,
                 volume,
                 hardlink: count[&phys_of(row)] > 1,
             });

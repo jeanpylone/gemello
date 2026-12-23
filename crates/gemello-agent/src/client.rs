@@ -1,0 +1,264 @@
+//! Hub side: pairing with agents and pulling their index.
+
+use std::path::Path;
+
+use anyhow::{Context, Result, bail};
+use gemello_core::Index;
+use gemello_core::sync::{self, ApplyStats, RemoteVolume, SyncEntry};
+use gemello_proto::tls::{self, DeviceId, Identity};
+use gemello_proto::v1::{self, agent_client::AgentClient};
+use serde::Serialize;
+
+/// `gemello://<addr>?id=<device-id>&token=<token>`
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairingLine {
+    pub addr: String,
+    pub device_id: DeviceId,
+    pub token: String,
+}
+
+impl PairingLine {
+    pub fn parse(line: &str) -> Result<Self> {
+        let rest = line
+            .trim()
+            .strip_prefix("gemello://")
+            .context("a pairing line starts with gemello://")?;
+        let (addr, query) = rest.split_once('?').context("missing ?id=…&token=…")?;
+        let (mut id, mut token) = (None, None);
+        for kv in query.split('&') {
+            match kv.split_once('=') {
+                Some(("id", v)) => id = Some(DeviceId::parse(v)?),
+                Some(("token", v)) => token = Some(v.to_string()),
+                _ => {}
+            }
+        }
+        if addr.is_empty() {
+            bail!("missing agent address");
+        }
+        Ok(Self {
+            addr: addr.to_string(),
+            device_id: id.context("missing id=")?,
+            token: token.filter(|t| !t.is_empty()).context("missing token=")?,
+        })
+    }
+}
+
+/// This node's identity, stored next to the index.
+pub fn identity(index_path: &Path) -> Result<Identity> {
+    let dir = index_path.parent().context("index path has no parent")?;
+    Identity::load_or_create(&dir.join("identity"))
+}
+
+fn hub_name() -> String {
+    std::fs::read_to_string("/etc/hostname")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .or_else(|| std::env::var("COMPUTERNAME").ok())
+        .unwrap_or_else(|| "hub".into())
+}
+
+async fn client(
+    id: &Identity,
+    addr: &str,
+    device: &DeviceId,
+) -> Result<AgentClient<tonic::transport::Channel>> {
+    let ch = tls::connect(addr, device, id).await?;
+    Ok(AgentClient::new(ch).max_decoding_message_size(64 << 20))
+}
+
+/// Pairs with the agent described by `line` and records it; returns the node id.
+pub async fn pair(index_path: &Path, line: &str) -> Result<(i64, v1::NodeInfo)> {
+    let p = PairingLine::parse(line)?;
+    let id = identity(index_path)?;
+    let mut c = client(&id, &p.addr, &p.device_id).await?;
+    let info = c
+        .pair(v1::PairRequest {
+            token: p.token,
+            hub_name: hub_name(),
+        })
+        .await
+        .map_err(|s| anyhow::anyhow!("pairing refused: {}", s.message()))?
+        .into_inner();
+    let idx = Index::open(index_path)?;
+    let node = sync::upsert_node(&idx, &info.device_id, &info.name, &p.addr)?;
+    Ok((node, info))
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct SyncReport {
+    pub node: String,
+    pub volumes: usize,
+    pub from_seq: u64,
+    pub to_seq: u64,
+    pub stats: ApplyStats,
+}
+
+fn from_proto(e: v1::Entry) -> SyncEntry {
+    SyncEntry {
+        id: e.id,
+        volume_id: e.volume_id,
+        parent_id: (e.parent_id != 0).then_some(e.parent_id),
+        name: e.name,
+        kind: e.kind as i64,
+        size: e.size,
+        mtime: e.mtime,
+        inode: e.inode,
+        dev: e.dev,
+        nlink: e.nlink,
+        partial: (!e.partial.is_empty()).then_some(e.partial),
+        full: (!e.full.is_empty()).then_some(e.full),
+    }
+}
+
+/// Pulls what changed on node `node_id` into the index at `index_path`.
+pub async fn sync_node(index_path: &Path, node_id: i64) -> Result<SyncReport> {
+    let id = identity(index_path)?;
+    // Locked only around each database call, never across an await, so the
+    // future stays `Send`.
+    let db = std::sync::Mutex::new(Index::open(index_path)?);
+    let with = |f: &dyn Fn(&Index) -> Result<()>| -> Result<()> {
+        f(&db.lock().unwrap_or_else(|e| e.into_inner()))
+    };
+    let node = sync::node(&db.lock().unwrap_or_else(|e| e.into_inner()), node_id)?
+        .context("unknown node")?;
+    let addr = node.address.clone().context("node has no address")?;
+    let device = DeviceId::parse(&node.device_id)?;
+    let result = async {
+        let mut c = client(&id, &addr, &device).await?;
+        let info = c
+            .hello(v1::HelloRequest {
+                hub_name: hub_name(),
+                hub_version: gemello_core::VERSION.into(),
+            })
+            .await
+            .map_err(|s| anyhow::anyhow!("{}", s.message()))?
+            .into_inner();
+        // A fresh agent index (reinstalled agent) restarts from zero.
+        let since = if info.seq < node.sync_seq {
+            0
+        } else {
+            node.sync_seq
+        };
+        with(&|idx| {
+            sync::upsert_node(idx, &info.device_id, &info.name, &addr)?;
+            Ok(())
+        })?;
+
+        let vols: Vec<RemoteVolume> = c
+            .list_volumes(v1::ListVolumesRequest {})
+            .await
+            .map_err(|s| anyhow::anyhow!("{}", s.message()))?
+            .into_inner()
+            .volumes
+            .into_iter()
+            .map(|v| RemoteVolume {
+                remote_id: v.id,
+                fs_uuid: v.fs_uuid,
+                label: (!v.label.is_empty()).then_some(v.label),
+                fs_type: v.fs_type,
+                total_bytes: (v.total_bytes > 0).then_some(v.total_bytes),
+                mount_point: v.mount_point,
+                fs_root: v.fs_root,
+                removable: v.removable,
+            })
+            .collect();
+        let map = sync::apply_volumes(
+            &db.lock().unwrap_or_else(|e| e.into_inner()),
+            node_id,
+            &vols,
+        )?;
+
+        let mut stream = c
+            .pull(v1::PullRequest { since })
+            .await
+            .map_err(|s| anyhow::anyhow!("{}", s.message()))?
+            .into_inner();
+        let mut report = SyncReport {
+            node: info.name.clone(),
+            volumes: vols.len(),
+            from_seq: since,
+            to_seq: since,
+            ..Default::default()
+        };
+        while let Some(batch) = stream
+            .message()
+            .await
+            .map_err(|s| anyhow::anyhow!("{}", s.message()))?
+        {
+            if batch.seq > 0 {
+                report.to_seq = batch.seq;
+            }
+            let entries: Vec<SyncEntry> = batch.entries.into_iter().map(from_proto).collect();
+            let idx = db.lock().unwrap_or_else(|e| e.into_inner());
+            sync::apply_changes(&idx, &map, &batch.tombstones, &entries, &mut report.stats)?;
+        }
+        sync::set_sync_state(
+            &db.lock().unwrap_or_else(|e| e.into_inner()),
+            node_id,
+            Some(report.to_seq),
+            None,
+        )?;
+        Ok::<_, anyhow::Error>(report)
+    }
+    .await;
+    if let Err(e) = &result {
+        let idx = db.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = sync::set_sync_state(&idx, node_id, None, Some(&format!("{e:#}")));
+    }
+    result
+}
+
+/// Asks node `node_id` to rescan (all its roots when `roots` is empty),
+/// calling `on_event` with progress.
+pub async fn scan_node(
+    index_path: &Path,
+    node_id: i64,
+    roots: Vec<String>,
+    mut on_event: impl FnMut(&v1::ScanEvent),
+) -> Result<()> {
+    let id = identity(index_path)?;
+    let node = {
+        let idx = Index::open(index_path)?;
+        sync::node(&idx, node_id)?.context("unknown node")?
+    };
+    let addr = node.address.context("node has no address")?;
+    let mut c = client(&id, &addr, &DeviceId::parse(&node.device_id)?).await?;
+    let mut stream = c
+        .scan(v1::ScanRequest { roots })
+        .await
+        .map_err(|s| anyhow::anyhow!("{}", s.message()))?
+        .into_inner();
+    while let Some(ev) = stream
+        .message()
+        .await
+        .map_err(|s| anyhow::anyhow!("{}", s.message()))?
+    {
+        on_event(&ev);
+        if ev.finished {
+            if !ev.error.is_empty() {
+                bail!("{}", ev.error);
+            }
+            break;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_pairing_lines() {
+        let id = "ABCD-EFGH-IJKL-MNOP-QRST-UVWX-YZ23-4567";
+        let p = PairingLine::parse(&format!("gemello://192.168.1.20:7461?id={id}&token=abc123"))
+            .unwrap();
+        assert_eq!(p.addr, "192.168.1.20:7461");
+        assert_eq!(p.device_id.as_str(), id);
+        assert_eq!(p.token, "abc123");
+        assert!(PairingLine::parse("http://x").is_err());
+        assert!(PairingLine::parse("gemello://x:1?id=bad&token=t").is_err());
+        assert!(PairingLine::parse(&format!("gemello://x:1?id={id}")).is_err());
+    }
+}

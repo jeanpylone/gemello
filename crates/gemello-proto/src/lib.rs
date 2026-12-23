@@ -2,6 +2,8 @@
 //!
 //! Only metadata and digests travel over the wire, never file contents.
 
+pub mod tls;
+
 pub mod v1 {
     tonic::include_proto!("gemello.v1");
 }

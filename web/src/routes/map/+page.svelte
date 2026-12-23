@@ -111,7 +111,9 @@
 	{#if summary && summary.volumes.length > 1}
 		<select value={view?.volume_id} onchange={onVolume} aria-label="Volume">
 			{#each summary.volumes as v (v.id)}
-				<option value={v.id}>{v.label ?? v.mount_hint ?? v.fs_uuid}</option>
+				<option value={v.id}
+					>{v.remote ? `${v.node}:` : ''}{v.label ?? v.mount_hint ?? v.fs_uuid}</option
+				>
 			{/each}
 		</select>
 	{/if}

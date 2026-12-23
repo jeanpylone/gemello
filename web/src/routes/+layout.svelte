@@ -13,6 +13,7 @@
 		{ href: '/twins', label: 'Twin folders' },
 		{ href: '/dupes', label: 'Duplicate files' },
 		{ href: '/plans', label: 'Plans' },
+		{ href: '/nodes', label: 'Nodes' },
 		{ href: '/system', label: 'System' }
 	];
 

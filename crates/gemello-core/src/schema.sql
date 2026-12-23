@@ -112,3 +112,19 @@ CREATE TABLE dup_groups (
   reclaim INTEGER NOT NULL           -- size * (phys - 1)
 ) WITHOUT ROWID;
 CREATE INDEX dup_groups_reclaim ON dup_groups(reclaim DESC, full_h);
+
+-- v5: remote nodes and incremental sync
+ALTER TABLE entries ADD COLUMN remote_id INTEGER;   -- id on the agent (hub side)
+ALTER TABLE entries ADD COLUMN seq INTEGER NOT NULL DEFAULT 0; -- change sequence (agent side)
+CREATE UNIQUE INDEX entries_remote ON entries(volume_id, remote_id) WHERE remote_id IS NOT NULL;
+CREATE INDEX entries_seq ON entries(seq) WHERE seq > 0;
+ALTER TABLE volumes ADD COLUMN fs_root TEXT;
+ALTER TABLE volumes ADD COLUMN remote_id INTEGER;
+ALTER TABLE nodes ADD COLUMN address TEXT;
+ALTER TABLE nodes ADD COLUMN sync_seq INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE nodes ADD COLUMN last_sync INTEGER;
+ALTER TABLE nodes ADD COLUMN last_error TEXT;
+CREATE TABLE counters (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
+INSERT INTO counters VALUES ('seq', 0);
+CREATE TABLE tombstones (id INTEGER NOT NULL, seq INTEGER NOT NULL);
+CREATE INDEX tombstones_seq ON tombstones(seq);

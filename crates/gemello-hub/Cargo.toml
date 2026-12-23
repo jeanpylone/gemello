@@ -9,6 +9,7 @@ rust-version.workspace = true
 
 [dependencies]
 gemello-core.workspace = true
+gemello-agent.workspace = true
 anyhow.workspace = true
 tracing.workspace = true
 serde.workspace = true

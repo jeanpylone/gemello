@@ -300,6 +300,8 @@ pub struct TwinDir {
     pub volume: String,
     pub path: String,
     pub online: bool,
+    /// On another node.
+    pub remote: bool,
     /// Folders with the same variant are exact copies of each other (same
     /// names and layout); different variants hold the same files differently.
     pub variant: usize,
@@ -437,15 +439,13 @@ pub fn find_twins(index: &Index, opts: &TwinOptions) -> Result<Vec<TwinGroup>, I
         for (m, &variant) in kept.iter().zip(&kinds) {
             let rel = resolver.dir(m.id)?;
             let volume = volumes.get(&m.volume_id).cloned().unwrap_or_default();
-            let abs = locator.resolve(m.volume_id, &rel);
+            let loc = locator.locate(m.volume_id, &rel);
             dirs.push(TwinDir {
                 entry_id: m.id,
                 volume_id: m.volume_id,
-                online: abs.is_some(),
-                path: match abs {
-                    Some(p) => p.display().to_string(),
-                    None => format!("[{volume}] {}", rel.display()),
-                },
+                online: loc.online,
+                remote: loc.remote,
+                path: loc.path,
                 volume,
                 variant,
             });

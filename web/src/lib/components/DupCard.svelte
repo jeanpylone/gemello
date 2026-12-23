@@ -18,7 +18,9 @@
 				{#if f.hardlink}<span class="badge" title="Shares its data with another copy"
 						>hard link</span
 					>{/if}
-				{#if !f.online}<span class="badge">offline</span>{/if}
+				{#if f.remote}<span class="badge acc">remote</span>{:else if !f.online}<span class="badge"
+						>offline</span
+					>{/if}
 			</li>
 		{/each}
 	</ul>

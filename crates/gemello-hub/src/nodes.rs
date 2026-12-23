@@ -1,0 +1,225 @@
+//! Remote nodes: pairing, background sync and rescans, periodic sync.
+
+use std::collections::HashMap;
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use axum::{
+    Json,
+    extract::{Path, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
+use gemello_agent::client;
+use gemello_core::{Index, sync, twins, util::now_secs};
+use serde::{Deserialize, Serialize};
+
+use crate::{AppState, SYNCING};
+
+/// How often every paired node is synced.
+const PERIOD: Duration = Duration::from_secs(15 * 60);
+
+/// What each node is doing right now (in memory).
+#[derive(Clone, Default)]
+pub struct Activity(Arc<Mutex<HashMap<i64, NodeActivity>>>);
+
+#[derive(Clone, Serialize)]
+pub struct NodeActivity {
+    /// "syncing" or "scanning".
+    pub state: &'static str,
+    pub since: i64,
+    pub detail: String,
+}
+
+impl Activity {
+    fn get(&self) -> HashMap<i64, NodeActivity> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+    fn set(&self, id: i64, state: &'static str, detail: String) {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).insert(
+            id,
+            NodeActivity {
+                state,
+                since: now_secs(),
+                detail,
+            },
+        );
+    }
+    fn clear(&self, id: i64) {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
+    }
+    fn busy(&self, id: i64) -> bool {
+        self.0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains_key(&id)
+    }
+}
+
+#[derive(Serialize)]
+struct NodeView {
+    #[serde(flatten)]
+    node: sync::NodeRecord,
+    activity: Option<NodeActivity>,
+}
+
+#[derive(Serialize)]
+struct NodesView {
+    hub_device_id: String,
+    nodes: Vec<NodeView>,
+}
+
+pub async fn list(State(s): State<AppState>) -> Response {
+    let activity = s.nodes.get();
+    let path = s.index_path.clone();
+    let res = tokio::task::spawn_blocking(move || {
+        let idx = Index::open(&path).map_err(|e| e.to_string())?;
+        let nodes = sync::nodes(&idx).map_err(|e| e.to_string())?;
+        let id = client::identity(&path).map_err(|e| e.to_string())?;
+        Ok::<_, String>((id.device_id.to_string(), nodes))
+    })
+    .await;
+    match res {
+        Ok(Ok((hub, nodes))) => Json(NodesView {
+            hub_device_id: hub,
+            nodes: nodes
+                .into_iter()
+                .map(|n| NodeView {
+                    activity: activity.get(&n.id).cloned(),
+                    node: n,
+                })
+                .collect(),
+        })
+        .into_response(),
+        Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct PairBody {
+    line: String,
+}
+
+#[derive(Serialize)]
+struct Paired {
+    id: i64,
+    name: String,
+    device_id: String,
+}
+
+pub async fn pair(State(s): State<AppState>, Json(b): Json<PairBody>) -> Response {
+    match client::pair(&s.index_path, &b.line).await {
+        Ok((id, info)) => {
+            start(s, id, "syncing", Vec::new());
+            (
+                StatusCode::CREATED,
+                Json(Paired {
+                    id,
+                    name: info.name,
+                    device_id: info.device_id,
+                }),
+            )
+                .into_response()
+        }
+        Err(e) => (StatusCode::BAD_REQUEST, format!("{e:#}")).into_response(),
+    }
+}
+
+/// `POST /api/nodes/{id}/{sync|scan}`.
+pub async fn action(
+    State(s): State<AppState>,
+    Path((id, action)): Path<(i64, String)>,
+) -> Response {
+    let kind = match action.as_str() {
+        "sync" => "syncing",
+        "scan" => "scanning",
+        _ => return StatusCode::NOT_FOUND.into_response(),
+    };
+    if s.nodes.busy(id) {
+        return (StatusCode::CONFLICT, "this node is already busy").into_response();
+    }
+    start(s, id, kind, Vec::new());
+    StatusCode::ACCEPTED.into_response()
+}
+
+pub async fn remove(State(s): State<AppState>, Path(id): Path<i64>) -> Response {
+    if s.nodes.busy(id) {
+        return (StatusCode::CONFLICT, "this node is busy").into_response();
+    }
+    let path = s.index_path.clone();
+    let res = tokio::task::spawn_blocking(move || {
+        let mut idx = Index::open(&path)?;
+        sync::remove_node(&idx, id)?;
+        twins::analyze(&mut idx).map(|_| ())
+    })
+    .await;
+    match res {
+        Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
+        Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+/// Runs a sync (or a rescan followed by a sync) of node `id` in the background.
+fn start(s: AppState, id: i64, kind: &'static str, roots: Vec<String>) {
+    s.nodes.set(id, kind, String::new());
+    SYNCING.fetch_add(1, Ordering::SeqCst);
+    tokio::spawn(async move {
+        let result = async {
+            if kind == "scanning" {
+                let activity = s.nodes.clone();
+                client::scan_node(&s.index_path, id, roots, |ev| {
+                    if !ev.root.is_empty() {
+                        activity.set(id, "scanning", format!("{} files in {}", ev.files, ev.root));
+                    }
+                })
+                .await?;
+                s.nodes.set(id, "syncing", String::new());
+            }
+            let report = client::sync_node(&s.index_path, id).await?;
+            s.nodes.set(
+                id,
+                "syncing",
+                format!("analysing ({} entries received)", report.stats.upserted),
+            );
+            let path = s.index_path.clone();
+            tokio::task::spawn_blocking(move || {
+                let mut idx = Index::open(&path)?;
+                twins::analyze(&mut idx).map(|_| ())
+            })
+            .await??;
+            Ok::<_, anyhow::Error>(())
+        }
+        .await;
+        if let Err(e) = result {
+            tracing::warn!("node {id}: {e:#}");
+        }
+        s.nodes.clear(id);
+        SYNCING.fetch_sub(1, Ordering::SeqCst);
+    });
+}
+
+/// Syncs every node every [`PERIOD`].
+pub fn spawn_periodic_sync(s: AppState) {
+    tokio::spawn(async move {
+        loop {
+            tokio::time::sleep(PERIOD).await;
+            let path = s.index_path.clone();
+            let ids = tokio::task::spawn_blocking(move || {
+                Index::open(&path)
+                    .and_then(|i| sync::nodes(&i))
+                    .map(|n| n.into_iter().map(|n| n.id).collect::<Vec<_>>())
+                    .unwrap_or_default()
+            })
+            .await
+            .unwrap_or_default();
+            for id in ids {
+                if !s.nodes.busy(id) {
+                    start(s.clone(), id, "syncing", Vec::new());
+                }
+            }
+        }
+    });
+}

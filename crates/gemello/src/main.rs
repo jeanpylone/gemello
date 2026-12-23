@@ -92,8 +92,28 @@ enum Command {
         #[command(subcommand)]
         cmd: PlanCmd,
     },
-    /// Run the network agent.
-    Agent,
+    /// Run the network agent: index local folders and serve them to hubs.
+    Agent {
+        #[arg(long, default_value = "0.0.0.0:7461")]
+        bind: SocketAddr,
+        /// Folder to index and serve (repeatable).
+        #[arg(long = "root", required = true)]
+        roots: Vec<PathBuf>,
+        /// Name shown on hubs [default: host name].
+        #[arg(long)]
+        name: Option<String>,
+        /// Rescan the roots every N hours (0 = only on request).
+        #[arg(long, default_value_t = 6)]
+        rescan_hours: u64,
+        /// Address hubs should use, e.g. nas.local:7461 [default: --bind].
+        #[arg(long)]
+        advertise: Option<String>,
+    },
+    /// Remote nodes (agents) of this hub.
+    Node {
+        #[command(subcommand)]
+        cmd: NodeCmd,
+    },
     /// Supervise the hub: health checks, restarts, signed updates with rollback.
     Daemon {
         #[arg(long, default_value = gemello_hub::DEFAULT_BIND)]
@@ -125,6 +145,20 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+}
+
+#[derive(Subcommand)]
+enum NodeCmd {
+    /// Pair with an agent using the line it prints (gemello://…).
+    Pair { line: String },
+    /// List paired nodes.
+    List,
+    /// Pull changes from one node (or all), then refresh the analysis.
+    Sync { id: Option<i64> },
+    /// Ask a node to rescan (all its roots by default), then sync.
+    Scan { id: i64, roots: Vec<String> },
+    /// Forget a node and everything indexed from it.
+    Remove { id: i64 },
 }
 
 #[derive(Subcommand)]
@@ -197,7 +231,15 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let cli = Cli::parse();
-    let index_path = cli.index.unwrap_or_else(index::default_index_path);
+    // An agent keeps its own index (and identity), even next to a hub.
+    let index_path = match (&cli.index, &cli.command) {
+        (Some(p), _) => p.clone(),
+        (None, Command::Agent { .. }) => index::default_index_path()
+            .parent()
+            .map(|d| d.join("agent").join("index.db"))
+            .unwrap_or_else(|| PathBuf::from("agent.db")),
+        (None, _) => index::default_index_path(),
+    };
     let open =
         || Index::open(&index_path).with_context(|| format!("opening {}", index_path.display()));
 
@@ -243,7 +285,28 @@ async fn main() -> anyhow::Result<()> {
             allow_actions,
         } => gemello_hub::serve(bind, index_path, allow_actions).await,
         Command::Plan { cmd } => plan_cmd(&mut open()?, cmd),
-        Command::Agent => gemello_agent::run(),
+        Command::Agent {
+            bind,
+            roots,
+            name,
+            rescan_hours,
+            advertise,
+        } => {
+            let roots = roots
+                .into_iter()
+                .map(|r| std::fs::canonicalize(&r).with_context(|| format!("root {}", r.display())))
+                .collect::<anyhow::Result<Vec<_>>>()?;
+            gemello_agent::run(gemello_agent::AgentConfig {
+                name: name.unwrap_or_else(host_name),
+                bind,
+                roots,
+                index: index_path,
+                rescan: Duration::from_secs(rescan_hours * 3600),
+                advertise,
+            })
+            .await
+        }
+        Command::Node { cmd } => node_cmd(&index_path, cmd).await,
         Command::Daemon {
             bind,
             source,
@@ -443,9 +506,10 @@ fn show_dupes(idx: &Index, min_size: u64, limit: usize, json: bool) -> anyhow::R
             human_bytes(g.reclaimable)
         );
         for f in &g.files {
-            let tag = match (f.online, f.hardlink) {
-                (_, true) => "  (hard link)",
-                (false, _) => "  (offline)",
+            let tag = match (f.online, f.hardlink, f.remote) {
+                (_, true, _) => "  (hard link)",
+                (_, _, true) => "",
+                (false, _, _) => "  (offline)",
                 _ => "",
             };
             println!("      {}{tag}", f.path);
@@ -471,7 +535,9 @@ fn show_volumes(idx: &Index, json: bool) -> anyhow::Result<()> {
         println!(
             "{:>3}  {:<8} {:<24} {:>10} files {:>10}  {}{}",
             v.id,
-            if locator.is_online(v.id) {
+            if v.remote {
+                "remote"
+            } else if locator.is_online(v.id) {
                 "online"
             } else {
                 "offline"
@@ -530,7 +596,11 @@ fn show_twins(idx: &Index, opts: &TwinOptions, limit: usize, json: bool) -> anyh
             } else {
                 String::new()
             };
-            let off = if d.online { "" } else { "  (offline)" };
+            let off = if d.online || d.remote {
+                ""
+            } else {
+                "  (offline)"
+            };
             println!("      {}{tag}{off}", d.path);
         }
     }
@@ -725,6 +795,109 @@ fn plan_cmd(idx: &mut Index, cmd: PlanCmd) -> anyhow::Result<()> {
             }
             let r = run_job(idx, "purging", |i, p| actions::purge(i, id, p))?;
             print_report("Purged", &r);
+        }
+    }
+    Ok(())
+}
+
+fn host_name() -> String {
+    std::fs::read_to_string("/etc/hostname")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .or_else(|| std::env::var("COMPUTERNAME").ok())
+        .unwrap_or_else(|| "agent".into())
+}
+
+async fn node_cmd(index_path: &Path, cmd: NodeCmd) -> anyhow::Result<()> {
+    use gemello_agent::client;
+    use gemello_core::sync;
+    let refresh = |path: &Path| -> anyhow::Result<()> {
+        let mut idx = Index::open(path)?;
+        twins::analyze(&mut idx)?;
+        Ok(())
+    };
+    match cmd {
+        NodeCmd::Pair { line } => {
+            let (id, info) = client::pair(index_path, &line).await?;
+            println!(
+                "Paired with {} ({}) as node {id}.",
+                info.name, info.device_id
+            );
+            let r = client::sync_node(index_path, id).await?;
+            println!(
+                "Synced {} volume(s): {} entries, {} removed",
+                r.volumes, r.stats.upserted, r.stats.deleted
+            );
+            refresh(index_path)?;
+        }
+        NodeCmd::List => {
+            let idx = Index::open(index_path)?;
+            for n in sync::nodes(&idx)? {
+                println!(
+                    "{:>3}  {:<16} {:<22} {:>3} vol {:>10} files {:>10}  {}{}",
+                    n.id,
+                    n.name,
+                    n.address.as_deref().unwrap_or("-"),
+                    n.volumes,
+                    n.files,
+                    human_bytes(n.bytes),
+                    n.device_id,
+                    n.last_error
+                        .map(|e| format!("\n     last error: {e}"))
+                        .unwrap_or_default()
+                );
+            }
+            println!(
+                "This hub: {}",
+                gemello_agent::client::identity(index_path)?.device_id
+            );
+        }
+        NodeCmd::Sync { id } => {
+            let ids: Vec<i64> = match id {
+                Some(i) => vec![i],
+                None => sync::nodes(&Index::open(index_path)?)?
+                    .iter()
+                    .map(|n| n.id)
+                    .collect(),
+            };
+            for i in ids {
+                match client::sync_node(index_path, i).await {
+                    Ok(r) => println!(
+                        "{}: {} volume(s), {} entries updated, {} removed (seq {} → {})",
+                        r.node, r.volumes, r.stats.upserted, r.stats.deleted, r.from_seq, r.to_seq
+                    ),
+                    Err(e) => println!("node {i}: {e:#}"),
+                }
+            }
+            refresh(index_path)?;
+        }
+        NodeCmd::Scan { id, roots } => {
+            let pb = spinner();
+            client::scan_node(index_path, id, roots, |ev| {
+                if !ev.root.is_empty() {
+                    pb.set_message(format!(
+                        "{} · {} dirs · {} files · {}",
+                        ev.root,
+                        ev.dirs,
+                        ev.files,
+                        human_bytes(ev.bytes)
+                    ));
+                }
+            })
+            .await?;
+            pb.finish_and_clear();
+            let r = client::sync_node(index_path, id).await?;
+            println!(
+                "Scanned and synced {}: {} entries updated",
+                r.node, r.stats.upserted
+            );
+            refresh(index_path)?;
+        }
+        NodeCmd::Remove { id } => {
+            sync::remove_node(&Index::open(index_path)?, id)?;
+            refresh(index_path)?;
+            println!("Node {id} removed.");
         }
     }
     Ok(())

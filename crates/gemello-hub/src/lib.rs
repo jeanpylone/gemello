@@ -15,6 +15,7 @@ use axum::{
 use gemello_core::{Index, dupes, index::IndexError, report, twins};
 use rust_embed::RustEmbed;
 
+mod nodes;
 mod plans;
 use serde::{Deserialize, Serialize};
 
@@ -35,10 +36,14 @@ struct AppState {
     /// Plans may be executed from the web UI (`--allow-actions`).
     allow_actions: bool,
     job: Arc<Mutex<Option<plans::Job>>>,
+    nodes: nodes::Activity,
 }
 
 /// A long operation runs: the daemon must not restart or update the hub.
 pub(crate) static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Node syncs or scans in progress (they also make the hub busy).
+pub(crate) static SYNCING: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// Runs `f` on the index in a blocking thread and serialises its result.
 async fn query<T, F>(state: AppState, f: F) -> Response
@@ -77,7 +82,8 @@ async fn health() -> Json<Health> {
         version: gemello_core::VERSION,
         pid: std::process::id(),
         uptime_s: STARTED.get().map_or(0, |s| s.elapsed().as_secs()),
-        busy: BUSY.load(std::sync::atomic::Ordering::SeqCst),
+        busy: BUSY.load(std::sync::atomic::Ordering::SeqCst)
+            || SYNCING.load(std::sync::atomic::Ordering::SeqCst) > 0,
     })
 }
 
@@ -264,6 +270,9 @@ fn router(state: AppState) -> Router {
         .route("/api/plans/{id}/keep", post(plans::keep))
         .route("/api/plans/{id}/{job}", post(plans::start_job))
         .route("/api/job", get(plans::job))
+        .route("/api/nodes", get(nodes::list).post(nodes::pair))
+        .route("/api/nodes/{id}", axum::routing::delete(nodes::remove))
+        .route("/api/nodes/{id}/{action}", post(nodes::action))
         .fallback(static_handler)
         .with_state(state)
 }
@@ -281,7 +290,9 @@ pub async fn serve(
         index_path: index_path.clone(),
         allow_actions,
         job: Arc::new(Mutex::new(None)),
+        nodes: nodes::Activity::default(),
     };
+    nodes::spawn_periodic_sync(state.clone());
     if allow_actions {
         tracing::warn!("actions enabled: plans can be executed from the web UI");
     }
