@@ -18,7 +18,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::release::TARGET;
-use crate::source::{Candidate, LocalDir, Source};
+use crate::source::{Candidate, Source};
 use crate::store::{BuildInfo, State, Store, cmp_versions, write_atomic};
 use crate::worker::{self, Worker};
 
@@ -49,7 +49,8 @@ pub struct DaemonOptions {
     /// Hub: address of the web UI. Agent: loopback health endpoint.
     pub bind: SocketAddr,
     pub index: PathBuf,
-    pub sources: Vec<PathBuf>,
+    /// Release directories or `http(s)://` feeds.
+    pub sources: Vec<String>,
     pub policy: Policy,
     pub check_interval: Duration,
     pub health_interval: Duration,
@@ -240,7 +241,7 @@ impl Daemon {
         let sources: Vec<Box<dyn Source>> = opts
             .sources
             .iter()
-            .map(|p| Box::new(LocalDir { dir: p.clone() }) as Box<dyn Source>)
+            .map(|p| crate::source::from_spec(p))
             .collect();
         let t = Instant::now();
         let status = Status {

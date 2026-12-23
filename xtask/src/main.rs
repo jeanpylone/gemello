@@ -331,11 +331,25 @@ fn dist(root: &Path, target: Option<&str>) -> Result<()> {
             "UNSIGNED (run `cargo xtask keygen`)"
         }
     };
+    write_feed_index(&root.join("dist"))?;
     done(&format!(
         "{} ({:.1} MiB), manifest {signed}\n  sha256 {hex}",
         archive.display(),
         bytes.len() as f64 / 1048576.0
     ));
+    Ok(())
+}
+
+/// `dist/index.json`: the manifests a release feed offers.
+fn write_feed_index(dist: &Path) -> Result<()> {
+    let mut manifests: Vec<String> = fs::read_dir(dist)?
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| n.starts_with("gemello-") && n.ends_with(".json"))
+        .collect();
+    manifests.sort();
+    let index = gemello_supervisor::source::FeedIndex { manifests };
+    fs::write(dist.join("index.json"), serde_json::to_vec_pretty(&index)?)?;
     Ok(())
 }
 

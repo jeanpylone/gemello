@@ -125,9 +125,10 @@ enum Command {
         /// Hub: web UI address. Agent: loopback health endpoint [default: 127.0.0.1:7462].
         #[arg(long)]
         bind: Option<SocketAddr>,
-        /// Directory holding signed releases (repeatable), e.g. a NAS share or dist/.
+        /// Signed releases: a directory (NAS share, dist/) or an http(s):// feed
+        /// with an index.json, e.g. https://github.com/<org>/<repo>/releases/latest/download/
         #[arg(long, env = "GEMELLO_UPDATE_SOURCE")]
-        source: Vec<PathBuf>,
+        source: Vec<String>,
         /// Install updates without asking (they are still verified and rolled back on failure).
         #[arg(long)]
         auto_update: bool,
