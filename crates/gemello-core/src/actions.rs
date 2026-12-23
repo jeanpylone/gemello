@@ -265,41 +265,80 @@ pub fn purge(
     require(index, plan_id, &["done", "partial"])?;
     let qname = plan::quarantine_name(index, plan_id)?;
     let items = plan::items(index, plan_id)?;
-    let mut roots: HashSet<PathBuf> = HashSet::new();
-    let mut report = JobReport::default();
-    for i in items
+    let keepers = plan::keepers(&items);
+    let todo: Vec<&PlanItem> = items
         .iter()
         .filter(|i| i.op == "quarantine" && i.status == "done")
-    {
-        if let Some(root) = i
-            .dst
-            .as_deref()
-            .and_then(|d| plan_root(Path::new(d), &qname))
-        {
-            roots.insert(root);
-        }
-        report.bytes += i.bytes;
-    }
-    progress.total.store(roots.len() as u64, Relaxed);
-    for root in &roots {
-        progress.set(&root.to_string_lossy());
-        if let Err(e) = fs::remove_dir_all(root)
-            && e.kind() != io::ErrorKind::NotFound
-        {
+        .collect();
+    progress.total.store(todo.len() as u64, Relaxed);
+    progress.done.store(0, Relaxed);
+
+    // Deleting is irreversible: re-check, item by item, that the kept copy
+    // is still there and identical to what sits in quarantine. Otherwise the
+    // quarantined copy may be the last one — keep it.
+    let mut report = JobReport::default();
+    for item in todo {
+        progress.set(&item.path);
+        let Some(dst) = item.dst.as_deref().map(Path::new) else {
             report.failed += 1;
-            report.warnings.push(format!("{}: {e}", root.display()));
+            continue;
+        };
+        let verified = match keepers.get(&item.grp) {
+            None => Err("group has no kept copy".to_string()),
+            Some(k) if item.is_dir => match check_dir(dst, Path::new(&k.path)) {
+                Ok(()) => Ok(()),
+                Err(Outcome::Skipped(m) | Outcome::Failed(m)) => Err(m),
+                Err(Outcome::Done { .. }) => Ok(()),
+            },
+            Some(k) => match files_equal(dst, Path::new(&k.path)) {
+                Ok(true) => Ok(()),
+                Ok(false) => Err("kept copy differs now".into()),
+                Err(e) => Err(format!("kept copy unreadable: {e}")),
+            },
+        };
+        match verified {
+            Ok(()) => {
+                let r = if item.is_dir {
+                    fs::remove_dir_all(dst)
+                } else {
+                    fs::remove_file(dst)
+                };
+                match r {
+                    Ok(()) => {
+                        record(index, item, "purged", None, None, None)?;
+                        report.done += 1;
+                        report.bytes += item.bytes;
+                        prune_empty(dst, &qname);
+                    }
+                    Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                        record(index, item, "purged", Some("already gone"), None, None)?;
+                        report.done += 1;
+                    }
+                    Err(e) => {
+                        report.failed += 1;
+                        report.warnings.push(format!("{}: {e}", dst.display()));
+                    }
+                }
+            }
+            Err(why) => {
+                index.conn.execute(
+                    "UPDATE plan_items SET message = ?2 WHERE id = ?1",
+                    params![item.id, format!("not purged: {why}")],
+                )?;
+                report.skipped += 1;
+                report
+                    .warnings
+                    .push(format!("{} kept in quarantine: {why}", item.path));
+            }
         }
         progress.done.fetch_add(1, Relaxed);
     }
-    if report.failed == 0 {
-        index.conn.execute(
-            "UPDATE plan_items SET status = 'purged', ts = ?2 WHERE plan_id = ?1 AND op = 'quarantine' AND status = 'done'",
-            params![plan_id, now_secs()],
-        )?;
+    if report.failed + report.skipped == 0 {
         // Hard links stay done; the plan can no longer be undone.
         plan::set_status(index, plan_id, "purged")?;
     }
-    report.done = roots.len() as u64 - report.failed;
+    // Otherwise the plan stays `done`/`partial`: what is left can still be
+    // undone or purged again.
     Ok(report)
 }
 

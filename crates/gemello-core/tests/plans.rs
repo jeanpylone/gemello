@@ -181,12 +181,16 @@ fn quarantine_plan_execute_undo_purge() {
     }));
     let r = actions::purge(&mut f.idx, id2, &JobProgress::default()).unwrap();
     assert_eq!(r.failed, 0);
-    assert!(!fs::read_dir(&qdir).unwrap().any(|e| {
-        e.unwrap()
-            .file_name()
-            .to_string_lossy()
-            .starts_with(&format!("plan-{id2}-"))
-    }));
+    // The plan's quarantine is gone (and the empty quarantine folder with it).
+    assert!(
+        !qdir.exists()
+            || !fs::read_dir(&qdir).unwrap().any(|e| {
+                e.unwrap()
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(&format!("plan-{id2}-"))
+            })
+    );
     assert_eq!(plan::status(&f.idx, id2).unwrap().unwrap(), "purged");
     assert!(actions::undo(&mut f.idx, id2, &JobProgress::default()).is_err());
 }
@@ -335,4 +339,38 @@ fn keeper_change_is_validated() {
     // Executed plans cannot be edited.
     actions::execute(&mut f.idx, id, &JobProgress::default()).unwrap();
     assert!(plan::set_excluded(&f.idx, id, 1, true).is_err());
+}
+
+#[test]
+fn purge_keeps_copies_whose_keeper_vanished() {
+    let mut f = Fixture::new();
+    f.write("keep/a.bin", &data(3, 20_000));
+    f.write("old/a.bin", &data(3, 20_000));
+    f.write("keep/b.bin", &data(5, 30_000));
+    f.write("old2/b.bin", &data(5, 30_000));
+    f.index();
+    let o = PlanOptions {
+        twins_min_size: None,
+        ..opts(
+            Action::Quarantine,
+            Rules {
+                prefer: vec![f.p("keep")],
+                ..Rules::default()
+            },
+        )
+    };
+    let id = plan::create(&mut f.idx, &o).unwrap();
+    let r = actions::execute(&mut f.idx, id, &JobProgress::default()).unwrap();
+    assert_eq!(r.done, 2);
+    assert!(!f.root.join("old/a.bin").exists());
+
+    // The kept a.bin disappears after the quarantine: its copy must survive.
+    fs::remove_file(f.root.join("keep/a.bin")).unwrap();
+    let r = actions::purge(&mut f.idx, id, &JobProgress::default()).unwrap();
+    assert_eq!((r.done, r.skipped), (1, 1), "{r:?}");
+    assert_ne!(plan::status(&f.idx, id).unwrap().unwrap(), "purged");
+    // The surviving copy can still be restored.
+    let r = actions::undo(&mut f.idx, id, &JobProgress::default()).unwrap();
+    assert_eq!(r.done, 1);
+    assert_eq!(fs::read(f.root.join("old/a.bin")).unwrap(), data(3, 20_000));
 }
