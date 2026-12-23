@@ -391,8 +391,12 @@ fn key_path() -> PathBuf {
 
 /// `GEMELLO_SIGNING_KEY` (base64, for CI) or the key file from `keygen`.
 fn signing_key() -> Result<Option<String>> {
-    if let Ok(k) = std::env::var("GEMELLO_SIGNING_KEY") {
-        return Ok(Some(k));
+    // Trimmed: a secret pasted with a trailing newline must still work.
+    // Empty (e.g. a GitHub secret that is not set): fall through.
+    if let Ok(k) = std::env::var("GEMELLO_SIGNING_KEY")
+        && !k.trim().is_empty()
+    {
+        return Ok(Some(k.trim().to_string()));
     }
     let p = key_path();
     if p.exists() {
