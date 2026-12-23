@@ -306,7 +306,7 @@ async fn main() -> anyhow::Result<()> {
             bind,
             allow_actions,
         } => gemello_hub::serve(bind, index_path, allow_actions).await,
-        Command::Plan { cmd } => plan_cmd(&mut open()?, cmd),
+        Command::Plan { cmd } => plan_cmd(&mut open()?, &index_path, cmd).await,
         Command::Agent {
             bind,
             roots,
@@ -689,38 +689,51 @@ fn print_report(what: &str, r: &gemello_core::actions::JobReport) {
     }
 }
 
+/// Runs a plan job on its own thread (outside the async runtime: remote
+/// operations block on their own runtime) with a progress spinner.
 fn run_job(
     idx: &mut Index,
+    index_path: &Path,
     label: &str,
     f: impl FnOnce(
         &mut Index,
         &gemello_core::actions::JobProgress,
-    ) -> Result<gemello_core::actions::JobReport, gemello_core::actions::ActionError>,
+        Option<&dyn gemello_core::actions::RemoteActor>,
+    ) -> Result<gemello_core::actions::JobReport, gemello_core::actions::ActionError>
+    + Send,
 ) -> anyhow::Result<gemello_core::actions::JobReport> {
     let progress = gemello_core::actions::JobProgress::default();
     let pb = spinner();
     let r = std::thread::scope(|s| {
         let p = &progress;
-        let pb2 = pb.clone();
-        s.spawn(move || {
-            while !pb2.is_finished() {
-                let cur = p.current.lock().map(|c| c.clone()).unwrap_or_default();
-                pb2.set_message(format!(
-                    "{label} {}/{} {cur}",
-                    p.done.load(Relaxed),
-                    p.total.load(Relaxed)
-                ));
-                std::thread::sleep(Duration::from_millis(150));
-            }
+        let worker = s.spawn(move || {
+            let remote = gemello_agent::client::RemoteHashers::new(index_path)
+                .ok()
+                .flatten();
+            f(
+                idx,
+                p,
+                remote
+                    .as_ref()
+                    .map(|r| r as &dyn gemello_core::actions::RemoteActor),
+            )
         });
-        let r = f(idx, p);
+        while !worker.is_finished() {
+            let cur = p.current.lock().map(|c| c.clone()).unwrap_or_default();
+            pb.set_message(format!(
+                "{label} {}/{} {cur}",
+                p.done.load(Relaxed),
+                p.total.load(Relaxed)
+            ));
+            std::thread::sleep(Duration::from_millis(150));
+        }
         pb.finish_and_clear();
-        r
+        worker.join().expect("job thread")
     })?;
     Ok(r)
 }
 
-fn plan_cmd(idx: &mut Index, cmd: PlanCmd) -> anyhow::Result<()> {
+async fn plan_cmd(idx: &mut Index, index_path: &Path, cmd: PlanCmd) -> anyhow::Result<()> {
     use gemello_core::{actions, plan};
     match cmd {
         PlanCmd::New {
@@ -832,7 +845,10 @@ fn plan_cmd(idx: &mut Index, cmd: PlanCmd) -> anyhow::Result<()> {
             {
                 return Ok(());
             }
-            let r = run_job(idx, "applying", |i, p| actions::execute(i, id, p))?;
+            let r = run_job(idx, index_path, "applying", |i, p, rm| {
+                actions::execute_with(i, id, p, rm)
+            })?;
+            gemello_agent::client::refresh_remote(index_path, &r.remote_touched).await?;
             print_report("Applied", &r);
             if s.options.action == plan::Action::Quarantine && r.done > 0 {
                 println!(
@@ -841,14 +857,19 @@ fn plan_cmd(idx: &mut Index, cmd: PlanCmd) -> anyhow::Result<()> {
             }
         }
         PlanCmd::Undo { id } => {
-            let r = run_job(idx, "undoing", |i, p| actions::undo(i, id, p))?;
+            let r = run_job(idx, index_path, "undoing", |i, p, rm| {
+                actions::undo_with(i, id, p, rm)
+            })?;
+            gemello_agent::client::refresh_remote(index_path, &r.remote_touched).await?;
             print_report("Restored", &r);
         }
         PlanCmd::Purge { id, yes } => {
             if !yes && !confirm("This deletes the plan's quarantine for good.")? {
                 return Ok(());
             }
-            let r = run_job(idx, "purging", |i, p| actions::purge(i, id, p))?;
+            let r = run_job(idx, index_path, "purging", |i, p, rm| {
+                actions::purge_with(i, id, p, rm)
+            })?;
             print_report("Purged", &r);
         }
     }

@@ -18,11 +18,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use crate::dupes::{self, HashOptions, HashProgress, is_junk};
 use crate::index::{Index, IndexError};
+use crate::paths::VolumeLocator;
 use crate::plan::{self, PlanItem};
 use crate::scan::{self, ScanOptions, ScanProgress};
 use crate::twins;
@@ -71,15 +72,153 @@ pub struct JobReport {
     pub bytes: u64,
     /// Problems while refreshing the index afterwards.
     pub warnings: Vec<String>,
+    /// Paths changed on other machines (volume id, path on the agent): the
+    /// caller asks their agents to rescan, then syncs.
+    pub remote_touched: Vec<(i64, PathBuf)>,
 }
 
-enum Outcome {
+/// Result of one elementary operation (also sent back by agents).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "snake_case")]
+pub enum Outcome {
     Done {
         dst: Option<PathBuf>,
         undo: Option<String>,
     },
-    Skipped(String),
-    Failed(String),
+    Skipped {
+        reason: String,
+    },
+    Failed {
+        reason: String,
+    },
+    /// Answer to [`ActRequest::Digests`].
+    Digests {
+        digests: Vec<[u8; 32]>,
+    },
+}
+
+#[allow(non_snake_case)]
+fn Skipped(reason: impl Into<String>) -> Outcome {
+    Outcome::Skipped {
+        reason: reason.into(),
+    }
+}
+
+#[allow(non_snake_case)]
+fn Failed(reason: impl Into<String>) -> Outcome {
+    Outcome::Failed {
+        reason: reason.into(),
+    }
+}
+
+/// How the kept copy is checked: a path on the same machine (byte-by-byte
+/// comparison), or the fresh BLAKE3 digests of its content when it lives on
+/// another machine.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Keeper {
+    Path(PathBuf),
+    Digests(Vec<[u8; 32]>),
+}
+
+/// A file or folder to act on, as indexed.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Target {
+    pub path: PathBuf,
+    pub is_dir: bool,
+    pub size: u64,
+    pub mtime: i64,
+}
+
+/// One elementary operation, run locally or by the agent owning the files.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum ActRequest {
+    Quarantine {
+        qname: String,
+        target: Target,
+        keeper: Keeper,
+    },
+    Hardlink {
+        target: Target,
+        keeper: PathBuf,
+    },
+    Restore {
+        path: PathBuf,
+        dst: PathBuf,
+    },
+    Unlink {
+        path: PathBuf,
+        keeper: PathBuf,
+        undo: Option<String>,
+    },
+    Purge {
+        qname: String,
+        dst: PathBuf,
+        is_dir: bool,
+        keeper: Keeper,
+    },
+    /// Fresh digests of a kept copy (file or every file of a folder).
+    Digests {
+        path: PathBuf,
+        is_dir: bool,
+    },
+}
+
+impl ActRequest {
+    /// Every path the operation touches (agents check them against their roots).
+    pub fn paths(&self) -> Vec<&Path> {
+        match self {
+            Self::Quarantine { target, keeper, .. } => {
+                let mut v = vec![target.path.as_path()];
+                if let Keeper::Path(k) = keeper {
+                    v.push(k);
+                }
+                v
+            }
+            Self::Hardlink { target, keeper } => vec![&target.path, keeper],
+            Self::Restore { path, dst } => vec![path, dst],
+            Self::Unlink { path, keeper, .. } => vec![path, keeper],
+            Self::Purge { dst, keeper, .. } => {
+                let mut v = vec![dst.as_path()];
+                if let Keeper::Path(k) = keeper {
+                    v.push(k);
+                }
+                v
+            }
+            Self::Digests { path, .. } => vec![path],
+        }
+    }
+}
+
+/// Runs one operation on this machine. `limit` keeps the quarantine inside
+/// a folder (agents: their root).
+pub fn perform(req: &ActRequest, limit: Option<&Path>) -> Outcome {
+    match req {
+        ActRequest::Quarantine {
+            qname,
+            target,
+            keeper,
+        } => quarantine(qname, target, keeper, limit),
+        ActRequest::Hardlink { target, keeper } => hardlink(target, keeper),
+        ActRequest::Restore { path, dst } => restore_path(path, dst),
+        ActRequest::Unlink { path, keeper, undo } => unlink_path(path, keeper, undo.as_deref()),
+        ActRequest::Purge {
+            qname,
+            dst,
+            is_dir,
+            keeper,
+        } => purge_one(qname, dst, *is_dir, keeper),
+        ActRequest::Digests { path, is_dir } => match digests_of(path, *is_dir) {
+            Ok(digests) => Outcome::Digests { digests },
+            Err(e) => Failed(format!("{}: {e}", path.display())),
+        },
+    }
+}
+
+/// Runs [`ActRequest`]s on the node holding a remote volume.
+pub trait RemoteActor {
+    fn act(&self, volume_id: i64, req: &ActRequest) -> Result<Outcome, String>;
 }
 
 #[derive(Serialize, Deserialize)]
@@ -122,17 +261,210 @@ fn require(index: &Index, plan_id: i64, allowed: &[&str]) -> Result<String, Acti
     }
 }
 
-/// Runs every pending removal of a plan.
+/// Where an item lives right now.
+enum Place {
+    Local(PathBuf),
+    Remote {
+        volume: i64,
+        node: i64,
+        path: PathBuf,
+    },
+    Unknown(String),
+}
+
+/// Stored in `plan_items.undo_json` for every executed item.
+#[derive(Serialize, Deserialize)]
+struct Done {
+    /// `local` or `remote`.
+    at: String,
+    path: PathBuf,
+    volume: i64,
+    #[serde(default)]
+    undo: Option<String>,
+}
+
+/// Routes items to this machine or to the agent holding them.
+struct Router<'a> {
+    locator: VolumeLocator,
+    node_of: HashMap<i64, i64>,
+    remote: Option<&'a dyn RemoteActor>,
+}
+
+impl<'a> Router<'a> {
+    fn new(index: &Index, remote: Option<&'a dyn RemoteActor>) -> Result<Self, IndexError> {
+        Ok(Self {
+            locator: VolumeLocator::new(index)?,
+            node_of: index
+                .volumes()?
+                .into_iter()
+                .map(|v| (v.id, v.node_id))
+                .collect(),
+            remote,
+        })
+    }
+
+    /// Recomputed from the index (never parsed from a displayed path).
+    fn place(&self, index: &Index, entry_id: i64, volume: i64) -> Result<Place, IndexError> {
+        let row: Option<(Option<i64>, Vec<u8>)> = index
+            .conn
+            .query_row(
+                "SELECT parent_id, name FROM entries WHERE id = ?1",
+                [entry_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        let Some((parent, name)) = row else {
+            return Ok(Place::Unknown("no longer indexed".into()));
+        };
+        let mut resolver = crate::paths::PathResolver::new(index);
+        let rel = match parent {
+            Some(p) => resolver.child(p, &name)?,
+            None => PathBuf::new(),
+        };
+        if let Some(abs) = self.locator.resolve(volume, &rel) {
+            return Ok(Place::Local(abs));
+        }
+        if let Some(path) = self.locator.remote_path(volume, &rel) {
+            return Ok(Place::Remote {
+                volume,
+                node: self.node_of.get(&volume).copied().unwrap_or(-1),
+                path,
+            });
+        }
+        Ok(Place::Unknown("volume not reachable from here".into()))
+    }
+
+    fn run(&self, place: &Place, req: &ActRequest) -> Outcome {
+        match place {
+            Place::Local(_) => perform(req, None),
+            Place::Remote { volume, .. } => match self.remote {
+                Some(r) => r.act(*volume, req).unwrap_or_else(Failed),
+                None => Skipped("on another machine: sync its node first"),
+            },
+            Place::Unknown(why) => Skipped(why.clone()),
+        }
+    }
+
+    /// How `target` checks its kept copy: a path on the same machine, or
+    /// fresh digests computed where the kept copy lives.
+    fn keeper_for(
+        &self,
+        index: &Index,
+        keeper: &PlanItem,
+        target: &Place,
+    ) -> Result<Keeper, Outcome> {
+        let kp = self
+            .place(index, keeper.entry_id, keeper.volume_id)
+            .map_err(|e| Failed(e.to_string()))?;
+        match (target, &kp) {
+            (Place::Local(_), Place::Local(p)) => Ok(Keeper::Path(p.clone())),
+            (Place::Remote { node: a, .. }, Place::Remote { node: b, path, .. }) if a == b => {
+                Ok(Keeper::Path(path.clone()))
+            }
+            (_, Place::Unknown(why)) => Err(Skipped(format!("kept copy: {why}"))),
+            (_, Place::Local(p)) => digests_of(p, keeper.is_dir)
+                .map(Keeper::Digests)
+                .map_err(|e| Skipped(format!("kept copy unreadable: {e}"))),
+            (_, Place::Remote { .. }) => {
+                let path = match &kp {
+                    Place::Remote { path, .. } => path.clone(),
+                    _ => unreachable!(),
+                };
+                match self.run(
+                    &kp,
+                    &ActRequest::Digests {
+                        path,
+                        is_dir: keeper.is_dir,
+                    },
+                ) {
+                    Outcome::Digests { digests } => Ok(Keeper::Digests(digests)),
+                    Outcome::Skipped { reason } | Outcome::Failed { reason } => {
+                        Err(Skipped(format!("kept copy: {reason}")))
+                    }
+                    Outcome::Done { .. } => Err(Failed("unexpected answer")),
+                }
+            }
+        }
+    }
+}
+
+fn path_of(place: &Place) -> Option<&Path> {
+    match place {
+        Place::Local(p) => Some(p),
+        Place::Remote { path, .. } => Some(path),
+        Place::Unknown(_) => None,
+    }
+}
+
+fn done_record(place: &Place, volume: i64, undo: Option<String>) -> Option<String> {
+    let (at, path) = match place {
+        Place::Local(p) => ("local", p.clone()),
+        Place::Remote { path, .. } => ("remote", path.clone()),
+        Place::Unknown(_) => return None,
+    };
+    serde_json::to_string(&Done {
+        at: at.into(),
+        path,
+        volume,
+        undo,
+    })
+    .ok()
+}
+
+/// Where an executed item was, from its record (older records: local path).
+fn done_place(
+    item: &PlanItem,
+    undo_json: Option<&str>,
+    router: &Router,
+) -> (Place, Option<String>) {
+    match undo_json.and_then(|j| serde_json::from_str::<Done>(j).ok()) {
+        Some(d) if d.at == "remote" => (
+            Place::Remote {
+                volume: d.volume,
+                node: router.node_of.get(&d.volume).copied().unwrap_or(-1),
+                path: d.path,
+            },
+            d.undo,
+        ),
+        Some(d) => (Place::Local(d.path), d.undo),
+        None => (
+            Place::Local(PathBuf::from(&item.path)),
+            undo_json.map(str::to_string),
+        ),
+    }
+}
+
+fn undo_json_of(index: &Index, id: i64) -> Result<Option<String>, IndexError> {
+    Ok(index.conn.query_row(
+        "SELECT undo_json FROM plan_items WHERE id = ?1",
+        [id],
+        |r| r.get(0),
+    )?)
+}
+
+/// Runs every pending removal of a plan (local files only).
 pub fn execute(
     index: &mut Index,
     plan_id: i64,
     progress: &JobProgress,
+) -> Result<JobReport, ActionError> {
+    execute_with(index, plan_id, progress, None)
+}
+
+/// Runs every pending removal of a plan; files on other machines go through
+/// `remote` (their agent), which re-verifies them the same way.
+pub fn execute_with(
+    index: &mut Index,
+    plan_id: i64,
+    progress: &JobProgress,
+    remote: Option<&dyn RemoteActor>,
 ) -> Result<JobReport, ActionError> {
     require(index, plan_id, &["draft", "partial"])?;
     plan::set_status(index, plan_id, "executing")?;
     let qname = plan::quarantine_name(index, plan_id)?;
     let items = plan::items(index, plan_id)?;
     let keepers = plan::keepers(&items);
+    let router = Router::new(index, remote)?;
     let todo: Vec<&PlanItem> = items
         .iter()
         .filter(|i| {
@@ -148,28 +480,64 @@ pub fn execute(
     let mut touched = Vec::new();
     for item in todo {
         progress.set(&item.path);
-        let outcome = match keepers.get(&item.grp) {
-            None => Outcome::Skipped("group has no kept copy".into()),
-            Some(k) => match (item.op.as_str(), item.is_dir) {
-                ("quarantine", false) => quarantine_file(&qname, item, k),
-                ("quarantine", true) => quarantine_dir(&qname, item, k),
-                ("hardlink", false) => hardlink_file(item, k),
-                (op, _) => Outcome::Skipped(format!("unsupported operation {op}")),
+        let place = router.place(index, item.entry_id, item.volume_id)?;
+        let outcome = match (keepers.get(&item.grp), path_of(&place)) {
+            (None, _) => Skipped("group has no kept copy"),
+            (_, None) => match &place {
+                Place::Unknown(why) => Skipped(why.clone()),
+                _ => Failed("no path for this item"),
             },
+            (Some(k), Some(path)) => {
+                let target = Target {
+                    path: path.to_path_buf(),
+                    is_dir: item.is_dir,
+                    size: item.bytes,
+                    mtime: item.mtime,
+                };
+                match (item.op.as_str(), router.keeper_for(index, k, &place)) {
+                    (_, Err(o)) => o,
+                    ("quarantine", Ok(keeper)) => router.run(
+                        &place,
+                        &ActRequest::Quarantine {
+                            qname: qname.clone(),
+                            target,
+                            keeper,
+                        },
+                    ),
+                    ("hardlink", Ok(Keeper::Path(keeper))) => {
+                        router.run(&place, &ActRequest::Hardlink { target, keeper })
+                    }
+                    ("hardlink", Ok(_)) => {
+                        Skipped("hard links need the kept copy on the same volume")
+                    }
+                    (op, _) => Skipped(format!("unsupported operation {op}")),
+                }
+            }
         };
         match outcome {
             Outcome::Done { dst, undo } => {
-                record(index, item, "done", None, dst.as_deref(), undo.as_deref())?;
+                let rec = done_record(&place, item.volume_id, undo);
+                record(index, item, "done", None, dst.as_deref(), rec.as_deref())?;
                 report.done += 1;
                 report.bytes += item.bytes;
-                touched.push(PathBuf::from(&item.path));
+                match &place {
+                    Place::Local(p) => touched.push(p.clone()),
+                    Place::Remote { volume, path, .. } => {
+                        report.remote_touched.push((*volume, path.clone()))
+                    }
+                    Place::Unknown(_) => {}
+                }
             }
-            Outcome::Skipped(m) => {
-                record(index, item, "skipped", Some(&m), None, None)?;
+            Outcome::Skipped { reason } => {
+                record(index, item, "skipped", Some(&reason), None, None)?;
                 report.skipped += 1;
             }
-            Outcome::Failed(m) => {
-                record(index, item, "failed", Some(&m), None, None)?;
+            Outcome::Failed { reason } => {
+                record(index, item, "failed", Some(&reason), None, None)?;
+                report.failed += 1;
+            }
+            Outcome::Digests { .. } => {
+                record(index, item, "failed", Some("unexpected answer"), None, None)?;
                 report.failed += 1;
             }
         }
@@ -185,16 +553,27 @@ pub fn execute(
     Ok(report)
 }
 
-/// Puts back everything a plan moved or linked.
+/// Puts back everything a plan moved or linked (local files only).
 pub fn undo(
     index: &mut Index,
     plan_id: i64,
     progress: &JobProgress,
 ) -> Result<JobReport, ActionError> {
+    undo_with(index, plan_id, progress, None)
+}
+
+pub fn undo_with(
+    index: &mut Index,
+    plan_id: i64,
+    progress: &JobProgress,
+    remote: Option<&dyn RemoteActor>,
+) -> Result<JobReport, ActionError> {
     require(index, plan_id, &["done", "partial", "undo-partial"])?;
     plan::set_status(index, plan_id, "undoing")?;
     let items = plan::items(index, plan_id)?;
     let keepers = plan::keepers(&items);
+    let router = Router::new(index, remote)?;
+    let qname = plan::quarantine_name(index, plan_id)?;
     let todo: Vec<&PlanItem> = items.iter().rev().filter(|i| i.status == "done").collect();
     progress.total.store(todo.len() as u64, Relaxed);
     progress.done.store(0, Relaxed);
@@ -203,40 +582,55 @@ pub fn undo(
     let mut touched = Vec::new();
     for item in todo {
         progress.set(&item.path);
-        let undo_json: Option<String> = index.conn.query_row(
-            "SELECT undo_json FROM plan_items WHERE id = ?1",
-            [item.id],
-            |r| r.get(0),
-        )?;
-        let outcome = match item.op.as_str() {
-            "quarantine" => restore(item),
-            "hardlink" => match keepers.get(&item.grp) {
-                Some(k) => unlink(item, k, undo_json.as_deref()),
-                None => Outcome::Skipped("group has no kept copy".into()),
+        let (place, inner) = done_place(item, undo_json_of(index, item.id)?.as_deref(), &router);
+        let path = path_of(&place).map(Path::to_path_buf).unwrap_or_default();
+        let outcome = match (item.op.as_str(), &item.dst) {
+            ("quarantine", Some(dst)) => router.run(
+                &place,
+                &ActRequest::Restore {
+                    path: path.clone(),
+                    dst: PathBuf::from(dst),
+                },
+            ),
+            ("quarantine", None) => Failed("quarantine location unknown"),
+            ("hardlink", _) => match keepers.get(&item.grp) {
+                Some(k) => match router.keeper_for(index, k, &place) {
+                    Ok(Keeper::Path(keeper)) => router.run(
+                        &place,
+                        &ActRequest::Unlink {
+                            path: path.clone(),
+                            keeper,
+                            undo: inner,
+                        },
+                    ),
+                    Ok(_) => Skipped("kept copy not on the same volume"),
+                    Err(o) => o,
+                },
+                None => Skipped("group has no kept copy"),
             },
-            op => Outcome::Skipped(format!("unsupported operation {op}")),
+            (op, _) => Skipped(format!("unsupported operation {op}")),
         };
         match outcome {
             Outcome::Done { .. } => {
                 record(index, item, "undone", None, None, None)?;
                 report.done += 1;
                 report.bytes += item.bytes;
-                touched.push(PathBuf::from(&item.path));
+                match &place {
+                    Place::Local(p) => touched.push(p.clone()),
+                    Place::Remote { volume, path, .. } => {
+                        report.remote_touched.push((*volume, path.clone()))
+                    }
+                    Place::Unknown(_) => {}
+                }
             }
-            Outcome::Skipped(m) => {
+            Outcome::Skipped { reason } | Outcome::Failed { reason } => {
                 index.conn.execute(
                     "UPDATE plan_items SET message = ?2 WHERE id = ?1",
-                    params![item.id, m],
+                    params![item.id, reason],
                 )?;
                 report.skipped += 1;
             }
-            Outcome::Failed(m) => {
-                index.conn.execute(
-                    "UPDATE plan_items SET message = ?2 WHERE id = ?1",
-                    params![item.id, m],
-                )?;
-                report.failed += 1;
-            }
+            Outcome::Digests { .. } => report.failed += 1,
         }
         progress.done.fetch_add(1, Relaxed);
     }
@@ -246,7 +640,6 @@ pub fn undo(
         "undo-partial"
     };
     plan::set_status(index, plan_id, status)?;
-    let qname = plan::quarantine_name(index, plan_id)?;
     for item in items.iter().filter(|i| i.op == "quarantine") {
         if let Some(dst) = &item.dst {
             prune_empty(Path::new(dst), &qname);
@@ -256,16 +649,29 @@ pub fn undo(
     Ok(report)
 }
 
-/// Deletes a plan's quarantine for good (irreversible).
+/// Deletes a plan's quarantine for good (irreversible; local files only).
 pub fn purge(
     index: &mut Index,
     plan_id: i64,
     progress: &JobProgress,
 ) -> Result<JobReport, ActionError> {
+    purge_with(index, plan_id, progress, None)
+}
+
+/// Deletes a plan's quarantine for good. Each item is first checked again
+/// against its kept copy: if the kept copy vanished or changed, the
+/// quarantined copy may be the last one — it is kept.
+pub fn purge_with(
+    index: &mut Index,
+    plan_id: i64,
+    progress: &JobProgress,
+    remote: Option<&dyn RemoteActor>,
+) -> Result<JobReport, ActionError> {
     require(index, plan_id, &["done", "partial"])?;
     let qname = plan::quarantine_name(index, plan_id)?;
     let items = plan::items(index, plan_id)?;
     let keepers = plan::keepers(&items);
+    let router = Router::new(index, remote)?;
     let todo: Vec<&PlanItem> = items
         .iter()
         .filter(|i| i.op == "quarantine" && i.status == "done")
@@ -273,63 +679,47 @@ pub fn purge(
     progress.total.store(todo.len() as u64, Relaxed);
     progress.done.store(0, Relaxed);
 
-    // Deleting is irreversible: re-check, item by item, that the kept copy
-    // is still there and identical to what sits in quarantine. Otherwise the
-    // quarantined copy may be the last one — keep it.
     let mut report = JobReport::default();
     for item in todo {
         progress.set(&item.path);
-        let Some(dst) = item.dst.as_deref().map(Path::new) else {
-            report.failed += 1;
-            continue;
-        };
-        let verified = match keepers.get(&item.grp) {
-            None => Err("group has no kept copy".to_string()),
-            Some(k) if item.is_dir => match check_dir(dst, Path::new(&k.path)) {
-                Ok(()) => Ok(()),
-                Err(Outcome::Skipped(m) | Outcome::Failed(m)) => Err(m),
-                Err(Outcome::Done { .. }) => Ok(()),
+        let (place, _) = done_place(item, undo_json_of(index, item.id)?.as_deref(), &router);
+        let outcome = match (&item.dst, keepers.get(&item.grp)) {
+            (None, _) => Failed("quarantine location unknown"),
+            (_, None) => Skipped("group has no kept copy"),
+            (Some(dst), Some(k)) => match router.keeper_for(index, k, &place) {
+                Err(o) => o,
+                Ok(keeper) => router.run(
+                    &place,
+                    &ActRequest::Purge {
+                        qname: qname.clone(),
+                        dst: PathBuf::from(dst),
+                        is_dir: item.is_dir,
+                        keeper,
+                    },
+                ),
             },
-            Some(k) => match files_equal(dst, Path::new(&k.path)) {
-                Ok(true) => Ok(()),
-                Ok(false) => Err("kept copy differs now".into()),
-                Err(e) => Err(format!("kept copy unreadable: {e}")),
-            },
         };
-        match verified {
-            Ok(()) => {
-                let r = if item.is_dir {
-                    fs::remove_dir_all(dst)
-                } else {
-                    fs::remove_file(dst)
-                };
-                match r {
-                    Ok(()) => {
-                        record(index, item, "purged", None, None, None)?;
-                        report.done += 1;
-                        report.bytes += item.bytes;
-                        prune_empty(dst, &qname);
-                    }
-                    Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                        record(index, item, "purged", Some("already gone"), None, None)?;
-                        report.done += 1;
-                    }
-                    Err(e) => {
-                        report.failed += 1;
-                        report.warnings.push(format!("{}: {e}", dst.display()));
-                    }
-                }
+        match outcome {
+            Outcome::Done { undo, .. } => {
+                record(index, item, "purged", undo.as_deref(), None, None)?;
+                report.done += 1;
+                report.bytes += item.bytes;
             }
-            Err(why) => {
+            Outcome::Skipped { reason } => {
                 index.conn.execute(
                     "UPDATE plan_items SET message = ?2 WHERE id = ?1",
-                    params![item.id, format!("not purged: {why}")],
+                    params![item.id, format!("not purged: {reason}")],
                 )?;
                 report.skipped += 1;
                 report
                     .warnings
-                    .push(format!("{} kept in quarantine: {why}", item.path));
+                    .push(format!("{} kept in quarantine: {reason}", item.path));
             }
+            Outcome::Failed { reason } => {
+                report.failed += 1;
+                report.warnings.push(format!("{}: {reason}", item.path));
+            }
+            Outcome::Digests { .. } => report.failed += 1,
         }
         progress.done.fetch_add(1, Relaxed);
     }
@@ -337,8 +727,6 @@ pub fn purge(
         // Hard links stay done; the plan can no longer be undone.
         plan::set_status(index, plan_id, "purged")?;
     }
-    // Otherwise the plan stays `done`/`partial`: what is left can still be
-    // undone or purged again.
     Ok(report)
 }
 
@@ -387,15 +775,14 @@ fn plan_root(dst: &Path, name: &str) -> Option<PathBuf> {
 // ---------------------------------------------------------------------------
 // Checks
 
-/// The file at `item.path` is still what was indexed.
-fn check_unchanged(item: &PlanItem) -> Result<fs::Metadata, Outcome> {
-    let m = fs::symlink_metadata(&item.path)
-        .map_err(|_| Outcome::Skipped("no longer exists".into()))?;
+/// The file at `t.path` is still what was indexed.
+fn check_unchanged(t: &Target) -> Result<fs::Metadata, Outcome> {
+    let m = fs::symlink_metadata(&t.path).map_err(|_| Skipped("no longer exists"))?;
     if !m.is_file() {
-        return Err(Outcome::Skipped("no longer a regular file".into()));
+        return Err(Skipped("no longer a regular file"));
     }
-    if m.len() != item.bytes || to_nanos(m.modified()) != item.mtime {
-        return Err(Outcome::Skipped("changed since the scan".into()));
+    if m.len() != t.size || to_nanos(m.modified()) != t.mtime {
+        return Err(Skipped("changed since the scan"));
     }
     Ok(m)
 }
@@ -413,25 +800,30 @@ fn same_file(a: &fs::Metadata, b: &fs::Metadata) -> bool {
     }
 }
 
-/// Verifies a file against its kept copy, byte by byte.
-fn check_file(item: &PlanItem, keeper: &PlanItem) -> Result<fs::Metadata, Outcome> {
-    let m = check_unchanged(item)?;
-    let k =
-        fs::metadata(&keeper.path).map_err(|_| Outcome::Skipped("kept copy is missing".into()))?;
-    if !k.is_file() || k.len() != m.len() {
-        return Err(Outcome::Skipped("kept copy has changed".into()));
-    }
-    if same_file(&m, &k) {
-        return Err(Outcome::Skipped(
-            "already the same file as the kept copy".into(),
-        ));
-    }
-    match files_equal(Path::new(&item.path), Path::new(&keeper.path)) {
-        Ok(true) => Ok(m),
-        Ok(false) => Err(Outcome::Skipped(
-            "content differs from the kept copy".into(),
-        )),
-        Err(e) => Err(Outcome::Failed(format!("comparing: {e}"))),
+/// Verifies a file against its kept copy: byte by byte on the same machine,
+/// by fresh digest otherwise.
+fn check_file(t: &Target, keeper: &Keeper) -> Result<fs::Metadata, Outcome> {
+    let m = check_unchanged(t)?;
+    match keeper {
+        Keeper::Path(k) => {
+            let km = fs::metadata(k).map_err(|_| Skipped("kept copy is missing"))?;
+            if !km.is_file() || km.len() != m.len() {
+                return Err(Skipped("kept copy has changed"));
+            }
+            if same_file(&m, &km) {
+                return Err(Skipped("already the same file as the kept copy"));
+            }
+            match files_equal(&t.path, k) {
+                Ok(true) => Ok(m),
+                Ok(false) => Err(Skipped("content differs from the kept copy")),
+                Err(e) => Err(Failed(format!("comparing: {e}"))),
+            }
+        }
+        Keeper::Digests(d) => match crate::hash::full(&t.path) {
+            Ok(h) if d.contains(&h) => Ok(m),
+            Ok(_) => Err(Skipped("content differs from the kept copy")),
+            Err(e) => Err(Failed(format!("reading: {e}"))),
+        },
     }
 }
 
@@ -479,63 +871,98 @@ fn walk_files(dir: &Path, out: &mut Vec<(PathBuf, u64)>) -> io::Result<()> {
     Ok(())
 }
 
-/// Every non-empty, non-junk file of `dir` has an identical file in `kept`.
-fn check_dir(dir: &Path, kept: &Path) -> Result<(), Outcome> {
-    if !kept.is_dir() {
-        return Err(Outcome::Skipped("kept folder is missing".into()));
-    }
-    let mut src = Vec::new();
-    walk_files(dir, &mut src).map_err(|e| Outcome::Failed(format!("reading folder: {e}")))?;
-    let mut keep = Vec::new();
-    walk_files(kept, &mut keep)
-        .map_err(|e| Outcome::Failed(format!("reading kept folder: {e}")))?;
-
-    let mut by_size: HashMap<u64, Vec<&PathBuf>> = HashMap::new();
-    for (p, s) in &keep {
-        by_size.entry(*s).or_default().push(p);
-    }
-    let mut digests: HashMap<u64, HashSet<[u8; 32]>> = HashMap::new();
-    for (p, size) in &src {
-        let name = p.file_name().map(os_to_bytes).unwrap_or_default();
-        if *size == 0 || is_junk(&name) {
-            continue;
-        }
-        if !digests.contains_key(size) {
-            let mut set = HashSet::new();
-            for k in by_size.get(size).map(Vec::as_slice).unwrap_or_default() {
-                let h = crate::hash::full(k)
-                    .map_err(|e| Outcome::Failed(format!("{}: {e}", k.display())))?;
-                set.insert(h);
-            }
-            digests.insert(*size, set);
-        }
-        let h =
-            crate::hash::full(p).map_err(|e| Outcome::Failed(format!("{}: {e}", p.display())))?;
-        if !digests[size].contains(&h) {
-            let rel = p.strip_prefix(dir).unwrap_or(p);
-            return Err(Outcome::Skipped(format!(
-                "{} has no identical copy in the kept folder",
-                rel.display()
-            )));
-        }
-    }
-    Ok(())
+fn counts(p: &Path, size: u64) -> bool {
+    let name = p.file_name().map(os_to_bytes).unwrap_or_default();
+    size > 0 && !is_junk(&name)
 }
 
-// ---------------------------------------------------------------------------
-// Operations
+/// Fresh digests of a file, or of every non-empty, non-junk file of a folder.
+pub fn digests_of(path: &Path, is_dir: bool) -> io::Result<Vec<[u8; 32]>> {
+    if !is_dir {
+        return Ok(vec![crate::hash::full(path)?]);
+    }
+    let mut files = Vec::new();
+    walk_files(path, &mut files)?;
+    files
+        .iter()
+        .filter(|(p, s)| counts(p, *s))
+        .map(|(p, _)| crate::hash::full(p))
+        .collect()
+}
+
+/// Every non-empty, non-junk file of `dir` has an identical file in the kept
+/// copy (a folder on this machine, or a set of digests).
+fn check_dir(dir: &Path, keeper: &Keeper) -> Result<(), Outcome> {
+    match fs::symlink_metadata(dir) {
+        Ok(m) if m.is_dir() => {}
+        _ => return Err(Skipped("folder no longer exists")),
+    }
+    let mut src = Vec::new();
+    walk_files(dir, &mut src).map_err(|e| Failed(format!("reading folder: {e}")))?;
+    let fail = |p: &Path| {
+        let rel = p.strip_prefix(dir).unwrap_or(p);
+        Skipped(format!(
+            "{} has no identical copy in the kept folder",
+            rel.display()
+        ))
+    };
+    match keeper {
+        Keeper::Digests(d) => {
+            let set: HashSet<&[u8; 32]> = d.iter().collect();
+            for (p, size) in src.iter().filter(|(p, s)| counts(p, *s)) {
+                let _ = size;
+                let h =
+                    crate::hash::full(p).map_err(|e| Failed(format!("{}: {e}", p.display())))?;
+                if !set.contains(&h) {
+                    return Err(fail(p));
+                }
+            }
+            Ok(())
+        }
+        Keeper::Path(kept) => {
+            if !kept.is_dir() {
+                return Err(Skipped("kept folder is missing"));
+            }
+            let mut keep = Vec::new();
+            walk_files(kept, &mut keep).map_err(|e| Failed(format!("reading kept folder: {e}")))?;
+            let mut by_size: HashMap<u64, Vec<&PathBuf>> = HashMap::new();
+            for (p, s) in &keep {
+                by_size.entry(*s).or_default().push(p);
+            }
+            let mut digests: HashMap<u64, HashSet<[u8; 32]>> = HashMap::new();
+            for (p, size) in src.iter().filter(|(p, s)| counts(p, *s)) {
+                if !digests.contains_key(size) {
+                    let mut set = HashSet::new();
+                    for k in by_size.get(size).map(Vec::as_slice).unwrap_or_default() {
+                        let h = crate::hash::full(k)
+                            .map_err(|e| Failed(format!("{}: {e}", k.display())))?;
+                        set.insert(h);
+                    }
+                    digests.insert(*size, set);
+                }
+                let h =
+                    crate::hash::full(p).map_err(|e| Failed(format!("{}: {e}", p.display())))?;
+                if !digests[size].contains(&h) {
+                    return Err(fail(p));
+                }
+            }
+            Ok(())
+        }
+    }
+}
 
 /// Where `src` goes: under the highest folder of its file system (between
-/// the mount point and `src`) where a quarantine can be created, so the move
-/// is a `rename` and a regular user does not need write access to `/`.
-fn quarantine_target(qname: &str, src: &Path) -> Result<PathBuf, Outcome> {
-    let loc = volume::locate(src).map_err(|e| Outcome::Failed(format!("locating volume: {e}")))?;
-    let canon = fs::canonicalize(src).map_err(|e| Outcome::Failed(e.to_string()))?;
+/// the mount point and `src`, and inside `limit` if given) where a
+/// quarantine can be created, so the move is a `rename`.
+fn quarantine_target(qname: &str, src: &Path, limit: Option<&Path>) -> Result<PathBuf, Outcome> {
+    let loc = volume::locate(src).map_err(|e| Failed(format!("locating volume: {e}")))?;
+    let canon = fs::canonicalize(src).map_err(|e| Failed(e.to_string()))?;
     let mount = &loc.mount.mount_point;
     let parent = canon.parent().unwrap_or(&canon);
     let mut bases: Vec<&Path> = parent
         .ancestors()
         .take_while(|a| a.starts_with(mount))
+        .filter(|a| limit.is_none_or(|l| a.starts_with(l)))
         .collect();
     bases.reverse(); // top-down
     for base in bases.into_iter().filter(|b| !is_shared_temp(b)) {
@@ -545,8 +972,8 @@ fn quarantine_target(qname: &str, src: &Path) -> Result<PathBuf, Outcome> {
             return Ok(root.join(rel));
         }
     }
-    Err(Outcome::Failed(
-        "no writable folder for the quarantine on this volume".into(),
+    Err(Failed(
+        "no writable folder for the quarantine on this volume",
     ))
 }
 
@@ -567,66 +994,54 @@ fn is_shared_temp(p: &Path) -> bool {
 
 fn move_to(src: &Path, dst: &Path) -> Outcome {
     if dst.exists() {
-        return Outcome::Failed(format!("{} already exists", dst.display()));
+        return Failed(format!("{} already exists", dst.display()));
     }
     if let Some(parent) = dst.parent()
         && let Err(e) = fs::create_dir_all(parent)
     {
-        return Outcome::Failed(format!("creating {}: {e}", parent.display()));
+        return Failed(format!("creating {}: {e}", parent.display()));
     }
     match fs::rename(src, dst) {
         Ok(()) => Outcome::Done {
             dst: Some(dst.to_path_buf()),
             undo: None,
         },
-        Err(e) => Outcome::Failed(format!("moving to quarantine: {e}")),
+        Err(e) => Failed(format!("moving to quarantine: {e}")),
     }
 }
 
-fn quarantine_file(qname: &str, item: &PlanItem, keeper: &PlanItem) -> Outcome {
-    if let Err(o) = check_file(item, keeper) {
+fn quarantine(qname: &str, t: &Target, keeper: &Keeper, limit: Option<&Path>) -> Outcome {
+    let checked = if t.is_dir {
+        check_dir(&t.path, keeper)
+    } else {
+        check_file(t, keeper).map(|_| ())
+    };
+    if let Err(o) = checked {
         return o;
     }
-    let src = Path::new(&item.path);
-    match quarantine_target(qname, src) {
-        Ok(dst) => move_to(src, &dst),
+    match quarantine_target(qname, &t.path, limit) {
+        Ok(dst) => move_to(&t.path, &dst),
         Err(o) => o,
     }
 }
 
-fn quarantine_dir(qname: &str, item: &PlanItem, keeper: &PlanItem) -> Outcome {
-    let src = Path::new(&item.path);
-    match fs::symlink_metadata(src) {
-        Ok(m) if m.is_dir() => {}
-        _ => return Outcome::Skipped("folder no longer exists".into()),
-    }
-    if let Err(o) = check_dir(src, Path::new(&keeper.path)) {
-        return o;
-    }
-    match quarantine_target(qname, src) {
-        Ok(dst) => move_to(src, &dst),
-        Err(o) => o,
-    }
-}
-
-fn hardlink_file(item: &PlanItem, keeper: &PlanItem) -> Outcome {
-    let meta = match check_file(item, keeper) {
+fn hardlink(t: &Target, keeper: &Path) -> Outcome {
+    let meta = match check_file(t, &Keeper::Path(keeper.to_path_buf())) {
         Ok(m) => m,
         Err(o) => return o,
     };
-    let src = Path::new(&item.path);
     let undo = HardlinkUndo {
-        mtime_ns: item.mtime,
+        mtime_ns: t.mtime,
         mode: mode_of(&meta),
         readonly: meta.permissions().readonly(),
     };
-    let tmp = sibling(src, "link");
-    if let Err(e) = fs::hard_link(&keeper.path, &tmp) {
-        return Outcome::Failed(format!("creating hard link: {e}"));
+    let tmp = sibling(&t.path, "link");
+    if let Err(e) = fs::hard_link(keeper, &tmp) {
+        return Failed(format!("creating hard link: {e}"));
     }
-    if let Err(e) = fs::rename(&tmp, src) {
+    if let Err(e) = fs::rename(&tmp, &t.path) {
         let _ = fs::remove_file(&tmp);
-        return Outcome::Failed(format!("replacing file: {e}"));
+        return Failed(format!("replacing file: {e}"));
     }
     Outcome::Done {
         dst: None,
@@ -634,41 +1049,36 @@ fn hardlink_file(item: &PlanItem, keeper: &PlanItem) -> Outcome {
     }
 }
 
-fn restore(item: &PlanItem) -> Outcome {
-    let Some(dst) = &item.dst else {
-        return Outcome::Failed("quarantine location unknown".into());
-    };
-    let src = Path::new(&item.path);
+fn restore_path(src: &Path, dst: &Path) -> Outcome {
     if src.exists() {
-        return Outcome::Skipped("original location is occupied".into());
+        return Skipped("original location is occupied");
     }
     if let Some(parent) = src.parent()
         && let Err(e) = fs::create_dir_all(parent)
     {
-        return Outcome::Failed(format!("creating {}: {e}", parent.display()));
+        return Failed(format!("creating {}: {e}", parent.display()));
     }
     match fs::rename(dst, src) {
         Ok(()) => Outcome::Done {
             dst: None,
             undo: None,
         },
-        Err(e) => Outcome::Failed(format!("restoring: {e}")),
+        Err(e) => Failed(format!("restoring: {e}")),
     }
 }
 
 /// Turns a hard link back into an independent copy with its old metadata.
-fn unlink(item: &PlanItem, keeper: &PlanItem, undo: Option<&str>) -> Outcome {
-    let src = Path::new(&item.path);
-    let (Ok(m), Ok(k)) = (fs::symlink_metadata(src), fs::metadata(&keeper.path)) else {
-        return Outcome::Skipped("file or kept copy is missing".into());
+fn unlink_path(src: &Path, keeper: &Path, undo: Option<&str>) -> Outcome {
+    let (Ok(m), Ok(k)) = (fs::symlink_metadata(src), fs::metadata(keeper)) else {
+        return Skipped("file or kept copy is missing");
     };
     if !same_file(&m, &k) {
-        return Outcome::Skipped("no longer linked to the kept copy".into());
+        return Skipped("no longer linked to the kept copy");
     }
     let tmp = sibling(src, "copy");
-    if let Err(e) = fs::copy(&keeper.path, &tmp) {
+    if let Err(e) = fs::copy(keeper, &tmp) {
         let _ = fs::remove_file(&tmp);
-        return Outcome::Failed(format!("copying: {e}"));
+        return Failed(format!("copying: {e}"));
     }
     if let Some(u) = undo.and_then(|u| serde_json::from_str::<HardlinkUndo>(u).ok()) {
         set_mode(&tmp, u.mode, u.readonly);
@@ -685,8 +1095,56 @@ fn unlink(item: &PlanItem, keeper: &PlanItem, undo: Option<&str>) -> Outcome {
         },
         Err(e) => {
             let _ = fs::remove_file(&tmp);
-            Outcome::Failed(format!("replacing link: {e}"))
+            Failed(format!("replacing link: {e}"))
         }
+    }
+}
+
+/// Deletes a quarantined item for good, after checking its kept copy again.
+fn purge_one(qname: &str, dst: &Path, is_dir: bool, keeper: &Keeper) -> Outcome {
+    let verified = if is_dir {
+        check_dir(dst, keeper)
+    } else {
+        match keeper {
+            Keeper::Path(k) => match files_equal(dst, k) {
+                Ok(true) => Ok(()),
+                Ok(false) => Err(Skipped("kept copy differs now")),
+                Err(e) => Err(Skipped(format!("kept copy unreadable: {e}"))),
+            },
+            Keeper::Digests(d) => match crate::hash::full(dst) {
+                Ok(h) if d.contains(&h) => Ok(()),
+                Ok(_) => Err(Skipped("kept copy differs now")),
+                Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                    return Outcome::Done {
+                        dst: None,
+                        undo: Some("already gone".into()),
+                    };
+                }
+                Err(e) => Err(Failed(format!("reading: {e}"))),
+            },
+        }
+    };
+    if let Err(o) = verified {
+        return o;
+    }
+    let r = if is_dir {
+        fs::remove_dir_all(dst)
+    } else {
+        fs::remove_file(dst)
+    };
+    match r {
+        Ok(()) => {
+            prune_empty(dst, qname);
+            Outcome::Done {
+                dst: None,
+                undo: None,
+            }
+        }
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Outcome::Done {
+            dst: None,
+            undo: Some("already gone".into()),
+        },
+        Err(e) => Failed(format!("{}: {e}", dst.display())),
     }
 }
 
@@ -729,11 +1187,69 @@ fn set_mode(p: &Path, mode: Option<u32>, readonly: bool) {
 // ---------------------------------------------------------------------------
 
 /// Rescans the folders holding `paths`, then rehashes and reanalyses.
+/// Entry of a local absolute path: `(id, mtime)`.
+fn entry_of(index: &Index, path: &Path) -> Option<(i64, i64)> {
+    let loc = volume::locate(path).ok()?;
+    let vol: i64 = index
+        .conn
+        .query_row(
+            "SELECT v.id FROM volumes v JOIN nodes n ON n.id = v.node_id
+             WHERE n.device_id = 'local' AND v.fs_uuid = ?1",
+            [&loc.volume.fs_uuid],
+            |r| r.get(0),
+        )
+        .ok()?;
+    let (mut id, mut mtime): (i64, i64) = index
+        .conn
+        .query_row(
+            "SELECT id, mtime FROM entries WHERE volume_id = ?1 AND parent_id IS NULL",
+            [vol],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .ok()?;
+    for c in loc.rel.components() {
+        (id, mtime) = index
+            .conn
+            .query_row(
+                "SELECT id, mtime FROM entries WHERE parent_id = ?1 AND name = ?2",
+                params![id, os_to_bytes(c.as_os_str())],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .ok()?;
+    }
+    Some((id, mtime))
+}
+
 fn refresh(index: &mut Index, paths: &[PathBuf], progress: &JobProgress, report: &mut JobReport) {
-    let mut dirs: Vec<PathBuf> = paths
-        .iter()
-        .filter_map(|p| p.parent().map(Path::to_path_buf))
-        .collect();
+    // A parent that was never scanned itself (a placeholder above a scan
+    // root, mtime 0) must not be rescanned: that would index folders the
+    // user never asked for. Drop the moved item from the index instead.
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    for p in paths {
+        let Some(parent) = p.parent() else { continue };
+        match entry_of(index, parent) {
+            // Restored folder under a placeholder: scan the folder itself.
+            Some((_, 0)) if p.is_dir() => dirs.push(p.to_path_buf()),
+            Some((_, 0)) => {
+                if let Some((id, _)) = entry_of(index, p).or_else(|| {
+                    // Already gone from disk: find it by name under the parent.
+                    let (pid, _) = entry_of(index, parent)?;
+                    let name = os_to_bytes(p.file_name()?);
+                    index
+                        .conn
+                        .query_row(
+                            "SELECT id, mtime FROM entries WHERE parent_id = ?1 AND name = ?2",
+                            params![pid, name],
+                            |r| Ok((r.get(0)?, r.get(1)?)),
+                        )
+                        .ok()
+                }) {
+                    let _ = scan::delete_subtree(&index.conn, id);
+                }
+            }
+            _ => dirs.push(parent.to_path_buf()),
+        }
+    }
     dirs.sort();
     dirs.dedup();
     let mut roots: Vec<PathBuf> = Vec::new();
@@ -748,7 +1264,7 @@ fn refresh(index: &mut Index, paths: &[PathBuf], progress: &JobProgress, report:
             report.warnings.push(format!("rescan {}: {e}", r.display()));
         }
     }
-    if roots.is_empty() {
+    if paths.is_empty() {
         return;
     }
     progress.set("updating digests");

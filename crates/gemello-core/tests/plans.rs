@@ -375,3 +375,48 @@ fn purge_keeps_copies_whose_keeper_vanished() {
     assert_eq!(r.done, 1);
     assert_eq!(fs::read(f.root.join("old/a.bin")).unwrap(), data(3, 20_000));
 }
+
+#[test]
+fn moving_a_scan_root_never_indexes_its_siblings() {
+    let tmp = tempfile::tempdir().unwrap();
+    let base = fs::canonicalize(tmp.path()).unwrap();
+    for d in ["a", "b"] {
+        fs::create_dir_all(base.join(d)).unwrap();
+        fs::write(base.join(d).join("x.bin"), data(3, 20_000)).unwrap();
+    }
+    // Never scanned by the user.
+    fs::create_dir_all(base.join("private")).unwrap();
+    fs::write(base.join("private/secret.txt"), b"not for gemello").unwrap();
+
+    let mut idx = Index::open(base.join("i.db")).unwrap();
+    for d in ["a", "b"] {
+        scan::scan(
+            &mut idx,
+            &base.join(d),
+            &ScanOptions::default(),
+            &ScanProgress::default(),
+        )
+        .unwrap();
+    }
+    dupes::hash_candidates(&mut idx, &HashOptions::default(), &HashProgress::default()).unwrap();
+    twins::analyze(&mut idx).unwrap();
+
+    let id = plan::create(&mut idx, &opts(Action::Quarantine, Rules::default())).unwrap();
+    let r = actions::execute(&mut idx, id, &JobProgress::default()).unwrap();
+    assert_eq!(r.done, 1, "{r:?}");
+    let indexed = |idx: &Index, name: &str| -> i64 {
+        idx.connection()
+            .query_row(
+                "SELECT count(*) FROM entries WHERE CAST(name AS TEXT) = ?1",
+                [name],
+                |r| r.get(0),
+            )
+            .unwrap()
+    };
+    assert_eq!(indexed(&idx, "secret.txt"), 0, "sibling folder indexed");
+    assert_eq!(indexed(&idx, "x.bin"), 1, "moved root still indexed");
+
+    actions::undo(&mut idx, id, &JobProgress::default()).unwrap();
+    assert_eq!(indexed(&idx, "x.bin"), 2, "restored root re-indexed");
+    assert_eq!(indexed(&idx, "secret.txt"), 0);
+}

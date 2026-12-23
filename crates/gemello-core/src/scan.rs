@@ -155,6 +155,15 @@ pub fn scan(
         dir_id = index.ensure_dir(volume_id, dir_id, &os_to_bytes(c.as_os_str()), rev)?;
     }
 
+    // The scan root is a real, scanned folder: record its metadata (unlike
+    // the placeholders above it, whose mtime stays 0).
+    if let Ok(m) = fs::metadata(&canon) {
+        index.conn.execute(
+            "UPDATE entries SET mtime = ?2 WHERE id = ?1",
+            params![dir_id, to_nanos(m.modified()).max(1)],
+        )?;
+    }
+
     let result = walk(
         &index.conn,
         volume_id,

@@ -288,6 +288,54 @@ impl RemoteHashers {
     }
 }
 
+impl RemoteHashers {
+    fn client_for(
+        &self,
+        volume_id: i64,
+    ) -> std::result::Result<AgentClient<tonic::transport::Channel>, String> {
+        let (addr, dev) = self
+            .volumes
+            .get(&volume_id)
+            .ok_or_else(|| "volume of an unknown node".to_string())?;
+        let cached = self
+            .clients
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(addr)
+            .cloned();
+        if let Some(c) = cached {
+            return Ok(c);
+        }
+        let c = self
+            .rt
+            .block_on(client(&self.id, addr, dev))
+            .map_err(|e| format!("{e:#}"))?;
+        self.clients
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(addr.clone(), c.clone());
+        Ok(c)
+    }
+}
+
+/// Plan operations on remote files go to their agent.
+impl gemello_core::actions::RemoteActor for RemoteHashers {
+    fn act(
+        &self,
+        volume_id: i64,
+        req: &gemello_core::actions::ActRequest,
+    ) -> std::result::Result<gemello_core::actions::Outcome, String> {
+        let mut c = self.client_for(volume_id)?;
+        let json = serde_json::to_string(req).map_err(|e| e.to_string())?;
+        let resp = self
+            .rt
+            .block_on(c.act(v1::ActMessage { json }))
+            .map_err(|s| s.message().to_string())?
+            .into_inner();
+        serde_json::from_str(&resp.json).map_err(|e| format!("bad answer: {e}"))
+    }
+}
+
 impl gemello_core::dupes::RemoteHasher for RemoteHashers {
     fn hash(
         &self,
@@ -357,6 +405,39 @@ pub fn hash_and_analyze(index_path: &Path) -> Result<gemello_core::dupes::HashRe
     )?;
     gemello_core::twins::analyze(&mut idx)?;
     Ok(report)
+}
+
+/// After plan operations on other machines: ask each agent to rescan the
+/// touched folders, sync it, then compare across machines again.
+pub async fn refresh_remote(
+    index_path: &Path,
+    touched: &[(i64, std::path::PathBuf)],
+) -> Result<()> {
+    use std::collections::{BTreeSet, HashMap};
+    if touched.is_empty() {
+        return Ok(());
+    }
+    let node_of: HashMap<i64, i64> = Index::open(index_path)?
+        .volumes()?
+        .into_iter()
+        .map(|v| (v.id, v.node_id))
+        .collect();
+    let mut by_node: HashMap<i64, BTreeSet<String>> = HashMap::new();
+    for (vol, path) in touched {
+        if let (Some(node), Some(parent)) = (node_of.get(vol), path.parent()) {
+            by_node
+                .entry(*node)
+                .or_default()
+                .insert(parent.display().to_string());
+        }
+    }
+    for (node, dirs) in by_node {
+        scan_node(index_path, node, dirs.into_iter().collect(), |_| {}).await?;
+        sync_node(index_path, node).await?;
+    }
+    let p = index_path.to_path_buf();
+    tokio::task::spawn_blocking(move || hash_and_analyze(&p)).await??;
+    Ok(())
 }
 
 #[cfg(test)]

@@ -327,7 +327,7 @@ Par défaut le hub écoute sur `127.0.0.1:7460` (ouvert). Lié à une autre adre
 | **M3** ✓ | Plans d'actions : règles de sélection, quarantaine, hardlinks, journal, `undo`, purge (CLI `gemello plan …`, UI *Plans*). |
 | **M4a** ✓ | Identité des nœuds, TLS épinglé, appairage par jeton, synchronisation incrémentale agent → hub, page *Nodes*. |
 | **M4b** ✓ | Empreintes à distance : doublons *entre* machines (le hub demande aux agents les empreintes manquantes ; RPC `Hash`, stockées aussi côté agent). |
-| **M4c** | Plans exécutés par l'agent propriétaire des fichiers. |
+| **M4c** ✓ | Plans exécutés par l'agent propriétaire des fichiers (RPC `Act`, opérations élémentaires `ActRequest`). |
 | **M4d** | mDNS, démon superviseur pour l'agent, mises à jour des agents par le hub. |
 | **M5** | Inclusion et similarité (MinHash/LSH), catalogue hors ligne des disques amovibles, diff côte à côte. |
 | **M6** | Quasi-doublons d'images ; connecteurs SFTP/S3. |
@@ -399,3 +399,12 @@ Testé de bout en bout (M2+) : amorçage, mise à jour 0.1.0 → 0.1.1 depuis l'
 - Signature QNAP absente : App Center doit autoriser les applications sans signature numérique (option à laisser active). Publication dans l'App Center officiel envisageable plus tard.
 - Release GitHub (`.github/workflows/release.yml`, sur tag `v*`) : binaires signés (Linux musl/gnu, macOS, Windows), QPKG, `repo.xml`, `index.json` du flux de mises à jour. Secret requis : `GEMELLO_SIGNING_KEY`.
 - Testé ici : construction et extraction du QPKG, script de service avec `getcfg`/`setcfg`/`log_tool` simulés (démarrage agent, santé, ligne d'appairage, arrêt). **Non testé** : installation sur QTS, `repo.xml` dans App Center, workflow GitHub.
+
+## 14. Actions sur plusieurs machines (M4c)
+
+- Chaque opération (quarantaine, hardlink, restauration, retour à une copie indépendante, purge, empreintes) est une `ActRequest` sérialisable, exécutée sur la machine qui possède les fichiers : localement par le hub, ou par l'agent (RPC `Act`, refusée sans `--allow-actions`, chemins obligatoirement dans les racines de l'agent et sans `..`, quarantaine confinée à la racine concernée).
+- Le chemin sur l'agent est recalculé depuis l'index au moment d'agir, jamais déduit d'un chemin affiché ; il est mémorisé (`undo_json`) pour l'annulation et la purge.
+- Vérification de l'exemplaire gardé : chemin sur la même machine (comparaison octet par octet) ; sinon **empreintes BLAKE3 fraîches** calculées là où il se trouve (hub ou autre agent) — jamais celles de l'index.
+- Après des actions distantes, le hub demande aux agents de rescanner les dossiers touchés, synchronise, puis recompare entre machines.
+- Le rafraîchissement local ne rescanne jamais un dossier « fantôme » (au-dessus d'une racine de scan) : il retire l'élément de l'index, ou scanne le dossier restauré lui-même.
+- Testé de bout en bout (agent local) : retrait sur le NAS avec gardé sur le PC, jumeau sur le NAS avec gardé sur le NAS, retrait sur le PC avec gardé sur le NAS, annulations, agent en lecture seule.

@@ -314,7 +314,7 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
         for d in g
             .dirs
             .iter()
-            .filter(|d| d.online && !guard.is_removed(&d.path))
+            .filter(|d| (d.online || d.remote) && !guard.is_removed(&d.path))
         {
             if let Some((mtime, dev, inode)) = entry_meta(index, d.entry_id)? {
                 members.push(Member {
@@ -357,8 +357,22 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
         )?;
         for inc in inclusions {
             let Some(c) = &inc.container else { continue };
-            if !inc.dir.online
-                || !c.online
+            // The user's rules win: never remove a preferred folder (or keep
+            // an avoided one) just because it is included elsewhere.
+            let pref = |p: &str| {
+                opts.rules
+                    .prefer
+                    .iter()
+                    .position(|x| within(p, x))
+                    .unwrap_or(usize::MAX)
+            };
+            let avoided = |p: &str| opts.rules.avoid.iter().any(|x| within(p, x));
+            if pref(&inc.dir.path) < pref(&c.path) || (avoided(&c.path) && !avoided(&inc.dir.path))
+            {
+                continue;
+            }
+            if !(inc.dir.online || inc.dir.remote)
+                || !(c.online || c.remote)
                 || guard.is_removed(&inc.dir.path)
                 || guard.is_removed(&c.path)
                 || guard.holds_keeper(&inc.dir.path)
@@ -402,7 +416,7 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                 for f in g
                     .files
                     .iter()
-                    .filter(|f| f.online && !guard.is_removed(&f.path))
+                    .filter(|f| (f.online || f.remote) && !guard.is_removed(&f.path))
                 {
                     if let Some((mtime, dev, inode)) = entry_meta(index, f.entry_id)? {
                         members.push(Member {

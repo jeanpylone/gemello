@@ -19,6 +19,10 @@ service Agent {
   // Computes digests of indexed files (by agent entry id), for duplicates
   // across machines. Digests are also stored in the agent's index.
   rpc Hash(HashRequest) returns (HashResponse);
+  // Runs one plan operation on this machine (quarantine, hard link,
+  // restore, unlink, purge, digests). JSON-encoded gemello_core
+  // ActRequest / Outcome. Refused unless the agent runs --allow-actions.
+  rpc Act(ActMessage) returns (ActMessage);
 }
 
 message HelloRequest {
@@ -115,4 +119,8 @@ message HashResult {
 
 message HashResponse {
   repeated HashResult results = 1;
+}
+
+message ActMessage {
+  string json = 1;
 }

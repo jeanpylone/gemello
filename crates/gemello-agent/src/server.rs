@@ -309,6 +309,49 @@ impl agent_server::Agent for Service {
         }))
     }
 
+    async fn act(&self, req: Request<v1::ActMessage>) -> Result<Response<v1::ActMessage>, Status> {
+        let peer = self.authorize(&req)?;
+        if !self.cfg.allow_actions {
+            return Err(Status::permission_denied(
+                "this agent is read-only (start it with --allow-actions)",
+            ));
+        }
+        let act: gemello_core::actions::ActRequest = serde_json::from_str(&req.get_ref().json)
+            .map_err(|e| Status::invalid_argument(format!("bad request: {e}")))?;
+        // Every path must sit inside one of this agent's roots.
+        let mut limit: Option<PathBuf> = None;
+        for p in act.paths() {
+            if p.components()
+                .any(|c| matches!(c, std::path::Component::ParentDir))
+                || !p.is_absolute()
+            {
+                return Err(Status::permission_denied(format!(
+                    "refused path {}",
+                    p.display()
+                )));
+            }
+            let Some(root) = self.cfg.roots.iter().find(|r| p.starts_with(r)) else {
+                return Err(Status::permission_denied(format!(
+                    "{} is outside this agent's roots",
+                    p.display()
+                )));
+            };
+            limit.get_or_insert_with(|| root.clone());
+        }
+        tracing::info!(
+            "{} asks: {}",
+            peer.device_id.short(),
+            req.get_ref().json.chars().take(200).collect::<String>()
+        );
+        let outcome = tokio::task::spawn_blocking(move || {
+            gemello_core::actions::perform(&act, limit.as_deref())
+        })
+        .await
+        .map_err(|e| Status::internal(e.to_string()))?;
+        let json = serde_json::to_string(&outcome).map_err(|e| Status::internal(e.to_string()))?;
+        Ok(Response::new(v1::ActMessage { json }))
+    }
+
     type PullStream = ReceiverStream<Result<v1::PullBatch, Status>>;
 
     async fn pull(

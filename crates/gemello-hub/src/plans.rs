@@ -215,12 +215,31 @@ pub async fn start_job(
         let result: Result<JobReport, String> = Index::open(&path)
             .map_err(|e| e.to_string())
             .and_then(|mut idx| {
+                // Files on other machines go to their agents.
+                let remote = gemello_agent::client::RemoteHashers::new(&path)
+                    .ok()
+                    .flatten();
+                let rm = remote.as_ref().map(|r| r as &dyn actions::RemoteActor);
                 let r = match kind.as_str() {
-                    "execute" => actions::execute(&mut idx, id, &progress),
-                    "undo" => actions::undo(&mut idx, id, &progress),
-                    _ => actions::purge(&mut idx, id, &progress),
+                    "execute" => actions::execute_with(&mut idx, id, &progress, rm),
+                    "undo" => actions::undo_with(&mut idx, id, &progress, rm),
+                    _ => actions::purge_with(&mut idx, id, &progress, rm),
                 };
-                r.map_err(|e: ActionError| e.to_string())
+                let r = r.map_err(|e: ActionError| e.to_string())?;
+                if !r.remote_touched.is_empty() {
+                    progress_note(&progress, "rescanning other machines");
+                    let rt = tokio::runtime::Builder::new_current_thread()
+                        .enable_all()
+                        .build()
+                        .map_err(|e| e.to_string())?;
+                    if let Err(e) = rt.block_on(gemello_agent::client::refresh_remote(
+                        &path,
+                        &r.remote_touched,
+                    )) {
+                        tracing::warn!("refreshing remote nodes: {e:#}");
+                    }
+                }
+                Ok(r)
             });
         if let Some(j) = job.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
             j.finished = Some(now_secs());
@@ -232,6 +251,12 @@ pub async fn start_job(
         BUSY.store(false, Ordering::SeqCst);
     });
     StatusCode::ACCEPTED.into_response()
+}
+
+fn progress_note(p: &JobProgress, what: &str) {
+    if let Ok(mut c) = p.current.lock() {
+        *c = what.to_string();
+    }
 }
 
 pub async fn job(State(s): State<AppState>) -> Response {
