@@ -45,6 +45,16 @@ struct Dir {
     strict: Digest,
 }
 
+/// Rebuilds `dup_groups` from the digests in `entries`.
+pub(crate) const DUP_GROUPS_SQL: &str = "DELETE FROM dup_groups;
+     INSERT INTO dup_groups (full_h, size, phys, reclaim)
+       SELECT full_h, size, phys, size * (phys - 1) FROM (
+         SELECT full_h, max(size) AS size,
+                count(DISTINCT volume_id || ':' || coalesce(dev, '') || ':' || coalesce(inode, -id)) AS phys
+         FROM entries WHERE kind = 0 AND full_h IS NOT NULL
+         GROUP BY full_h
+       ) WHERE phys > 1;";
+
 /// Recomputes `dir_digests` for every indexed directory.
 pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
     let started = Instant::now();
@@ -52,18 +62,7 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
 
     // Duplicate groups: digests shared by at least two distinct physical
     // files (hard links count once). Materialised for fast paging.
-    conn.execute_batch(
-        "BEGIN;
-         DELETE FROM dup_groups;
-         INSERT INTO dup_groups (full_h, size, phys, reclaim)
-           SELECT full_h, size, phys, size * (phys - 1) FROM (
-             SELECT full_h, max(size) AS size,
-                    count(DISTINCT volume_id || ':' || coalesce(dev, '') || ':' || coalesce(inode, -id)) AS phys
-             FROM entries WHERE kind = 0 AND full_h IS NOT NULL
-             GROUP BY full_h
-           ) WHERE phys > 1;
-         COMMIT;",
-    )?;
+    conn.execute_batch(&format!("BEGIN; {DUP_GROUPS_SQL} COMMIT;"))?;
     let dup: HashSet<Digest> = {
         let mut stmt = conn.prepare("SELECT full_h FROM dup_groups")?;
         stmt.query_map([], |r| r.get::<_, Vec<u8>>(0))?

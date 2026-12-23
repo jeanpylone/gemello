@@ -136,6 +136,8 @@ impl Index {
                 }
                 if v < 4 {
                     conn.execute_batch(section("-- v4:", Some("-- v5:")))?;
+                    // Fill it now: duplicates must not vanish until the next scan.
+                    conn.execute_batch(crate::twins::DUP_GROUPS_SQL)?;
                 }
                 if v < 5 {
                     conn.execute_batch(section("-- v5:", None))?;
@@ -407,6 +409,35 @@ mod tests {
             )
             .unwrap();
         assert_eq!(tables, 11);
+    }
+
+    #[test]
+    fn migration_to_v4_fills_duplicate_groups() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("index.db");
+        {
+            // A genuine v3 index (schema up to the v4 section) with duplicates.
+            let c = Connection::open(&path).unwrap();
+            let v3 = &SCHEMA[..SCHEMA.find("-- v4:").unwrap()];
+            c.execute_batch(v3).unwrap();
+            c.execute_batch(
+                "INSERT INTO nodes (id, device_id, name) VALUES (1, 'local', 'n');
+                 INSERT INTO volumes (id, node_id, fs_uuid) VALUES (1, 1, 'u');
+                 INSERT INTO entries (id, volume_id, parent_id, name, kind, size, mtime, inode, dev, changed_rev, full_h)
+                 VALUES (1, 1, NULL, x'', 1, 0, 0, NULL, NULL, 1, NULL),
+                        (2, 1, 1, x'61', 0, 10, 1, 11, 1, 1, x'aa'),
+                        (3, 1, 1, x'62', 0, 10, 1, 12, 1, 1, x'aa');
+                 PRAGMA user_version = 3;",
+            )
+            .unwrap();
+        }
+        let idx = Index::open(&path).unwrap();
+        assert_eq!(idx.schema_version().unwrap(), SCHEMA_VERSION);
+        let n: i64 = idx
+            .conn
+            .query_row("SELECT count(*) FROM dup_groups", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(n, 1);
     }
 
     #[test]
