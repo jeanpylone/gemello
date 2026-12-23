@@ -34,6 +34,10 @@ impl<'a> PathResolver<'a> {
             None => PathBuf::new(),
             Some(p) => self.dir(p)?.join(bytes_to_os(&name)),
         };
+        // Bounded cache: on huge indexes, start over rather than grow forever.
+        if self.dirs.len() >= 200_000 {
+            self.dirs.clear();
+        }
         self.dirs.insert(id, path.clone());
         Ok(path)
     }

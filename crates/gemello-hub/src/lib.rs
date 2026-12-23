@@ -221,8 +221,7 @@ async fn twin_list(State(s): State<AppState>, Query(q): Query<ListQuery>) -> Res
 
 async fn dupe_list(State(s): State<AppState>, Query(q): Query<ListQuery>) -> Response {
     query(s, move |idx| {
-        let all = dupes::find_duplicates(idx, q.min_size.unwrap_or(1))?;
-        Ok(page(all, |g| g.reclaimable, q.offset, q.limit))
+        dupes::duplicates_page(idx, q.min_size.unwrap_or(1), q.offset, q.limit.min(500))
     })
     .await
 }

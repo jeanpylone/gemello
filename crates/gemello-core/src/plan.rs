@@ -11,7 +11,7 @@ use std::path::Path;
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
-use crate::dupes::{self, DupGroup};
+use crate::dupes;
 use crate::index::{Index, IndexError};
 use crate::twins::{self, TwinGroup, TwinOptions};
 use crate::util::now_secs;
@@ -129,42 +129,41 @@ struct Member {
     phys: Option<(i64, i64)>,
 }
 
+/// What the plan already decided about folders. Only twin folders are
+/// remembered: a file belongs to a single duplicate group, so file-level
+/// decisions never interact and need no memory (this keeps plans of
+/// millions of files cheap).
 #[derive(Default)]
 struct Guard {
     removed_dirs: HashSet<String>,
-    removed_files: HashSet<String>,
-    keepers: HashSet<String>,
-    keeper_ancestors: HashSet<String>,
-    kept_twin_dirs: Vec<String>,
+    kept_dirs: HashSet<String>,
+    kept_ancestors: HashSet<String>,
 }
 
 impl Guard {
     /// Inside (or equal to) a folder already removed by the plan.
     fn is_removed(&self, path: &str) -> bool {
-        self.removed_files.contains(path)
-            || Path::new(path)
-                .ancestors()
-                .any(|a| self.removed_dirs.contains(a.to_string_lossy().as_ref()))
+        Path::new(path)
+            .ancestors()
+            .any(|a| self.removed_dirs.contains(a.to_string_lossy().as_ref()))
     }
 
-    /// Removing `path` would take a kept copy with it.
+    /// Removing `path` would take a kept folder with it.
     fn holds_keeper(&self, path: &str) -> bool {
-        self.keepers.contains(path) || self.keeper_ancestors.contains(path)
+        self.kept_dirs.contains(path) || self.kept_ancestors.contains(path)
     }
 
-    fn keep(&mut self, path: &str, is_dir: bool) {
-        self.keepers.insert(path.to_string());
+    fn keep_dir(&mut self, path: &str) {
+        self.kept_dirs.insert(path.to_string());
         for a in Path::new(path).ancestors().skip(1) {
-            self.keeper_ancestors
-                .insert(a.to_string_lossy().into_owned());
-        }
-        if is_dir {
-            self.kept_twin_dirs.push(path.to_string());
+            self.kept_ancestors.insert(a.to_string_lossy().into_owned());
         }
     }
 
     fn in_kept_twin(&self, path: &str) -> bool {
-        self.kept_twin_dirs.iter().any(|d| within(path, d))
+        Path::new(path)
+            .ancestors()
+            .any(|a| self.kept_dirs.contains(a.to_string_lossy().as_ref()))
     }
 }
 
@@ -246,16 +245,8 @@ fn entry_meta(index: &Index, id: i64) -> Result<Option<EntryMeta>, IndexError> {
         .optional()?)
 }
 
-struct Row {
-    grp: i64,
-    kind: &'static str,
-    op: &'static str,
-    m: Member,
-    is_dir: bool,
-    bytes: u64,
-}
-
-/// Builds and stores a draft plan; returns its id.
+/// Builds and stores a draft plan; returns its id. Rows are written as they
+/// are decided, inside one transaction.
 pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> {
     let twin_groups: Vec<TwinGroup> = match (opts.action, opts.twins_min_size) {
         (Action::Quarantine, Some(min)) => twins::find_twins(
@@ -267,13 +258,51 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
         )?,
         _ => Vec::new(),
     };
-    let dupe_groups: Vec<DupGroup> = match opts.dupes_min_size {
-        Some(min) => dupes::find_duplicates(index, min)?,
-        None => Vec::new(),
+
+    let token = {
+        let mut h = blake3::Hasher::new();
+        h.update(
+            &std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+                .to_le_bytes(),
+        );
+        h.update(&std::process::id().to_le_bytes());
+        h.finalize().to_hex()[..8].to_string()
+    };
+    let tx = index.conn.unchecked_transaction()?;
+    tx.execute(
+        "INSERT INTO plans (created, status, rules_json, token) VALUES (?1, 'draft', ?2, ?3)",
+        params![
+            now_secs(),
+            serde_json::to_string(opts).unwrap_or_default(),
+            token
+        ],
+    )?;
+    let plan_id = tx.last_insert_rowid();
+    let mut insert = tx.prepare(
+        "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+    )?;
+    let mut emit = |grp: i64, kind: &str, op: &str, m: &Member, is_dir: bool, bytes: u64| {
+        insert
+            .execute(params![
+                plan_id,
+                grp,
+                kind,
+                op,
+                m.entry_id,
+                m.volume_id,
+                m.path,
+                is_dir,
+                bytes as i64,
+                m.mtime
+            ])
+            .map(|_| ())
     };
 
     let mut guard = Guard::default();
-    let mut rows: Vec<Row> = Vec::new();
     let mut grp = 0i64;
 
     for g in &twin_groups {
@@ -304,144 +333,80 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
             continue;
         }
         grp += 1;
-        guard.keep(&keeper.path, true);
-        rows.push(Row {
-            grp,
-            kind: "twin",
-            op: "keep",
-            m: keeper,
-            is_dir: true,
-            bytes: g.bytes,
-        });
+        guard.keep_dir(&keeper.path);
+        emit(grp, "twin", "keep", &keeper, true, g.bytes)?;
         for m in removable {
             guard.removed_dirs.insert(m.path.clone());
-            rows.push(Row {
-                grp,
-                kind: "twin",
-                op: "quarantine",
-                m,
-                is_dir: true,
-                bytes: g.bytes,
-            });
+            emit(grp, "twin", "quarantine", &m, true, g.bytes)?;
         }
     }
+    drop(twin_groups);
 
-    for g in &dupe_groups {
-        let mut members = Vec::new();
-        for f in g
-            .files
-            .iter()
-            .filter(|f| f.online && !guard.is_removed(&f.path))
-        {
-            if let Some((mtime, dev, inode)) = entry_meta(index, f.entry_id)? {
-                members.push(Member {
-                    entry_id: f.entry_id,
-                    volume_id: f.volume_id,
-                    path: f.path.clone(),
-                    mtime,
-                    phys: dev.zip(inode),
-                });
+    if let Some(min) = opts.dupes_min_size {
+        let mut cursor: Option<Vec<u8>> = None;
+        loop {
+            let (page, next) = dupes::groups_after(index, min, cursor.as_deref(), 5000)?;
+            for g in &page {
+                let mut members = Vec::new();
+                for f in g
+                    .files
+                    .iter()
+                    .filter(|f| f.online && !guard.is_removed(&f.path))
+                {
+                    if let Some((mtime, dev, inode)) = entry_meta(index, f.entry_id)? {
+                        members.push(Member {
+                            entry_id: f.entry_id,
+                            volume_id: f.volume_id,
+                            path: f.path.clone(),
+                            mtime,
+                            phys: dev.zip(inode),
+                        });
+                    }
+                }
+                if members.len() < 2 {
+                    continue;
+                }
+                members.sort_by_cached_key(|m| rank(m, &opts.rules, &guard));
+                let mut it = members.into_iter();
+                let keeper = it.next().expect("len >= 2");
+                let mut seen_phys: HashSet<(i64, i64, i64)> = HashSet::new();
+                if let Some(p) = keeper.phys {
+                    seen_phys.insert((keeper.volume_id, p.0, p.1));
+                }
+                let mut removable = Vec::new();
+                for m in it {
+                    // Already a hard link of a copy we keep or remove: nothing to gain.
+                    if let Some(p) = m.phys
+                        && !seen_phys.insert((m.volume_id, p.0, p.1))
+                    {
+                        continue;
+                    }
+                    if opts.action == Action::Hardlink
+                        && (m.volume_id != keeper.volume_id
+                            || m.phys.map(|p| p.0) != keeper.phys.map(|p| p.0))
+                    {
+                        continue; // hard links cannot cross file systems
+                    }
+                    removable.push(m);
+                }
+                if removable.is_empty() {
+                    continue;
+                }
+                grp += 1;
+                emit(grp, "dupe", "keep", &keeper, false, g.size)?;
+                for m in &removable {
+                    emit(grp, "dupe", opts.action.as_str(), m, false, g.size)?;
+                }
             }
-        }
-        if members.len() < 2 {
-            continue;
-        }
-        members.sort_by_cached_key(|m| rank(m, &opts.rules, &guard));
-        let mut it = members.into_iter();
-        let keeper = it.next().expect("len >= 2");
-        let mut seen_phys: HashSet<(i64, i64, i64)> = HashSet::new();
-        if let Some(p) = keeper.phys {
-            seen_phys.insert((keeper.volume_id, p.0, p.1));
-        }
-        let mut removable = Vec::new();
-        for m in it {
-            if guard.holds_keeper(&m.path) {
-                continue;
+            match next {
+                Some(c) => cursor = Some(c),
+                None => break,
             }
-            // Already a hard link of a copy we keep or remove: nothing to gain.
-            if let Some(p) = m.phys
-                && !seen_phys.insert((m.volume_id, p.0, p.1))
-            {
-                continue;
-            }
-            if opts.action == Action::Hardlink
-                && (m.volume_id != keeper.volume_id
-                    || m.phys.map(|p| p.0) != keeper.phys.map(|p| p.0))
-            {
-                continue; // hard links cannot cross file systems
-            }
-            removable.push(m);
-        }
-        if removable.is_empty() {
-            continue;
-        }
-        grp += 1;
-        guard.keep(&keeper.path, false);
-        rows.push(Row {
-            grp,
-            kind: "dupe",
-            op: "keep",
-            m: keeper,
-            is_dir: false,
-            bytes: g.size,
-        });
-        for m in removable {
-            guard.removed_files.insert(m.path.clone());
-            rows.push(Row {
-                grp,
-                kind: "dupe",
-                op: opts.action.as_str(),
-                m,
-                is_dir: false,
-                bytes: g.size,
-            });
         }
     }
-
-    let conn = &index.conn;
-    conn.execute_batch("BEGIN")?;
-    let token = {
-        let mut h = blake3::Hasher::new();
-        h.update(
-            &std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_nanos())
-                .unwrap_or(0)
-                .to_le_bytes(),
-        );
-        h.update(&std::process::id().to_le_bytes());
-        h.finalize().to_hex()[..8].to_string()
-    };
-    conn.execute(
-        "INSERT INTO plans (created, status, rules_json, token) VALUES (?1, 'draft', ?2, ?3)",
-        params![
-            now_secs(),
-            serde_json::to_string(opts).unwrap_or_default(),
-            token
-        ],
-    )?;
-    let plan_id = conn.last_insert_rowid();
-    {
-        let mut stmt = conn.prepare(
-            "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-        )?;
-        for r in &rows {
-            stmt.execute(params![
-                plan_id,
-                r.grp,
-                r.kind,
-                r.op,
-                r.m.entry_id,
-                r.m.volume_id,
-                r.m.path,
-                r.is_dir,
-                r.bytes as i64,
-                r.m.mtime
-            ])?;
-        }
-    }
-    conn.execute_batch("COMMIT")?;
+    drop(emit);
+    drop(insert);
+    tx.commit()?;
     Ok(plan_id)
 }
 

@@ -103,3 +103,12 @@ CREATE TABLE plan_items (
 CREATE INDEX plan_items_plan ON plan_items(plan_id, grp);
 -- Unique suffix of the plan's quarantine folders.
 ALTER TABLE plans ADD COLUMN token TEXT;
+
+-- v4: duplicate groups, materialised by analysis (fast paging at any size)
+CREATE TABLE dup_groups (
+  full_h  BLOB PRIMARY KEY,
+  size    INTEGER NOT NULL,
+  phys    INTEGER NOT NULL,          -- distinct physical files (hard links count once)
+  reclaim INTEGER NOT NULL           -- size * (phys - 1)
+) WITHOUT ROWID;
+CREATE INDEX dup_groups_reclaim ON dup_groups(reclaim DESC, full_h);

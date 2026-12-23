@@ -10,9 +10,16 @@ use crate::util::now_secs;
 use crate::volume::VolumeId;
 
 /// Current schema version, stored in `PRAGMA user_version`.
-pub const SCHEMA_VERSION: i32 = 3;
+pub const SCHEMA_VERSION: i32 = 4;
 
 const SCHEMA: &str = include_str!("schema.sql");
+
+/// Part of the schema between two `-- vN:` markers (for migrations).
+fn section(from: &str, to: Option<&str>) -> &'static str {
+    let start = SCHEMA.find(from).expect("schema section");
+    let end = to.and_then(|t| SCHEMA.find(t)).unwrap_or(SCHEMA.len());
+    &SCHEMA[start..end]
+}
 
 /// Device id of the local node until node identities arrive with the agent (M4).
 const LOCAL_DEVICE_ID: &str = "local";
@@ -110,8 +117,10 @@ impl Index {
                     )?;
                 }
                 if v < 3 {
-                    let start = SCHEMA.find("-- v3: action plans").expect("v3 section");
-                    conn.execute_batch(&SCHEMA[start..])?;
+                    conn.execute_batch(section("-- v3:", Some("-- v4:")))?;
+                }
+                if v < 4 {
+                    conn.execute_batch(section("-- v4:", None))?;
                 }
                 conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
             }
@@ -168,14 +177,19 @@ impl Index {
         )?)
     }
 
-    /// All volumes with their file count and total file size.
+    /// All volumes with their file count and total file size (as of the
+    /// last analysis).
     pub fn volumes(&self) -> Result<Vec<VolumeRecord>, IndexError> {
         let mut stmt = self.conn.prepare(
+            // Totals come from the analysis of each volume's root folder
+            // (instant, instead of a full scan of `entries`).
             "SELECT v.id, v.fs_uuid, v.label, v.fs_type, v.total_bytes, v.mount_hint,
                     v.removable, v.last_seen,
-                    (SELECT count(*) FROM entries e WHERE e.volume_id = v.id AND e.kind = 0),
-                    (SELECT coalesce(sum(size), 0) FROM entries e WHERE e.volume_id = v.id AND e.kind = 0)
-             FROM volumes v ORDER BY v.id",
+                    coalesce(d.file_count, 0), coalesce(d.total_bytes, 0)
+             FROM volumes v
+             LEFT JOIN entries r ON r.volume_id = v.id AND r.parent_id IS NULL
+             LEFT JOIN dir_digests d ON d.entry_id = r.id
+             ORDER BY v.id",
         )?;
         let rows = stmt.query_map([], |r| {
             Ok(VolumeRecord {
@@ -326,7 +340,7 @@ mod tests {
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(tables, 8);
+        assert_eq!(tables, 9);
     }
 
     #[test]

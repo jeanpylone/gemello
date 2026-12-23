@@ -226,6 +226,7 @@ async fn main() -> anyhow::Result<()> {
                     &HashOptions {
                         min_size,
                         jobs: hash_jobs,
+                        ..HashOptions::default()
                     },
                 )?;
             }
@@ -387,9 +388,10 @@ fn run_hash(idx: &mut Index, opts: &HashOptions) -> anyhow::Result<()> {
                 pb2.set_length(p.bytes_total.load(Relaxed));
                 pb2.set_position(p.bytes_done.load(Relaxed));
                 pb2.set_message(format!(
-                    "{stage} {}/{}",
+                    "{stage} · batch {}/{} · {} files",
+                    (p.batches_done.load(Relaxed) + 1).min(p.batches_total.load(Relaxed).max(1)),
+                    p.batches_total.load(Relaxed).max(1),
                     p.files_done.load(Relaxed),
-                    p.files_total.load(Relaxed)
                 ));
                 std::thread::sleep(Duration::from_millis(200));
             }
@@ -417,21 +419,22 @@ fn run_hash(idx: &mut Index, opts: &HashOptions) -> anyhow::Result<()> {
 }
 
 fn show_dupes(idx: &Index, min_size: u64, limit: usize, json: bool) -> anyhow::Result<()> {
-    let groups = dupes::find_duplicates(idx, min_size)?;
+    let page = dupes::duplicates_page(
+        idx,
+        min_size,
+        0,
+        if limit == 0 { usize::MAX } else { limit },
+    )?;
     if json {
-        println!("{}", serde_json::to_string_pretty(&groups)?);
+        println!("{}", serde_json::to_string_pretty(&page.items)?);
         return Ok(());
     }
-    let total: u64 = groups.iter().map(|g| g.reclaimable).sum();
-    let files: usize = groups.iter().map(|g| g.files.len()).sum();
     println!(
-        "{} groups, {} files, {} reclaimable\n",
-        groups.len(),
-        files,
-        human_bytes(total)
+        "{} groups, {} reclaimable\n",
+        page.total,
+        human_bytes(page.reclaimable)
     );
-    let shown = if limit == 0 { groups.len() } else { limit };
-    for (n, g) in groups.iter().take(shown).enumerate() {
+    for (n, g) in page.items.iter().enumerate() {
         println!(
             "#{:<4} {} × {} — {} reclaimable",
             n + 1,
@@ -448,10 +451,10 @@ fn show_dupes(idx: &Index, min_size: u64, limit: usize, json: bool) -> anyhow::R
             println!("      {}{tag}", f.path);
         }
     }
-    if groups.len() > shown {
+    if page.total > page.items.len() {
         println!(
             "\n… {} more groups (use -n 0 to show all, --json for scripting)",
-            groups.len() - shown
+            page.total - page.items.len()
         );
     }
     Ok(())

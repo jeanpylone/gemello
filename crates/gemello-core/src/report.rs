@@ -39,11 +39,7 @@ pub fn summary(index: &Index) -> Result<Summary, IndexError> {
         });
     }
     let (dup_groups, dup_reclaimable): (i64, i64) = conn.query_row(
-        "SELECT count(*), coalesce(sum(size * (phys - 1)), 0) FROM (
-           SELECT max(size) AS size,
-                  count(DISTINCT volume_id || ':' || coalesce(dev, '') || ':' || coalesce(inode, -id)) AS phys
-           FROM entries WHERE kind = 0 AND full_h IS NOT NULL GROUP BY full_h
-         ) WHERE phys > 1",
+        "SELECT count(*), coalesce(sum(reclaim), 0) FROM dup_groups",
         [],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;

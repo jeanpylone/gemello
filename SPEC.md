@@ -345,9 +345,22 @@ Machine de dev (NVMe, cache chaud), `/usr` : 943 k fichiers, 121 k dossiers, 22,
 | Premier scan | 6,4 s | ~165 k entrées/s |
 | Empreintes | 40 s | 724 k candidats, 5,2 Gio lus |
 | Rescan sans changement | 3,6 s + 1,8 s | aucune écriture, aucune lecture de fichier |
-| Pic mémoire | 400 Mo | **à réduire** : candidats chargés d'un bloc, à traiter par tranches de tailles avant de viser 10 M fichiers sur le TS-251D |
+| Pic mémoire (M1) | 400 Mo | candidats chargés d'un bloc — corrigé, voir ci-dessous |
 | Analyse des dossiers (M2) | 2,4 s, 112 Mo | 120 k dossiers ; fichiers lus en flux, seuls les dossiers restent en mémoire |
 | Recherche des jumeaux (M2) | 0,7 s | 62 groupes (en-têtes de noyaux Linux identiques entre versions) |
+
+### Réduction mémoire (après M3)
+
+Même machine, même `/usr` (943 k fichiers), empreintes recalculées de zéro ; résultats identiques avant/après (46 590 groupes, 1,8 Gio).
+
+| Opération | Avant | Après | Comment |
+|---|---|---|---|
+| Empreintes (scan complet) | 400 Mo | **150 Mo** | traitement par plages de tailles (~100 k candidats par lot) : deux tailles différentes ne se comparent jamais, le résultat est identique |
+| Page de doublons (UI) | 212 Mo, 3,5 s | **76 Mo, 0,3 s** | table `dup_groups` matérialisée par l'analyse (index sur l'espace récupérable) ; seule la page demandée est construite |
+| Création d'un plan | 245 Mo, 11 s | **104 Mo, 12 s** | lignes écrites au fil de l'eau ; doublons parcourus par pagination par clé ; seules les décisions sur les dossiers sont mémorisées |
+| Totaux par volume | balayage complet | instantané | lus dans l'empreinte du dossier racine |
+
+La mémoire de ces étapes ne dépend plus du nombre total de fichiers (lots bornés) ; restent proportionnels : l'analyse des dossiers (~1 Ko par dossier) et le cache SQLite (64 Mo).
 
 ### Limites connues (M2)
 

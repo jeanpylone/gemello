@@ -31,6 +31,8 @@ pub struct HashOptions {
     pub min_size: u64,
     /// Parallel readers. Keep low on spinning disks.
     pub jobs: usize,
+    /// Candidates loaded at once (memory bound).
+    pub batch: u64,
 }
 
 impl Default for HashOptions {
@@ -38,6 +40,7 @@ impl Default for HashOptions {
         Self {
             min_size: 1,
             jobs: 4,
+            batch: BATCH,
         }
     }
 }
@@ -50,6 +53,9 @@ pub struct HashProgress {
     pub files_done: AtomicU64,
     pub bytes_total: AtomicU64,
     pub bytes_done: AtomicU64,
+    /// Candidates are processed in batches of size ranges.
+    pub batches_total: AtomicU64,
+    pub batches_done: AtomicU64,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -95,6 +101,11 @@ enum Outcome {
     Error,
 }
 
+/// Candidates loaded at once. Files of different sizes are never compared,
+/// so processing contiguous size ranges separately gives the same result
+/// with bounded memory.
+const BATCH: u64 = 100_000;
+
 /// Computes the missing digests needed to confirm every potential duplicate
 /// among the files of all online volumes.
 pub fn hash_candidates(
@@ -103,61 +114,91 @@ pub fn hash_candidates(
     progress: &HashProgress,
 ) -> Result<HashReport, IndexError> {
     let mut report = HashReport::default();
-    let mut cands = load_candidates(index, opts.min_size.max(1))?;
-    report.candidates = cands.len() as u64;
+    let min_size = opts.min_size.max(1);
+    let sizes: Vec<(u64, u64)> = index
+        .conn
+        .prepare(
+            "SELECT size, count(*) FROM entries WHERE kind = 0 AND size >= ?1
+             GROUP BY size HAVING count(*) > 1 ORDER BY size",
+        )?
+        .query_map([min_size as i64], |r| {
+            Ok((r.get::<_, i64>(0)? as u64, r.get::<_, i64>(1)? as u64))
+        })?
+        .collect::<Result<_, _>>()?;
+
+    // Contiguous size ranges of about BATCH candidates.
+    let mut ranges: Vec<(u64, u64)> = Vec::new();
+    let mut acc = 0;
+    for &(size, n) in &sizes {
+        match ranges.last_mut() {
+            Some(r) if acc < opts.batch.max(1) => r.1 = size,
+            _ => {
+                ranges.push((size, size));
+                acc = 0;
+            }
+        }
+        acc += n;
+    }
+    report.candidates = sizes.iter().map(|s| s.1).sum();
+    drop(sizes);
+    progress.batches_total.store(ranges.len() as u64, Relaxed);
+
     let locator = VolumeLocator::new(index)?;
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(opts.jobs.max(1))
         .build()
         .expect("thread pool");
 
-    // Stage 1: partial digests within size groups.
-    progress.stage.store(1, Relaxed);
-    let groups = group_by(&cands, |c| Some(c.size));
-    let tasks = plan(
-        index,
-        &mut cands,
-        &groups,
-        &locator,
-        |c| c.partial,
-        &mut report,
-    )?;
-    run(index, &pool, &mut cands, tasks, true, progress, &mut report)?;
+    for (lo, hi) in ranges {
+        let mut cands = load_candidates(index, lo, hi)?;
 
-    // Stage 2: full digests within (size, partial) groups.
-    progress.stage.store(2, Relaxed);
-    let groups = group_by(&cands, |c| c.partial.map(|p| (c.size, p)));
-    let tasks = plan(
-        index,
-        &mut cands,
-        &groups,
-        &locator,
-        |c| c.full,
-        &mut report,
-    )?;
-    run(
-        index,
-        &pool,
-        &mut cands,
-        tasks,
-        false,
-        progress,
-        &mut report,
-    )?;
+        // Stage 1: partial digests within size groups.
+        progress.stage.store(1, Relaxed);
+        let groups = group_by(&cands, |c| Some(c.size));
+        let tasks = plan(
+            index,
+            &mut cands,
+            &groups,
+            &locator,
+            |c| c.partial,
+            &mut report,
+        )?;
+        run(index, &pool, &mut cands, tasks, true, progress, &mut report)?;
 
+        // Stage 2: full digests within (size, partial) groups.
+        progress.stage.store(2, Relaxed);
+        let groups = group_by(&cands, |c| c.partial.map(|p| (c.size, p)));
+        let tasks = plan(
+            index,
+            &mut cands,
+            &groups,
+            &locator,
+            |c| c.full,
+            &mut report,
+        )?;
+        run(
+            index,
+            &pool,
+            &mut cands,
+            tasks,
+            false,
+            progress,
+            &mut report,
+        )?;
+        progress.batches_done.fetch_add(1, Relaxed);
+    }
     Ok(report)
 }
 
-fn load_candidates(index: &Index, min_size: u64) -> Result<Vec<Cand>, IndexError> {
-    let mut stmt = index.conn.prepare(
+/// Files with a size in `lo..=hi` (single files of their size are dropped
+/// by [`group_by`]).
+fn load_candidates(index: &Index, lo: u64, hi: u64) -> Result<Vec<Cand>, IndexError> {
+    let mut stmt = index.conn.prepare_cached(
         "SELECT id, volume_id, parent_id, name, size, mtime, dev, inode, partial_h, full_h
          FROM entries
-         WHERE kind = 0 AND size >= ?1 AND size IN (
-           SELECT size FROM entries WHERE kind = 0 AND size >= ?1 GROUP BY size HAVING count(*) > 1
-         )
-         ORDER BY size",
+         WHERE kind = 0 AND size BETWEEN ?1 AND ?2",
     )?;
-    let rows = stmt.query_map([min_size as i64], |r| {
+    let rows = stmt.query_map([lo as i64, hi as i64], |r| {
         let id: i64 = r.get(0)?;
         let volume_id: i64 = r.get(1)?;
         let dev: Option<i64> = r.get(6)?;
@@ -260,9 +301,8 @@ fn run(
     progress: &HashProgress,
     report: &mut HashReport,
 ) -> Result<(), IndexError> {
-    progress.files_done.store(0, Relaxed);
-    progress.bytes_done.store(0, Relaxed);
-    progress.files_total.store(tasks.len() as u64, Relaxed);
+    // Counters accumulate over stages and batches.
+    progress.files_total.fetch_add(tasks.len() as u64, Relaxed);
     let bytes_to_read = |t: &Task| {
         if partial_stage && t.size > SMALL_FILE {
             2 * hash::PARTIAL_BLOCK
@@ -272,7 +312,7 @@ fn run(
     };
     progress
         .bytes_total
-        .store(tasks.iter().map(bytes_to_read).sum(), Relaxed);
+        .fetch_add(tasks.iter().map(bytes_to_read).sum(), Relaxed);
 
     let (tx, rx) = crossbeam_channel::bounded::<(usize, Outcome, u64)>(4096);
     std::thread::scope(|s| -> Result<(), IndexError> {
@@ -382,8 +422,51 @@ pub struct DupGroup {
     pub files: Vec<DupFile>,
 }
 
-/// Groups of identical files, largest reclaimable space first.
-pub fn find_duplicates(index: &Index, min_size: u64) -> Result<Vec<DupGroup>, IndexError> {
+/// One page of duplicate groups plus totals over all of them.
+#[derive(Debug, Clone, Serialize)]
+pub struct DupPage {
+    pub total: usize,
+    pub reclaimable: u64,
+    pub items: Vec<DupGroup>,
+}
+
+/// Groups of identical files, largest reclaimable space first, from the
+/// `dup_groups` table maintained by [`crate::twins::analyze`]; only the
+/// requested page is materialised.
+pub fn duplicates_page(
+    index: &Index,
+    min_size: u64,
+    offset: usize,
+    limit: usize,
+) -> Result<DupPage, IndexError> {
+    let min = min_size.max(1) as i64;
+    let (total, reclaimable): (i64, i64) = index.conn.query_row(
+        "SELECT count(*), coalesce(sum(reclaim), 0) FROM dup_groups WHERE size >= ?1",
+        [min],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    let heads: Vec<Vec<u8>> = index
+        .conn
+        .prepare_cached(
+            "SELECT full_h FROM dup_groups WHERE size >= ?1
+             ORDER BY reclaim DESC, full_h LIMIT ?2 OFFSET ?3",
+        )?
+        .query_map(
+            params![min, limit.min(i64::MAX as usize) as i64, offset as i64],
+            |r| r.get(0),
+        )?
+        .collect::<Result<_, _>>()?;
+
+    let items = materialize(index, heads, min)?;
+    Ok(DupPage {
+        total: total as usize,
+        reclaimable: reclaimable as u64,
+        items,
+    })
+}
+
+/// Builds the groups for the given full digests.
+fn materialize(index: &Index, heads: Vec<Vec<u8>>, min: i64) -> Result<Vec<DupGroup>, IndexError> {
     let volumes: HashMap<i64, String> = index
         .volumes()?
         .into_iter()
@@ -391,68 +474,40 @@ pub fn find_duplicates(index: &Index, min_size: u64) -> Result<Vec<DupGroup>, In
         .collect();
     let locator = VolumeLocator::new(index)?;
     let mut resolver = PathResolver::new(index);
-
-    let mut stmt = index.conn.prepare(
-        "SELECT id, volume_id, parent_id, name, size, dev, inode, full_h FROM entries
-         WHERE kind = 0 AND size >= ?1 AND full_h IN (
-           SELECT full_h FROM entries WHERE full_h IS NOT NULL AND kind = 0
-           GROUP BY full_h HAVING count(*) > 1
-         )
-         ORDER BY full_h",
+    let mut members = index.conn.prepare_cached(
+        "SELECT id, volume_id, parent_id, name, size, dev, inode FROM entries
+         WHERE full_h = ?1 AND kind = 0 AND size >= ?2",
     )?;
-    type Row = (
-        i64,
-        i64,
-        i64,
-        Vec<u8>,
-        i64,
-        Option<i64>,
-        Option<i64>,
-        Vec<u8>,
-    );
-    let rows = stmt.query_map([min_size.max(1) as i64], |r| {
-        Ok((
-            r.get(0)?,
-            r.get(1)?,
-            r.get(2)?,
-            r.get(3)?,
-            r.get(4)?,
-            r.get(5)?,
-            r.get(6)?,
-            r.get(7)?,
-        ))
-    })?;
 
-    type HashGroup = (Vec<u8>, u64, Vec<(Row, Physical)>);
-    let mut by_hash: Vec<HashGroup> = Vec::new();
-    for row in rows {
-        let row: Row = row?;
-        if is_junk(&row.3) {
-            continue;
-        }
-        let phys = match (row.5, row.6) {
-            (Some(d), Some(i)) => (row.1, d, i),
-            _ => (row.1, -1, -row.0),
-        };
-        match by_hash.last_mut() {
-            Some((h, _, members)) if *h == row.7 => members.push((row, phys)),
-            _ => by_hash.push((row.7.clone(), row.4 as u64, vec![(row, phys)])),
-        }
-    }
-
-    let mut groups = Vec::new();
-    for (h, size, members) in by_hash {
+    let mut items = Vec::with_capacity(heads.len());
+    for h in heads {
+        let rows: Vec<(i64, i64, i64, Vec<u8>, i64, Option<i64>, Option<i64>)> = members
+            .query_map(params![h, min], |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get(6)?,
+                ))
+            })?
+            .collect::<Result<_, _>>()?;
         let mut count: HashMap<Physical, usize> = HashMap::new();
-        for (_, p) in &members {
-            *count.entry(*p).or_default() += 1;
+        let phys_of =
+            |row: &(i64, i64, i64, Vec<u8>, i64, Option<i64>, Option<i64>)| match (row.5, row.6) {
+                (Some(d), Some(i)) => (row.1, d, i),
+                _ => (row.1, -1, -row.0),
+            };
+        for row in &rows {
+            *count.entry(phys_of(row)).or_default() += 1;
         }
-        if count.len() < 2 {
-            continue; // only hard links of one file
-        }
-        let mut files = Vec::with_capacity(members.len());
-        for (row, phys) in members {
-            let (id, volume_id, parent, name) = (row.0, row.1, row.2, row.3);
-            let rel = resolver.child(parent, &name)?;
+        let size = rows.first().map_or(0, |r| r.4 as u64);
+        let mut files = Vec::with_capacity(rows.len());
+        for row in &rows {
+            let (id, volume_id, parent, name) = (row.0, row.1, row.2, &row.3);
+            let rel = resolver.child(parent, name)?;
             let volume = volumes.get(&volume_id).cloned().unwrap_or_default();
             let abs = locator.resolve(volume_id, &rel);
             files.push(DupFile {
@@ -464,17 +519,46 @@ pub fn find_duplicates(index: &Index, min_size: u64) -> Result<Vec<DupGroup>, In
                     None => format!("[{volume}] {}", rel.display()),
                 },
                 volume,
-                hardlink: count[&phys] > 1,
+                hardlink: count[&phys_of(row)] > 1,
             });
         }
         files.sort_by(|a, b| a.path.cmp(&b.path));
-        groups.push(DupGroup {
+        items.push(DupGroup {
             hash: h.iter().map(|b| format!("{b:02x}")).collect(),
             size,
             reclaimable: size * (count.len() as u64 - 1),
             files,
         });
     }
-    groups.sort_by(|a, b| b.reclaimable.cmp(&a.reclaimable).then(a.hash.cmp(&b.hash)));
-    Ok(groups)
+    Ok(items)
+}
+
+/// Groups in digest order after `after` (keyset pagination: one pass over
+/// the index, whatever its size). Returns the groups and the cursor for the
+/// next call (`None` when done).
+pub fn groups_after(
+    index: &Index,
+    min_size: u64,
+    after: Option<&[u8]>,
+    limit: usize,
+) -> Result<(Vec<DupGroup>, Option<Vec<u8>>), IndexError> {
+    let min = min_size.max(1) as i64;
+    let heads: Vec<Vec<u8>> = index
+        .conn
+        .prepare_cached(
+            "SELECT full_h FROM dup_groups WHERE full_h > ?1 AND size >= ?2
+             ORDER BY full_h LIMIT ?3",
+        )?
+        .query_map(params![after.unwrap_or(&[]), min, limit as i64], |r| {
+            r.get(0)
+        })?
+        .collect::<Result<_, _>>()?;
+    let cursor = heads.last().cloned();
+    let groups = materialize(index, heads, min)?;
+    Ok((groups, cursor))
+}
+
+/// All groups of identical files (see [`duplicates_page`] for large indexes).
+pub fn find_duplicates(index: &Index, min_size: u64) -> Result<Vec<DupGroup>, IndexError> {
+    Ok(duplicates_page(index, min_size, 0, usize::MAX)?.items)
 }

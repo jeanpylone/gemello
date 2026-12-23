@@ -17,8 +17,11 @@ fn scan(idx: &mut Index, root: &Path) -> ScanStats {
         .stats
 }
 
+/// Hashing then analysis, as `gemello scan` does.
 fn hash(idx: &mut Index) -> dupes::HashReport {
-    dupes::hash_candidates(idx, &HashOptions::default(), &HashProgress::default()).unwrap()
+    let r = dupes::hash_candidates(idx, &HashOptions::default(), &HashProgress::default()).unwrap();
+    gemello_core::twins::analyze(idx).unwrap();
+    r
 }
 
 fn group_names(g: &DupGroup) -> Vec<String> {
@@ -137,4 +140,82 @@ fn subdirectory_scan_shares_volume_tree() {
     let s = scan(&mut idx, &root);
     assert_eq!(s.removed, 0);
     assert_eq!(s.added, 0, "x and y already exist as entries");
+}
+
+#[test]
+fn tiny_batches_and_keyset_pages_match() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("d");
+    // 30 duplicate pairs of various sizes, plus singletons and hard links.
+    for i in 0..30u8 {
+        let data = pattern(1_000 + i as usize * 7_919, i);
+        for dir in ["a", "b"] {
+            fs::create_dir_all(root.join(dir)).unwrap();
+            fs::write(root.join(dir).join(format!("f{i}")), &data).unwrap();
+        }
+        fs::write(
+            root.join("a").join(format!("single{i}")),
+            pattern(500 + i as usize, 99),
+        )
+        .unwrap();
+    }
+    let run = |batch: u64| {
+        let mut idx = Index::open(tmp.path().join(format!("i{batch}.db"))).unwrap();
+        scan::scan(
+            &mut idx,
+            &root,
+            &ScanOptions::default(),
+            &ScanProgress::default(),
+        )
+        .unwrap();
+        let opts = HashOptions {
+            batch,
+            ..HashOptions::default()
+        };
+        dupes::hash_candidates(&mut idx, &opts, &HashProgress::default()).unwrap();
+        gemello_core::twins::analyze(&mut idx).unwrap();
+        idx
+    };
+    let whole = run(1_000_000);
+    let tiny = run(1);
+    let sig = |idx: &Index| {
+        let mut v: Vec<(String, u64, usize)> = dupes::find_duplicates(idx, 1)
+            .unwrap()
+            .into_iter()
+            .map(|g| (g.hash, g.reclaimable, g.files.len()))
+            .collect();
+        v.sort();
+        v
+    };
+    assert_eq!(sig(&whole).len(), 30);
+    assert_eq!(sig(&whole), sig(&tiny));
+
+    // Keyset pages of 7 cover the same groups as one big query.
+    let mut paged = Vec::new();
+    let mut cursor: Option<Vec<u8>> = None;
+    loop {
+        let (groups, next) = dupes::groups_after(&tiny, 1, cursor.as_deref(), 7).unwrap();
+        paged.extend(
+            groups
+                .into_iter()
+                .map(|g| (g.hash, g.reclaimable, g.files.len())),
+        );
+        match next {
+            Some(c) => cursor = Some(c),
+            None => break,
+        }
+    }
+    paged.sort();
+    assert_eq!(paged, sig(&tiny));
+
+    // SQL pagination: totals over everything, items for the page only.
+    let page = dupes::duplicates_page(&tiny, 1, 25, 10).unwrap();
+    assert_eq!(page.total, 30);
+    assert_eq!(page.items.len(), 5);
+    let all = dupes::find_duplicates(&tiny, 1).unwrap();
+    assert_eq!(
+        page.reclaimable,
+        all.iter().map(|g| g.reclaimable).sum::<u64>()
+    );
+    assert!(all.windows(2).all(|w| w[0].reclaimable >= w[1].reclaimable));
 }
