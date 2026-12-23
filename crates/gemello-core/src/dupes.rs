@@ -465,6 +465,9 @@ pub fn duplicates_page(
     })
 }
 
+/// `(id, volume_id, parent_id, name, size, dev, inode)`.
+type MemberRow = (i64, i64, i64, Vec<u8>, i64, Option<i64>, Option<i64>);
+
 /// Builds the groups for the given full digests.
 fn materialize(index: &Index, heads: Vec<Vec<u8>>, min: i64) -> Result<Vec<DupGroup>, IndexError> {
     let volumes: HashMap<i64, String> = index
@@ -481,7 +484,7 @@ fn materialize(index: &Index, heads: Vec<Vec<u8>>, min: i64) -> Result<Vec<DupGr
 
     let mut items = Vec::with_capacity(heads.len());
     for h in heads {
-        let rows: Vec<(i64, i64, i64, Vec<u8>, i64, Option<i64>, Option<i64>)> = members
+        let rows: Vec<MemberRow> = members
             .query_map(params![h, min], |r| {
                 Ok((
                     r.get(0)?,
@@ -495,11 +498,10 @@ fn materialize(index: &Index, heads: Vec<Vec<u8>>, min: i64) -> Result<Vec<DupGr
             })?
             .collect::<Result<_, _>>()?;
         let mut count: HashMap<Physical, usize> = HashMap::new();
-        let phys_of =
-            |row: &(i64, i64, i64, Vec<u8>, i64, Option<i64>, Option<i64>)| match (row.5, row.6) {
-                (Some(d), Some(i)) => (row.1, d, i),
-                _ => (row.1, -1, -row.0),
-            };
+        let phys_of = |row: &MemberRow| match (row.5, row.6) {
+            (Some(d), Some(i)) => (row.1, d, i),
+            _ => (row.1, -1, -row.0),
+        };
         for row in &rows {
             *count.entry(phys_of(row)).or_default() += 1;
         }
