@@ -257,3 +257,228 @@ fn node(
 fn display(name: &[u8]) -> String {
     bytes_to_os(name).to_string_lossy().into_owned()
 }
+
+// ---------------------------------------------------------------------------
+// Side-by-side comparison of two folders
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CompareSide {
+    pub entry_id: i64,
+    pub path: String,
+    pub files: u64,
+    pub bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CompareRow {
+    /// `same` | `moved` | `changed` | `only_a` | `only_b`
+    pub status: &'static str,
+    pub a: Option<String>,
+    pub b: Option<String>,
+    pub size: u64,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct CompareCounts {
+    pub same: u64,
+    pub moved: u64,
+    pub changed: u64,
+    pub only_a: u64,
+    pub only_b: u64,
+    /// Bytes of A also present (anywhere) in B.
+    pub a_bytes_in_b: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Comparison {
+    pub a: CompareSide,
+    pub b: CompareSide,
+    pub counts: CompareCounts,
+    /// Interesting rows first (differences), capped.
+    pub rows: Vec<CompareRow>,
+    pub truncated: bool,
+}
+
+struct FileRow {
+    rel: String,
+    size: u64,
+    hash: Option<Vec<u8>>,
+}
+
+fn files_below(index: &Index, dir: i64) -> Result<Vec<FileRow>, IndexError> {
+    let mut stmt = index.conn.prepare_cached(
+        "WITH RECURSIVE sub(id, path) AS (
+           SELECT ?1, ''
+           UNION ALL
+           SELECT e.id, CASE WHEN sub.path = '' THEN CAST(e.name AS TEXT)
+                             ELSE sub.path || '/' || CAST(e.name AS TEXT) END
+           FROM entries e JOIN sub ON e.parent_id = sub.id
+         )
+         SELECT sub.path, e.size, e.full_h FROM sub JOIN entries e ON e.id = sub.id
+         WHERE e.kind = 0",
+    )?;
+    let rows = stmt.query_map([dir], |r| {
+        Ok(FileRow {
+            rel: r.get(0)?,
+            size: r.get::<_, i64>(1)? as u64,
+            hash: r.get(2)?,
+        })
+    })?;
+    Ok(rows
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .filter(|f| {
+            let name = f.rel.rsplit('/').next().unwrap_or(&f.rel);
+            !crate::dupes::is_junk(name.as_bytes())
+        })
+        .collect())
+}
+
+/// Compares the files of folders `a` and `b` by relative path and content.
+pub fn compare(
+    index: &Index,
+    a: i64,
+    b: i64,
+    max_rows: usize,
+) -> Result<Option<Comparison>, IndexError> {
+    use std::collections::{HashMap, HashSet};
+    let locator = VolumeLocator::new(index)?;
+    let mut resolver = PathResolver::new(index);
+    let mut side = |id: i64| -> Result<Option<CompareSide>, IndexError> {
+        let Some((vol, bytes, files)) = index
+            .conn
+            .query_row(
+                "SELECT e.volume_id, coalesce(d.total_bytes, 0), coalesce(d.file_count, 0)
+                 FROM entries e LEFT JOIN dir_digests d ON d.entry_id = e.id
+                 WHERE e.id = ?1 AND e.kind = 1",
+                [id],
+                |r| {
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        r.get::<_, i64>(1)?,
+                        r.get::<_, i64>(2)?,
+                    ))
+                },
+            )
+            .optional()?
+        else {
+            return Ok(None);
+        };
+        let rel = resolver.dir(id)?;
+        Ok(Some(CompareSide {
+            entry_id: id,
+            path: locator.locate(vol, &rel).path,
+            files: files as u64,
+            bytes: bytes as u64,
+        }))
+    };
+    let (Some(sa), Some(sb)) = (side(a)?, side(b)?) else {
+        return Ok(None);
+    };
+    let fa = files_below(index, a)?;
+    let fb = files_below(index, b)?;
+    let b_by_path: HashMap<&str, &FileRow> = fb.iter().map(|f| (f.rel.as_str(), f)).collect();
+    let mut b_by_hash: HashMap<&[u8], Vec<&FileRow>> = HashMap::new();
+    for f in &fb {
+        if let Some(h) = &f.hash {
+            b_by_hash.entry(h.as_slice()).or_default().push(f);
+        }
+    }
+    let mut used_b: HashSet<&str> = HashSet::new();
+    let mut counts = CompareCounts::default();
+    let mut rows = Vec::new();
+    for f in &fa {
+        let same_path = b_by_path.get(f.rel.as_str());
+        let row = match same_path {
+            Some(g) if f.hash.is_some() && f.hash == g.hash => {
+                used_b.insert(g.rel.as_str());
+                counts.same += 1;
+                counts.a_bytes_in_b += f.size;
+                CompareRow {
+                    status: "same",
+                    a: Some(f.rel.clone()),
+                    b: Some(g.rel.clone()),
+                    size: f.size,
+                }
+            }
+            _ => {
+                let elsewhere = f
+                    .hash
+                    .as_deref()
+                    .and_then(|h| b_by_hash.get(h))
+                    .and_then(|v| {
+                        v.iter()
+                            .find(|g| !used_b.contains(g.rel.as_str()))
+                            .or(v.first())
+                    });
+                match (elsewhere, same_path) {
+                    (Some(g), _) => {
+                        used_b.insert(g.rel.as_str());
+                        counts.moved += 1;
+                        counts.a_bytes_in_b += f.size;
+                        CompareRow {
+                            status: "moved",
+                            a: Some(f.rel.clone()),
+                            b: Some(g.rel.clone()),
+                            size: f.size,
+                        }
+                    }
+                    (None, Some(g)) => {
+                        used_b.insert(g.rel.as_str());
+                        counts.changed += 1;
+                        CompareRow {
+                            status: "changed",
+                            a: Some(f.rel.clone()),
+                            b: Some(g.rel.clone()),
+                            size: f.size,
+                        }
+                    }
+                    (None, None) => {
+                        counts.only_a += 1;
+                        CompareRow {
+                            status: "only_a",
+                            a: Some(f.rel.clone()),
+                            b: None,
+                            size: f.size,
+                        }
+                    }
+                }
+            }
+        };
+        rows.push(row);
+    }
+    for g in &fb {
+        if !used_b.contains(g.rel.as_str()) {
+            counts.only_b += 1;
+            rows.push(CompareRow {
+                status: "only_b",
+                a: None,
+                b: Some(g.rel.clone()),
+                size: g.size,
+            });
+        }
+    }
+    let rank = |s: &str| match s {
+        "only_a" => 0,
+        "changed" => 1,
+        "only_b" => 2,
+        "moved" => 3,
+        _ => 4,
+    };
+    rows.sort_by(|x, y| {
+        rank(x.status).cmp(&rank(y.status)).then(
+            x.a.as_ref()
+                .or(x.b.as_ref())
+                .cmp(&y.a.as_ref().or(y.b.as_ref())),
+        )
+    });
+    let truncated = rows.len() > max_rows;
+    rows.truncate(max_rows);
+    Ok(Some(Comparison {
+        a: sa,
+        b: sb,
+        counts,
+        rows,
+        truncated,
+    }))
+}

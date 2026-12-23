@@ -78,6 +78,34 @@ export type DupGroup = {
 	files: DupFile[];
 };
 
+export type Inclusion = {
+	kind: 'contained' | 'scattered';
+	dir: TwinDir;
+	bytes: number;
+	files: number;
+	container: TwinDir | null;
+	container_bytes: number;
+	container_files: number;
+	reclaimable: number;
+};
+
+export type CompareStatus = 'same' | 'moved' | 'changed' | 'only_a' | 'only_b';
+
+export type Comparison = {
+	a: { entry_id: number; path: string; files: number; bytes: number };
+	b: { entry_id: number; path: string; files: number; bytes: number };
+	counts: {
+		same: number;
+		moved: number;
+		changed: number;
+		only_a: number;
+		only_b: number;
+		a_bytes_in_b: number;
+	};
+	rows: { status: CompareStatus; a: string | null; b: string | null; size: number }[];
+	truncated: boolean;
+};
+
 export type Page<T> = { total: number; reclaimable: number; items: T[] };
 
 export type DaemonEvent = {
@@ -144,6 +172,7 @@ export type PlanOptions = {
 	action: PlanAction;
 	twins_min_size: number | null;
 	dupes_min_size: number | null;
+	included_min_size?: number | null;
 	rules: {
 		prefer: string[];
 		avoid: string[];
@@ -171,7 +200,7 @@ export type PlanSummary = {
 export type PlanItem = {
 	id: number;
 	grp: number;
-	kind: 'twin' | 'dupe';
+	kind: 'twin' | 'dupe' | 'included';
 	op: 'keep' | PlanAction;
 	entry_id: number;
 	volume_id: number;
@@ -187,7 +216,7 @@ export type PlanItem = {
 
 export type PlanGroup = {
 	grp: number;
-	kind: 'twin' | 'dupe';
+	kind: 'twin' | 'dupe' | 'included';
 	excluded: boolean;
 	bytes: number;
 	items: PlanItem[];
@@ -258,6 +287,7 @@ export const api = {
 	system: () => get<SystemStatus>('/api/system'),
 	systemRequest: (action: SystemAction, version?: string) =>
 		post('/api/system/request', { action, version }),
+	compare: (a: number, b: number) => get<Comparison | null>('/api/compare', { a, b }),
 	config: () => get<{ version: string; allow_actions: boolean }>('/api/config'),
 	plans: () => get<PlanSummary[]>('/api/plans'),
 	createPlan: async (o: PlanOptions) =>
@@ -284,5 +314,7 @@ export const api = {
 	twins: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>
 		get<Page<TwinGroup>>('/api/twins', p),
 	dupes: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>
-		get<Page<DupGroup>>('/api/dupes', p)
+		get<Page<DupGroup>>('/api/dupes', p),
+	inclusions: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>
+		get<Page<Inclusion>>('/api/inclusions', p)
 };

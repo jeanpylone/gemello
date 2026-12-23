@@ -225,6 +225,28 @@ async fn twin_list(State(s): State<AppState>, Query(q): Query<ListQuery>) -> Res
     .await
 }
 
+#[derive(Deserialize)]
+struct CompareQuery {
+    a: i64,
+    b: i64,
+}
+
+async fn compare(State(s): State<AppState>, Query(q): Query<CompareQuery>) -> Response {
+    query(s, move |idx| report::compare(idx, q.a, q.b, 5000)).await
+}
+
+async fn inclusion_list(State(s): State<AppState>, Query(q): Query<ListQuery>) -> Response {
+    query(s, move |idx| {
+        let opts = twins::TwinOptions {
+            min_bytes: q.min_size.unwrap_or(1 << 20),
+            min_files: q.min_files.unwrap_or(1),
+        };
+        let all = twins::find_inclusions(idx, &opts)?;
+        Ok(page(all, |i| i.reclaimable, q.offset, q.limit))
+    })
+    .await
+}
+
 async fn dupe_list(State(s): State<AppState>, Query(q): Query<ListQuery>) -> Response {
     query(s, move |idx| {
         dupes::duplicates_page(idx, q.min_size.unwrap_or(1), q.offset, q.limit.min(500))
@@ -261,6 +283,8 @@ fn router(state: AppState) -> Router {
         .route("/api/tree", get(tree))
         .route("/api/twins", get(twin_list))
         .route("/api/dupes", get(dupe_list))
+        .route("/api/inclusions", get(inclusion_list))
+        .route("/api/compare", get(compare))
         .route("/api/system", get(system))
         .route("/api/system/request", post(system_request))
         .route("/api/config", get(config))

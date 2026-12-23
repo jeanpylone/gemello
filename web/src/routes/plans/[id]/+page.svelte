@@ -146,7 +146,13 @@
 		{#each groups as g (g.grp)}
 			<article class={['card', 'group', { excluded: g.excluded }]}>
 				<div class="ghead">
-					<span class="badge">{g.kind === 'twin' ? 'Twin folders' : 'Duplicate file'}</span>
+					<span class="badge"
+						>{g.kind === 'twin'
+							? 'Twin folders'
+							: g.kind === 'included'
+								? 'Included folder'
+								: 'Duplicate file'}</span
+					>
 					<span class="num muted">{bytes(g.bytes)}</span>
 					{#if draft}
 						<label class="include">

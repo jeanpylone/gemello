@@ -27,7 +27,9 @@
 		font-weight: 600;
 		overflow: hidden;
 		text-overflow: ellipsis;
-		flex: 0 1 auto;
+		/* The name stays readable; the parent path shrinks first. */
+		flex: 0 0 auto;
+		max-width: 80%;
 	}
 	.offline {
 		opacity: 0.6;

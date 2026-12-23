@@ -65,6 +65,7 @@ fn opts(action: Action, rules: Rules) -> PlanOptions {
         action,
         twins_min_size: Some(1),
         dupes_min_size: Some(1),
+        included_min_size: None,
         rules,
     }
 }

@@ -29,6 +29,11 @@
 			</li>
 		{/each}
 	</ul>
+	{#if group.dirs.length >= 2}
+		<a class="cmp" href="/compare?a={group.dirs[0].entry_id}&b={group.dirs[1].entry_id}"
+			>Compare side by side →</a
+		>
+	{/if}
 </article>
 
 <style>
@@ -60,6 +65,11 @@
 	li :global(.path) {
 		flex: 1;
 		min-width: 0;
+	}
+	.cmp {
+		display: inline-block;
+		margin-top: 8px;
+		font-size: 13px;
 	}
 	.layout {
 		flex: none;

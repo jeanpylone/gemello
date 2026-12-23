@@ -72,6 +72,10 @@ pub struct PlanOptions {
     pub twins_min_size: Option<u64>,
     /// Include duplicate files at least this big.
     pub dupes_min_size: Option<u64>,
+    /// Include folders entirely contained in another one, at least this big
+    /// (quarantine only; the container is kept).
+    #[serde(default)]
+    pub included_min_size: Option<u64>,
     #[serde(default)]
     pub rules: Rules,
 }
@@ -341,6 +345,53 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
         }
     }
     drop(twin_groups);
+
+    // Folders entirely contained in another one: keep the container.
+    if let (Action::Quarantine, Some(min)) = (opts.action, opts.included_min_size) {
+        let inclusions = twins::find_inclusions(
+            index,
+            &TwinOptions {
+                min_bytes: min,
+                min_files: 1,
+            },
+        )?;
+        for inc in inclusions {
+            let Some(c) = &inc.container else { continue };
+            if !inc.dir.online
+                || !c.online
+                || guard.is_removed(&inc.dir.path)
+                || guard.is_removed(&c.path)
+                || guard.holds_keeper(&inc.dir.path)
+            {
+                continue;
+            }
+            let (Some(dm), Some(cm)) = (
+                entry_meta(index, inc.dir.entry_id)?,
+                entry_meta(index, c.entry_id)?,
+            ) else {
+                continue;
+            };
+            grp += 1;
+            let keeper = Member {
+                entry_id: c.entry_id,
+                volume_id: c.volume_id,
+                path: c.path.clone(),
+                mtime: cm.0,
+                phys: None,
+            };
+            let removed = Member {
+                entry_id: inc.dir.entry_id,
+                volume_id: inc.dir.volume_id,
+                path: inc.dir.path.clone(),
+                mtime: dm.0,
+                phys: None,
+            };
+            guard.keep_dir(&keeper.path);
+            guard.removed_dirs.insert(removed.path.clone());
+            emit(grp, "included", "keep", &keeper, true, inc.container_bytes)?;
+            emit(grp, "included", "quarantine", &removed, true, inc.bytes)?;
+        }
+    }
 
     if let Some(min) = opts.dupes_min_size {
         let mut cursor: Option<Vec<u8>> = None;

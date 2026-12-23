@@ -18,6 +18,7 @@
 	let action = $state<'quarantine' | 'hardlink'>('quarantine');
 	let withTwins = $state(true);
 	let twinsMin = $state(1 << 20);
+	let withIncluded = $state(true);
 	let withDupes = $state(true);
 	let dupesMin = $state(1 << 20);
 	let prefer = $state('');
@@ -46,6 +47,7 @@
 			action,
 			twins_min_size: action === 'quarantine' && withTwins ? twinsMin : null,
 			dupes_min_size: withDupes ? dupesMin : null,
+			included_min_size: action === 'quarantine' && withIncluded ? twinsMin : null,
 			rules: { prefer: lines(prefer), avoid: lines(avoid), avoid_copy_names: avoidCopyNames, tie }
 		};
 		try {
@@ -110,6 +112,10 @@
 				<select bind:value={twinsMin} disabled={!withTwins || action === 'hardlink'}>
 					{#each SIZES as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
 				</select>
+			</label>
+			<label class={['row', { disabled: action === 'hardlink' }]}>
+				<input type="checkbox" bind:checked={withIncluded} disabled={action === 'hardlink'} />
+				Folders contained in a bigger one (same size limit)
 			</label>
 			<label class="row">
 				<input type="checkbox" bind:checked={withDupes} />

@@ -76,6 +76,9 @@ enum Command {
         limit: usize,
         #[arg(long)]
         json: bool,
+        /// Folders entirely contained in another one (or scattered) instead.
+        #[arg(long)]
+        included: bool,
     },
     /// Recompute folder digests (done automatically after `scan`).
     Analyze,
@@ -386,6 +389,22 @@ async fn main() -> anyhow::Result<()> {
             min_files,
             limit,
             json,
+            included: true,
+        } => show_inclusions(
+            &open()?,
+            &TwinOptions {
+                min_bytes: min_size,
+                min_files,
+            },
+            limit,
+            json,
+        ),
+        Command::Twins {
+            min_size,
+            min_files,
+            limit,
+            json,
+            ..
         } => show_twins(
             &open()?,
             &TwinOptions {
@@ -730,6 +749,7 @@ fn plan_cmd(idx: &mut Index, cmd: PlanCmd) -> anyhow::Result<()> {
                 action,
                 twins_min_size: (!no_twins).then_some(twins_min),
                 dupes_min_size: (!no_dupes).then_some(dupes_min),
+                included_min_size: (!no_twins).then_some(twins_min),
                 rules: plan::Rules {
                     prefer,
                     avoid,
@@ -946,6 +966,45 @@ async fn node_cmd(index_path: &Path, cmd: NodeCmd) -> anyhow::Result<()> {
             sync::remove_node(&Index::open(index_path)?, id)?;
             refresh(index_path).await?;
             println!("Node {id} removed.");
+        }
+    }
+    Ok(())
+}
+
+fn show_inclusions(
+    idx: &Index,
+    opts: &TwinOptions,
+    limit: usize,
+    json: bool,
+) -> anyhow::Result<()> {
+    let all = twins::find_inclusions(idx, opts)?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&all)?);
+        return Ok(());
+    }
+    let total: u64 = all.iter().map(|i| i.reclaimable).sum();
+    println!(
+        "{} folders entirely duplicated elsewhere, {} reclaimable\n",
+        all.len(),
+        human_bytes(total)
+    );
+    let shown = if limit == 0 { all.len() } else { limit };
+    for (n, i) in all.iter().take(shown).enumerate() {
+        println!(
+            "#{:<4} {} ({} files, {})",
+            n + 1,
+            i.dir.path,
+            i.files,
+            human_bytes(i.bytes)
+        );
+        match &i.container {
+            Some(c) => println!(
+                "      ⊂ {} ({} files, {})",
+                c.path,
+                i.container_files,
+                human_bytes(i.container_bytes)
+            ),
+            None => println!("      every file has copies elsewhere, in several places"),
         }
     }
     Ok(())

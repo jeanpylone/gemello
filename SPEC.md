@@ -86,6 +86,8 @@ Seuls les fichiers en collision à l'étape *n* passent à l'étape *n+1*.
 - **F4.4 Similarité** : Jaccard pondéré par la taille ; seuil configurable (défaut 80 %).
 - **F4.5 Passage à l'échelle** : génération de candidats par **index inversé** (empreinte → dossiers qui la contiennent, en ignorant les empreintes ultra-fréquentes) puis **MinHash/LSH** pour les similarités ; on ne compare finement que les paires candidates.
 - **F4.6** Seuls les jumeaux **maximaux** sont rapportés : un groupe est masqué quand les parents de ses membres sont des dossiers distincts, jumeaux entre eux dans un autre groupe ; un dossier qui ne fait qu'envelopper un autre membre (`Backup/old/Photos`) est remplacé par le plus profond.
+- **F4.8 Inclusions** : dossiers dont 100 % des octets existent ailleurs sans être jumeaux — *contenus* dans un autre dossier (plus gros), ou *éparpillés*. Candidats : `dup_bytes = total_bytes` ; conteneur = plus profond dossier commun aux ancêtres de toutes les copies (hors ancêtres du dossier) ; on explore l'intérieur des dossiers éparpillés. Proposés dans les plans (le conteneur est gardé).
+- **F4.9 Comparaison** côte à côte de deux dossiers (identiques, déplacés/renommés, modifiés, seulement d'un côté) avec taux de couverture.
 - **F4.7** Dans un groupe « même contenu », les dossiers sont répartis en *variantes* : même variante = copies exactes (noms et structure).
 
 ### F5 — Catalogue hors ligne

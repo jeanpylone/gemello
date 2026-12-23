@@ -141,3 +141,83 @@ fn identical_copies_are_identical() {
     assert_eq!(groups[0].kind, TwinKind::Identical);
     assert_eq!(groups[0].dirs.len(), 2);
 }
+
+#[test]
+fn finds_included_and_scattered_folders() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("r");
+    let w = |rel: &str, d: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, d).unwrap();
+    };
+    let photos: Vec<Vec<u8>> = (0..6).map(|i| data(11 + i, 50_000 + i as usize)).collect();
+    for (i, p) in photos.iter().enumerate() {
+        w(&format!("Photos/2019/IMG_{i}.jpg"), p);
+    }
+    // A sorted subset, renamed: contained in Photos/2019.
+    w("Downloads/Tri/best-a.jpg", &photos[1]);
+    w("Downloads/Tri/best-b.jpg", &photos[4]);
+    // Copies of files spread over two folders: scattered.
+    let (x, y) = (data(3, 40_000), data(5, 41_000));
+    w("Music/x.flac", &x);
+    w("Docs/y.pdf", &y);
+    w("Mixed/x.flac", &x);
+    w("Mixed/y.pdf", &y);
+    // Holds a unique file: never reported.
+    w("Partial/IMG_0.jpg", &photos[0]);
+    w("Partial/unique.txt", &data(9, 30_000));
+
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+    let inc = twins::find_inclusions(
+        &idx,
+        &TwinOptions {
+            min_bytes: 1,
+            min_files: 1,
+        },
+    )
+    .unwrap();
+    let find = |name: &str| inc.iter().find(|i| i.dir.path.ends_with(name));
+    let tri = find("Downloads/Tri").expect("Tri reported");
+    assert_eq!(tri.kind, twins::InclusionKind::Contained);
+    assert!(
+        tri.container
+            .as_ref()
+            .unwrap()
+            .path
+            .ends_with("Photos/2019")
+    );
+    assert_eq!(tri.files, 2);
+    let mixed = find("/Mixed").expect("Mixed reported");
+    assert_eq!(mixed.kind, twins::InclusionKind::Scattered);
+    assert!(find("/Partial").is_none());
+    // Downloads only wraps Tri: the highest fully duplicated folder is reported.
+    assert!(
+        inc.iter()
+            .all(|i| !i.dir.path.ends_with("/Downloads") || i.dir.path.ends_with("Tri"))
+    );
+
+    // A contained folder inside a scattered one is still found.
+    w("Inbox/Tri2/a.jpg", &photos[2]);
+    w("Inbox/Tri2/b.jpg", &photos[3]);
+    w("Inbox/song.flac", &x);
+    let idx = index_of(&root, &tmp.path().join("i2.db"));
+    let inc = twins::find_inclusions(
+        &idx,
+        &TwinOptions {
+            min_bytes: 1,
+            min_files: 1,
+        },
+    )
+    .unwrap();
+    let inbox = inc
+        .iter()
+        .find(|i| i.dir.path.ends_with("/Inbox"))
+        .expect("Inbox");
+    assert_eq!(inbox.kind, twins::InclusionKind::Scattered);
+    let tri2 = inc
+        .iter()
+        .find(|i| i.dir.path.ends_with("Inbox/Tri2"))
+        .expect("Tri2");
+    assert_eq!(tri2.kind, twins::InclusionKind::Contained);
+}

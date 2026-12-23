@@ -481,6 +481,18 @@ impl<'a> ParentCache<'a> {
         }
     }
 
+    /// `a` is a strict ancestor of `b`.
+    pub(crate) fn is_ancestor(&mut self, a: i64, b: i64) -> Result<bool, IndexError> {
+        let mut cur = self.get(b)?;
+        while let Some(p) = cur {
+            if p == a {
+                return Ok(true);
+            }
+            cur = self.get(p)?;
+        }
+        Ok(false)
+    }
+
     pub(crate) fn get(&mut self, id: i64) -> Result<Option<i64>, IndexError> {
         if let Some(p) = self.map.get(&id) {
             return Ok(*p);
@@ -493,4 +505,266 @@ impl<'a> ParentCache<'a> {
         self.map.insert(id, p);
         Ok(p)
     }
+}
+
+// ---------------------------------------------------------------------------
+// Inclusions: folders whose every file also exists elsewhere
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum InclusionKind {
+    /// Every file has a copy inside one other folder (which holds more).
+    Contained,
+    /// Every file has a copy elsewhere, but spread over several places.
+    Scattered,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Inclusion {
+    pub kind: InclusionKind,
+    pub dir: TwinDir,
+    pub bytes: u64,
+    pub files: u64,
+    /// The smallest folder holding a copy of every file (contained only).
+    pub container: Option<TwinDir>,
+    pub container_bytes: u64,
+    pub container_files: u64,
+    /// Bytes freed by removing `dir`.
+    pub reclaimable: u64,
+}
+
+/// Folders entirely duplicated elsewhere but not twins of another folder
+/// (renamed subsets, sorted copies, partial backups), largest first.
+/// Only the highest such folder of a branch is reported.
+pub fn find_inclusions(index: &Index, opts: &TwinOptions) -> Result<Vec<Inclusion>, IndexError> {
+    const MAX_CANDIDATES: usize = 2000;
+    const MAX_FILES: usize = 20_000;
+    let conn = &index.conn;
+    // Fully duplicated folders whose parent is not fully duplicated.
+    let cands: Vec<(i64, i64, u64, u64, Vec<u8>)> = conn
+        .prepare(
+            "SELECT d.entry_id, e.volume_id, d.total_bytes, d.file_count, d.content_h
+             FROM dir_digests d JOIN entries e ON e.id = d.entry_id
+             LEFT JOIN dir_digests pd ON pd.entry_id = e.parent_id
+             WHERE d.total_bytes >= ?1 AND d.file_count >= ?2 AND d.dup_bytes = d.total_bytes
+               AND NOT (pd.entry_id IS NOT NULL AND pd.dup_bytes = pd.total_bytes AND pd.total_bytes > d.total_bytes)
+             ORDER BY d.total_bytes DESC
+             LIMIT ?3",
+        )?
+        .query_map(
+            params![opts.min_bytes as i64, opts.min_files.max(1) as i64, MAX_CANDIDATES as i64],
+            |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get::<_, i64>(2)? as u64,
+                    r.get::<_, i64>(3)? as u64,
+                    r.get(4)?,
+                ))
+            },
+        )?
+        .collect::<Result<_, _>>()?;
+
+    let mut parents = ParentCache::new(index);
+    let locator = VolumeLocator::new(index)?;
+    let mut resolver = PathResolver::new(index);
+    let volumes: HashMap<i64, String> = index
+        .volumes()?
+        .into_iter()
+        .map(|v| (v.id, v.display_name()))
+        .collect();
+    let mut same_content = conn.prepare_cached(
+        "SELECT entry_id FROM dir_digests WHERE content_h = ?1 AND entry_id != ?2",
+    )?;
+    let mut wrapped_child = conn.prepare_cached(
+        "SELECT count(*) FROM entries c JOIN dir_digests cd ON cd.entry_id = c.id
+         WHERE c.parent_id = ?1 AND c.kind = 1 AND cd.total_bytes = ?2 AND cd.file_count = ?3",
+    )?;
+
+    // Worklist: maximal candidates first; a scattered folder is explored
+    // further, since a sub-folder of it may be fully contained somewhere.
+    let mut work: std::collections::VecDeque<(i64, i64, u64, u64, Vec<u8>, bool)> = cands
+        .into_iter()
+        .map(|(d, v, b, f, c)| (d, v, b, f, c, true))
+        .collect();
+    let mut evaluated = 0usize;
+    let mut out = Vec::new();
+    while let Some((dir, volume_id, bytes, files, content, top)) = work.pop_front() {
+        evaluated += 1;
+        if evaluated > 5 * MAX_CANDIDATES {
+            break;
+        }
+        // A folder that only wraps a sub-folder: report the sub-folder.
+        if wrapped_child.query_row(params![dir, bytes as i64, files as i64], |r| {
+            r.get::<_, i64>(0)
+        })? > 0
+        {
+            continue;
+        }
+        // Exact twins (other than its own wrappers) are reported by `find_twins`.
+        let same: Vec<i64> = same_content
+            .query_map(params![content, dir], |r| r.get(0))?
+            .collect::<Result<_, _>>()?;
+        let mut is_twin = false;
+        for other in same {
+            let related = parents.is_ancestor(other, dir)? || parents.is_ancestor(dir, other)?;
+            if !related {
+                is_twin = true;
+                break;
+            }
+        }
+        if is_twin {
+            continue;
+        }
+        // Files of the subtree with their digest.
+        let mine: Vec<(i64, Vec<u8>)> = conn
+            .prepare_cached(
+                "WITH RECURSIVE sub(id) AS (
+                   SELECT ?1 UNION ALL SELECT e.id FROM entries e JOIN sub ON e.parent_id = sub.id
+                 )
+                 SELECT e.id, e.full_h FROM entries e JOIN sub ON e.id = sub.id
+                 WHERE e.kind = 0 AND e.full_h IS NOT NULL",
+            )?
+            .query_map([dir], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        if mine.is_empty() || mine.len() > MAX_FILES {
+            continue;
+        }
+        let own: HashSet<i64> = mine.iter().map(|m| m.0).collect();
+        let mut hashes: Vec<Vec<u8>> = mine.into_iter().map(|m| m.1).collect();
+        hashes.sort();
+        hashes.dedup();
+
+        // Folders holding a copy of every file, outside this folder.
+        let mut common: Option<HashSet<i64>> = None;
+        let mut complete = true;
+        for h in &hashes {
+            let copies: Vec<i64> = conn
+                .prepare_cached("SELECT id FROM entries WHERE full_h = ?1 AND kind = 0")?
+                .query_map([h], |r| r.get(0))?
+                .collect::<Result<Vec<i64>, _>>()?
+                .into_iter()
+                .filter(|id| !own.contains(id))
+                .collect();
+            if copies.is_empty() {
+                complete = false; // only duplicated inside the folder itself
+                break;
+            }
+            let mut holders = HashSet::new();
+            for c in copies {
+                let mut cur = parents.get(c)?;
+                while let Some(p) = cur {
+                    holders.insert(p);
+                    cur = parents.get(p)?;
+                }
+            }
+            common = Some(match common {
+                None => holders,
+                Some(prev) => prev.intersection(&holders).copied().collect(),
+            });
+        }
+        if !complete {
+            continue;
+        }
+        // An ancestor trivially "holds" the folder: drop them.
+        let mut ancestors = HashSet::new();
+        let mut cur = Some(dir);
+        while let Some(p) = cur {
+            ancestors.insert(p);
+            cur = parents.get(p)?;
+        }
+        let mut best: Option<(usize, i64)> = None;
+        for c in common.unwrap_or_default() {
+            if ancestors.contains(&c) {
+                continue;
+            }
+            let mut depth = 0;
+            let mut cur = parents.get(c)?;
+            while let Some(p) = cur {
+                depth += 1;
+                cur = parents.get(p)?;
+            }
+            if best.is_none_or(|(d, _)| depth > d) {
+                best = Some((depth, c));
+            }
+        }
+
+        let describe =
+            |id: i64, vol: i64, resolver: &mut PathResolver| -> Result<TwinDir, IndexError> {
+                let rel = resolver.dir(id)?;
+                let loc = locator.locate(vol, &rel);
+                Ok(TwinDir {
+                    entry_id: id,
+                    volume_id: vol,
+                    volume: volumes.get(&vol).cloned().unwrap_or_default(),
+                    online: loc.online,
+                    remote: loc.remote,
+                    path: loc.path,
+                    variant: 0,
+                })
+            };
+        let d = describe(dir, volume_id, &mut resolver)?;
+        let (kind, container, cb, cf) = match best {
+            Some((_, c)) => {
+                let (cvol, cbytes, cfiles): (i64, i64, i64) = conn.query_row(
+                    "SELECT e.volume_id, d.total_bytes, d.file_count FROM entries e
+                     JOIN dir_digests d ON d.entry_id = e.id WHERE e.id = ?1",
+                    [c],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )?;
+                (
+                    InclusionKind::Contained,
+                    Some(describe(c, cvol, &mut resolver)?),
+                    cbytes as u64,
+                    cfiles as u64,
+                )
+            }
+            None => (InclusionKind::Scattered, None, 0, 0),
+        };
+        if kind == InclusionKind::Scattered {
+            let children: Vec<(i64, i64, u64, u64, Vec<u8>)> = conn
+                .prepare_cached(
+                    "SELECT c.id, c.volume_id, cd.total_bytes, cd.file_count, cd.content_h
+                     FROM entries c JOIN dir_digests cd ON cd.entry_id = c.id
+                     WHERE c.parent_id = ?1 AND c.kind = 1 AND cd.dup_bytes = cd.total_bytes
+                       AND cd.total_bytes >= ?2 AND cd.file_count >= ?3",
+                )?
+                .query_map(
+                    params![dir, opts.min_bytes as i64, opts.min_files.max(1) as i64],
+                    |r| {
+                        Ok((
+                            r.get(0)?,
+                            r.get(1)?,
+                            r.get::<_, i64>(2)? as u64,
+                            r.get::<_, i64>(3)? as u64,
+                            r.get(4)?,
+                        ))
+                    },
+                )?
+                .collect::<Result<_, _>>()?;
+            for (c, v, b, f, h) in children {
+                work.push_back((c, v, b, f, h, false));
+            }
+            // Below the top, only containments are worth reporting.
+            if !top {
+                continue;
+            }
+        }
+        out.push(Inclusion {
+            kind,
+            dir: d,
+            bytes,
+            files,
+            container,
+            container_bytes: cb,
+            container_files: cf,
+            reclaimable: bytes,
+        });
+    }
+    out.sort_by(|a, b| {
+        b.reclaimable
+            .cmp(&a.reclaimable)
+            .then(a.dir.path.cmp(&b.dir.path))
+    });
+    Ok(out)
 }
