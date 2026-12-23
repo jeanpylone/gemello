@@ -27,10 +27,16 @@ fn index_of(root: &Path, db: &Path) -> Index {
     idx
 }
 
+/// `/`-separated path, without Windows' `\\?\` prefix.
+fn slashes(p: &str) -> String {
+    p.trim_start_matches(r"\\?\").replace('\\', "/")
+}
+
 fn tail(path: &str, root: &Path) -> String {
-    let root = fs::canonicalize(root).unwrap();
-    path.strip_prefix(root.to_str().unwrap())
-        .unwrap_or(path)
+    let root = slashes(fs::canonicalize(root).unwrap().to_str().unwrap());
+    let path = slashes(path);
+    path.strip_prefix(&root)
+        .unwrap_or(&path)
         .trim_start_matches('/')
         .to_string()
 }
@@ -177,16 +183,10 @@ fn finds_included_and_scattered_folders() {
         },
     )
     .unwrap();
-    let find = |name: &str| inc.iter().find(|i| i.dir.path.ends_with(name));
+    let find = |name: &str| inc.iter().find(|i| slashes(&i.dir.path).ends_with(name));
     let tri = find("Downloads/Tri").expect("Tri reported");
     assert_eq!(tri.kind, twins::InclusionKind::Contained);
-    assert!(
-        tri.container
-            .as_ref()
-            .unwrap()
-            .path
-            .ends_with("Photos/2019")
-    );
+    assert!(slashes(&tri.container.as_ref().unwrap().path).ends_with("Photos/2019"));
     assert_eq!(tri.files, 2);
     let mixed = find("/Mixed").expect("Mixed reported");
     assert_eq!(mixed.kind, twins::InclusionKind::Scattered);
@@ -194,7 +194,7 @@ fn finds_included_and_scattered_folders() {
     // Downloads only wraps Tri: the highest fully duplicated folder is reported.
     assert!(
         inc.iter()
-            .all(|i| !i.dir.path.ends_with("/Downloads") || i.dir.path.ends_with("Tri"))
+            .all(|i| !slashes(&i.dir.path).ends_with("/Downloads"))
     );
 
     // A contained folder inside a scattered one is still found.
@@ -212,12 +212,12 @@ fn finds_included_and_scattered_folders() {
     .unwrap();
     let inbox = inc
         .iter()
-        .find(|i| i.dir.path.ends_with("/Inbox"))
+        .find(|i| slashes(&i.dir.path).ends_with("/Inbox"))
         .expect("Inbox");
     assert_eq!(inbox.kind, twins::InclusionKind::Scattered);
     let tri2 = inc
         .iter()
-        .find(|i| i.dir.path.ends_with("Inbox/Tri2"))
+        .find(|i| slashes(&i.dir.path).ends_with("Inbox/Tri2"))
         .expect("Tri2");
     assert_eq!(tri2.kind, twins::InclusionKind::Contained);
 }

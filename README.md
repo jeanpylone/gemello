@@ -22,7 +22,11 @@ two folders share 92 % of their content — and shows it all on a visual map.
   verification right before acting, undo, and a purge that re-checks every kept copy.
 - **Built for big NAS volumes**: incremental rescans, bounded memory (10M+ files), static
   binaries, a QNAP package, a supervisor with signed self-updates and automatic rollback.
-- Search across every volume, picture previews, empty folders.
+- **Similar photos**: the same picture resized, recompressed, rotated or lightly edited,
+  found by perceptual fingerprints, with the best version highlighted.
+- **16 languages**, picked from the browser (right-to-left included).
+- **Zero-config network**: agents announce themselves on the LAN; pair with a short code.
+- Search across every volume, thumbnails, empty folders.
 
 ## Building
 
@@ -68,9 +72,10 @@ the release's `repo.xml` as a third-party *App Repository* to get updates from A
 Center. The package is not signed by QNAP yet: App Center must allow applications
 without a digital signature. Settings live in `gemello.conf` in the app folder:
 
-- `ROLE=agent` (default): the NAS indexes `ROOTS` and your computer's hub pairs with
-  it — the pairing line appears in **QTS › System Logs** (administrators only).
-- `ROLE=hub`: the whole application runs on the NAS (App Center *Open* button).
+- `ROLE=agent` (default): the NAS indexes `ROOTS` and your computer's hub finds it on
+  the network — its pairing code appears in **QTS › System Logs** (administrators only).
+- `ROLE=hub`: the whole application runs on the NAS (App Center *Open* button); QTS
+  administrators already signed in open it without the access key (`QTS_SSO`).
 
 Either way `gemello daemon` supervises it and installs signed updates of the program
 itself (with rollback) when `UPDATE_SOURCE` points to a release feed.

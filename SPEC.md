@@ -133,9 +133,10 @@ gemello pair <code>                      # appairage
 
 Sorties lisibles par défaut, `--json` pour l'automatisation.
 
-### F9 — Quasi-doublons *(plus tard, module optionnel)*
+### F9 — Quasi-doublons
 
-Images (pHash/dHash), audio (Chromaprint), vidéo (empreintes d'images clés).
+- **Photos similaires** ✓ (§15) : empreinte perceptuelle DCT de 64 bits, regroupement par distance de Hamming.
+- Plus tard : audio (Chromaprint), vidéo (empreintes d'images clés).
 
 ---
 
@@ -328,7 +329,8 @@ Par défaut le hub écoute sur `127.0.0.1:7460` (ouvert). Lié à une autre adre
 | **M4a** ✓ | Identité des nœuds, TLS épinglé, appairage par jeton, synchronisation incrémentale agent → hub, page *Nodes*. |
 | **M4b** ✓ | Empreintes à distance : doublons *entre* machines (le hub demande aux agents les empreintes manquantes ; RPC `Hash`, stockées aussi côté agent). |
 | **M4c** ✓ | Plans exécutés par l'agent propriétaire des fichiers (RPC `Act`, opérations élémentaires `ActRequest`). |
-| **M4d** | mDNS, démon superviseur pour l'agent, mises à jour des agents par le hub. |
+| **M4d** | ✓ mDNS et codes d'appairage (§16), ✓ démon superviseur pour l'agent ; reste : mises à jour des agents poussées par le hub. |
+| **M4e** ✓ | Interface en 16 langues (§17), photos similaires (§15), connexion unique QTS (§18). |
 | **M5** | Inclusion et similarité (MinHash/LSH), catalogue hors ligne des disques amovibles, diff côte à côte. |
 | **M6** | Quasi-doublons d'images ; connecteurs SFTP/S3. |
 
@@ -408,3 +410,39 @@ Testé de bout en bout (M2+) : amorçage, mise à jour 0.1.0 → 0.1.1 depuis l'
 - Après des actions distantes, le hub demande aux agents de rescanner les dossiers touchés, synchronise, puis recompare entre machines.
 - Le rafraîchissement local ne rescanne jamais un dossier « fantôme » (au-dessus d'une racine de scan) : il retire l'élément de l'index, ou scanne le dossier restauré lui-même.
 - Testé de bout en bout (agent local) : retrait sur le NAS avec gardé sur le PC, jumeau sur le NAS avec gardé sur le NAS, retrait sur le PC avec gardé sur le NAS, annulations, agent en lecture seule.
+
+## 15. Photos similaires
+
+- Empreinte **pHash DCT 64 bits** : niveaux de gris 32×32, DCT 2-D, les 8×8 basses fréquences comparées à leur médiane (hors composante continue). Images uniformes ignorées (pas d'information).
+- Décodage : JPEG via `jpeg-decoder` **à échelle réduite** (DCT 1/8 : 10× plus rapide), orientation EXIF appliquée (une photo tournée garde la même empreinte) ; PNG, WebP, GIF, BMP, TIFF via `image`. Fichiers de 16 Kio à 200 Mio.
+- Mémoire : **budget global de 256 Mio** entre décodages concurrents, estimé depuis l'en-tête (un JPEG progressif garde tous ses coefficients : ~3 octets/pixel) ; plafond d'allocation de 512 Mio par image (bombes de décompression). Mesuré : 58 Mpx progressif = 198 Mo seul, 390 Mo à 4 threads (au lieu de 1,4 Go sans budget).
+- Incrémental : table `phashes` (schéma v6) avec taille et mtime ; une image modifiée est recalculée, une supprimée disparaît (clé étrangère en cascade). Le hub calcule en tâche de fond, verrou de l'index pris seulement par lot.
+- Regroupement : **multi-index** sur les 8 octets de l'empreinte (deux empreintes à ≤ 7 bits partagent au moins un octet, par le principe des tiroirs), puis union-find. Les copies exactes (même BLAKE3) sont fusionnées : elles relèvent des doublons. Meilleure version = plus haute résolution, puis plus gros fichier, puis la plus ancienne.
+- Vignettes JPEG (320 px) mises en cache dans `<data>/thumbs/`, aussi utilisées par les cartes de doublons.
+- CLI `gemello similar [--distance 0-7]`, API `/api/similar`, `/api/similar/scan`, `/api/thumb/{id}`, page *Photos similaires* avec curseur de tolérance.
+- Testé : 12 fonds d'écran (2560×1600 à 9600×6000) et leurs variantes : réduits au tiers en qualité 55 (Δ 0-2), PNG éclairci (Δ 0), photo tournée avec orientation EXIF (Δ 0), copie exacte exclue ; aucun faux positif.
+- Limites : photos des agents distants pas encore analysées ; HEIC/RAW non décodés.
+
+## 16. Découverte sur le réseau local
+
+- L'agent s'annonce en mDNS/DNS-SD (`_gemello._tcp.local.`, crate `mdns-sd`) : nom, Device ID, version (`addr` si `--advertise`). **Jamais le jeton.** `--no-discovery` pour s'abstenir.
+- Le hub écoute en permanence et `/api/nodes` liste les agents entendus et pas encore appairés ; la page *Nœuds* propose de les associer avec le seul **code d'appairage** (`ABCD-EFGH-IJKL-MNOP`, le jeton affiché par groupes de 4, saisi sans tenir compte de la casse ni des tirets).
+- La sécurité est inchangée : le code reste indispensable et le TLS vérifie le Device ID annoncé.
+- QPKG : le code d'appairage figure dans le journal système QTS. Docker : le mDNS ne traverse pas le réseau *bridge* (utiliser `network_mode: host` ou la ligne `gemello://`).
+- Testé : découverte en ~2 s sur la machine, mauvais code refusé, bon code accepté (majuscules, tirets), agent appairé retiré de la liste.
+
+## 17. Interface multilingue
+
+- 16 langues : anglais (référence), chinois simplifié, hindi, espagnol, français, arabe (droite à gauche), bengali, portugais, russe, japonais, allemand, indonésien, turc, coréen, italien, vietnamien.
+- Langue choisie : préférence enregistrée, sinon première langue du navigateur disponible, sinon anglais ; sélecteur dans l'en-tête. Les langues autres que l'anglais sont chargées à la demande.
+- Couche maison sans dépendance (`web/src/lib/i18n.svelte.ts`) : messages à paramètres `{nom}`, pluriels par `Intl.PluralRules` (catégories CLDR de chaque langue), balisage limité (`<code>`, `<em>`, `<strong>`, `<br>`) avec paramètres échappés. Nombres, pourcentages, durées et dates relatives par `Intl`.
+- RTL : `dir="rtl"`, propriétés CSS logiques, tailles isolées (« 3,7 MiB » lisible), chemins toujours affichés de gauche à droite.
+- `scripts/check-i18n.ts` (lancé par `npm run check`) vérifie chaque traduction : clés inconnues, paramètres, balisage, catégories de pluriel ; les clés manquantes retombent sur l'anglais.
+- Traductions produites par IA : relecture par des locuteurs natifs bienvenue.
+
+## 18. Connexion unique QTS
+
+- `gemello serve --qts-auth http://127.0.0.1:8080` (activé par le QPKG en rôle hub, `QTS_SSO=yes`) : un **administrateur** connecté à QTS sur ce NAS ouvre Gemello sans la clé d'accès.
+- Le navigateur envoie les cookies QTS (`NAS_SID`, ou `qtoken` + `NAS_USER`) à tous les ports du NAS ; le hub les fait valider par `authLogin.cgi` (`authPassed` et `isAdmin` = 1, comme le paquet Tailscale pour QNAP). Verdict mis en cache 60 s.
+- Les cookies QTS ne sont pas `SameSite` : sous session QTS, toute requête de modification doit porter l'en-tête `x-gemello` (ajouté par l'interface ; un formulaire d'un autre site ne peut pas l'envoyer). La clé d'accès reste valable.
+- Testé avec un QTS simulé : administrateur (sid ou qtoken) 200, utilisateur 401, session invalide 401, POST sans en-tête 403, cache effectif. **Non testé sur un vrai QTS** ; si QTS est servi en HTTPS seul avec des cookies `Secure`, ils ne sont pas envoyés au hub en HTTP.

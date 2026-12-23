@@ -174,8 +174,10 @@ fn quarantine_plan_execute_undo_purge() {
     assert_eq!(dupes::find_duplicates(&f.idx, 1).unwrap().len(), 4);
     // Undo leaves no empty quarantine behind.
     assert!(plan_quarantines(&f.idx, &f.root, id).is_empty());
-    // ... nor the quarantine folder itself, when it is this test's own.
-    #[cfg(unix)]
+    // ... nor the quarantine folder itself, when it is this test's own
+    // (on Linux: /tmp is skipped, so each test has its own; macOS and
+    // Windows runners share one above the temporary folders).
+    #[cfg(target_os = "linux")]
     assert!(quarantine_dirs(&f.root).is_empty());
 
     // A new plan, executed then purged: the quarantine is gone for good.
