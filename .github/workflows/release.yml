@@ -72,7 +72,10 @@ jobs:
           path: dist/*
 
   publish:
-    needs: build
+    needs: [web, build]
+    # A platform whose runner never came (macOS capacity) must not block the
+    # others: publish whatever was built, as long as Linux made it.
+    if: ${{ !cancelled() && needs.web.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
