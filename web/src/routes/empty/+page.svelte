@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, type EmptyDirs } from '#lib/api.ts';
-	import { count } from '#lib/format.ts';
+	import { t, th } from '#lib/i18n.svelte.ts';
 	import PathLabel from '#lib/components/PathLabel.svelte';
 
 	let data = $state<EmptyDirs | null>(null);
@@ -9,20 +9,17 @@
 	});
 </script>
 
-<svelte:head><title>Empty folders · Gemello</title></svelte:head>
+<svelte:head><title>{t('empty.title')} · Gemello</title></svelte:head>
 
-<h1>Empty folders</h1>
-<p class="sub">
-	Folders without a single file below them, often left behind by past reorganisations. Only the
-	highest one of each branch is listed.
-</p>
+<h1>{t('empty.title')}</h1>
+<p class="sub">{t('empty.intro')}</p>
 {#if data}
-	<p><strong class="num">{count(data.total)}</strong> empty folders</p>
+	<p class="num">{@html th('empty.total', { n: data.total })}</p>
 	<div class="card list">
 		{#each data.items as d (d.entry_id)}
 			<div class="row"><PathLabel path={d.path} online={d.online} /></div>
 		{:else}
-			<p class="empty">No empty folder.</p>
+			<p class="empty">{t('empty.none')}</p>
 		{/each}
 	</div>
 {/if}

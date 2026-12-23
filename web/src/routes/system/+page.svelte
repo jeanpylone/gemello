@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { api, type SystemAction, type SystemStatus } from '#lib/api.ts';
 	import { ago, bytes, duration, time } from '#lib/format.ts';
+	import { t, th, type Key } from '#lib/i18n.svelte.ts';
+	import en from '#lib/i18n/en.ts';
 
 	let status = $state<SystemStatus | null>(null);
 	let error = $state<string | null>(null);
@@ -36,41 +38,46 @@
 		}
 	}
 
-	const STATE_LABEL: Record<string, string> = {
-		starting: 'Starting',
-		running: 'Running',
-		probation: 'Testing new version',
-		restarting: 'Restarting',
-		degraded: 'Degraded',
-		updating: 'Updating',
-		stopping: 'Stopping'
-	};
+	/** An API enum value through `<prefix>.<value>`, or the raw value if unknown. */
+	function label(prefix: string, value: string): string {
+		const k = `${prefix}.${value}`;
+		return k in en ? t(k as Key) : value;
+	}
+	/** "Version X is available (released …)." with the details muted. */
+	function available(a: { version: string; released: number; source: string }): string {
+		const details = th('system.released', { ago: ago(a.released), source: a.source });
+		return th('system.available', { version: a.version, details: '{details}' }).replace(
+			'{details}',
+			`<span class="muted">${details}</span>`
+		);
+	}
 	const now = () => Date.now() / 1000;
 </script>
 
-<svelte:head><title>System · Gemello</title></svelte:head>
+<svelte:head><title>{t('system.title')} · Gemello</title></svelte:head>
 
-<h1>System</h1>
-<p class="sub">Health of the Gemello service and its updates.</p>
+<h1>{t('system.title')}</h1>
+<p class="sub">{t('system.intro')}</p>
 
 {#if error}<p class="error">{error}</p>{/if}
 
 {#if status && !status.supervised}
 	<div class="card">
-		<h2>Not supervised</h2>
+		<h2>{t('system.not_supervised')}</h2>
 		<p>
-			This hub (v{status.version}) runs without <code class="mono">gemello daemon</code>: no
-			automatic restart, health monitoring or updates.
+			{@html th('system.not_supervised_text', { version: status.version, cmd: 'gemello daemon' })}
 		</p>
 		<p class="muted">
-			Start it with <code class="mono">gemello daemon --source /path/to/releases</code> instead of
-			<code class="mono">gemello serve</code>.
+			{@html th('system.start_with', {
+				daemon: 'gemello daemon --source /path/to/releases',
+				serve: 'gemello serve'
+			})}
 		</p>
 	</div>
 {:else if sup}
 	<section class="tiles">
 		<div class="card tile">
-			<span class="label">Service</span>
+			<span class="label">{t('system.service')}</span>
 			<span
 				class={[
 					'value',
@@ -79,42 +86,47 @@
 						warn: ['probation', 'updating', 'starting'].includes(sup.state),
 						bad: ['degraded', 'restarting'].includes(sup.state)
 					}
-				]}>{STATE_LABEL[sup.state] ?? sup.state}</span
+				]}>{label('system.state', sup.state)}</span
 			>
 			<span class="hint">
 				{#if sup.worker}
-					v{sup.worker.version} · up {duration(now() - sup.worker.started_at)} · pid {sup.worker
-						.pid}
+					{t('system.worker', {
+						version: sup.worker.version,
+						uptime: duration(now() - sup.worker.started_at),
+						pid: String(sup.worker.pid)
+					})}
 				{:else}
-					worker not running{sup.last_exit ? ` — ${sup.last_exit}` : ''}
+					{sup.last_exit
+						? t('system.worker_down_exit', { exit: sup.last_exit })
+						: t('system.worker_down')}
 				{/if}
 			</span>
 		</div>
 		<div class="card tile">
-			<span class="label">Health</span>
+			<span class="label">{t('system.health')}</span>
 			<span class={['value', { ok: sup.worker?.healthy, bad: sup.worker && !sup.worker.healthy }]}>
-				{sup.worker?.healthy ? 'Healthy' : 'Not responding'}
+				{sup.worker?.healthy ? t('system.healthy') : t('system.not_responding')}
 			</span>
 			<span class="hint">
 				{sup.worker?.last_health_ok
-					? `last check ${ago(sup.worker.last_health_ok)}`
-					: 'no answer yet'}
-				· {sup.restarts} restart{sup.restarts === 1 ? '' : 's'}
-				{#if sup.worker?.rss_bytes}· {bytes(sup.worker.rss_bytes)} RAM{/if}
+					? t('system.last_health', { ago: ago(sup.worker.last_health_ok) })
+					: t('system.no_answer')}
+				· {t('system.restarts', { n: sup.restarts })}
+				{#if sup.worker?.rss_bytes}· {t('system.ram', { size: bytes(sup.worker.rss_bytes) })}{/if}
 			</span>
 		</div>
 		<div class="card tile">
-			<span class="label">Index</span>
+			<span class="label">{t('system.index')}</span>
 			<span class={['value', { ok: sup.integrity?.ok, bad: sup.integrity && !sup.integrity.ok }]}>
 				{sup.index_bytes !== null ? bytes(sup.index_bytes) : '—'}
 			</span>
 			<span class="hint">
-				{sup.disk_free_bytes !== null ? `${bytes(sup.disk_free_bytes)} free` : ''}
-				· integrity {sup.integrity
+				{sup.disk_free_bytes !== null ? t('system.free', { size: bytes(sup.disk_free_bytes) }) : ''}
+				· {sup.integrity
 					? sup.integrity.ok
-						? `ok ${ago(sup.integrity.at)}`
-						: sup.integrity.message
-					: 'not checked yet'}
+						? t('system.integrity.ok', { ago: ago(sup.integrity.at) })
+						: t('system.integrity.failed', { message: sup.integrity.message })
+					: t('system.integrity.none')}
 			</span>
 		</div>
 	</section>
@@ -122,40 +134,23 @@
 	<section class="card update">
 		<div class="row">
 			<div>
-				<h2>Updates</h2>
+				<h2>{t('system.updates')}</h2>
 				{#if sup.policy === 'off'}
-					<p class="muted">Disabled (<code class="mono">--no-update</code>).</p>
+					<p class="muted">{@html th('system.disabled', { flag: '--no-update' })}</p>
 				{:else if sup.available}
-					<p>
-						<strong>Version {sup.available.version}</strong> is available
-						<span class="muted"
-							>(released {ago(sup.available.released)}, {sup.available.source})</span
-						>.
-					</p>
+					<p>{@html available(sup.available)}</p>
 					{#if sup.available.schema_change}
-						<p class="muted">
-							It upgrades the index format: the index is backed up first and restored if the new
-							version fails.
-						</p>
+						<p class="muted">{t('system.schema_change')}</p>
 					{/if}
 				{:else}
 					<p>
-						Up to date (v{sup.current}).
-						<span class="muted">Last check {ago(sup.last_check)}.</span>
+						{t('system.up_to_date', { version: sup.current ?? '?' })}
+						<span class="muted">{t('system.last_check', { ago: ago(sup.last_check) })}</span>
 					</p>
 				{/if}
 				<p class="muted small">
-					Mode: <strong
-						>{sup.policy === 'auto'
-							? 'automatic'
-							: sup.policy === 'notify'
-								? 'ask before installing'
-								: 'off'}</strong
-					>. Releases are verified (Ed25519 signature, SHA-256), tested for 60 s and rolled back
-					automatically if unhealthy.
-					{#if sup.sources.length === 0}No update source configured (<code class="mono"
-							>--source</code
-						>).{/if}
+					{@html th('system.mode', { mode: label('system.policy', sup.policy) })}
+					{#if sup.sources.length === 0}{@html th('system.no_source', { flag: '--source' })}{/if}
 				</p>
 			</div>
 			<div class="actions">
@@ -165,12 +160,14 @@
 						disabled={pending !== null || sup.state === 'probation' || sup.state === 'updating'}
 						onclick={() => act('install', sup.available?.version)}
 					>
-						{pending === 'install' ? 'Installing…' : `Install ${sup.available.version}`}
+						{pending === 'install'
+							? t('system.installing')
+							: t('system.install', { version: sup.available.version })}
 					</button>
 				{/if}
 				{#if sup.policy !== 'off'}
 					<button disabled={pending !== null} onclick={() => act('check')}>
-						{pending === 'check' ? 'Checking…' : 'Check now'}
+						{pending === 'check' ? t('system.checking') : t('system.check_now')}
 					</button>
 				{/if}
 			</div>
@@ -187,31 +184,33 @@
 
 	<section class="cols">
 		<div class="card">
-			<h2>Versions</h2>
+			<h2>{t('system.versions')}</h2>
 			<ul class="versions">
 				{#each [...sup.installed].reverse() as v (v)}
 					<li class="mono">
 						{v}
-						{#if v === sup.current}<span class="badge acc">current</span>{/if}
-						{#if v === sup.previous}<span class="badge">previous</span>{/if}
-						{#if v === sup.daemon_version}<span class="badge">bootstrap</span>{/if}
+						{#if v === sup.current}<span class="badge acc">{t('system.current')}</span>{/if}
+						{#if v === sup.previous}<span class="badge">{t('system.previous')}</span>{/if}
+						{#if v === sup.daemon_version}<span class="badge">{t('system.bootstrap')}</span>{/if}
 					</li>
 				{/each}
 				{#each sup.bad as v (v)}
-					<li class="mono muted">{v} <span class="badge dup">failed, blocked</span></li>
+					<li class="mono muted">{v} <span class="badge dup">{t('system.blocked')}</span></li>
 				{/each}
 			</ul>
 			<div class="actions left">
-				<button disabled={pending !== null} onclick={() => act('restart')}>Restart service</button>
+				<button disabled={pending !== null} onclick={() => act('restart')}
+					>{t('system.restart')}</button
+				>
 				{#if sup.previous}
 					<button disabled={pending !== null} onclick={() => act('rollback')}>
-						Roll back to {sup.previous}
+						{t('system.rollback', { version: sup.previous })}
 					</button>
 				{/if}
 			</div>
 		</div>
 		<div class="card">
-			<h2>Events</h2>
+			<h2>{t('system.events')}</h2>
 			<ol class="events">
 				{#each sup.events.slice(0, 30) as e, i (i)}
 					<li class={e.level}>
@@ -223,7 +222,7 @@
 		</div>
 	</section>
 {:else if !error}
-	<p class="sub">Loading…</p>
+	<p class="sub">{t('common.loading')}</p>
 {/if}
 
 <style>
@@ -267,6 +266,9 @@
 	}
 	.update p {
 		margin: 0 0 6px;
+	}
+	.update :global(.muted) {
+		color: var(--muted);
 	}
 	.row {
 		display: flex;
@@ -323,14 +325,14 @@
 		grid-template-columns: 90px 1fr;
 		gap: 12px;
 		font-size: 13px;
-		padding-left: 8px;
-		border-left: 3px solid var(--border);
+		padding-inline-start: 8px;
+		border-inline-start: 3px solid var(--border);
 	}
 	.events li.warn {
-		border-left-color: var(--accent);
+		border-inline-start-color: var(--accent);
 	}
 	.events li.error {
-		border-left-color: var(--dup);
+		border-inline-start-color: var(--dup);
 	}
 	.events time {
 		color: var(--muted);

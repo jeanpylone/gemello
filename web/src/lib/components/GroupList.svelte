@@ -3,22 +3,25 @@
 	import type { Page } from '#lib/api.ts';
 	import { bytes, count } from '#lib/format.ts';
 	import { page } from '$app/state';
+	import { t, th, type Key } from '#lib/i18n.svelte.ts';
 
 	type Props = {
 		load: (p: { min_size: number; offset: number; limit: number }) => Promise<Page<T>>;
 		item: Snippet<[T]>;
-		noun: string;
+		/** Plural message for the group count, e.g. "{n} groups of files". */
+		countKey: Key;
 		defaultMin: number;
 		note?: string;
 	};
-	let { load, item, noun, defaultMin, note }: Props = $props();
+	let { load, item, countKey, defaultMin, note }: Props = $props();
 
-	const SIZES = [
-		{ label: 'any size', value: 1 },
-		{ label: '≥ 1 MiB', value: 1 << 20 },
-		{ label: '≥ 10 MiB', value: 10 << 20 },
-		{ label: '≥ 100 MiB', value: 100 << 20 },
-		{ label: '≥ 1 GiB', value: 1 << 30 }
+	/** Size thresholds: `n` `unit` (no `n`: any size). */
+	const SIZES: { value: number; n?: number; unit?: string }[] = [
+		{ value: 1 },
+		{ value: 1 << 20, n: 1, unit: 'MiB' },
+		{ value: 10 << 20, n: 10, unit: 'MiB' },
+		{ value: 100 << 20, n: 100, unit: 'MiB' },
+		{ value: 1 << 30, n: 1, unit: 'GiB' }
 	];
 	const PAGE = 50;
 
@@ -60,13 +63,17 @@
 
 <div class="bar">
 	<span class="num">
-		<strong>{count(total)}</strong> groups of {noun} ·
-		<strong class="dup">{bytes(reclaimable)}</strong> reclaimable
+		{@html th(countKey, { n: total })} ·
+		<span class="dup">{@html th('groups.reclaimable', { size: bytes(reclaimable) })}</span>
 	</span>
 	<label>
-		Size
+		{t('groups.size')}
 		<select bind:value={minSize}>
-			{#each SIZES as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
+			{#each SIZES as s (s.value)}<option value={s.value}
+					>{s.n
+						? t('groups.at_least', { size: `${count(s.n)} ${s.unit}` })
+						: t('groups.any_size')}</option
+				>{/each}
 		</select>
 	</label>
 </div>
@@ -79,19 +86,21 @@
 	{#each items as g, i (i)}
 		{@render item(g)}
 	{:else}
-		{#if !loading && hidden === 0}<p class="card empty">Nothing found.</p>{/if}
+		{#if !loading && hidden === 0}<p class="card empty">{t('groups.nothing')}</p>{/if}
 	{/each}
 </div>
 {#if hidden > 0}
 	<p class="hidden-note">
-		{count(hidden)} smaller groups are hidden by the size filter.
-		<button onclick={() => (minSize = 1)}>Show all sizes</button>
+		{t('groups.hidden', { n: hidden })}
+		<button onclick={() => (minSize = 1)}>{t('groups.show_all')}</button>
 	</p>
 {/if}
 {#if items.length < total}
 	<div class="more">
 		<button onclick={() => fetchPage(false)} disabled={loading}>
-			{loading ? 'Loading…' : `Show ${Math.min(PAGE, total - items.length)} more`}
+			{loading
+				? t('common.loading')
+				: t('groups.show_more', { n: Math.min(PAGE, total - items.length) })}
 		</button>
 	</div>
 {/if}

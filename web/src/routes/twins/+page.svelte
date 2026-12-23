@@ -5,49 +5,47 @@
 	import InclusionCard from '#lib/components/InclusionCard.svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
+	import { t, th } from '#lib/i18n.svelte.ts';
 
 	const tab = $derived(page.url.searchParams.get('tab') === 'included' ? 'included' : 'twins');
 </script>
 
-<svelte:head><title>Twin folders · Gemello</title></svelte:head>
+<svelte:head><title>{t('twins.title')} · Gemello</title></svelte:head>
 
-<h1>Twin folders</h1>
-<p class="sub">
-	Folders holding the same files. <em>Identical</em> copies also share names and layout;
-	<em>same content</em> means the files were renamed or reorganised (letters mark each layout).
-	<em>Included</em> folders are entirely contained in a bigger one.
-</p>
+<h1>{t('twins.title')}</h1>
+<p class="sub">{@html th('twins.intro')}</p>
 
 <div class="tabs" role="tablist">
 	<button
 		role="tab"
 		aria-selected={tab === 'twins'}
 		class={{ on: tab === 'twins' }}
-		onclick={() => goto('/twins', { replaceState: true })}>Twins</button
+		onclick={() => goto('/twins', { replaceState: true })}>{t('twins.tab_twins')}</button
 	>
 	<button
 		role="tab"
 		aria-selected={tab === 'included'}
 		class={{ on: tab === 'included' }}
-		onclick={() => goto('/twins?tab=included', { replaceState: true })}>Included</button
+		onclick={() => goto('/twins?tab=included', { replaceState: true })}
+		>{t('twins.tab_included')}</button
 	>
 </div>
 
 {#if tab === 'twins'}
 	<GroupList
 		load={api.twins}
-		noun="folders"
+		countKey="groups.count_folders"
 		defaultMin={1 << 20}
-		note="Groups can overlap (a folder and its sub-folder may appear in different groups): plans compute the exact savings."
+		note={t('twins.note')}
 	>
 		{#snippet item(g: TwinGroup)}<TwinCard group={g} />{/snippet}
 	</GroupList>
 {:else}
 	<GroupList
 		load={api.inclusions}
-		noun="included folders"
+		countKey="groups.count_included"
 		defaultMin={1 << 20}
-		note="A scattered folder can contain sub-folders that are fully contained elsewhere: both are listed."
+		note={t('twins.included_note')}
 	>
 		{#snippet item(i: Inclusion)}<InclusionCard inc={i} />{/snippet}
 	</GroupList>

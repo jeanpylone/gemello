@@ -2,6 +2,7 @@
 	import { api, type DupGroup } from '#lib/api.ts';
 	import { bytes } from '#lib/format.ts';
 	import PathLabel from './PathLabel.svelte';
+	import { t } from '#lib/i18n.svelte.ts';
 
 	let { group }: { group: DupGroup } = $props();
 
@@ -13,8 +14,9 @@
 
 <article class="card">
 	<div class="head">
-		<span class="badge dup num">{bytes(group.reclaimable)} reclaimable</span>
-		<span class="meta num">{group.files.length} copies × {bytes(group.size)}</span>
+		<span class="badge dup num">{t('card.reclaimable', { size: bytes(group.reclaimable) })}</span>
+		<span class="meta num">{t('card.copies', { n: group.files.length })} × {bytes(group.size)}</span
+		>
 	</div>
 	<div class="body">
 		{#if preview && !broken}
@@ -30,11 +32,11 @@
 			{#each group.files as f (f.entry_id)}
 				<li>
 					<PathLabel path={f.path} online={f.online} />
-					{#if f.hardlink}<span class="badge" title="Shares its data with another copy"
-							>hard link</span
+					{#if f.hardlink}<span class="badge" title={t('card.hardlink_title')}
+							>{t('card.hardlink')}</span
 						>{/if}
-					{#if f.remote}<span class="badge acc">remote</span>{:else if !f.online}<span class="badge"
-							>offline</span
+					{#if f.remote}<span class="badge acc">{t('card.remote')}</span>{:else if !f.online}<span
+							class="badge">{t('card.offline')}</span
 						>{/if}
 				</li>
 			{/each}
@@ -52,7 +54,7 @@
 	.meta {
 		color: var(--muted);
 		font-size: 13px;
-		margin-left: auto;
+		margin-inline-start: auto;
 	}
 	.body {
 		display: flex;

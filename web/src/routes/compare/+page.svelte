@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { api, type CompareStatus, type Comparison } from '#lib/api.ts';
 	import { bytes, count, percent } from '#lib/format.ts';
+	import { t, th } from '#lib/i18n.svelte.ts';
 	import PathLabel from '#lib/components/PathLabel.svelte';
 
 	const a = $derived(Number(page.url.searchParams.get('a')));
@@ -22,13 +23,7 @@
 			.catch((e: Error) => (error = e.message));
 	});
 
-	const LABEL: Record<CompareStatus, string> = {
-		same: 'Identical',
-		moved: 'Moved or renamed',
-		changed: 'Changed',
-		only_a: 'Only on the left',
-		only_b: 'Only on the right'
-	};
+	const label = (s: CompareStatus) => t(`compare.status.${s}`);
 	const rows = $derived(
 		cmp?.rows.filter((r) =>
 			filter === 'all'
@@ -43,36 +38,39 @@
 	}
 </script>
 
-<svelte:head><title>Compare · Gemello</title></svelte:head>
+<svelte:head><title>{t('compare.head_title')} · Gemello</title></svelte:head>
 
-<h1>Compare folders</h1>
-<p class="sub">
-	Files are matched by content: a renamed or moved file still counts as present on both sides.
-</p>
+<h1>{t('compare.title')}</h1>
+<p class="sub">{t('compare.intro')}</p>
 
 {#if error}<p class="error">{error}</p>{/if}
 
 {#if cmp}
 	<div class="sides">
 		<div class="card side">
-			<span class="label">Left</span>
+			<span class="label">{t('compare.left')}</span>
 			<PathLabel path={cmp.a.path} />
-			<span class="num hint">{count(cmp.a.files)} files · {bytes(cmp.a.bytes)}</span>
+			<span class="num hint">{t('common.files', { n: cmp.a.files })} · {bytes(cmp.a.bytes)}</span>
 		</div>
-		<button class="swap" onclick={swap} title="Swap sides" aria-label="Swap sides">⇄</button>
+		<button class="swap" onclick={swap} title={t('compare.swap')} aria-label={t('compare.swap')}
+			>⇄</button
+		>
 		<div class="card side">
-			<span class="label">Right</span>
+			<span class="label">{t('compare.right')}</span>
 			<PathLabel path={cmp.b.path} />
-			<span class="num hint">{count(cmp.b.files)} files · {bytes(cmp.b.bytes)}</span>
+			<span class="num hint">{t('common.files', { n: cmp.b.files })} · {bytes(cmp.b.bytes)}</span>
 		</div>
 	</div>
 
 	<div class="card coverage">
 		<div class="cov-head">
-			<strong class="num">{percent(cmp.counts.a_bytes_in_b, cmp.a.bytes)}</strong>
-			<span>of the left folder already exists on the right</span>
+			<span
+				>{@html th('compare.coverage', {
+					pct: percent(cmp.counts.a_bytes_in_b, cmp.a.bytes)
+				})}</span
+			>
 		</div>
-		<div class="bar" role="img" aria-label="Coverage of the left folder by the right one">
+		<div class="bar" role="img" aria-label={t('compare.coverage_label')}>
 			<span class="same" style:flex-grow={cmp.counts.same}></span>
 			<span class="moved" style:flex-grow={cmp.counts.moved}></span>
 			<span class="changed" style:flex-grow={cmp.counts.changed}></span>
@@ -80,27 +78,28 @@
 		</div>
 		<div class="chips">
 			<button class={['chip', { on: filter === 'diff' }]} onclick={() => (filter = 'diff')}
-				>Differences <b>{count(cmp.counts.only_a + cmp.counts.changed + cmp.counts.only_b)}</b
-				></button
+				>{t('compare.filter.diff')}
+				<b>{count(cmp.counts.only_a + cmp.counts.changed + cmp.counts.only_b)}</b></button
 			>
 			<button class={['chip same', { on: filter === 'same' }]} onclick={() => (filter = 'same')}
-				>Identical <b>{count(cmp.counts.same)}</b></button
+				>{t('compare.filter.same')} <b>{count(cmp.counts.same)}</b></button
 			>
 			<button class={['chip moved', { on: filter === 'moved' }]} onclick={() => (filter = 'moved')}
-				>Moved / renamed <b>{count(cmp.counts.moved)}</b></button
+				>{t('compare.filter.moved')} <b>{count(cmp.counts.moved)}</b></button
 			>
 			<button
 				class={['chip changed', { on: filter === 'changed' }]}
-				onclick={() => (filter = 'changed')}>Changed <b>{count(cmp.counts.changed)}</b></button
+				onclick={() => (filter = 'changed')}
+				>{t('compare.filter.changed')} <b>{count(cmp.counts.changed)}</b></button
 			>
 			<button class={['chip only', { on: filter === 'only_a' }]} onclick={() => (filter = 'only_a')}
-				>Only left <b>{count(cmp.counts.only_a)}</b></button
+				>{t('compare.filter.only_a')} <b>{count(cmp.counts.only_a)}</b></button
 			>
 			<button class={['chip', { on: filter === 'only_b' }]} onclick={() => (filter = 'only_b')}
-				>Only right <b>{count(cmp.counts.only_b)}</b></button
+				>{t('compare.filter.only_b')} <b>{count(cmp.counts.only_b)}</b></button
 			>
 			<button class={['chip', { on: filter === 'all' }]} onclick={() => (filter = 'all')}
-				>All</button
+				>{t('compare.filter.all')}</button
 			>
 		</div>
 	</div>
@@ -109,17 +108,17 @@
 		{#each rows as r, i (i)}
 			<div class={['line', r.status]}>
 				<span class="mono cell">{r.a ?? ''}</span>
-				<span class="st">{LABEL[r.status]}</span>
+				<span class="st">{label(r.status)}</span>
 				<span class="mono cell">{r.b ?? ''}</span>
 				<span class="num size">{bytes(r.size)}</span>
 			</div>
 		{:else}
-			<p class="empty">Nothing in this category.</p>
+			<p class="empty">{t('compare.nothing')}</p>
 		{/each}
-		{#if cmp.truncated}<p class="hint pad">Showing the first rows only.</p>{/if}
+		{#if cmp.truncated}<p class="hint pad">{t('compare.truncated')}</p>{/if}
 	</div>
 {:else if !error}
-	<p class="sub">Comparing…</p>
+	<p class="sub">{t('compare.comparing')}</p>
 {/if}
 
 <style>
@@ -158,9 +157,11 @@
 		align-items: baseline;
 		margin-bottom: 10px;
 	}
-	.cov-head strong {
+	.cov-head :global(strong) {
 		font-size: 24px;
 		color: var(--ok);
+		font-variant-numeric: tabular-nums;
+		margin-inline-end: 4px;
 	}
 	.bar {
 		display: flex;
@@ -244,7 +245,7 @@
 		background: var(--dup-soft);
 	}
 	.size {
-		text-align: right;
+		text-align: end;
 		color: var(--muted);
 		font-size: 12.5px;
 	}

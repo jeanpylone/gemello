@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { api, type SearchHit } from '#lib/api.ts';
 	import { bytes } from '#lib/format.ts';
+	import { t } from '#lib/i18n.svelte.ts';
 	import PathLabel from '#lib/components/PathLabel.svelte';
 
 	const q = $derived(page.url.searchParams.get('q') ?? '');
@@ -17,10 +18,10 @@
 	});
 </script>
 
-<svelte:head><title>Search · Gemello</title></svelte:head>
+<svelte:head><title>{t('search.title')} · Gemello</title></svelte:head>
 
-<h1>Search</h1>
-<p class="sub">Names containing “{q}”, on every indexed volume and node.</p>
+<h1>{t('search.title')}</h1>
+<p class="sub">{t('search.intro', { q })}</p>
 
 {#if error}<p class="error">{error}</p>{/if}
 {#if hits}
@@ -35,17 +36,18 @@
 				{:else}
 					<span class="grow"><PathLabel path={h.path} online={h.online} /></span>
 				{/if}
-				{#if h.remote}<span class="badge acc">remote</span>{/if}
-				{#if h.copies > 0}<span class="badge dup">{h.copies + 1} copies</span>{/if}
+				{#if h.remote}<span class="badge acc">{t('search.remote')}</span>{/if}
+				{#if h.copies > 0}<span class="badge dup">{t('search.copies', { n: h.copies + 1 })}</span
+					>{/if}
 				<span class="num size">{bytes(h.size)}</span>
 			</div>
 		{:else}
-			<p class="empty">Nothing found.</p>
+			<p class="empty">{t('search.none')}</p>
 		{/each}
 	</div>
-	{#if hits.length >= 200}<p class="sub">First 200 results.</p>{/if}
+	{#if hits.length >= 200}<p class="sub">{t('search.limit', { n: 200 })}</p>{/if}
 {:else if !error}
-	<p class="sub">Searching…</p>
+	<p class="sub">{t('search.searching')}</p>
 {/if}
 
 <style>

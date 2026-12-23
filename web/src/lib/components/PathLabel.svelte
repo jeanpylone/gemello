@@ -6,7 +6,7 @@
 </script>
 
 <!-- The parent part shrinks first so the folder/file name stays readable. -->
-<span class={['path', 'mono', { offline: !online }]} title={path}
+<span class={['path', 'mono', { offline: !online }]} title={path} dir="ltr"
 	><span class="dir">{parts[0]}</span><span class="leaf">{parts[1]}</span></span
 >
 

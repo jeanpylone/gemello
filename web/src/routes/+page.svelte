@@ -4,6 +4,7 @@
 	import TwinCard from '#lib/components/TwinCard.svelte';
 	import DupCard from '#lib/components/DupCard.svelte';
 	import { goto } from '$app/navigation';
+	import { t, th } from '#lib/i18n.svelte.ts';
 
 	let building = $state(false);
 	/** One click: a reviewable plan with sensible defaults. */
@@ -49,40 +50,45 @@
 	});
 </script>
 
-<svelte:head><title>Overview · Gemello</title></svelte:head>
+<svelte:head><title>{t('overview.title')} · Gemello</title></svelte:head>
 
-<h1>Overview</h1>
+<h1>{t('overview.title')}</h1>
 <p class="sub">
-	{#if summary}Last analysis {ago(summary.last_analysis)}{:else}&nbsp;{/if}
+	{#if summary}{t('overview.last_analysis', { when: ago(summary.last_analysis) })}{:else}&nbsp;{/if}
 </p>
 
 {#if error}
-	<p class="error">Hub unreachable: {error}</p>
+	<p class="error">{t('overview.unreachable', { error })}</p>
 {:else if summary && summary.volumes.length === 0}
 	<div class="card empty">
-		<h2>Nothing indexed yet</h2>
-		<p>Run <code class="mono">gemello scan /path/to/folder</code>, then reload this page.</p>
+		<h2>{t('overview.empty_title')}</h2>
+		<p>{@html th('overview.empty_body')}</p>
 	</div>
 {:else if summary && twins && dupes}
 	<section class="tiles">
 		<div class="card tile">
-			<span class="label">Indexed</span>
+			<span class="label">{t('overview.indexed')}</span>
 			<span class="value num">{bytes(summary.bytes)}</span>
 			<span class="hint num"
-				>{count(summary.files)} files on {summary.volumes.length}
-				{summary.volumes.length === 1 ? 'volume' : 'volumes'}</span
+				>{t('overview.indexed_hint', {
+					n: summary.volumes.length,
+					files: count(summary.files)
+				})}</span
 			>
 		</div>
 		<div class="card tile">
-			<span class="label">Twin folders</span>
+			<span class="label">{t('overview.tile_twins')}</span>
 			<span class="value num dup">{bytes(twins.reclaimable)}</span>
-			<span class="hint num">{count(twins.total)} groups of folders ≥ 1 MiB</span>
+			<span class="hint num">{t('overview.twins_hint', { n: twins.total })}</span>
 		</div>
 		<div class="card tile">
-			<span class="label">Duplicate files</span>
+			<span class="label">{t('overview.tile_dupes')}</span>
 			<span class="value num dup">{bytes(summary.dup_reclaimable)}</span>
 			<span class="hint num">
-				{count(summary.dup_groups)} groups · {percent(summary.dup_reclaimable, summary.bytes)} of indexed
+				{t('overview.dupes_hint', {
+					n: summary.dup_groups,
+					pct: percent(summary.dup_reclaimable, summary.bytes)
+				})}
 			</span>
 		</div>
 	</section>
@@ -90,35 +96,34 @@
 	{#if summary.dup_reclaimable > 0 || (twins && twins.total > 0)}
 		<div class="card cta">
 			<div>
-				<strong>Ready to reclaim space?</strong>
-				<span class="hint"
-					>Build a plan from twin folders, included folders and duplicate files over 1 MiB. You
-					review every group; nothing moves until you apply it, and it can be undone.</span
-				>
+				<strong>{t('overview.cta_title')}</strong>
+				<span class="hint">{t('overview.cta_text')}</span>
 			</div>
 			<button class="primary" disabled={building} onclick={cleanUp}
-				>{building ? 'Building…' : 'Clean up'}</button
+				>{building ? t('overview.building') : t('overview.clean_up')}</button
 			>
 		</div>
 	{/if}
 
 	{#if empties > 0}
 		<p class="quick">
-			<a href="/twins?tab=included">Folders included in others →</a>
-			<a href="/empty">{empties} empty folders →</a>
+			<a href="/twins?tab=included">{t('overview.included_link')}</a>
+			<a href="/empty">{t('overview.empty_link', { n: empties })}</a>
 		</p>
 	{/if}
 
 	<section>
-		<h2>Volumes</h2>
+		<h2>{t('overview.volumes')}</h2>
 		<div class="card table-wrap">
 			<table>
 				<thead>
-					<tr
-						><th>Volume</th><th>Status</th><th class="r">Files</th><th class="r">Size</th><th
-							>Identity</th
-						></tr
-					>
+					<tr>
+						<th>{t('overview.col_volume')}</th>
+						<th>{t('overview.col_status')}</th>
+						<th class="r">{t('overview.col_files')}</th>
+						<th class="r">{t('overview.col_size')}</th>
+						<th>{t('overview.col_identity')}</th>
+					</tr>
 				</thead>
 				<tbody>
 					{#each summary.volumes as v (v.id)}
@@ -127,11 +132,15 @@
 								<a href={v.root_entry ? `/map?node=${v.root_entry}` : '/map'}>
 									{v.remote ? `${v.node}:` : ''}{v.label ?? v.mount_hint ?? v.fs_uuid}
 								</a>
-								{#if v.removable}<span class="badge">removable</span>{/if}
+								{#if v.removable}<span class="badge">{t('overview.removable')}</span>{/if}
 							</td>
 							<td>
 								<span class={['badge', { ok: v.online }]}
-									>{v.remote ? `on ${v.node}` : v.online ? 'online' : 'offline'}</span
+									>{v.remote
+										? t('overview.on_node', { node: v.node })
+										: v.online
+											? t('overview.online')
+											: t('card.offline')}</span
 								>
 							</td>
 							<td class="r num">{count(v.files)}</td>
@@ -147,29 +156,29 @@
 	<section class="cols">
 		<div>
 			<div class="h">
-				<h2>Largest twin folders</h2>
-				<a href="/twins">See all →</a>
+				<h2>{t('overview.largest_twins')}</h2>
+				<a href="/twins">{t('overview.see_all')}</a>
 			</div>
 			<div class="list">
 				{#each twins.items as g, i (i)}<TwinCard group={g} />{:else}<p class="card empty">
-						No twin folders.
+						{t('overview.no_twins')}
 					</p>{/each}
 			</div>
 		</div>
 		<div>
 			<div class="h">
-				<h2>Largest duplicate files</h2>
-				<a href="/dupes">See all →</a>
+				<h2>{t('overview.largest_dupes')}</h2>
+				<a href="/dupes">{t('overview.see_all')}</a>
 			</div>
 			<div class="list">
 				{#each dupes.items as g (g.hash)}<DupCard group={g} />{:else}<p class="card empty">
-						No duplicate files.
+						{t('overview.no_dupes')}
 					</p>{/each}
 			</div>
 		</div>
 	</section>
 {:else}
-	<p class="sub">Loading…</p>
+	<p class="sub">{t('common.loading')}</p>
 {/if}
 
 <style>
@@ -239,7 +248,7 @@
 	}
 	th,
 	td {
-		text-align: left;
+		text-align: start;
 		padding: 10px 16px;
 		border-bottom: 1px solid var(--border);
 		white-space: nowrap;
@@ -253,7 +262,7 @@
 		border-bottom: none;
 	}
 	.r {
-		text-align: right;
+		text-align: end;
 	}
 	.id {
 		color: var(--muted);
@@ -262,7 +271,7 @@
 		text-overflow: ellipsis;
 	}
 	td .badge {
-		margin-left: 6px;
+		margin-inline-start: 6px;
 	}
 	.cols {
 		display: grid;

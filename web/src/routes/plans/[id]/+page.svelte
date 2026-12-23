@@ -4,6 +4,8 @@
 	import { api, type JobKind, type JobView, type PlanGroup, type PlanView } from '#lib/api.ts';
 	import { ago, bytes, count } from '#lib/format.ts';
 	import PathLabel from '#lib/components/PathLabel.svelte';
+	import { t, th, type Key } from '#lib/i18n.svelte.ts';
+	import en from '#lib/i18n/en.ts';
 
 	const id = $derived(Number(page.params.id));
 	const PAGE = 50;
@@ -91,31 +93,16 @@
 		goto('/plans');
 	}
 
-	const OP: Record<string, string> = {
-		keep: 'keep',
-		quarantine: 'quarantine',
-		hardlink: 'hard link'
-	};
-	const STATUS: Record<string, string> = {
-		draft: 'Draft — review, then apply',
-		executing: 'Applying…',
-		done: 'Applied',
-		partial: 'Partly applied',
-		undoing: 'Undoing…',
-		undone: 'Undone',
-		'undo-partial': 'Partly undone',
-		purged: 'Purged — final'
-	};
-	const CONFIRM: Record<JobKind, string> = {
-		execute: 'Apply the plan',
-		undo: 'Restore every item',
-		purge: 'Delete the quarantine for good — this cannot be undone'
-	};
+	/** Label for an API enum value, falling back to the raw value. */
+	function label(prefix: string, v: string): string {
+		const k = `${prefix}.${v}`;
+		return k in en ? t(k as Key) : v;
+	}
 </script>
 
-<svelte:head><title>Plan {id} · Gemello</title></svelte:head>
+<svelte:head><title>{t('plan.title', { id: String(id) })} · Gemello</title></svelte:head>
 
-<a class="back" href="/plans">← Plans</a>
+<a class="back" href="/plans">{t('plan.back')}</a>
 
 {#if view}
 	{@render header(view)}
@@ -133,8 +120,13 @@
 			{#if job.error}
 				✗ {job.error}
 			{:else if job.report}
-				✓ {job.kind}: {job.report.done} done, {job.report.skipped} skipped, {job.report.failed} failed
-				— {bytes(job.report.bytes)}
+				✓ {t('plan.report', {
+					kind: label('plan.job', job.kind),
+					done: job.report.done,
+					skipped: job.report.skipped,
+					failed: job.report.failed,
+					size: bytes(job.report.bytes)
+				})}
 				{#each job.report.warnings as w (w)}<br />⚠ {w}{/each}
 			{/if}
 		</p>
@@ -146,18 +138,12 @@
 		{#each groups as g (g.grp)}
 			<article class={['card', 'group', { excluded: g.excluded }]}>
 				<div class="ghead">
-					<span class="badge"
-						>{g.kind === 'twin'
-							? 'Twin folders'
-							: g.kind === 'included'
-								? 'Included folder'
-								: 'Duplicate file'}</span
-					>
+					<span class="badge">{label('plan.kind', g.kind)}</span>
 					<span class="num muted">{bytes(g.bytes)}</span>
 					{#if draft}
 						<label class="include">
 							<input type="checkbox" checked={!g.excluded} onchange={() => toggle(g)} />
-							include
+							{t('plan.include')}
 						</label>
 					{/if}
 				</div>
@@ -170,10 +156,10 @@
 									name="keep-{g.grp}"
 									checked={it.op === 'keep'}
 									onchange={() => setKeeper(it.id)}
-									title="Keep this copy"
+									title={t('plan.keep_this')}
 								/>
 							{/if}
-							<span class="op">{OP[it.op] ?? it.op}</span>
+							<span class="op">{label('plan.op', it.op)}</span>
 							<PathLabel path={it.path} />
 							{#if it.status !== 'planned' && it.op !== 'keep'}
 								<span
@@ -184,7 +170,7 @@
 											dup: it.status === 'failed' || it.status === 'skipped'
 										}
 									]}
-									title={it.message ?? ''}>{it.status}</span
+									title={it.message ?? ''}>{label('plan.item', it.status)}</span
 								>
 							{/if}
 						</li>
@@ -193,11 +179,11 @@
 				</ul>
 			</article>
 		{:else}
-			<p class="card empty">This plan has nothing to do.</p>
+			<p class="card empty">{t('plan.nothing')}</p>
 		{/each}
 	</div>
 	{#if groups.length < view.total_groups}
-		<div class="more"><button onclick={() => load(false)}>Show more groups</button></div>
+		<div class="more"><button onclick={() => load(false)}>{t('plan.more')}</button></div>
 	{/if}
 {:else if error}
 	<p class="error">{error}</p>
@@ -206,44 +192,41 @@
 {#snippet header(v: PlanView)}
 	<div class="top">
 		<div>
-			<h1>Plan {v.summary.id}</h1>
+			<h1>{t('plan.title', { id: String(v.summary.id) })}</h1>
 			<p class="sub">
-				{v.summary.options.action === 'quarantine' ? 'Quarantine' : 'Hard links'} · created {ago(
-					v.summary.created
-				)}
-				· <strong>{STATUS[v.summary.status] ?? v.summary.status}</strong>
+				{@html th('plan.sub', {
+					action: label('plans.action', v.summary.options.action),
+					ago: ago(v.summary.created),
+					status: label('plan.status', v.summary.status)
+				})}
 			</p>
 		</div>
 		<div class="figures">
 			<div>
 				<span class="num big dup">{bytes(v.summary.bytes)}</span><span class="label"
-					>to reclaim</span
+					>{t('plan.to_reclaim')}</span
 				>
 			</div>
 			<div>
 				<span class="num big">{count(v.summary.removals)}</span><span class="label"
-					>items in {count(v.summary.groups)} groups</span
+					>{t('plan.items_in_groups', { n: v.summary.groups })}</span
 				>
 			</div>
 		</div>
 	</div>
 
 	{#if !allowActions && ['draft', 'done', 'partial', 'undo-partial'].includes(v.summary.status)}
-		<p class="note">
-			Read-only hub: review the plan here, then run
-			<code class="mono">gemello plan apply {v.summary.id}</code>, or restart the hub with
-			<code class="mono">--allow-actions</code> to apply it from this page.
-		</p>
+		<p class="note">{@html th('plan.readonly', { id: String(v.summary.id) })}</p>
 	{/if}
 
 	<div class="toolbar">
 		{#if confirming}
-			<span class="confirm">{CONFIRM[confirming]}?</span>
+			<span class="confirm">{t(`plan.confirm.${confirming}`)}</span>
 			<button
 				class={confirming === 'purge' ? 'danger' : 'primary'}
-				onclick={() => confirming && start(confirming)}>Confirm</button
+				onclick={() => confirming && start(confirming)}>{t('plan.confirm')}</button
 			>
-			<button onclick={() => (confirming = null)}>Cancel</button>
+			<button onclick={() => (confirming = null)}>{t('common.cancel')}</button>
 		{:else}
 			{#if v.summary.status === 'draft' || v.summary.status === 'partial'}
 				<button
@@ -252,13 +235,18 @@
 					onclick={() => (confirming = 'execute')}
 				>
 					{v.summary.status === 'partial'
-						? 'Retry remaining items'
-						: `Apply: ${v.summary.options.action === 'quarantine' ? 'quarantine' : 'hard-link'} ${count(v.summary.removals)} items`}
+						? t('plan.retry')
+						: t(
+								v.summary.options.action === 'quarantine'
+									? 'plan.apply.quarantine'
+									: 'plan.apply.hardlink',
+								{ n: v.summary.removals }
+							)}
 				</button>
 			{/if}
 			{#if ['done', 'partial', 'undo-partial'].includes(v.summary.status)}
 				<button disabled={!allowActions || running} onclick={() => (confirming = 'undo')}
-					>Undo</button
+					>{t('plan.undo')}</button
 				>
 			{/if}
 			{#if (v.summary.status === 'done' || v.summary.status === 'partial') && v.summary.options.action === 'quarantine'}
@@ -267,11 +255,11 @@
 					disabled={!allowActions || running}
 					onclick={() => (confirming = 'purge')}
 				>
-					Purge quarantine ({bytes(v.summary.bytes)})
+					{t('plan.purge', { size: bytes(v.summary.bytes) })}
 				</button>
 			{/if}
 			{#if v.summary.status === 'draft'}
-				<button onclick={remove}>Delete plan</button>
+				<button onclick={remove}>{t('plan.delete')}</button>
 			{/if}
 		{/if}
 	</div>
@@ -295,7 +283,7 @@
 	}
 	.figures div {
 		display: grid;
-		text-align: right;
+		text-align: end;
 	}
 	.big {
 		font-size: 24px;
@@ -389,7 +377,7 @@
 		margin-bottom: 8px;
 	}
 	.include {
-		margin-left: auto;
+		margin-inline-start: auto;
 		display: flex;
 		gap: 6px;
 		align-items: center;
@@ -429,7 +417,7 @@
 		color: var(--dup);
 	}
 	li.msg {
-		padding-left: 110px;
+		padding-inline-start: 110px;
 		color: var(--muted);
 		font-size: 12px;
 	}

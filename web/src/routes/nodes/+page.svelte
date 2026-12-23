@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { api, type NodesView } from '#lib/api.ts';
-	import { ago, bytes, count } from '#lib/format.ts';
+	import { ago, bytes } from '#lib/format.ts';
+	import { t, th, type Key } from '#lib/i18n.svelte.ts';
+	import en from '#lib/i18n/en.ts';
 
 	let view = $state<NodesView | null>(null);
 	let error = $state<string | null>(null);
@@ -30,7 +32,7 @@
 		error = null;
 		try {
 			const n = await api.pairNode(line);
-			message = `Paired with ${n.name}. Its index is being synchronised.`;
+			message = t('nodes.paired', { name: n.name });
 			line = '';
 			await refresh();
 		} catch (err) {
@@ -50,8 +52,7 @@
 	}
 
 	async function remove(id: number, name: string) {
-		if (!confirm(`Forget ${name} and everything indexed from it? Its files are not touched.`))
-			return;
+		if (!confirm(t('nodes.confirm_remove', { name }))) return;
 		try {
 			await api.removeNode(id);
 			await refresh();
@@ -59,26 +60,28 @@
 			error = (e as Error).message;
 		}
 	}
+
+	function stateLabel(s: string): string {
+		const k = `nodes.state.${s}`;
+		return k in en ? t(k as Key) : s;
+	}
 </script>
 
-<svelte:head><title>Nodes · Gemello</title></svelte:head>
+<svelte:head><title>{t('nodes.title')} · Gemello</title></svelte:head>
 
-<h1>Nodes</h1>
-<p class="sub">
-	Other machines (a NAS, another computer) run <code class="mono">gemello agent</code>: they index
-	their own disks and send only metadata and digests here, never file contents.
-</p>
+<h1>{t('nodes.title')}</h1>
+<p class="sub">{@html th('nodes.intro', { cmd: 'gemello agent' })}</p>
 
 <section class="cols">
 	<form class="card" onsubmit={pair}>
-		<h2>Add a node</h2>
+		<h2>{t('nodes.add')}</h2>
 		<ol class="steps">
 			<li>
-				On the other machine, run
-				<code class="mono">gemello agent --root /share/Photos --root /share/Public</code>
-				(or the <em>agent</em> Docker image on a NAS).
+				{@html th('nodes.step_run', {
+					cmd: 'gemello agent --root /share/Photos --root /share/Public'
+				})}
 			</li>
-			<li>Copy the <code class="mono">gemello://…</code> line it prints and paste it here.</li>
+			<li>{@html th('nodes.step_paste', { prefix: 'gemello://…' })}</li>
 		</ol>
 		<input
 			class="mono"
@@ -89,21 +92,17 @@
 		/>
 		<div class="row">
 			<button class="primary" disabled={pairing || !line.trim().startsWith('gemello://')}>
-				{pairing ? 'Pairing…' : 'Pair'}
+				{pairing ? t('nodes.pairing') : t('nodes.pair')}
 			</button>
-			<span class="hint"
-				>The connection is encrypted and both machines are authenticated by their device ID.</span
-			>
+			<span class="hint">{t('nodes.encrypted')}</span>
 		</div>
 	</form>
 
 	<div class="card me">
-		<h2>This hub</h2>
-		<p class="hint">Device ID</p>
+		<h2>{t('nodes.hub')}</h2>
+		<p class="hint">{t('nodes.device_id')}</p>
 		<p class="mono id">{view?.hub_device_id ?? '…'}</p>
-		<p class="hint">
-			Agents only answer hubs that paired with their token. Nodes are synchronised every 15 minutes.
-		</p>
+		<p class="hint">{t('nodes.hub_hint')}</p>
 	</div>
 </section>
 
@@ -120,23 +119,27 @@
 						<p class="mono hint">{n.address} · {n.device_id}</p>
 					</div>
 					<div class="actions">
-						<button disabled={!!n.activity} onclick={() => act(n.id, 'sync')}>Sync</button>
-						<button disabled={!!n.activity} onclick={() => act(n.id, 'scan')}>Rescan</button>
+						<button disabled={!!n.activity} onclick={() => act(n.id, 'sync')}
+							>{t('nodes.sync')}</button
+						>
+						<button disabled={!!n.activity} onclick={() => act(n.id, 'scan')}
+							>{t('nodes.rescan')}</button
+						>
 						<button class="danger" disabled={!!n.activity} onclick={() => remove(n.id, n.name)}
-							>Remove</button
+							>{t('nodes.remove')}</button
 						>
 					</div>
 				</div>
 				<div class="figures num">
-					<span><strong>{count(n.volumes)}</strong> volumes</span>
-					<span><strong>{count(n.files)}</strong> files</span>
+					<span>{@html th('nodes.volumes', { n: n.volumes })}</span>
+					<span>{@html th('nodes.files', { n: n.files })}</span>
 					<span><strong>{bytes(n.bytes)}</strong></span>
 					<span class="hint">
 						{#if n.activity}
-							<span class="badge acc">{n.activity.state}…</span>
+							<span class="badge acc">{stateLabel(n.activity.state)}…</span>
 							{n.activity.detail}
 						{:else}
-							last sync {ago(n.last_sync)}
+							{t('nodes.last_sync', { ago: ago(n.last_sync) })}
 						{/if}
 					</span>
 				</div>
@@ -145,7 +148,7 @@
 		{/each}
 	</div>
 {:else if view}
-	<p class="card empty">No node yet.</p>
+	<p class="card empty">{t('nodes.none')}</p>
 {/if}
 
 <style>
@@ -157,7 +160,7 @@
 	}
 	.steps {
 		margin: 0 0 12px;
-		padding-left: 20px;
+		padding-inline-start: 20px;
 		color: var(--muted);
 		display: grid;
 		gap: 6px;

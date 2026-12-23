@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { TwinGroup } from '#lib/api.ts';
-	import { bytes, count } from '#lib/format.ts';
+	import { bytes } from '#lib/format.ts';
 	import PathLabel from './PathLabel.svelte';
+	import { t } from '#lib/i18n.svelte.ts';
 
 	let { group }: { group: TwinGroup } = $props();
 	const layouts = $derived(new Set(group.dirs.map((d) => d.variant)).size);
@@ -9,12 +10,14 @@
 
 <article class="card">
 	<div class="head">
-		<span class="badge dup num">{bytes(group.reclaimable)} reclaimable</span>
+		<span class="badge dup num">{t('card.reclaimable', { size: bytes(group.reclaimable) })}</span>
 		<span class="badge {group.kind === 'identical' ? 'acc' : ''}">
-			{group.kind === 'identical' ? 'Identical copies' : `Same content · ${layouts} layouts`}
+			{group.kind === 'identical' ? t('card.identical') : t('card.same_content', { n: layouts })}
 		</span>
 		<span class="meta num">
-			{group.dirs.length} folders × {bytes(group.bytes)} · {count(group.files)} files
+			{t('common.folders', { n: group.dirs.length })} × {bytes(group.bytes)} · {t('common.files', {
+				n: group.files
+			})}
 		</span>
 	</div>
 	<ul>
@@ -23,15 +26,15 @@
 				{#if layouts > 1}<span class="layout">{String.fromCharCode(65 + (d.variant % 26))}</span
 					>{/if}
 				<PathLabel path={d.path} online={d.online} />
-				{#if d.remote}<span class="badge acc">remote</span>{:else if !d.online}<span class="badge"
-						>offline</span
+				{#if d.remote}<span class="badge acc">{t('card.remote')}</span>{:else if !d.online}<span
+						class="badge">{t('card.offline')}</span
 					>{/if}
 			</li>
 		{/each}
 	</ul>
 	{#if group.dirs.length >= 2}
 		<a class="cmp" href="/compare?a={group.dirs[0].entry_id}&b={group.dirs[1].entry_id}"
-			>Compare side by side →</a
+			>{t('card.compare')}</a
 		>
 	{/if}
 </article>
@@ -47,7 +50,7 @@
 	.meta {
 		color: var(--muted);
 		font-size: 13px;
-		margin-left: auto;
+		margin-inline-start: auto;
 	}
 	ul {
 		list-style: none;

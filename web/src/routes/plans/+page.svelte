@@ -2,14 +2,25 @@
 	import { goto } from '$app/navigation';
 	import { api, type PlanOptions, type PlanSummary } from '#lib/api.ts';
 	import { ago, bytes, count } from '#lib/format.ts';
+	import { t, th, type Key } from '#lib/i18n.svelte.ts';
+	import en from '#lib/i18n/en.ts';
 
+	// Minimum sizes: `n` of `unit` (0 = any size).
 	const SIZES = [
-		{ label: 'any size', value: 1 },
-		{ label: '≥ 1 MiB', value: 1 << 20 },
-		{ label: '≥ 10 MiB', value: 10 << 20 },
-		{ label: '≥ 100 MiB', value: 100 << 20 },
-		{ label: '≥ 1 GiB', value: 1 << 30 }
+		{ n: 0, unit: '', value: 1 },
+		{ n: 1, unit: 'MiB', value: 1 << 20 },
+		{ n: 10, unit: 'MiB', value: 10 << 20 },
+		{ n: 100, unit: 'MiB', value: 100 << 20 },
+		{ n: 1, unit: 'GiB', value: 1 << 30 }
 	];
+	const sizeLabel = (s: (typeof SIZES)[number]) =>
+		s.n ? t('plans.size.min', { size: `${count(s.n)} ${s.unit}` }) : t('plans.size.any');
+
+	/** Label for an API enum value, falling back to the raw value. */
+	function label(prefix: string, v: string): string {
+		const k = `${prefix}.${v}`;
+		return k in en ? t(k as Key) : v;
+	}
 
 	let plans = $state<PlanSummary[] | null>(null);
 	let error = $state<string | null>(null);
@@ -58,100 +69,84 @@
 			building = false;
 		}
 	}
-
-	const STATUS: Record<string, string> = {
-		draft: 'draft',
-		executing: 'running…',
-		done: 'applied',
-		partial: 'partly applied',
-		undoing: 'undoing…',
-		undone: 'undone',
-		'undo-partial': 'partly undone',
-		purged: 'purged'
-	};
 </script>
 
-<svelte:head><title>Plans · Gemello</title></svelte:head>
+<svelte:head><title>{t('plans.title')} · Gemello</title></svelte:head>
 
-<h1>Plans</h1>
-<p class="sub">
-	A plan picks one copy to keep in each group and decides what to do with the others. Nothing
-	happens until you apply it, and a quarantine can be undone until it is purged.
-</p>
+<h1>{t('plans.title')}</h1>
+<p class="sub">{t('plans.intro')}</p>
 
 <form class="card" onsubmit={build}>
-	<h2>New plan</h2>
+	<h2>{t('plans.new')}</h2>
 	<div class="grid">
 		<fieldset>
-			<legend>Action</legend>
+			<legend>{t('plans.action')}</legend>
 			<label class="choice">
 				<input type="radio" bind:group={action} value="quarantine" />
 				<span
-					><strong>Quarantine</strong><small
-						>Move copies to <code class="mono">.gemello-quarantine</code> on the same volume. Reversible;
-						space is freed when you purge.</small
+					><strong>{t('plans.action.quarantine')}</strong><small
+						>{@html th('plans.action.quarantine_desc')}</small
 					></span
 				>
 			</label>
 			<label class="choice">
 				<input type="radio" bind:group={action} value="hardlink" />
 				<span
-					><strong>Hard links</strong><small
-						>Replace duplicate files by links to the kept copy (same volume only). Frees space at
-						once; every path keeps working.</small
+					><strong>{t('plans.action.hardlink')}</strong><small
+						>{t('plans.action.hardlink_desc')}</small
 					></span
 				>
 			</label>
 		</fieldset>
 
 		<fieldset>
-			<legend>Include</legend>
+			<legend>{t('plans.include')}</legend>
 			<label class={['row', { disabled: action === 'hardlink' }]}>
 				<input type="checkbox" bind:checked={withTwins} disabled={action === 'hardlink'} />
-				Twin folders
+				{t('plans.include.twins')}
 				<select bind:value={twinsMin} disabled={!withTwins || action === 'hardlink'}>
-					{#each SIZES as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
+					{#each SIZES as s (s.value)}<option value={s.value}>{sizeLabel(s)}</option>{/each}
 				</select>
 			</label>
 			<label class={['row', { disabled: action === 'hardlink' }]}>
 				<input type="checkbox" bind:checked={withIncluded} disabled={action === 'hardlink'} />
-				Folders contained in a bigger one (same size limit)
+				{t('plans.include.included')}
 			</label>
 			<label class="row">
 				<input type="checkbox" bind:checked={withDupes} />
-				Duplicate files
+				{t('plans.include.dupes')}
 				<select bind:value={dupesMin} disabled={!withDupes}>
-					{#each SIZES as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
+					{#each SIZES as s (s.value)}<option value={s.value}>{sizeLabel(s)}</option>{/each}
 				</select>
 			</label>
-			<p class="hint">Twin folders are handled first; files inside them are not counted twice.</p>
+			<p class="hint">{t('plans.include.hint')}</p>
 		</fieldset>
 
 		<fieldset class="wide">
-			<legend>Which copy to keep</legend>
+			<legend>{t('plans.keep')}</legend>
 			<div class="two">
 				<label class="stack">
-					Prefer copies under (one path per line, in order)
+					{t('plans.prefer')}
 					<textarea bind:value={prefer} rows="3" placeholder="/share/Photos"></textarea>
 				</label>
 				<label class="stack">
-					Remove copies under first
+					{t('plans.avoid')}
 					<textarea bind:value={avoid} rows="3" placeholder="/share/Backup&#10;/home/me/Downloads"
 					></textarea>
 				</label>
 			</div>
 			<div class="two">
 				<label class="row">
-					Otherwise keep the
+					{t('plans.tie')}
 					<select bind:value={tie}>
-						<option value="oldest">oldest copy</option>
-						<option value="newest">newest copy</option>
-						<option value="shortest">shortest path</option>
+						<option value="oldest">{t('plans.tie.oldest')}</option>
+						<option value="newest">{t('plans.tie.newest')}</option>
+						<option value="shortest">{t('plans.tie.shortest')}</option>
 					</select>
 				</label>
 				<label class="row">
 					<input type="checkbox" bind:checked={avoidCopyNames} />
-					Avoid keeping names like “photo (1).jpg” or “Copy of …”
+					{t('plans.avoid_copy_names')}
 				</label>
 			</div>
 		</fieldset>
@@ -161,37 +156,41 @@
 			class="primary"
 			disabled={building || (!withDupes && (!withTwins || action === 'hardlink'))}
 		>
-			{building ? 'Building…' : 'Build plan'}
+			{building ? t('plans.building') : t('plans.build')}
 		</button>
-		<span class="hint">You will review every group before anything is changed.</span>
+		<span class="hint">{t('plans.build.hint')}</span>
 	</div>
 </form>
 
 {#if error}<p class="error">{error}</p>{/if}
 
-<h2 class="list-title">Your plans</h2>
+<h2 class="list-title">{t('plans.yours')}</h2>
 {#if plans && plans.length}
 	<div class="card table-wrap">
 		<table>
 			<thead>
-				<tr
-					><th>Plan</th><th>Created</th><th>Action</th><th>Status</th><th class="r">Groups</th><th
-						class="r">Items</th
-					><th class="r">Space</th></tr
-				>
+				<tr>
+					<th>{t('plans.col.plan')}</th>
+					<th>{t('plans.col.created')}</th>
+					<th>{t('plans.col.action')}</th>
+					<th>{t('plans.col.status')}</th>
+					<th class="r">{t('plans.col.groups')}</th>
+					<th class="r">{t('plans.col.items')}</th>
+					<th class="r">{t('plans.col.space')}</th>
+				</tr>
 			</thead>
 			<tbody>
 				{#each plans as p (p.id)}
 					<tr>
-						<td><a href="/plans/{p.id}">Plan {p.id}</a></td>
+						<td><a href="/plans/{p.id}">{t('plan.title', { id: String(p.id) })}</a></td>
 						<td>{ago(p.created)}</td>
-						<td>{p.options.action === 'quarantine' ? 'Quarantine' : 'Hard links'}</td>
+						<td>{label('plans.action', p.options.action)}</td>
 						<td
 							><span
 								class={[
 									'badge',
 									{ acc: p.status === 'draft', ok: p.status === 'done' || p.status === 'purged' }
-								]}>{STATUS[p.status] ?? p.status}</span
+								]}>{label('plans.status', p.status)}</span
 							></td
 						>
 						<td class="r num">{count(p.groups)}</td>
@@ -203,7 +202,7 @@
 		</table>
 	</div>
 {:else if plans}
-	<p class="card empty">No plan yet.</p>
+	<p class="card empty">{t('plans.empty')}</p>
 {/if}
 
 <style>
@@ -316,7 +315,7 @@
 	}
 	th,
 	td {
-		text-align: left;
+		text-align: start;
 		padding: 10px 16px;
 		border-bottom: 1px solid var(--border);
 		white-space: nowrap;
@@ -330,6 +329,6 @@
 		border-bottom: none;
 	}
 	.r {
-		text-align: right;
+		text-align: end;
 	}
 </style>

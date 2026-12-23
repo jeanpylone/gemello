@@ -3,11 +3,13 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, type Summary, type TreeNode, type TreeView } from '#lib/api.ts';
-	import { bytes, count, percent } from '#lib/format.ts';
+	import { bytes, percent } from '#lib/format.ts';
+	import { t } from '#lib/i18n.svelte.ts';
 
 	let summary = $state<Summary | null>(null);
 	let view = $state<TreeView | null>(null);
 	let error = $state<string | null>(null);
+	let notFound = $state(false);
 	let loading = $state(false);
 	let width = $state(0);
 	let height = $state(0);
@@ -38,7 +40,8 @@
 			.tree(node, 2)
 			.then((v) => {
 				view = v;
-				error = v ? null : 'Folder not found — run `gemello analyze`.';
+				notFound = !v;
+				error = null;
 			})
 			.catch((e: Error) => (error = e.message))
 			.finally(() => (loading = false));
@@ -47,7 +50,7 @@
 	type Rect = HierarchyRectangularNode<TreeNode>;
 	const HEADER = 20;
 
-	type Tile = { t: Rect; key: string; w: number; h: number; r: number };
+	type Tile = { rect: Rect; key: string; w: number; h: number; r: number };
 
 	const tiles = $derived.by((): Tile[] => {
 		if (!view || width < 10 || height < 10) return [];
@@ -65,12 +68,12 @@
 		return laid
 			.descendants()
 			.filter((d) => d.depth > 0)
-			.map((t) => ({
-				t,
-				key: String(t.data.entry_id ?? `${t.parent?.data.entry_id}:${t.data.name}`),
-				w: t.x1 - t.x0,
-				h: t.y1 - t.y0,
-				r: ratio(t.data)
+			.map((rect) => ({
+				rect,
+				key: String(rect.data.entry_id ?? `${rect.parent?.data.entry_id}:${rect.data.name}`),
+				w: rect.x1 - rect.x0,
+				h: rect.y1 - rect.y0,
+				r: ratio(rect.data)
 			}));
 	});
 
@@ -98,18 +101,15 @@
 	}
 </script>
 
-<svelte:head><title>Duplication map · Gemello</title></svelte:head>
+<svelte:head><title>{t('map.title')} · Gemello</title></svelte:head>
 
 <div class="top">
 	<div>
-		<h1>Duplication map</h1>
-		<p class="sub">
-			Area is size, colour is the share of content that also exists elsewhere. Click a folder to
-			zoom in.
-		</p>
+		<h1>{t('map.title')}</h1>
+		<p class="sub">{t('map.intro')}</p>
 	</div>
 	{#if summary && summary.volumes.length > 1}
-		<select value={view?.volume_id} onchange={onVolume} aria-label="Volume">
+		<select value={view?.volume_id} onchange={onVolume} aria-label={t('map.volume')}>
 			{#each summary.volumes as v (v.id)}
 				<option value={v.id}
 					>{v.remote ? `${v.node}:` : ''}{v.label ?? v.mount_hint ?? v.fs_uuid}</option
@@ -121,11 +121,13 @@
 
 {#if error}
 	<p class="error">{error}</p>
+{:else if notFound}
+	<p class="error">{t('map.not_found')}</p>
 {/if}
 
 {#if view}
 	<div class="info">
-		<nav class="crumbs mono" aria-label="Path">
+		<nav class="crumbs mono" aria-label={t('map.path')}>
 			{#each view.crumbs as c, i (c.entry_id)}
 				{#if i > 0 && view.crumbs[i - 1].name !== '/'}<span class="sep">/</span>{/if}
 				{#if i < view.crumbs.length - 1}
@@ -137,14 +139,14 @@
 		</nav>
 		<div class="stats num">
 			<span>{bytes(view.root.bytes)}</span>
-			<span>{count(view.root.files)} files</span>
+			<span>{t('common.files', { n: view.root.files })}</span>
 			<span class="dup"
-				>{bytes(view.root.dup_bytes)} in duplicated files ({percent(
-					view.root.dup_bytes,
-					view.root.bytes
-				)})</span
+				>{t('map.dup_stats', {
+					size: bytes(view.root.dup_bytes),
+					pct: percent(view.root.dup_bytes, view.root.bytes)
+				})}</span
 			>
-			{#if volumeOfView && !volumeOfView.online}<span class="badge">offline</span>{/if}
+			{#if volumeOfView && !volumeOfView.online}<span class="badge">{t('card.offline')}</span>{/if}
 		</div>
 	</div>
 {/if}
@@ -156,53 +158,62 @@
 	onpointerleave={() => (hover = null)}
 	role="presentation"
 >
-	{#each tiles as { t, key, w, h, r } (key)}
+	{#each tiles as { rect, key, w, h, r } (key)}
 		<button
-			class={['tile', `depth${t.depth}`, { clickable: t.data.entry_id !== null, strong: r > 0.55 }]}
-			style:left="{t.x0}px"
-			style:top="{t.y0}px"
+			class={[
+				'tile',
+				`depth${rect.depth}`,
+				{ clickable: rect.data.entry_id !== null, strong: r > 0.55 }
+			]}
+			style:left="{rect.x0}px"
+			style:top="{rect.y0}px"
 			style:width="{w}px"
 			style:height="{h}px"
-			style:background={fill(t.data)}
+			style:background={fill(rect.data)}
 			onclick={(e) => {
 				e.stopPropagation();
-				open(t.data);
+				open(rect.data);
 			}}
 			onpointermove={(e) => {
 				e.stopPropagation();
-				move(e, t.data);
+				move(e, rect.data);
 			}}
-			tabindex={t.data.entry_id !== null && t.depth === 1 ? 0 : -1}
-			aria-label="{t.data.name}, {bytes(t.data.bytes)}, {percent(
-				t.data.dup_bytes,
-				t.data.bytes
-			)} duplicated"
+			tabindex={rect.data.entry_id !== null && rect.depth === 1 ? 0 : -1}
+			aria-label={t('map.tile_label', {
+				name: rect.data.name,
+				size: bytes(rect.data.bytes),
+				pct: percent(rect.data.dup_bytes, rect.data.bytes)
+			})}
 		>
 			{#if w > 44 && h > 16}
-				<span class={['label', { muted: t.data.entry_id === null }]}>{t.data.name}</span>
+				<span class={['label', { muted: rect.data.entry_id === null }]}>{rect.data.name}</span>
 			{/if}
-			{#if t.depth === 1 && w > 90 && h > 40}
-				<span class="size num">{bytes(t.data.bytes)}</span>
+			{#if rect.depth === 1 && w > 90 && h > 40}
+				<span class="size num">{bytes(rect.data.bytes)}</span>
 			{/if}
 		</button>
 	{/each}
 	{#if view && tiles.length === 0 && !loading}
-		<p class="empty">This folder holds no files.</p>
+		<p class="empty">{t('map.no_files')}</p>
 	{/if}
 </div>
 
 <div class="legend">
-	<span>0 %</span>
+	<span class="num">{percent(0, 1)}</span>
 	<span class="ramp"></span>
-	<span>100 % duplicated</span>
+	<span class="num">{t('map.legend_max', { pct: percent(1, 1) })}</span>
 </div>
 
 {#if hover}
 	<div class="tip" style:left="{hover.x + 14}px" style:top="{hover.y + 14}px">
 		<strong>{hover.node.name}</strong>
-		<span class="num">{bytes(hover.node.bytes)} · {count(hover.node.files)} files</span>
+		<span class="num">{bytes(hover.node.bytes)} · {t('common.files', { n: hover.node.files })}</span
+		>
 		<span class="num dup">
-			{bytes(hover.node.dup_bytes)} duplicated ({percent(hover.node.dup_bytes, hover.node.bytes)})
+			{t('map.tip_dup', {
+				size: bytes(hover.node.dup_bytes),
+				pct: percent(hover.node.dup_bytes, hover.node.bytes)
+			})}
 		</span>
 	</div>
 {/if}
@@ -261,7 +272,7 @@
 		border: none;
 		border-radius: 3px;
 		overflow: hidden;
-		text-align: left;
+		text-align: start;
 		cursor: default;
 		color: var(--text);
 		display: flex;
@@ -307,7 +318,7 @@
 	}
 	.size {
 		position: absolute;
-		right: 6px;
+		inset-inline-end: 6px;
 		bottom: 4px;
 		font-size: 11px;
 		opacity: 0.75;
@@ -330,6 +341,10 @@
 			color-mix(in oklab, var(--dup) 14%, var(--tile)) 2%,
 			color-mix(in oklab, var(--dup) 90%, var(--tile))
 		);
+	}
+	/* The legend reads from the start edge: low share first. */
+	:global([dir='rtl']) .ramp {
+		transform: scaleX(-1);
 	}
 	.tip {
 		position: fixed;
