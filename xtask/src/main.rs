@@ -548,7 +548,7 @@ fn deb(root: &Path, target: &str) -> Result<()> {
     )?;
     put(
         "usr/share/icons/hicolor/scalable/apps/gemello.svg",
-        &root.join("web/src/lib/assets/favicon.svg"),
+        &root.join("deploy/brand/gemello.svg"),
         0o644,
     )?;
     let doc = "usr/share/doc/gemello";

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Gemello</title>
+  <!-- The app's logo (two twin sprouts) on a tile, as in the QNAP icon. -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#eef3fc" stroke="#d6e1f5" stroke-width="2"/>
+  <g transform="translate(12.9 6.2) scale(3.2)" fill="none" stroke="#2f6fde" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 27V15M9 15c-4 0-6-3-6-6 3 0 6 2 6 6Zm0 0c4 0 6-3 6-6-3 0-6 2-6 6Z"/>
+    <path d="M23 27V15m0 0c-4 0-6-3-6-6 3 0 6 2 6 6Zm0 0c4 0 6-3 6-6-3 0-6 2-6 6Z"/>
+    <path d="M4 27h24"/>
+  </g>
+</svg>
