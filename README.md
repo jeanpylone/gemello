@@ -42,6 +42,7 @@ Requirements: Rust (stable) and Node.js 24+. Everything goes through `cargo xtas
 | `cargo xtask fmt` | Format Rust and web sources |
 | `cargo xtask dist [--target <triple>]` | Signed release (archive, manifest, signature) in `dist/` |
 | `cargo xtask keygen` | Create the release signing key (secret stays in `~/.config/gemello/`) |
+| `cargo xtask deb [--target <triple>]` | Debian/Ubuntu package (`dist/gemello_<v>_<arch>.deb`) |
 | `cargo xtask qpkg` | QNAP package (`dist/Gemello_<v>_x86_64.qpkg`) and App Center `repo.xml` |
 
 A static Linux binary (`--target x86_64-unknown-linux-musl`, for Docker and NAS) needs a
@@ -64,6 +65,20 @@ gemello plan purge 1      # …or free the space for good
 ```
 
 The web UI does the same (*Plans* page) when the hub runs with `--allow-actions`.
+
+## Debian, Ubuntu, Raspberry Pi OS
+
+Download `gemello_<version>_amd64.deb` (or `_arm64.deb`) from the
+[releases](https://github.com/jeanpylone/gemello/releases), then
+`sudo apt install ./gemello_*.deb`:
+
+- **Desktop**: open *Gemello* from the applications menu — it starts the hub for your
+  user (`systemctl --user`) and opens http://127.0.0.1:7460.
+- **Server / NAS**: choose hub or agent in `/etc/default/gemello`, then
+  `sudo systemctl enable --now gemello` (runs as the `gemello` user; the pairing code
+  or the access key is in `journalctl -u gemello`).
+
+Build it yourself with `cargo xtask deb [--target aarch64-unknown-linux-musl]`.
 
 ## QNAP NAS
 

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Gemello
+GenericName=Duplicate finder
+Comment=Find duplicate files, twin folders and similar photos
+Exec=sh -c "systemctl --user start gemello && sleep 1; xdg-open http://127.0.0.1:7460/"
+Icon=gemello
+Terminal=false
+Categories=Utility;FileTools;
+Keywords=duplicate;doublon;twin;photos;dedupe;

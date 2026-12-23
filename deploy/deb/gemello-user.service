@@ -1,0 +1,16 @@
+# Gemello for the signed-in user (desktop): indexes your own files.
+#   systemctl --user enable --now gemello   then open http://127.0.0.1:7460
+[Unit]
+Description=Gemello duplicate finder
+Documentation=https://github.com/jeanpylone/gemello
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/gemello daemon --bind 127.0.0.1:7460
+Restart=on-failure
+RestartSec=5
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=default.target

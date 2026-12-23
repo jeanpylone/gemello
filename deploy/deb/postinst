@@ -1,0 +1,24 @@
+#!/bin/sh
+set -e
+if [ "$1" = "configure" ]; then
+	if ! getent passwd gemello >/dev/null; then
+		adduser --system --group --home /var/lib/gemello --no-create-home \
+			--gecos "Gemello duplicate finder" gemello >/dev/null
+	fi
+	if [ -d /run/systemd/system ]; then
+		systemctl daemon-reload >/dev/null 2>&1 || true
+		# Upgrade: restart what was running so the new version takes over.
+		if systemctl is-active --quiet gemello; then
+			systemctl restart gemello || true
+		fi
+	fi
+	if [ -z "$2" ]; then
+		cat <<'MSG'
+Gemello is installed.
+  Desktop: open "Gemello" from the applications menu
+           (or: systemctl --user enable --now gemello, then http://127.0.0.1:7460)
+  Server:  edit /etc/default/gemello, then: sudo systemctl enable --now gemello
+MSG
+	fi
+fi
+exit 0

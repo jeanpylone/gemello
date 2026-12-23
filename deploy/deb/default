@@ -1,0 +1,15 @@
+# Settings of the Gemello system service (systemctl restart gemello after a change).
+# GEMELLO_ARGS are the arguments of `gemello daemon` (see `gemello daemon --help`).
+
+# Hub on this machine only (web UI: http://127.0.0.1:7460):
+GEMELLO_ARGS="--bind=127.0.0.1:7460"
+
+# Hub reachable from the network (an access key is printed in the journal):
+#GEMELLO_ARGS="--bind=0.0.0.0:7460"
+
+# Agent: index these folders for a hub running elsewhere (pairing code in the
+# journal: journalctl -u gemello):
+#GEMELLO_ARGS="--role=agent -- --root=/srv/photos --root=/srv/backup"
+
+# Updates come from apt. A signed release feed can be added instead:
+#GEMELLO_UPDATE_SOURCE=https://github.com/jeanpylone/gemello/releases/latest/download/

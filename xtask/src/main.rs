@@ -57,6 +57,12 @@ enum Task {
     /// (Re)write `<dir>/index.json` listing the release manifests in `dir`.
     FeedIndex { dir: PathBuf },
     /// QNAP package (QPKG, x86_64) and its App Center repository file in dist/.
+    /// Debian/Ubuntu package (dist/gemello_<v>_<arch>.deb), static binary.
+    Deb {
+        /// x86_64-unknown-linux-musl (amd64) or aarch64-unknown-linux-musl (arm64).
+        #[arg(long, default_value = "x86_64-unknown-linux-musl")]
+        target: String,
+    },
     Qpkg {
         /// Where the .qpkg and icons will be downloadable from (for repo.xml).
         #[arg(
@@ -111,6 +117,7 @@ fn main() -> Result<()> {
             done(&format!("wrote {}", dir.join("index.json").display()));
         }
         Task::Qpkg { repo_url } => qpkg(&root, &repo_url)?,
+        Task::Deb { target } => deb(&root, &target)?,
         Task::Sign { manifest } => {
             let secret = signing_key()?.context("no signing key: run `cargo xtask keygen`")?;
             let bytes = fs::read(&manifest)?;
@@ -479,6 +486,140 @@ fn qbuild(root: &Path) -> Result<PathBuf> {
             .arg(dir.join("x")))?;
     }
     Ok(bin)
+}
+
+/// Builds the .deb with `dpkg-deb` (no other packaging tool needed).
+fn deb(root: &Path, target: &str) -> Result<()> {
+    let arch = match target.split('-').next() {
+        Some("x86_64") => "amd64",
+        Some("aarch64") => "arm64",
+        _ => bail!("unsupported target for a .deb: {target}"),
+    };
+    web_build(root)?;
+    let bin = cargo_build(root, true, Some(target))?;
+
+    step("assembling the package tree");
+    let src = root.join("deploy").join("deb");
+    let tree = root.join("target").join("deb").join(arch);
+    let _ = fs::remove_dir_all(&tree);
+    let put = |rel: &str, from: &Path, mode: u32| -> Result<()> {
+        let to = tree.join(rel);
+        fs::create_dir_all(to.parent().expect("parent"))?;
+        fs::copy(from, &to).with_context(|| format!("copying {}", from.display()))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&to, fs::Permissions::from_mode(mode))?;
+        }
+        #[cfg(not(unix))]
+        let _ = mode;
+        Ok(())
+    };
+    put("usr/bin/gemello", &bin, 0o755)?;
+    put(
+        "usr/lib/systemd/system/gemello.service",
+        &src.join("gemello.service"),
+        0o644,
+    )?;
+    put(
+        "usr/lib/systemd/user/gemello.service",
+        &src.join("gemello-user.service"),
+        0o644,
+    )?;
+    put("etc/default/gemello", &src.join("default"), 0o644)?;
+    put(
+        "usr/share/applications/gemello.desktop",
+        &src.join("gemello.desktop"),
+        0o644,
+    )?;
+    put(
+        "usr/share/icons/hicolor/scalable/apps/gemello.svg",
+        &root.join("web/src/lib/assets/favicon.svg"),
+        0o644,
+    )?;
+    let doc = "usr/share/doc/gemello";
+    put(&format!("{doc}/README.md"), &root.join("README.md"), 0o644)?;
+    put(
+        &format!("{doc}/copyright"),
+        &root.join("LICENSE-MIT"),
+        0o644,
+    )?;
+    for script in ["postinst", "prerm", "postrm"] {
+        put(&format!("DEBIAN/{script}"), &src.join(script), 0o755)?;
+    }
+    fs::write(tree.join("DEBIAN/conffiles"), "/etc/default/gemello\n")?;
+    // Directories 0755 whatever the umask (dpkg keeps the modes as built).
+    #[cfg(unix)]
+    fix_dir_modes(&tree)?;
+    let size_kib = dir_size(&tree)? / 1024;
+    // Debian versions: 0.2.0-beta.1 must sort before 0.2.0.
+    let version = VERSION.replacen('-', "~", 1);
+    fs::write(
+        tree.join("DEBIAN/control"),
+        format!(
+            "Package: gemello
+Version: {version}
+Architecture: {arch}
+Maintainer: Gemello <jeanpylone@users.noreply.github.com>
+Installed-Size: {size_kib}
+Depends: adduser
+Recommends: xdg-utils
+Section: utils
+Priority: optional
+Homepage: https://github.com/jeanpylone/gemello
+Description: duplicate finder for files, folder trees and similar photos
+ Gemello indexes local disks, NAS shares and removable drives, then finds
+ duplicate files, twin and included folders, and near-identical photos.
+ A web interface (16 languages) shows a duplication map and builds
+ reversible clean-up plans (quarantine, hard links, undo).
+ .
+ Agents on other machines (e.g. a NAS) send only metadata and digests over
+ mutually authenticated TLS and are discovered on the local network.
+"
+        ),
+    )?;
+
+    step("dpkg-deb");
+    let out = root
+        .join("dist")
+        .join(format!("gemello_{version}_{arch}.deb"));
+    fs::create_dir_all(root.join("dist"))?;
+    run(Command::new("dpkg-deb").args([
+        "--root-owner-group",
+        "-Zxz",
+        "--build",
+        &tree.display().to_string(),
+        &out.display().to_string(),
+    ]))?;
+    done(&format!("{}", out.display()));
+    Ok(())
+}
+
+#[cfg(unix)]
+fn fix_dir_modes(dir: &Path) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(dir, fs::Permissions::from_mode(0o755))?;
+    for e in fs::read_dir(dir)? {
+        let e = e?;
+        if e.file_type()?.is_dir() {
+            fix_dir_modes(&e.path())?;
+        }
+    }
+    Ok(())
+}
+
+fn dir_size(dir: &Path) -> Result<u64> {
+    let mut total = 0;
+    for e in fs::read_dir(dir)? {
+        let e = e?;
+        let m = e.metadata()?;
+        total += if m.is_dir() {
+            dir_size(&e.path())?
+        } else {
+            m.len()
+        };
+    }
+    Ok(total)
 }
 
 fn qpkg(root: &Path, repo_url: &str) -> Result<()> {

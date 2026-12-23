@@ -1,0 +1,32 @@
+# Gemello system service (servers, NAS): runs as the `gemello` user.
+# Settings: /etc/default/gemello. On a desktop, prefer the user service:
+#   systemctl --user enable --now gemello
+[Unit]
+Description=Gemello duplicate finder
+Documentation=https://github.com/jeanpylone/gemello
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gemello
+Group=gemello
+Environment=GEMELLO_DATA=/var/lib/gemello
+Environment=GEMELLO_ARGS=--bind=127.0.0.1:7460
+EnvironmentFile=-/etc/default/gemello
+ExecStart=/usr/bin/gemello daemon $GEMELLO_ARGS
+Restart=always
+RestartSec=5
+StateDirectory=gemello
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/gemello
+# Indexed folders are read-only unless actions are enabled: then list them in
+# a drop-in (systemctl edit gemello) with ReadWritePaths=/srv/photos …
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

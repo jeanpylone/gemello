@@ -3,7 +3,8 @@ name: Release
 # Builds signed releases on a version tag (v1.2.3) and publishes them as a
 # GitHub release. The release doubles as an update feed for `gemello daemon`:
 #   --source https://github.com/jeanpylone/gemello/releases/latest/download/
-# and as a QNAP App Center repository (repo.xml).
+# and as a QNAP App Center repository (repo.xml). Debian/Ubuntu packages
+# (amd64, arm64) are attached too.
 #
 # Required secret: GEMELLO_SIGNING_KEY (contents of ~/.config/gemello/release-signing.key).
 
@@ -38,7 +39,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, qpkg: true }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, qpkg: true, deb: true }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, deb: true }
           - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
           - { os: macos-latest, target: aarch64-apple-darwin }
           - { os: windows-latest, target: x86_64-pc-windows-msvc }
@@ -60,6 +62,8 @@ jobs:
       - if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - run: cargo xtask dist --target ${{ matrix.target }}
+      - if: matrix.deb
+        run: cargo xtask deb --target ${{ matrix.target }}
       - if: matrix.qpkg
         run: cargo xtask qpkg --repo-url "https://github.com/${{ github.repository }}/releases/latest/download/"
       - uses: actions/upload-artifact@v5
