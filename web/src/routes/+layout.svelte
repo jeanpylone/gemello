@@ -2,6 +2,7 @@
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
 	import { api } from '#lib/api.ts';
 	import type { LayoutProps } from './$types';
 
@@ -16,6 +17,12 @@
 		{ href: '/nodes', label: 'Nodes' },
 		{ href: '/system', label: 'System' }
 	];
+
+	let q = $state('');
+	function search(e: SubmitEvent) {
+		e.preventDefault();
+		if (q.trim().length >= 2) goto(`/search?q=${encodeURIComponent(q.trim())}`);
+	}
 
 	// Dot on "System" when the daemon announces an update.
 	let updateAvailable = $state(false);
@@ -57,6 +64,14 @@
 				>
 			{/each}
 		</nav>
+		<form class="search" onsubmit={search} role="search">
+			<input
+				type="search"
+				bind:value={q}
+				placeholder="Search files and folders…"
+				aria-label="Search"
+			/>
+		</form>
 	</header>
 	<main>
 		{@render children()}
@@ -113,6 +128,26 @@
 		color: var(--accent);
 		background: var(--accent-soft);
 		font-weight: 600;
+	}
+	.search {
+		margin-left: auto;
+	}
+	.search input {
+		width: 220px;
+		padding: 5px 12px;
+		border-radius: 99px;
+		background: var(--surface-2);
+		border-color: transparent;
+	}
+	.search input:focus {
+		outline: none;
+		border-color: var(--accent);
+		background: var(--surface);
+	}
+	@media (max-width: 1100px) {
+		.search {
+			display: none;
+		}
 	}
 	.dot {
 		display: inline-block;

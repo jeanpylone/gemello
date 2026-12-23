@@ -482,3 +482,154 @@ pub fn compare(
         truncated,
     }))
 }
+
+// ---------------------------------------------------------------------------
+// Search, empty folders, previews
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SearchHit {
+    pub entry_id: i64,
+    pub is_dir: bool,
+    pub name: String,
+    pub path: String,
+    pub size: u64,
+    pub online: bool,
+    pub remote: bool,
+    /// Other copies of this file (0 when unique or unknown).
+    pub copies: u64,
+}
+
+/// `(id, volume, parent, name, kind, size, phys, id)` of a search hit.
+type HitRow = (
+    i64,
+    i64,
+    Option<i64>,
+    Vec<u8>,
+    i64,
+    i64,
+    Option<i64>,
+    Option<i64>,
+);
+
+/// Entries whose name contains `q` (case-insensitive), folders first.
+pub fn search(index: &Index, q: &str, limit: usize) -> Result<Vec<SearchHit>, IndexError> {
+    let q = q.trim();
+    if q.len() < 2 {
+        return Ok(Vec::new());
+    }
+    let pattern = format!(
+        "%{}%",
+        q.replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_")
+    );
+    let rows: Vec<HitRow> = index
+        .conn
+        .prepare_cached(
+            "SELECT e.id, e.volume_id, e.parent_id, e.name, e.kind,
+                    coalesce(d.total_bytes, e.size), g.phys, e.id
+             FROM entries e
+             LEFT JOIN dir_digests d ON d.entry_id = e.id
+             LEFT JOIN dup_groups g ON g.full_h = e.full_h
+             WHERE e.parent_id IS NOT NULL AND e.kind IN (0, 1)
+               AND CAST(e.name AS TEXT) LIKE ?1 ESCAPE '\\'
+             ORDER BY e.kind DESC, coalesce(d.total_bytes, e.size) DESC
+             LIMIT ?2",
+        )?
+        .query_map(params![pattern, limit as i64], |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+                r.get(6)?,
+                r.get(7)?,
+            ))
+        })?
+        .collect::<Result<_, _>>()?;
+    let locator = VolumeLocator::new(index)?;
+    let mut resolver = PathResolver::new(index);
+    let mut out = Vec::with_capacity(rows.len());
+    for (id, vol, parent, name, kind, size, phys, _) in rows {
+        let rel = match parent {
+            Some(p) => resolver.child(p, &name)?,
+            None => continue,
+        };
+        let loc = locator.locate(vol, &rel);
+        out.push(SearchHit {
+            entry_id: id,
+            is_dir: kind == 1,
+            name: display(&name),
+            path: loc.path,
+            size: size as u64,
+            online: loc.online,
+            remote: loc.remote,
+            copies: phys.map_or(0, |p| (p - 1).max(0) as u64),
+        });
+    }
+    Ok(out)
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EmptyDir {
+    pub entry_id: i64,
+    pub path: String,
+    pub online: bool,
+}
+
+/// Folders without any file below them (only the highest of a branch).
+pub fn empty_dirs(index: &Index, limit: usize) -> Result<(u64, Vec<EmptyDir>), IndexError> {
+    let base = "FROM dir_digests d JOIN entries e ON e.id = d.entry_id
+                JOIN dir_digests pd ON pd.entry_id = e.parent_id
+                WHERE d.file_count = 0 AND pd.file_count > 0";
+    let total: i64 = index
+        .conn
+        .query_row(&format!("SELECT count(*) {base}"), [], |r| r.get(0))?;
+    let rows: Vec<(i64, i64)> = index
+        .conn
+        .prepare(&format!(
+            "SELECT e.id, e.volume_id {base} ORDER BY e.id LIMIT ?1"
+        ))?
+        .query_map([limit as i64], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    let locator = VolumeLocator::new(index)?;
+    let mut resolver = PathResolver::new(index);
+    let mut out = Vec::new();
+    for (id, vol) in rows {
+        let loc = locator.locate(vol, &resolver.dir(id)?);
+        out.push(EmptyDir {
+            entry_id: id,
+            path: loc.path,
+            online: loc.online,
+        });
+    }
+    Ok((total as u64, out))
+}
+
+/// Local path of an indexed file that looks like a picture (for previews).
+pub fn image_path(index: &Index, entry_id: i64) -> Result<Option<std::path::PathBuf>, IndexError> {
+    const IMAGES: &[&str] = &["jpg", "jpeg", "png", "gif", "webp", "avif", "bmp", "svg"];
+    let row: Option<(i64, i64, Vec<u8>, i64)> = index
+        .conn
+        .query_row(
+            "SELECT volume_id, parent_id, name, size FROM entries WHERE id = ?1 AND kind = 0",
+            [entry_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .optional()?;
+    let Some((vol, parent, name, size)) = row else {
+        return Ok(None);
+    };
+    let ext = display(&name)
+        .rsplit('.')
+        .next()
+        .unwrap_or("")
+        .to_lowercase();
+    if !IMAGES.contains(&ext.as_str()) || size > 50 << 20 {
+        return Ok(None);
+    }
+    let rel = PathResolver::new(index).child(parent, &name)?;
+    Ok(VolumeLocator::new(index)?.resolve(vol, &rel))
+}

@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { Page } from '#lib/api.ts';
 	import { bytes, count } from '#lib/format.ts';
+	import { page } from '$app/state';
 
 	type Props = {
 		load: (p: { min_size: number; offset: number; limit: number }) => Promise<Page<T>>;
@@ -22,7 +23,9 @@
 	const PAGE = 50;
 
 	// svelte-ignore state_referenced_locally
-	let minSize = $state(defaultMin);
+	let minSize = $state(Number(page.url.searchParams.get('min')) || defaultMin);
+	/** Groups hidden by the size filter (to say so instead of "nothing"). */
+	let hidden = $state(0);
 	let items = $state<T[]>([]);
 	let total = $state(0);
 	let reclaimable = $state(0);
@@ -37,6 +40,11 @@
 			items = reset ? p.items : [...items, ...p.items];
 			total = p.total;
 			reclaimable = p.reclaimable;
+			hidden = 0;
+			if (reset && minSize > 1) {
+				const all = await load({ min_size: 1, offset: 0, limit: 1 });
+				hidden = all.total - p.total;
+			}
 		} catch (e) {
 			error = (e as Error).message;
 		} finally {
@@ -71,9 +79,15 @@
 	{#each items as g, i (i)}
 		{@render item(g)}
 	{:else}
-		{#if !loading}<p class="card empty">Nothing found at this size.</p>{/if}
+		{#if !loading && hidden === 0}<p class="card empty">Nothing found.</p>{/if}
 	{/each}
 </div>
+{#if hidden > 0}
+	<p class="hidden-note">
+		{count(hidden)} smaller groups are hidden by the size filter.
+		<button onclick={() => (minSize = 1)}>Show all sizes</button>
+	</p>
+{/if}
 {#if items.length < total}
 	<div class="more">
 		<button onclick={() => fetchPage(false)} disabled={loading}>
@@ -108,6 +122,14 @@
 	.list {
 		display: grid;
 		gap: 12px;
+	}
+	.hidden-note {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 12px;
+		color: var(--muted);
+		margin-top: 12px;
 	}
 	.more {
 		text-align: center;

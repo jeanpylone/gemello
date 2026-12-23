@@ -106,6 +106,22 @@ export type Comparison = {
 	truncated: boolean;
 };
 
+export type SearchHit = {
+	entry_id: number;
+	is_dir: boolean;
+	name: string;
+	path: string;
+	size: number;
+	online: boolean;
+	remote: boolean;
+	copies: number;
+};
+
+export type EmptyDirs = {
+	total: number;
+	items: { entry_id: number; path: string; online: boolean }[];
+};
+
 export type Page<T> = { total: number; reclaimable: number; items: T[] };
 
 export type DaemonEvent = {
@@ -288,6 +304,9 @@ export const api = {
 	systemRequest: (action: SystemAction, version?: string) =>
 		post('/api/system/request', { action, version }),
 	compare: (a: number, b: number) => get<Comparison | null>('/api/compare', { a, b }),
+	search: (q: string) => get<SearchHit[]>('/api/search', { q }),
+	emptyDirs: () => get<EmptyDirs>('/api/empty'),
+	previewUrl: (id: number) => `/api/preview/${id}`,
 	config: () => get<{ version: string; allow_actions: boolean }>('/api/config'),
 	plans: () => get<PlanSummary[]>('/api/plans'),
 	createPlan: async (o: PlanOptions) =>

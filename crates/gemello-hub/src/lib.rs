@@ -235,6 +235,63 @@ async fn compare(State(s): State<AppState>, Query(q): Query<CompareQuery>) -> Re
     query(s, move |idx| report::compare(idx, q.a, q.b, 5000)).await
 }
 
+#[derive(Deserialize)]
+struct SearchQuery {
+    q: String,
+}
+
+async fn search(State(s): State<AppState>, Query(q): Query<SearchQuery>) -> Response {
+    query(s, move |idx| report::search(idx, &q.q, 200)).await
+}
+
+#[derive(Serialize)]
+struct EmptyView {
+    total: u64,
+    items: Vec<report::EmptyDir>,
+}
+
+async fn empty(State(s): State<AppState>) -> Response {
+    query(s, |idx| {
+        let (total, items) = report::empty_dirs(idx, 500)?;
+        Ok(EmptyView { total, items })
+    })
+    .await
+}
+
+/// Serves a picture that is in the index and reachable locally (previews).
+async fn preview(
+    State(s): State<AppState>,
+    axum::extract::Path(id): axum::extract::Path<i64>,
+) -> Response {
+    let res = tokio::task::spawn_blocking(move || {
+        let idx = s.index.lock().unwrap_or_else(|e| e.into_inner());
+        report::image_path(&idx, id)
+    })
+    .await;
+    let Ok(Ok(Some(path))) = res else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    match tokio::fs::read(&path).await {
+        Ok(bytes) => {
+            let mime = mime_guess::from_path(&path).first_or_octet_stream();
+            (
+                [
+                    (header::CONTENT_TYPE, mime.to_string()),
+                    (header::CACHE_CONTROL, "private, max-age=3600".to_string()),
+                    // Never let a served SVG run scripts.
+                    (
+                        header::CONTENT_SECURITY_POLICY,
+                        "default-src 'none'; style-src 'unsafe-inline'; sandbox".to_string(),
+                    ),
+                ],
+                bytes,
+            )
+                .into_response()
+        }
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
 async fn inclusion_list(State(s): State<AppState>, Query(q): Query<ListQuery>) -> Response {
     query(s, move |idx| {
         let opts = twins::TwinOptions {
@@ -285,6 +342,9 @@ fn router(state: AppState) -> Router {
         .route("/api/dupes", get(dupe_list))
         .route("/api/inclusions", get(inclusion_list))
         .route("/api/compare", get(compare))
+        .route("/api/search", get(search))
+        .route("/api/empty", get(empty))
+        .route("/api/preview/{id}", get(preview))
         .route("/api/system", get(system))
         .route("/api/system/request", post(system_request))
         .route("/api/config", get(config))

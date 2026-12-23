@@ -8,6 +8,7 @@
 	let twins = $state<Page<TwinGroup> | null>(null);
 	let dupes = $state<Page<DupGroup> | null>(null);
 	let error = $state<string | null>(null);
+	let empties = $state(0);
 
 	$effect(() => {
 		Promise.all([
@@ -21,6 +22,10 @@
 				dupes = d;
 			})
 			.catch((e: Error) => (error = e.message));
+		api
+			.emptyDirs()
+			.then((e) => (empties = e.total))
+			.catch(() => {});
 	});
 </script>
 
@@ -61,6 +66,13 @@
 			</span>
 		</div>
 	</section>
+
+	{#if empties > 0}
+		<p class="quick">
+			<a href="/twins?tab=included">Folders included in others →</a>
+			<a href="/empty">{empties} empty folders →</a>
+		</p>
+	{/if}
 
 	<section>
 		<h2>Volumes</h2>
@@ -128,6 +140,13 @@
 <style>
 	section {
 		margin-bottom: 28px;
+	}
+	.quick {
+		display: flex;
+		gap: 20px;
+		flex-wrap: wrap;
+		margin: -12px 0 24px;
+		font-size: 13.5px;
 	}
 	.tiles {
 		display: grid;
