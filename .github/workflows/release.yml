@@ -2,7 +2,7 @@ name: Release
 
 # Builds signed releases on a version tag (v1.2.3) and publishes them as a
 # GitHub release. The release doubles as an update feed for `gemello daemon`:
-#   --source https://github.com/<org>/<repo>/releases/latest/download/
+#   --source https://github.com/jeanpylone/gemello/releases/latest/download/
 # and as a QNAP App Center repository (repo.xml).
 #
 # Required secret: GEMELLO_SIGNING_KEY (contents of ~/.config/gemello/release-signing.key).

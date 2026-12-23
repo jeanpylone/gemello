@@ -129,7 +129,7 @@ enum Command {
         #[arg(long)]
         bind: Option<SocketAddr>,
         /// Signed releases: a directory (NAS share, dist/) or an http(s):// feed
-        /// with an index.json, e.g. https://github.com/<org>/<repo>/releases/latest/download/
+        /// with an index.json, e.g. https://github.com/jeanpylone/gemello/releases/latest/download/
         #[arg(long, env = "GEMELLO_UPDATE_SOURCE")]
         source: Vec<String>,
         /// Install updates without asking (they are still verified and rolled back on failure).

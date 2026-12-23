@@ -1,6 +1,6 @@
 //! Where releases come from: a local directory (e.g. `dist/` or a NAS share)
 //! or an HTTP(S) feed — any static hosting with an `index.json` listing the
-//! manifests, such as `https://github.com/<org>/<repo>/releases/latest/download/`
+//! manifests, such as `https://github.com/jeanpylone/gemello/releases/latest/download/`
 //! or GitHub Pages. Everything is verified against the embedded keys, so the
 //! hosting itself does not need to be trusted.
 

@@ -61,7 +61,7 @@ enum Task {
         /// Where the .qpkg and icons will be downloadable from (for repo.xml).
         #[arg(
             long,
-            default_value = "https://github.com/gemello-dev/gemello/releases/latest/download/"
+            default_value = "https://github.com/jeanpylone/gemello/releases/latest/download/"
         )]
         repo_url: String,
     },
@@ -608,7 +608,7 @@ fn repo_xml(base: &str, qpkg: &str) -> String {
   <item>
     <name>Gemello</name>
     <internalName>Gemello</internalName>
-    <changeLog>See https://github.com/gemello-dev/gemello/releases</changeLog>
+    <changeLog>See https://github.com/jeanpylone/gemello/releases</changeLog>
     <category>Utilities</category>
     <type>Utilities</type>
     <icon80>{base}Gemello_80.gif</icon80>
@@ -623,7 +623,7 @@ fn repo_xml(base: &str, qpkg: &str) -> String {
     <publishedDate>{date}</publishedDate>
     <maintainer>The Gemello contributors</maintainer>
     <developer>The Gemello contributors</developer>
-    <forumLink>https://github.com/gemello-dev/gemello</forumLink>
+    <forumLink>https://github.com/jeanpylone/gemello</forumLink>
     <language>English</language>
   </item>
 </plugins>

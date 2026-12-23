@@ -22,7 +22,8 @@ WEB_PORT=7460
 RESCAN_HOURS=6
 
 # Signed updates of the Gemello program: a folder or an https:// feed.
-# Leave empty to only update through App Center.
+# Leave empty to only update through App Center. Example:
+#   UPDATE_SOURCE="https://github.com/jeanpylone/gemello/releases/latest/download/"
 UPDATE_SOURCE=""
 # notify (default: shown in the hub's System page) | auto | off
 UPDATE_POLICY=notify
