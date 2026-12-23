@@ -48,6 +48,11 @@ export function lang(): Lang {
 	return state.lang;
 }
 
+/** The interface reads right to left (reactive). */
+export function isRtl(): boolean {
+	return RTL.has(state.lang);
+}
+
 /** BCP 47 tag for Intl formatters (reactive). */
 export function locale(): string {
 	return state.lang === 'zh' ? 'zh-CN' : state.lang;

@@ -81,12 +81,13 @@ fn quarantine_dirs(root: &Path) -> Vec<PathBuf> {
 
 /// This plan's folders in the quarantine (other tests running in parallel
 /// may share the quarantine itself, e.g. `C:\.gemello-quarantine`).
-fn plan_quarantines(root: &Path, id: i64) -> Vec<PathBuf> {
-    let prefix = format!("plan-{id}-");
+fn plan_quarantines(idx: &Index, root: &Path, id: i64) -> Vec<PathBuf> {
+    // Plan ids repeat across the tests' indexes: match the unique token too.
+    let name = plan::quarantine_name(idx, id).unwrap();
     quarantine_dirs(root)
         .iter()
         .flat_map(|q| fs::read_dir(q).into_iter().flatten().flatten())
-        .filter(|e| e.file_name().to_string_lossy().starts_with(&prefix))
+        .filter(|e| e.file_name().to_string_lossy() == name)
         .map(|e| e.path())
         .collect()
 }
@@ -157,7 +158,7 @@ fn quarantine_plan_execute_undo_purge() {
     assert!(!f.root.join("Backup/Photos-2019").exists());
     assert!(!f.root.join("Docs/report (1).pdf").exists());
     assert!(f.root.join("Photos/2019/a.jpg").exists());
-    assert_eq!(plan_quarantines(&f.root, id).len(), 1);
+    assert_eq!(plan_quarantines(&f.idx, &f.root, id).len(), 1);
     // The index was refreshed: nothing left to deduplicate.
     assert!(dupes::find_duplicates(&f.idx, 1).unwrap().is_empty());
     assert_eq!(plan::summary(&f.idx, id).unwrap().unwrap().status, "done");
@@ -172,7 +173,7 @@ fn quarantine_plan_execute_undo_purge() {
     assert!(f.root.join("Docs/report (1).pdf").exists());
     assert_eq!(dupes::find_duplicates(&f.idx, 1).unwrap().len(), 4);
     // Undo leaves no empty quarantine behind.
-    assert!(plan_quarantines(&f.root, id).is_empty());
+    assert!(plan_quarantines(&f.idx, &f.root, id).is_empty());
     // ... nor the quarantine folder itself, when it is this test's own.
     #[cfg(unix)]
     assert!(quarantine_dirs(&f.root).is_empty());
@@ -187,11 +188,11 @@ fn quarantine_plan_execute_undo_purge() {
     );
     let id2 = plan::create(&mut f.idx, &o).unwrap();
     actions::execute(&mut f.idx, id2, &JobProgress::default()).unwrap();
-    assert_eq!(plan_quarantines(&f.root, id2).len(), 1);
+    assert_eq!(plan_quarantines(&f.idx, &f.root, id2).len(), 1);
     let r = actions::purge(&mut f.idx, id2, &JobProgress::default()).unwrap();
     assert_eq!(r.failed, 0);
     // The plan's quarantine is gone (and the empty quarantine folder with it).
-    assert!(plan_quarantines(&f.root, id2).is_empty());
+    assert!(plan_quarantines(&f.idx, &f.root, id2).is_empty());
     assert_eq!(plan::status(&f.idx, id2).unwrap().unwrap(), "purged");
     assert!(actions::undo(&mut f.idx, id2, &JobProgress::default()).is_err());
 }

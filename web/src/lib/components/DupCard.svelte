@@ -6,7 +6,7 @@
 
 	let { group }: { group: DupGroup } = $props();
 
-	const IMG = /\.(jpe?g|png|gif|webp|avif|bmp)$/i;
+	const IMG = /\.(jpe?g|png|gif|webp|bmp|tiff?)$/i;
 	// A local copy of a picture: show it to help decide.
 	const preview = $derived(group.files.find((f) => f.online && IMG.test(f.path)));
 	let broken = $state(false);
@@ -22,7 +22,7 @@
 		{#if preview && !broken}
 			<img
 				class="thumb"
-				src={api.previewUrl(preview.entry_id)}
+				src={api.thumbUrl(preview.entry_id)}
 				alt=""
 				loading="lazy"
 				onerror={() => (broken = true)}

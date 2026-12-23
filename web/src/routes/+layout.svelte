@@ -14,6 +14,7 @@
 		{ href: '/map', label: 'nav.map' },
 		{ href: '/twins', label: 'nav.twins' },
 		{ href: '/dupes', label: 'nav.dupes' },
+		{ href: '/similar', label: 'nav.similar' },
 		{ href: '/plans', label: 'nav.plans' },
 		{ href: '/nodes', label: 'nav.nodes' },
 		{ href: '/system', label: 'nav.system' }
@@ -138,7 +139,7 @@
 	header {
 		display: flex;
 		align-items: center;
-		gap: 32px;
+		gap: 20px;
 		padding: 0 24px;
 		height: 56px;
 		background: var(--surface);
@@ -164,12 +165,14 @@
 	}
 	nav {
 		display: flex;
-		gap: 4px;
+		gap: 2px;
+		min-width: 0;
 		overflow-x: auto;
+		scrollbar-width: none;
 	}
 	nav a {
 		color: var(--muted);
-		padding: 6px 12px;
+		padding: 6px 10px;
 		border-radius: 8px;
 		white-space: nowrap;
 	}
@@ -199,25 +202,32 @@
 	}
 	.lang {
 		width: auto;
+		max-width: 8em;
+		flex: none;
 		padding: 4px 8px;
 		font-size: 12.5px;
 		background: var(--surface-2);
 		border-color: transparent;
 		color: var(--muted);
 	}
+	.search {
+		flex: none;
+	}
 	.search input {
-		width: 220px;
+		width: 150px;
+		transition: width 0.2s;
 		padding: 5px 12px;
 		border-radius: 99px;
 		background: var(--surface-2);
 		border-color: transparent;
 	}
 	.search input:focus {
+		width: 240px;
 		outline: none;
 		border-color: var(--accent);
 		background: var(--surface);
 	}
-	@media (max-width: 1100px) {
+	@media (max-width: 1280px) {
 		.search {
 			display: none;
 		}

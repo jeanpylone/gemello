@@ -17,6 +17,29 @@ export type Volume = {
 	remote: boolean;
 };
 
+export type SimilarPhoto = {
+	entry_id: number;
+	path: string;
+	volume: string;
+	online: boolean;
+	size: number;
+	mtime: number;
+	width: number;
+	height: number;
+	distance: number;
+	copies: number;
+	best: boolean;
+};
+
+export type SimilarView = {
+	fingerprinted: number;
+	undecodable: number;
+	distance: number;
+	groups: { photos: SimilarPhoto[]; reclaimable: number }[];
+	/** [done, total] while pictures are being fingerprinted. */
+	running: [number, number] | null;
+};
+
 export type Summary = {
 	files: number;
 	bytes: number;
@@ -307,6 +330,9 @@ export const api = {
 	search: (q: string) => get<SearchHit[]>('/api/search', { q }),
 	emptyDirs: () => get<EmptyDirs>('/api/empty'),
 	previewUrl: (id: number) => `/api/preview/${id}`,
+	thumbUrl: (id: number) => `/api/thumb/${id}`,
+	similar: (distance: number) => get<SimilarView>('/api/similar', { distance }),
+	scanSimilar: () => post('/api/similar/scan'),
 	config: () =>
 		get<{
 			version: string;

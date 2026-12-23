@@ -1,6 +1,11 @@
 // Number, size and time formatting in the interface language (Intl).
 
-import { locale, t } from '#lib/i18n.svelte.ts';
+import { isRtl, locale, t } from '#lib/i18n.svelte.ts';
+
+/** Keeps "3.7 MiB" in reading order inside right-to-left text. */
+function ltr(s: string): string {
+	return isRtl() ? `\u2066${s}\u2069` : s;
+}
 
 const UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
 
@@ -12,14 +17,14 @@ function num(v: number, digits = 0): string {
 }
 
 export function bytes(n: number): string {
-	if (n < 1024) return `${num(n)} B`;
+	if (n < 1024) return ltr(`${num(n)} B`);
 	let v = n;
 	let u = 0;
 	while (v >= 1024 && u < UNITS.length - 1) {
 		v /= 1024;
 		u++;
 	}
-	return `${num(v, v < 10 ? 1 : 0)} ${UNITS[u]}`;
+	return ltr(`${num(v, v < 10 ? 1 : 0)} ${UNITS[u]}`);
 }
 
 export function count(n: number): string {
