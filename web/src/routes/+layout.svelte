@@ -22,12 +22,16 @@
 
 	// Hubs reachable from the network ask for their access key.
 	let gate = $state<'checking' | 'open' | 'login'>('checking');
+	let qtsPort = $state<number | null>(null);
 	let key = $state('');
 	let loginError = $state<string | null>(null);
 	$effect(() => {
 		api
 			.config()
-			.then((c) => (gate = c.auth_required && !c.authenticated ? 'login' : 'open'))
+			.then((c) => {
+				qtsPort = c.qts_sso ? c.qts_port : null;
+				gate = c.auth_required && !c.authenticated ? 'login' : 'open';
+			})
 			.catch(() => (gate = 'open'));
 	});
 	async function login(e: SubmitEvent) {
@@ -113,7 +117,24 @@
 		{#if gate === 'login'}
 			<form class="card login" onsubmit={login}>
 				<h1>Gemello</h1>
-				<p class="sub">{@html th('login.intro')}</p>
+				{#if qtsPort}
+					<div class="qts">
+						<p class="sub">{t('login.qts_intro')}</p>
+						<div class="qts-actions">
+							<a
+								class="button primary"
+								href="{location.protocol}//{location.hostname}:{qtsPort}/"
+								target="_blank"
+								rel="noopener">{t('login.qts')}</a
+							>
+							<button type="button" onclick={() => location.reload()}>{t('login.qts_retry')}</button
+							>
+						</div>
+					</div>
+					<p class="sub">{t('login.or_key')}</p>
+				{:else}
+					<p class="sub">{@html th('login.intro')}</p>
+				{/if}
 				<!-- svelte-ignore a11y_autofocus -->
 				<input
 					class="mono"
@@ -190,6 +211,23 @@
 		margin: 10vh auto 0;
 		display: grid;
 		gap: 12px;
+	}
+	.qts {
+		display: grid;
+		gap: 10px;
+		padding-bottom: 12px;
+		border-bottom: 1px solid var(--border);
+	}
+	.qts-actions {
+		display: flex;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+	.button {
+		display: inline-block;
+		padding: 7px 14px;
+		border-radius: 8px;
+		text-decoration: none;
 	}
 	.login .primary {
 		background: var(--accent);

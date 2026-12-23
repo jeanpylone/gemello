@@ -8,6 +8,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+ureq.workspace = true
 gemello-proto.workspace = true
 gemello-core.workspace = true
 gemello-agent.workspace = true

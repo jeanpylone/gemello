@@ -18,6 +18,10 @@ ADVERTISE=""
 # Hub web UI port.
 WEB_PORT=7460
 
+# Hub: QTS administrators signed in on this NAS open Gemello without the
+# access key (yes/no).
+QTS_SSO=yes
+
 # Rescan every N hours (agent).
 RESCAN_HOURS=6
 

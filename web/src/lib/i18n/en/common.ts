@@ -16,7 +16,11 @@ export default {
 		'This hub is reachable from the network: enter its access key. It is printed when the hub starts (on a QNAP: <em>QTS › System Logs</em>).',
 	'login.key': 'Access key',
 	'login.open': 'Open',
-	'login.qts': 'Sign in with your QNAP account',
+	'login.qts': 'Sign in to QTS',
+	'login.qts_intro':
+		'Signed in to QTS as an administrator on this NAS? Gemello opens without the key: sign in to QTS, then come back here.',
+	'login.qts_retry': 'I am signed in',
+	'login.or_key': 'Or enter the access key:',
 	'common.never': 'never',
 	'common.loading': 'Loading…',
 	'common.cancel': 'Cancel',

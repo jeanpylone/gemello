@@ -41,6 +41,11 @@ start() {
 	if [ "$ROLE" = "hub" ]; then
 		/sbin/setcfg $QPKG_NAME Web_Port "$WEB_PORT" -f $CONF
 		set -- "$@" --role hub --bind "0.0.0.0:$WEB_PORT"
+		# QTS administrators signed in on this NAS skip the access key.
+		if [ "$QTS_SSO" != "no" ]; then
+			QTS_PORT=$(/sbin/getcfg System "Web Access Port" -d 8080)
+			set -- "$@" -- --qts-auth "http://127.0.0.1:$QTS_PORT"
+		fi
 	else
 		/sbin/setcfg $QPKG_NAME Web_Port "" -f $CONF
 		set -- "$@" --role agent --bind 127.0.0.1:7462 -- \

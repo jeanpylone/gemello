@@ -103,6 +103,10 @@ enum Command {
         /// Allow executing plans from the web UI (read-only otherwise).
         #[arg(long)]
         allow_actions: bool,
+        /// On a QNAP: accept the session of a QTS administrator signed in
+        /// on this NAS (QTS's web server, e.g. http://127.0.0.1:8080).
+        #[arg(long, value_name = "URL")]
+        qts_auth: Option<String>,
     },
     /// Action plans: choose copies to keep, quarantine or hard-link the others.
     Plan {
@@ -322,7 +326,8 @@ async fn main() -> anyhow::Result<()> {
         Command::Serve {
             bind,
             allow_actions,
-        } => gemello_hub::serve(bind, index_path, allow_actions).await,
+            qts_auth,
+        } => gemello_hub::serve(bind, index_path, allow_actions, qts_auth).await,
         Command::Plan { cmd } => plan_cmd(&mut open()?, &index_path, cmd).await,
         Command::Agent {
             bind,

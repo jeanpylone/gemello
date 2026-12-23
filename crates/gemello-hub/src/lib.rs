@@ -155,6 +155,10 @@ struct Config {
     allow_actions: bool,
     auth_required: bool,
     authenticated: bool,
+    /// A QTS administrator session is accepted instead of the key.
+    qts_sso: bool,
+    /// Port of QTS's web interface, for a "sign in to QTS" link.
+    qts_port: Option<u16>,
 }
 
 async fn config(State(s): State<AppState>, headers: axum::http::HeaderMap) -> Json<Config> {
@@ -162,7 +166,9 @@ async fn config(State(s): State<AppState>, headers: axum::http::HeaderMap) -> Js
         version: gemello_core::VERSION,
         allow_actions: s.allow_actions,
         auth_required: s.auth.required(),
-        authenticated: s.auth.is_authenticated(&headers),
+        authenticated: s.auth.authorize(&headers).await != auth::Access::Denied,
+        qts_sso: s.auth.qts_enabled(),
+        qts_port: s.auth.qts_port(),
     })
 }
 
@@ -392,6 +398,7 @@ pub async fn serve(
     addr: SocketAddr,
     index_path: PathBuf,
     allow_actions: bool,
+    qts_auth: Option<String>,
 ) -> anyhow::Result<()> {
     STARTED.get_or_init(std::time::Instant::now);
     let index = Index::open(&index_path)?;
@@ -403,7 +410,13 @@ pub async fn serve(
         let (a, key) = auth::Auth::with_key_file(data)?;
         // Printed for the operator (QNAP: forwarded to the admin-only system log).
         println!("Gemello hub access key: {key}");
-        a
+        match &qts_auth {
+            Some(base) => {
+                tracing::info!("QTS administrators are signed in through {base}");
+                a.with_qts(base)
+            }
+            None => a,
+        }
     };
     let state = AppState {
         index: Arc::new(Mutex::new(index)),

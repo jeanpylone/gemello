@@ -312,7 +312,11 @@ async function get<T>(path: string, params: Record<string, string | number> = {}
 async function send(method: string, path: string, body?: unknown): Promise<Response> {
 	const r = await fetch(path, {
 		method,
-		headers: body === undefined ? {} : { 'content-type': 'application/json' },
+		// Proves the request comes from Gemello's own pages (see hub auth).
+		headers:
+			body === undefined
+				? { 'x-gemello': '1' }
+				: { 'x-gemello': '1', 'content-type': 'application/json' },
 		body: body === undefined ? undefined : JSON.stringify(body)
 	});
 	if (!r.ok) throw new Error((await r.text()) || `${r.status} ${r.statusText}`);
@@ -340,6 +344,8 @@ export const api = {
 			allow_actions: boolean;
 			auth_required: boolean;
 			authenticated: boolean;
+			qts_sso: boolean;
+			qts_port: number | null;
 		}>('/api/config'),
 	login: (key: string) => post('/api/login', { key }),
 	logout: () => post('/api/logout'),
