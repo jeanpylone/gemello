@@ -14,6 +14,8 @@ use axum::{
 };
 use gemello_core::{Index, dupes, index::IndexError, report, twins};
 use rust_embed::RustEmbed;
+
+mod plans;
 use serde::{Deserialize, Serialize};
 
 /// Default address of the hub: loopback only until authentication exists.
@@ -29,7 +31,14 @@ struct WebAssets;
 #[derive(Clone)]
 struct AppState {
     index: Arc<Mutex<Index>>,
+    index_path: PathBuf,
+    /// Plans may be executed from the web UI (`--allow-actions`).
+    allow_actions: bool,
+    job: Arc<Mutex<Option<plans::Job>>>,
 }
+
+/// A long operation runs: the daemon must not restart or update the hub.
+pub(crate) static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Runs `f` on the index in a blocking thread and serialises its result.
 async fn query<T, F>(state: AppState, f: F) -> Response
@@ -68,7 +77,7 @@ async fn health() -> Json<Health> {
         version: gemello_core::VERSION,
         pid: std::process::id(),
         uptime_s: STARTED.get().map_or(0, |s| s.elapsed().as_secs()),
-        busy: false, // scans and plans will run in the hub (M3)
+        busy: BUSY.load(std::sync::atomic::Ordering::SeqCst),
     })
 }
 
@@ -126,6 +135,19 @@ async fn system_request(Json(req): Json<SystemRequest>) -> Response {
         Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
+}
+
+#[derive(Serialize)]
+struct Config {
+    version: &'static str,
+    allow_actions: bool,
+}
+
+async fn config(State(s): State<AppState>) -> Json<Config> {
+    Json(Config {
+        version: gemello_core::VERSION,
+        allow_actions: s.allow_actions,
+    })
 }
 
 async fn summary(State(s): State<AppState>) -> Response {
@@ -236,17 +258,34 @@ fn router(state: AppState) -> Router {
         .route("/api/dupes", get(dupe_list))
         .route("/api/system", get(system))
         .route("/api/system/request", post(system_request))
+        .route("/api/config", get(config))
+        .route("/api/plans", get(plans::list).post(plans::create))
+        .route("/api/plans/{id}", get(plans::show).delete(plans::delete))
+        .route("/api/plans/{id}/groups/{grp}", post(plans::edit_group))
+        .route("/api/plans/{id}/keep", post(plans::keep))
+        .route("/api/plans/{id}/{job}", post(plans::start_job))
+        .route("/api/job", get(plans::job))
         .fallback(static_handler)
         .with_state(state)
 }
 
 /// Runs the hub on the index at `index_path` until Ctrl-C or SIGTERM.
-pub async fn serve(addr: SocketAddr, index_path: PathBuf) -> anyhow::Result<()> {
+pub async fn serve(
+    addr: SocketAddr,
+    index_path: PathBuf,
+    allow_actions: bool,
+) -> anyhow::Result<()> {
     STARTED.get_or_init(std::time::Instant::now);
     let index = Index::open(&index_path)?;
     let state = AppState {
         index: Arc::new(Mutex::new(index)),
+        index_path: index_path.clone(),
+        allow_actions,
+        job: Arc::new(Mutex::new(None)),
     };
+    if allow_actions {
+        tracing::warn!("actions enabled: plans can be executed from the web UI");
+    }
     let listener = tokio::net::TcpListener::bind(addr).await?;
     tracing::info!(
         "Gemello hub listening on http://{} (index {})",

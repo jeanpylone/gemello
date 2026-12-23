@@ -3,10 +3,12 @@
 //! Volumes, scanner, hashing, persistent index and duplicate analysis.
 //! See `SPEC.md` at the repository root for the design.
 
+pub mod actions;
 pub mod dupes;
 pub mod hash;
 pub mod index;
 pub mod paths;
+pub mod plan;
 pub mod report;
 pub mod scan;
 pub mod twins;

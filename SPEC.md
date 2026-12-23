@@ -98,9 +98,11 @@ Seuls les fichiers en collision à l'étape *n* passent à l'étape *n+1*.
 ### F6 — Actions
 
 - **F6.1 Règles de sélection** (« quel exemplaire garder ») combinables et ordonnées : chemin prioritaire, volume prioritaire, plus ancien / plus récent, nom le plus court, profondeur minimale, motif à éviter (`copy`, `(1)`, `- Copie`…).
-- **F6.2 Actions** : quarantaine (déplacement réversible dans `.gemello-quarantine/` du même volume), remplacement par hardlink, symlink ou reflink, envoi à la corbeille système, suppression définitive, export (CSV/JSON).
+- **F6.2 Actions** (M3) : **quarantaine** (dossiers et fichiers : `rename` vers `<base>/.gemello-quarantine/plan-<id>-<jeton>/…`, où `<base>` est le plus haut dossier accessible en écriture du même système de fichiers au-dessus de l'élément — jamais un dossier temporaire partagé à sticky bit comme `/tmp`), **hardlink** (fichiers d'un même volume). *Plus tard* : symlink, reflink, corbeille système, export CSV/JSON.
 - **F6.3 Plan** : toute action passe par un plan, affiché avec l'espace gagné, **dry-run par défaut**.
-- **F6.4 Garde-fous** : jamais supprimer le dernier exemplaire d'un groupe ; revalidation `(size, mtime)` + vérification octet par octet juste avant l'exécution ; volumes ou chemins en lecture seule configurables.
+- **F6.4 Garde-fous** : chaque élément retiré a un exemplaire *gardé* qui n'est jamais retiré ni contenu dans un dossier retiré (vérifié à la construction et à chaque changement de l'exemplaire gardé) ; juste avant l'action : taille et mtime inchangés, puis comparaison octet par octet (fichiers) ou BLAKE3 recalculé des deux arborescences (dossiers : un fichier sans copie identique, p. ex. ajouté depuis le scan, bloque le déplacement) ; le hub n'exécute rien sans `--allow-actions` ; la purge de la quarantaine est une étape séparée et irréversible.
+- **F6.7 Construction exacte** : dossiers jumeaux d'abord (du plus gros au plus petit), puis fichiers en double en ignorant ce qui est déjà retiré ; l'espace annoncé est exact (plus de double comptage). Règles du gardé : chemins préférés, chemins à éviter, gardés situés dans un dossier jumeau conservé, noms « copie / (1) », puis plus ancien / plus récent / chemin le plus court.
+- **F6.8** Après exécution ou annulation, les dossiers touchés sont rescannés (incrémental) puis empreintes et analyse sont mises à jour.
 - **F6.5 Journal** persistant de chaque opération et commande `undo` (rejoue le journal à l'envers pour la quarantaine, les hardlinks et les symlinks).
 - **F6.6** Les actions sont exécutées **par l'agent propriétaire des fichiers** (pas de transfert réseau).
 
@@ -319,7 +321,7 @@ Par défaut le hub écoute sur `127.0.0.1:7460`. Une exposition réseau exige l'
 | **M0** | Squelette : workspace Cargo, front Svelte, CI (build, tests, clippy), Dockerfile. |
 | **M1** | Scan local + identité des volumes + index SQLite incrémental + doublons de fichiers (CLI). |
 | **M2** | Empreintes de Merkle, dossiers identiques ; hub web : tableau de bord, carte de duplication, jumeaux, groupes (lecture seule). |
-| **M3** | Plans d'actions : règles de sélection, quarantaine, hardlinks, journal, `undo`. |
+| **M3** ✓ | Plans d'actions : règles de sélection, quarantaine, hardlinks, journal, `undo`, purge (CLI `gemello plan …`, UI *Plans*). |
 | **M4** | Agent réseau : protocole gRPC, appairage, mDNS, image Docker pour le QNAP. |
 | **M5** | Inclusion et similarité (MinHash/LSH), catalogue hors ligne des disques amovibles, diff côte à côte. |
 | **M6** | Quasi-doublons d'images ; connecteurs SFTP/S3. |

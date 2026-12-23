@@ -85,12 +85,13 @@ fn main() -> Result<()> {
             run(cargo().args(["test", "--workspace"]))?;
             npm_install(&root)?;
             run(npm(&root).args(["run", "check"]))?;
+            run(npm(&root).args(["run", "lint"]))?;
             done("all checks passed");
         }
         Task::Fmt => {
             run(cargo().args(["fmt", "--all"]))?;
             npm_install(&root)?;
-            run(npm(&root).args(["exec", "--", "prettier", "--write", "src"]))?;
+            run(npm(&root).args(["run", "format"]))?;
         }
         Task::Dist { target } => dist(&root, target.as_deref())?,
         Task::Keygen => keygen(&root)?,

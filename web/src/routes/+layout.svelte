@@ -12,6 +12,7 @@
 		{ href: '/map', label: 'Duplication map' },
 		{ href: '/twins', label: 'Twin folders' },
 		{ href: '/dupes', label: 'Duplicate files' },
+		{ href: '/plans', label: 'Plans' },
 		{ href: '/system', label: 'System' }
 	];
 

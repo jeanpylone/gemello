@@ -16,7 +16,8 @@
 	const nodeParam = $derived(Number(page.url.searchParams.get('node')) || null);
 
 	$effect(() => {
-		api.summary()
+		api
+			.summary()
 			.then((s) => (summary = s))
 			.catch((e: Error) => (error = e.message));
 	});
@@ -33,7 +34,8 @@
 		const node = nodeParam;
 		if (!node) return;
 		loading = true;
-		api.tree(node, 2)
+		api
+			.tree(node, 2)
 			.then((v) => {
 				view = v;
 				error = v ? null : 'Folder not found — run `gemello analyze`.';
@@ -134,10 +136,12 @@
 		<div class="stats num">
 			<span>{bytes(view.root.bytes)}</span>
 			<span>{count(view.root.files)} files</span>
-			<span class="dup">{bytes(view.root.dup_bytes)} in duplicated files ({percent(
-				view.root.dup_bytes,
-				view.root.bytes
-			)})</span>
+			<span class="dup"
+				>{bytes(view.root.dup_bytes)} in duplicated files ({percent(
+					view.root.dup_bytes,
+					view.root.bytes
+				)})</span
+			>
 			{#if volumeOfView && !volumeOfView.online}<span class="badge">offline</span>{/if}
 		</div>
 	</div>
@@ -167,7 +171,10 @@
 				move(e, t.data);
 			}}
 			tabindex={t.data.entry_id !== null && t.depth === 1 ? 0 : -1}
-			aria-label="{t.data.name}, {bytes(t.data.bytes)}, {percent(t.data.dup_bytes, t.data.bytes)} duplicated"
+			aria-label="{t.data.name}, {bytes(t.data.bytes)}, {percent(
+				t.data.dup_bytes,
+				t.data.bytes
+			)} duplicated"
 		>
 			{#if w > 44 && h > 16}
 				<span class={['label', { muted: t.data.entry_id === null }]}>{t.data.name}</span>

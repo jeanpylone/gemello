@@ -79,3 +79,27 @@ CREATE TABLE journal (
 );
 
 CREATE INDEX dir_digests_content ON dir_digests(content_h);
+
+-- v3: action plans
+CREATE TABLE plan_items (
+  id        INTEGER PRIMARY KEY,
+  plan_id   INTEGER NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
+  grp       INTEGER NOT NULL,          -- group number within the plan
+  kind      TEXT NOT NULL,             -- 'twin' | 'dupe'
+  op        TEXT NOT NULL,             -- 'keep' | 'quarantine' | 'hardlink'
+  entry_id  INTEGER NOT NULL,
+  volume_id INTEGER NOT NULL,
+  path      TEXT NOT NULL,             -- absolute path at planning time
+  is_dir    INTEGER NOT NULL,
+  bytes     INTEGER NOT NULL,
+  mtime     INTEGER NOT NULL,
+  excluded  INTEGER NOT NULL DEFAULT 0,
+  status    TEXT NOT NULL DEFAULT 'planned', -- planned|done|skipped|failed|undone|purged
+  message   TEXT,
+  dst       TEXT,                      -- quarantine location
+  undo_json TEXT,
+  ts        INTEGER
+);
+CREATE INDEX plan_items_plan ON plan_items(plan_id, grp);
+-- Unique suffix of the plan's quarantine folders.
+ALTER TABLE plans ADD COLUMN token TEXT;

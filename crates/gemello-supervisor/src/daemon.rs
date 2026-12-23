@@ -46,6 +46,8 @@ pub struct DaemonOptions {
     pub max_rss: Option<u64>,
     /// Accept unsigned releases (development only).
     pub allow_unsigned: bool,
+    /// Extra arguments for `gemello serve` (e.g. `--allow-actions`).
+    pub serve_args: Vec<String>,
 }
 
 impl DaemonOptions {
@@ -60,6 +62,7 @@ impl DaemonOptions {
             probation: Duration::from_secs(60),
             max_rss: None,
             allow_unsigned: false,
+            serve_args: Vec::new(),
         }
     }
 }
@@ -358,7 +361,14 @@ impl Daemon {
     fn start_worker(&mut self) -> Result<()> {
         let v = self.state.current.clone().context("no current version")?;
         let bin = self.store.bin(&v);
-        match Worker::spawn(&bin, &v, self.opts.bind, &self.opts.index, &self.dir) {
+        match Worker::spawn(
+            &bin,
+            &v,
+            self.opts.bind,
+            &self.opts.index,
+            &self.dir,
+            &self.opts.serve_args,
+        ) {
             Ok(w) => {
                 self.event("info", format!("worker {v} started (pid {})", w.pid()));
                 self.worker = Some(w);

@@ -83,7 +83,8 @@
 			>
 			<span class="hint">
 				{#if sup.worker}
-					v{sup.worker.version} · up {duration(now() - sup.worker.started_at)} · pid {sup.worker.pid}
+					v{sup.worker.version} · up {duration(now() - sup.worker.started_at)} · pid {sup.worker
+						.pid}
 				{:else}
 					worker not running{sup.last_exit ? ` — ${sup.last_exit}` : ''}
 				{/if}
@@ -95,7 +96,9 @@
 				{sup.worker?.healthy ? 'Healthy' : 'Not responding'}
 			</span>
 			<span class="hint">
-				{sup.worker?.last_health_ok ? `last check ${ago(sup.worker.last_health_ok)}` : 'no answer yet'}
+				{sup.worker?.last_health_ok
+					? `last check ${ago(sup.worker.last_health_ok)}`
+					: 'no answer yet'}
 				· {sup.restarts} restart{sup.restarts === 1 ? '' : 's'}
 				{#if sup.worker?.rss_bytes}· {bytes(sup.worker.rss_bytes)} RAM{/if}
 			</span>
@@ -107,7 +110,11 @@
 			</span>
 			<span class="hint">
 				{sup.disk_free_bytes !== null ? `${bytes(sup.disk_free_bytes)} free` : ''}
-				· integrity {sup.integrity ? (sup.integrity.ok ? `ok ${ago(sup.integrity.at)}` : sup.integrity.message) : 'not checked yet'}
+				· integrity {sup.integrity
+					? sup.integrity.ok
+						? `ok ${ago(sup.integrity.at)}`
+						: sup.integrity.message
+					: 'not checked yet'}
 			</span>
 		</div>
 	</section>
@@ -121,7 +128,9 @@
 				{:else if sup.available}
 					<p>
 						<strong>Version {sup.available.version}</strong> is available
-						<span class="muted">(released {ago(sup.available.released)}, {sup.available.source})</span>.
+						<span class="muted"
+							>(released {ago(sup.available.released)}, {sup.available.source})</span
+						>.
 					</p>
 					{#if sup.available.schema_change}
 						<p class="muted">
@@ -136,10 +145,17 @@
 					</p>
 				{/if}
 				<p class="muted small">
-					Mode: <strong>{sup.policy === 'auto' ? 'automatic' : sup.policy === 'notify' ? 'ask before installing' : 'off'}</strong>.
-					Releases are verified (Ed25519 signature, SHA-256), tested for 60 s and rolled back
+					Mode: <strong
+						>{sup.policy === 'auto'
+							? 'automatic'
+							: sup.policy === 'notify'
+								? 'ask before installing'
+								: 'off'}</strong
+					>. Releases are verified (Ed25519 signature, SHA-256), tested for 60 s and rolled back
 					automatically if unhealthy.
-					{#if sup.sources.length === 0}No update source configured (<code class="mono">--source</code>).{/if}
+					{#if sup.sources.length === 0}No update source configured (<code class="mono"
+							>--source</code
+						>).{/if}
 				</p>
 			</div>
 			<div class="actions">

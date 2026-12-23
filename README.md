@@ -7,7 +7,7 @@ Gemello reasons about **directory trees**: it tells you that `Photos/2019` is a 
 `Backup/old/Photos-2019` (12 GB), that one folder is fully contained in another, or that
 two folders share 92 % of their content — and shows it all on a visual map.
 
-> 🚧 Early development (milestone M2: scanning, duplicate files, twin folders and the web UI work). See [`SPEC.md`](SPEC.md) for the design and roadmap.
+> 🚧 Early development (milestone M3: scanning, duplicate files, twin folders, the web UI and reversible clean-up plans work). See [`SPEC.md`](SPEC.md) for the design and roadmap.
 
 ## Highlights (planned)
 
@@ -36,6 +36,22 @@ A static Linux binary (`--target x86_64-unknown-linux-musl`, for Docker and NAS)
 musl C compiler for SQLite: `sudo apt install musl-tools`.
 
 Docker / QNAP Container Station: see [`deploy/`](deploy/).
+
+## Cleaning up
+
+A **plan** keeps one copy of each twin folder / duplicate file and quarantines or
+hard-links the others. Nothing changes until you apply it; every item is re-verified
+(byte by byte) right before it moves, and a quarantine can be undone until purged.
+
+```sh
+gemello plan new --avoid /share/Backup --prefer /share/Photos   # build and review
+gemello plan show 1
+gemello plan apply 1      # quarantine (or --action hardlink when building)
+gemello plan undo 1       # put everything back…
+gemello plan purge 1      # …or free the space for good
+```
+
+The web UI does the same (*Plans* page) when the hub runs with `--allow-actions`.
 
 ## Running as a service
 

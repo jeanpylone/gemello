@@ -10,7 +10,7 @@ use crate::util::now_secs;
 use crate::volume::VolumeId;
 
 /// Current schema version, stored in `PRAGMA user_version`.
-pub const SCHEMA_VERSION: i32 = 2;
+pub const SCHEMA_VERSION: i32 = 3;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -108,6 +108,10 @@ impl Index {
                     conn.execute_batch(
                         "CREATE INDEX IF NOT EXISTS dir_digests_content ON dir_digests(content_h);",
                     )?;
+                }
+                if v < 3 {
+                    let start = SCHEMA.find("-- v3: action plans").expect("v3 section");
+                    conn.execute_batch(&SCHEMA[start..])?;
                 }
                 conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
             }
@@ -322,7 +326,7 @@ mod tests {
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(tables, 7);
+        assert_eq!(tables, 8);
     }
 
     #[test]

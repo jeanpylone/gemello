@@ -1,176 +1,258 @@
 // Typed client for the hub API (crates/gemello-hub).
 
 export type Volume = {
-  id: number;
-  fs_uuid: string;
-  label: string | null;
-  fs_type: string | null;
-  total_bytes: number | null;
-  mount_hint: string | null;
-  removable: boolean;
-  last_seen: number | null;
-  files: number;
-  bytes: number;
-  online: boolean;
-  root_entry: number | null;
+	id: number;
+	fs_uuid: string;
+	label: string | null;
+	fs_type: string | null;
+	total_bytes: number | null;
+	mount_hint: string | null;
+	removable: boolean;
+	last_seen: number | null;
+	files: number;
+	bytes: number;
+	online: boolean;
+	root_entry: number | null;
 };
 
 export type Summary = {
-  files: number;
-  bytes: number;
-  dup_groups: number;
-  dup_reclaimable: number;
-  last_analysis: number | null;
-  volumes: Volume[];
+	files: number;
+	bytes: number;
+	dup_groups: number;
+	dup_reclaimable: number;
+	last_analysis: number | null;
+	volumes: Volume[];
 };
 
 export type TreeNode = {
-  entry_id: number | null;
-  name: string;
-  bytes: number;
-  dup_bytes: number;
-  files: number;
-  children: TreeNode[];
+	entry_id: number | null;
+	name: string;
+	bytes: number;
+	dup_bytes: number;
+	files: number;
+	children: TreeNode[];
 };
 
 export type TreeView = {
-  volume_id: number;
-  path: string;
-  online: boolean;
-  crumbs: { entry_id: number; name: string }[];
-  root: TreeNode;
+	volume_id: number;
+	path: string;
+	online: boolean;
+	crumbs: { entry_id: number; name: string }[];
+	root: TreeNode;
 };
 
 export type TwinDir = {
-  entry_id: number;
-  volume_id: number;
-  volume: string;
-  path: string;
-  online: boolean;
-  variant: number;
+	entry_id: number;
+	volume_id: number;
+	volume: string;
+	path: string;
+	online: boolean;
+	variant: number;
 };
 
 export type TwinGroup = {
-  kind: "identical" | "same-content";
-  bytes: number;
-  files: number;
-  reclaimable: number;
-  dirs: TwinDir[];
+	kind: 'identical' | 'same-content';
+	bytes: number;
+	files: number;
+	reclaimable: number;
+	dirs: TwinDir[];
 };
 
 export type DupFile = {
-  entry_id: number;
-  volume_id: number;
-  volume: string;
-  path: string;
-  online: boolean;
-  hardlink: boolean;
+	entry_id: number;
+	volume_id: number;
+	volume: string;
+	path: string;
+	online: boolean;
+	hardlink: boolean;
 };
 
 export type DupGroup = {
-  hash: string;
-  size: number;
-  reclaimable: number;
-  files: DupFile[];
+	hash: string;
+	size: number;
+	reclaimable: number;
+	files: DupFile[];
 };
 
 export type Page<T> = { total: number; reclaimable: number; items: T[] };
 
 export type DaemonEvent = {
-  at: number;
-  level: "info" | "warn" | "error";
-  message: string;
+	at: number;
+	level: 'info' | 'warn' | 'error';
+	message: string;
 };
 
 export type SystemStatus =
-  | { supervised: false; version: string }
-  | {
-      supervised: true;
-      daemon_version: string;
-      target: string;
-      pid: number;
-      started_at: number;
-      updated_at: number;
-      state:
-        | "starting"
-        | "running"
-        | "probation"
-        | "restarting"
-        | "degraded"
-        | "updating"
-        | "stopping";
-      policy: "notify" | "auto" | "off";
-      sources: string[];
-      current: string | null;
-      previous: string | null;
-      installed: string[];
-      bad: string[];
-      worker: {
-        version: string;
-        pid: number;
-        started_at: number;
-        healthy: boolean;
-        last_health_ok: number | null;
-        consecutive_failures: number;
-        rss_bytes: number | null;
-        busy: boolean;
-      } | null;
-      restarts: number;
-      last_exit: string | null;
-      available: {
-        version: string;
-        released: number;
-        source: string;
-        schema_change: boolean;
-      } | null;
-      last_check: number | null;
-      check_problems: string[];
-      last_update: {
-        from: string | null;
-        to: string;
-        at: number;
-        ok: boolean;
-        message: string;
-      } | null;
-      disk_free_bytes: number | null;
-      index_bytes: number | null;
-      integrity: { at: number; ok: boolean; message: string } | null;
-      events: DaemonEvent[];
-    };
+	| { supervised: false; version: string }
+	| {
+			supervised: true;
+			daemon_version: string;
+			target: string;
+			pid: number;
+			started_at: number;
+			updated_at: number;
+			state:
+				'starting' | 'running' | 'probation' | 'restarting' | 'degraded' | 'updating' | 'stopping';
+			policy: 'notify' | 'auto' | 'off';
+			sources: string[];
+			current: string | null;
+			previous: string | null;
+			installed: string[];
+			bad: string[];
+			worker: {
+				version: string;
+				pid: number;
+				started_at: number;
+				healthy: boolean;
+				last_health_ok: number | null;
+				consecutive_failures: number;
+				rss_bytes: number | null;
+				busy: boolean;
+			} | null;
+			restarts: number;
+			last_exit: string | null;
+			available: {
+				version: string;
+				released: number;
+				source: string;
+				schema_change: boolean;
+			} | null;
+			last_check: number | null;
+			check_problems: string[];
+			last_update: {
+				from: string | null;
+				to: string;
+				at: number;
+				ok: boolean;
+				message: string;
+			} | null;
+			disk_free_bytes: number | null;
+			index_bytes: number | null;
+			integrity: { at: number; ok: boolean; message: string } | null;
+			events: DaemonEvent[];
+	  };
 
-export type SystemAction = "install" | "check" | "restart" | "rollback";
+export type SystemAction = 'install' | 'check' | 'restart' | 'rollback';
 
-async function get<T>(
-  path: string,
-  params: Record<string, string | number> = {},
-): Promise<T> {
-  const qs = new URLSearchParams(
-    Object.entries(params).map(([k, v]) => [k, String(v)]),
-  );
-  const url = qs.size ? `${path}?${qs}` : path;
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${r.status} ${(await r.text()) || r.statusText}`);
-  return r.json();
+export type PlanAction = 'quarantine' | 'hardlink';
+
+export type PlanOptions = {
+	action: PlanAction;
+	twins_min_size: number | null;
+	dupes_min_size: number | null;
+	rules: {
+		prefer: string[];
+		avoid: string[];
+		avoid_copy_names: boolean;
+		tie: 'oldest' | 'newest' | 'shortest';
+	};
+};
+
+export type PlanStatus =
+	'draft' | 'executing' | 'done' | 'partial' | 'undoing' | 'undone' | 'undo-partial' | 'purged';
+
+export type PlanSummary = {
+	id: number;
+	created: number;
+	status: PlanStatus;
+	options: PlanOptions;
+	groups: number;
+	removals: number;
+	bytes: number;
+	done: number;
+	failed: number;
+	skipped: number;
+};
+
+export type PlanItem = {
+	id: number;
+	grp: number;
+	kind: 'twin' | 'dupe';
+	op: 'keep' | PlanAction;
+	entry_id: number;
+	volume_id: number;
+	path: string;
+	is_dir: boolean;
+	bytes: number;
+	mtime: number;
+	excluded: boolean;
+	status: 'planned' | 'done' | 'skipped' | 'failed' | 'undone' | 'purged';
+	message: string | null;
+	dst: string | null;
+};
+
+export type PlanGroup = {
+	grp: number;
+	kind: 'twin' | 'dupe';
+	excluded: boolean;
+	bytes: number;
+	items: PlanItem[];
+};
+
+export type PlanView = { summary: PlanSummary; total_groups: number; groups: PlanGroup[] };
+
+export type JobKind = 'execute' | 'undo' | 'purge';
+
+export type JobView = {
+	kind: JobKind;
+	plan_id: number;
+	started: number;
+	finished: number | null;
+	total: number;
+	done: number;
+	current: string;
+	report: {
+		done: number;
+		skipped: number;
+		failed: number;
+		bytes: number;
+		warnings: string[];
+	} | null;
+	error: string | null;
+} | null;
+
+async function get<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
+	const qs = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
+	const url = qs.size ? `${path}?${qs}` : path;
+	const r = await fetch(url);
+	if (!r.ok) throw new Error(`${r.status} ${(await r.text()) || r.statusText}`);
+	return r.json();
 }
 
-async function post(path: string, body: unknown): Promise<void> {
-  const r = await fetch(path, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!r.ok) throw new Error(`${r.status} ${(await r.text()) || r.statusText}`);
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
+	const r = await fetch(path, {
+		method,
+		headers: body === undefined ? {} : { 'content-type': 'application/json' },
+		body: body === undefined ? undefined : JSON.stringify(body)
+	});
+	if (!r.ok) throw new Error((await r.text()) || `${r.status} ${r.statusText}`);
+	return r;
+}
+
+async function post(path: string, body?: unknown): Promise<void> {
+	await send('POST', path, body);
 }
 
 export const api = {
-  system: () => get<SystemStatus>("/api/system"),
-  systemRequest: (action: SystemAction, version?: string) =>
-    post("/api/system/request", { action, version }),
-  summary: () => get<Summary>("/api/summary"),
-  tree: (node: number, depth = 2) =>
-    get<TreeView | null>("/api/tree", { node, depth, max: 40 }),
-  twins: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>
-    get<Page<TwinGroup>>("/api/twins", p),
-  dupes: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>
-    get<Page<DupGroup>>("/api/dupes", p),
+	system: () => get<SystemStatus>('/api/system'),
+	systemRequest: (action: SystemAction, version?: string) =>
+		post('/api/system/request', { action, version }),
+	config: () => get<{ version: string; allow_actions: boolean }>('/api/config'),
+	plans: () => get<PlanSummary[]>('/api/plans'),
+	createPlan: async (o: PlanOptions) =>
+		(await (await send('POST', '/api/plans', o)).json()) as { id: number },
+	plan: (id: number, offset = 0, limit = 50) =>
+		get<PlanView>(`/api/plans/${id}`, { offset, limit }),
+	deletePlan: (id: number) => send('DELETE', `/api/plans/${id}`),
+	setExcluded: (id: number, grp: number, excluded: boolean) =>
+		post(`/api/plans/${id}/groups/${grp}`, { excluded }),
+	setKeeper: (id: number, item_id: number) => post(`/api/plans/${id}/keep`, { item_id }),
+	startJob: (id: number, kind: JobKind) => post(`/api/plans/${id}/${kind}`),
+	job: () => get<JobView>('/api/job'),
+	summary: () => get<Summary>('/api/summary'),
+	tree: (node: number, depth = 2) => get<TreeView | null>('/api/tree', { node, depth, max: 40 }),
+	twins: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>
+		get<Page<TwinGroup>>('/api/twins', p),
+	dupes: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>
+		get<Page<DupGroup>>('/api/dupes', p)
 };

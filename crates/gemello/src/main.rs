@@ -83,6 +83,14 @@ enum Command {
     Serve {
         #[arg(long, default_value = gemello_hub::DEFAULT_BIND)]
         bind: SocketAddr,
+        /// Allow executing plans from the web UI (read-only otherwise).
+        #[arg(long)]
+        allow_actions: bool,
+    },
+    /// Action plans: choose copies to keep, quarantine or hard-link the others.
+    Plan {
+        #[command(subcommand)]
+        cmd: PlanCmd,
     },
     /// Run the network agent.
     Agent,
@@ -108,6 +116,9 @@ enum Command {
         /// Accept unsigned releases (development only).
         #[arg(long, hide = true)]
         allow_unsigned: bool,
+        /// Allow executing plans from the web UI.
+        #[arg(long)]
+        allow_actions: bool,
     },
     /// Print version information.
     Version {
@@ -116,8 +127,68 @@ enum Command {
     },
 }
 
+#[derive(Subcommand)]
+enum PlanCmd {
+    /// Build a plan from twin folders and duplicate files.
+    New {
+        /// quarantine (reversible move) or hardlink (files on the same volume).
+        #[arg(long, default_value = "quarantine")]
+        action: String,
+        /// Twin folders at least this big (quarantine only).
+        #[arg(long, default_value = "1M", value_parser = parse_size)]
+        twins_min: u64,
+        #[arg(long)]
+        no_twins: bool,
+        /// Duplicate files at least this big.
+        #[arg(long, default_value = "1M", value_parser = parse_size)]
+        dupes_min: u64,
+        #[arg(long)]
+        no_dupes: bool,
+        /// Keep copies under this path (repeatable, in order of preference).
+        #[arg(long)]
+        prefer: Vec<String>,
+        /// Remove copies under this path first (repeatable).
+        #[arg(long)]
+        avoid: Vec<String>,
+        /// Tie-breaker: oldest, newest or shortest (path).
+        #[arg(long, default_value = "oldest")]
+        keep: String,
+        /// Do not penalise names like "x (1).jpg" or "Copy of x".
+        #[arg(long)]
+        allow_copy_names: bool,
+    },
+    /// List plans.
+    List,
+    /// Show a plan's groups.
+    Show {
+        id: i64,
+        #[arg(long, short = 'n', default_value_t = 20)]
+        limit: usize,
+    },
+    /// Execute a plan (asks for confirmation).
+    Apply {
+        id: i64,
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Undo an executed plan.
+    Undo { id: i64 },
+    /// Delete a plan's quarantine for good (asks for confirmation).
+    Purge {
+        id: i64,
+        #[arg(long)]
+        yes: bool,
+    },
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    // Behave like other Unix tools when piped into `head` & co.
+    #[cfg(unix)]
+    // SAFETY: restoring the default disposition of SIGPIPE at startup.
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
@@ -166,7 +237,11 @@ async fn main() -> anyhow::Result<()> {
             json,
         } => show_dupes(&open()?, min_size, limit, json),
         Command::Volumes { json } => show_volumes(&open()?, json),
-        Command::Serve { bind } => gemello_hub::serve(bind, index_path).await,
+        Command::Serve {
+            bind,
+            allow_actions,
+        } => gemello_hub::serve(bind, index_path, allow_actions).await,
+        Command::Plan { cmd } => plan_cmd(&mut open()?, cmd),
         Command::Agent => gemello_agent::run(),
         Command::Daemon {
             bind,
@@ -176,6 +251,7 @@ async fn main() -> anyhow::Result<()> {
             check_minutes,
             max_rss,
             allow_unsigned,
+            allow_actions,
         } => {
             let mut o = gemello_supervisor::DaemonOptions::new(bind, index_path);
             o.sources = source;
@@ -189,6 +265,9 @@ async fn main() -> anyhow::Result<()> {
             o.check_interval = Duration::from_secs(check_minutes.max(1) * 60);
             o.max_rss = max_rss;
             o.allow_unsigned = allow_unsigned;
+            if allow_actions {
+                o.serve_args.push("--allow-actions".into());
+            }
             gemello_supervisor::run(o)
         }
         Command::Version { json } => {
@@ -457,6 +536,193 @@ fn show_twins(idx: &Index, opts: &TwinOptions, limit: usize, json: bool) -> anyh
             "\n… {} more groups (use -n 0 to show all)",
             groups.len() - shown
         );
+    }
+    Ok(())
+}
+
+fn confirm(question: &str) -> anyhow::Result<bool> {
+    use std::io::Write;
+    print!("{question} Type \"yes\" to continue: ");
+    std::io::stdout().flush()?;
+    let mut line = String::new();
+    std::io::stdin().read_line(&mut line)?;
+    Ok(line.trim() == "yes")
+}
+
+fn print_report(what: &str, r: &gemello_core::actions::JobReport) {
+    println!(
+        "{what}: {} done, {} skipped, {} failed — {}",
+        r.done,
+        r.skipped,
+        r.failed,
+        human_bytes(r.bytes)
+    );
+    for w in &r.warnings {
+        println!("  warning: {w}");
+    }
+}
+
+fn run_job(
+    idx: &mut Index,
+    label: &str,
+    f: impl FnOnce(
+        &mut Index,
+        &gemello_core::actions::JobProgress,
+    ) -> Result<gemello_core::actions::JobReport, gemello_core::actions::ActionError>,
+) -> anyhow::Result<gemello_core::actions::JobReport> {
+    let progress = gemello_core::actions::JobProgress::default();
+    let pb = spinner();
+    let r = std::thread::scope(|s| {
+        let p = &progress;
+        let pb2 = pb.clone();
+        s.spawn(move || {
+            while !pb2.is_finished() {
+                let cur = p.current.lock().map(|c| c.clone()).unwrap_or_default();
+                pb2.set_message(format!(
+                    "{label} {}/{} {cur}",
+                    p.done.load(Relaxed),
+                    p.total.load(Relaxed)
+                ));
+                std::thread::sleep(Duration::from_millis(150));
+            }
+        });
+        let r = f(idx, p);
+        pb.finish_and_clear();
+        r
+    })?;
+    Ok(r)
+}
+
+fn plan_cmd(idx: &mut Index, cmd: PlanCmd) -> anyhow::Result<()> {
+    use gemello_core::{actions, plan};
+    match cmd {
+        PlanCmd::New {
+            action,
+            twins_min,
+            no_twins,
+            dupes_min,
+            no_dupes,
+            prefer,
+            avoid,
+            keep,
+            allow_copy_names,
+        } => {
+            let action = match action.as_str() {
+                "quarantine" => plan::Action::Quarantine,
+                "hardlink" => plan::Action::Hardlink,
+                a => anyhow::bail!("unknown action {a:?} (quarantine or hardlink)"),
+            };
+            let tie = match keep.as_str() {
+                "oldest" => plan::Tie::Oldest,
+                "newest" => plan::Tie::Newest,
+                "shortest" => plan::Tie::Shortest,
+                t => anyhow::bail!("unknown --keep {t:?} (oldest, newest or shortest)"),
+            };
+            let opts = plan::PlanOptions {
+                action,
+                twins_min_size: (!no_twins).then_some(twins_min),
+                dupes_min_size: (!no_dupes).then_some(dupes_min),
+                rules: plan::Rules {
+                    prefer,
+                    avoid,
+                    avoid_copy_names: !allow_copy_names,
+                    tie,
+                },
+            };
+            let id = plan::create(idx, &opts)?;
+            let s = plan::summary(idx, id)?.expect("just created");
+            println!(
+                "Plan {id}: {} groups, {} items to {}, {} to reclaim",
+                s.groups,
+                s.removals,
+                action.as_str(),
+                human_bytes(s.bytes)
+            );
+            println!("Review with `gemello plan show {id}`, then `gemello plan apply {id}`.");
+        }
+        PlanCmd::List => {
+            for s in plan::list(idx)? {
+                println!(
+                    "{:>4}  {:<12} {:<10} {:>6} groups {:>7} items {:>10}",
+                    s.id,
+                    s.status,
+                    s.options.action.as_str(),
+                    s.groups,
+                    s.removals,
+                    human_bytes(s.bytes)
+                );
+            }
+        }
+        PlanCmd::Show { id, limit } => {
+            let s = plan::summary(idx, id)?.ok_or_else(|| anyhow::anyhow!("no plan {id}"))?;
+            println!(
+                "Plan {id} ({}): {} groups, {} items, {} to reclaim\n",
+                s.status,
+                s.groups,
+                s.removals,
+                human_bytes(s.bytes)
+            );
+            let groups = plan::groups(idx, id)?;
+            let shown = if limit == 0 { groups.len() } else { limit };
+            for g in groups.iter().take(shown) {
+                println!(
+                    "group {} ({}{}) — {}",
+                    g.grp,
+                    g.kind,
+                    if g.excluded { ", excluded" } else { "" },
+                    human_bytes(g.bytes)
+                );
+                for i in &g.items {
+                    let status = if i.status == "planned" {
+                        String::new()
+                    } else {
+                        format!(
+                            " [{}{}]",
+                            i.status,
+                            i.message
+                                .as_deref()
+                                .map(|m| format!(": {m}"))
+                                .unwrap_or_default()
+                        )
+                    };
+                    println!("   {:<10} {}{status}", i.op, i.path);
+                }
+            }
+            if groups.len() > shown {
+                println!("… {} more groups (-n 0 to show all)", groups.len() - shown);
+            }
+        }
+        PlanCmd::Apply { id, yes } => {
+            let s = plan::summary(idx, id)?.ok_or_else(|| anyhow::anyhow!("no plan {id}"))?;
+            if !yes
+                && !confirm(&format!(
+                    "{} {} items ({}).",
+                    s.options.action.as_str(),
+                    s.removals,
+                    human_bytes(s.bytes)
+                ))?
+            {
+                return Ok(());
+            }
+            let r = run_job(idx, "applying", |i, p| actions::execute(i, id, p))?;
+            print_report("Applied", &r);
+            if s.options.action == plan::Action::Quarantine && r.done > 0 {
+                println!(
+                    "Space is freed once you `gemello plan purge {id}`; until then `gemello plan undo {id}` restores everything."
+                );
+            }
+        }
+        PlanCmd::Undo { id } => {
+            let r = run_job(idx, "undoing", |i, p| actions::undo(i, id, p))?;
+            print_report("Restored", &r);
+        }
+        PlanCmd::Purge { id, yes } => {
+            if !yes && !confirm("This deletes the plan's quarantine for good.")? {
+                return Ok(());
+            }
+            let r = run_job(idx, "purging", |i, p| actions::purge(i, id, p))?;
+            print_report("Purged", &r);
+        }
     }
     Ok(())
 }

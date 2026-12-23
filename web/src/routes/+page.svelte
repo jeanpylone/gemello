@@ -10,7 +10,11 @@
 	let error = $state<string | null>(null);
 
 	$effect(() => {
-		Promise.all([api.summary(), api.twins({ limit: 3 }), api.dupes({ limit: 3, min_size: 1 << 20 })])
+		Promise.all([
+			api.summary(),
+			api.twins({ limit: 3 }),
+			api.dupes({ limit: 3, min_size: 1 << 20 })
+		])
 			.then(([s, t, d]) => {
 				summary = s;
 				twins = t;
@@ -39,8 +43,10 @@
 		<div class="card tile">
 			<span class="label">Indexed</span>
 			<span class="value num">{bytes(summary.bytes)}</span>
-			<span class="hint num">{count(summary.files)} files on {summary.volumes.length}
-				{summary.volumes.length === 1 ? 'volume' : 'volumes'}</span>
+			<span class="hint num"
+				>{count(summary.files)} files on {summary.volumes.length}
+				{summary.volumes.length === 1 ? 'volume' : 'volumes'}</span
+			>
 		</div>
 		<div class="card tile">
 			<span class="label">Twin folders</span>
@@ -61,7 +67,11 @@
 		<div class="card table-wrap">
 			<table>
 				<thead>
-					<tr><th>Volume</th><th>Status</th><th class="r">Files</th><th class="r">Size</th><th>Identity</th></tr>
+					<tr
+						><th>Volume</th><th>Status</th><th class="r">Files</th><th class="r">Size</th><th
+							>Identity</th
+						></tr
+					>
 				</thead>
 				<tbody>
 					{#each summary.volumes as v (v.id)}
@@ -87,7 +97,10 @@
 
 	<section class="cols">
 		<div>
-			<div class="h"><h2>Largest twin folders</h2><a href="/twins">See all →</a></div>
+			<div class="h">
+				<h2>Largest twin folders</h2>
+				<a href="/twins">See all →</a>
+			</div>
 			<div class="list">
 				{#each twins.items as g, i (i)}<TwinCard group={g} />{:else}<p class="card empty">
 						No twin folders.
@@ -95,7 +108,10 @@
 			</div>
 		</div>
 		<div>
-			<div class="h"><h2>Largest duplicate files</h2><a href="/dupes">See all →</a></div>
+			<div class="h">
+				<h2>Largest duplicate files</h2>
+				<a href="/dupes">See all →</a>
+			</div>
 			<div class="list">
 				{#each dupes.items as g (g.hash)}<DupCard group={g} />{:else}<p class="card empty">
 						No duplicate files.

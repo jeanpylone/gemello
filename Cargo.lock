@@ -620,6 +620,7 @@ dependencies = [
  "gemello-hub",
  "gemello-supervisor",
  "indicatif",
+ "libc",
  "serde_json",
  "tokio",
  "tracing-subscriber",

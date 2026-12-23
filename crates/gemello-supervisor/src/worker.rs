@@ -31,11 +31,13 @@ impl Worker {
         bind: SocketAddr,
         index: &Path,
         daemon_dir: &Path,
+        extra: &[String],
     ) -> Result<Self> {
         let child = Command::new(bin)
             .arg("--index")
             .arg(index)
             .args(["serve", "--bind", &bind.to_string()])
+            .args(extra)
             .env("GEMELLO_DAEMON_DIR", daemon_dir)
             .spawn()
             .with_context(|| format!("starting {}", bin.display()))?;

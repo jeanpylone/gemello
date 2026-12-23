@@ -1,0 +1,256 @@
+//! Plan endpoints. Jobs (execute, undo, purge) run in a background thread
+//! with their own index connection, so the UI stays responsive.
+
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
+
+use axum::{
+    Json,
+    extract::{Path, Query, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
+use gemello_core::actions::{self, ActionError, JobProgress, JobReport};
+use gemello_core::plan::{self, EditError, PlanOptions};
+use gemello_core::{Index, util::now_secs};
+use serde::{Deserialize, Serialize};
+
+use crate::{AppState, BUSY, query};
+
+pub struct Job {
+    kind: String,
+    plan_id: i64,
+    started: i64,
+    finished: Option<i64>,
+    progress: Arc<JobProgress>,
+    report: Option<JobReport>,
+    error: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct JobView {
+    kind: String,
+    plan_id: i64,
+    started: i64,
+    finished: Option<i64>,
+    total: u64,
+    done: u64,
+    current: String,
+    report: Option<JobReport>,
+    error: Option<String>,
+}
+
+fn edit_error(e: EditError) -> Response {
+    let code = match e {
+        EditError::NotFound => StatusCode::NOT_FOUND,
+        EditError::NotDraft => StatusCode::CONFLICT,
+        EditError::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
+        EditError::Index(_) => StatusCode::INTERNAL_SERVER_ERROR,
+    };
+    (code, e.to_string()).into_response()
+}
+
+async fn edit<F>(s: AppState, f: F) -> Response
+where
+    F: FnOnce(&Index) -> Result<(), EditError> + Send + 'static,
+{
+    let res = tokio::task::spawn_blocking(move || {
+        let idx = s.index.lock().unwrap_or_else(|e| e.into_inner());
+        f(&idx)
+    })
+    .await;
+    match res {
+        Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
+        Ok(Err(e)) => edit_error(e),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+pub async fn list(State(s): State<AppState>) -> Response {
+    query(s, plan::list).await
+}
+
+#[derive(Serialize)]
+struct Created {
+    id: i64,
+}
+
+pub async fn create(State(s): State<AppState>, Json(opts): Json<PlanOptions>) -> Response {
+    if BUSY.load(Ordering::SeqCst) {
+        return (StatusCode::CONFLICT, "a job is running").into_response();
+    }
+    let res = tokio::task::spawn_blocking(move || {
+        let mut idx = s.index.lock().unwrap_or_else(|e| e.into_inner());
+        plan::create(&mut idx, &opts)
+    })
+    .await;
+    match res {
+        Ok(Ok(id)) => (StatusCode::CREATED, Json(Created { id })).into_response(),
+        Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct ShowQuery {
+    #[serde(default)]
+    offset: usize,
+    #[serde(default = "default_limit")]
+    limit: usize,
+}
+fn default_limit() -> usize {
+    50
+}
+
+#[derive(Serialize)]
+struct PlanView {
+    summary: plan::PlanSummary,
+    total_groups: usize,
+    groups: Vec<plan::PlanGroup>,
+}
+
+pub async fn show(
+    State(s): State<AppState>,
+    Path(id): Path<i64>,
+    Query(q): Query<ShowQuery>,
+) -> Response {
+    let res = tokio::task::spawn_blocking(move || {
+        let idx = s.index.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(summary) = plan::summary(&idx, id)? else {
+            return Ok(None);
+        };
+        let all = plan::groups(&idx, id)?;
+        Ok::<_, gemello_core::index::IndexError>(Some(PlanView {
+            summary,
+            total_groups: all.len(),
+            groups: all
+                .into_iter()
+                .skip(q.offset)
+                .take(q.limit.min(500))
+                .collect(),
+        }))
+    })
+    .await;
+    match res {
+        Ok(Ok(Some(v))) => Json(v).into_response(),
+        Ok(Ok(None)) => StatusCode::NOT_FOUND.into_response(),
+        Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+pub async fn delete(State(s): State<AppState>, Path(id): Path<i64>) -> Response {
+    edit(s, move |idx| plan::delete(idx, id)).await
+}
+
+#[derive(Deserialize)]
+pub struct GroupEdit {
+    excluded: bool,
+}
+
+pub async fn edit_group(
+    State(s): State<AppState>,
+    Path((id, grp)): Path<(i64, i64)>,
+    Json(e): Json<GroupEdit>,
+) -> Response {
+    edit(s, move |idx| plan::set_excluded(idx, id, grp, e.excluded)).await
+}
+
+#[derive(Deserialize)]
+pub struct Keep {
+    item_id: i64,
+}
+
+pub async fn keep(State(s): State<AppState>, Path(id): Path<i64>, Json(k): Json<Keep>) -> Response {
+    edit(s, move |idx| plan::set_keeper(idx, id, k.item_id)).await
+}
+
+/// `POST /api/plans/{id}/{execute|undo|purge}`.
+pub async fn start_job(
+    State(s): State<AppState>,
+    Path((id, kind)): Path<(i64, String)>,
+) -> Response {
+    if !matches!(kind.as_str(), "execute" | "undo" | "purge") {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    if !s.allow_actions {
+        return (
+            StatusCode::FORBIDDEN,
+            "actions are disabled: start the hub with --allow-actions",
+        )
+            .into_response();
+    }
+    // Check the plan's state now rather than failing in the background.
+    let status = {
+        let idx = s.index.lock().unwrap_or_else(|e| e.into_inner());
+        plan::status(&idx, id)
+    };
+    match status {
+        Ok(Some(st)) if actions::job_allowed(&kind, &st) => {}
+        Ok(Some(st)) => {
+            return (
+                StatusCode::CONFLICT,
+                format!("cannot {kind} a plan that is {st}"),
+            )
+                .into_response();
+        }
+        Ok(None) => return StatusCode::NOT_FOUND.into_response(),
+        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+    if BUSY.swap(true, Ordering::SeqCst) {
+        return (StatusCode::CONFLICT, "another job is running").into_response();
+    }
+    let progress = Arc::new(JobProgress::default());
+    *s.job.lock().unwrap_or_else(|e| e.into_inner()) = Some(Job {
+        kind: kind.clone(),
+        plan_id: id,
+        started: now_secs(),
+        finished: None,
+        progress: progress.clone(),
+        report: None,
+        error: None,
+    });
+    let (path, job) = (s.index_path.clone(), s.job.clone());
+    std::thread::spawn(move || {
+        let result: Result<JobReport, String> = Index::open(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|mut idx| {
+                let r = match kind.as_str() {
+                    "execute" => actions::execute(&mut idx, id, &progress),
+                    "undo" => actions::undo(&mut idx, id, &progress),
+                    _ => actions::purge(&mut idx, id, &progress),
+                };
+                r.map_err(|e: ActionError| e.to_string())
+            });
+        if let Some(j) = job.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+            j.finished = Some(now_secs());
+            match result {
+                Ok(r) => j.report = Some(r),
+                Err(e) => j.error = Some(e),
+            }
+        }
+        BUSY.store(false, Ordering::SeqCst);
+    });
+    StatusCode::ACCEPTED.into_response()
+}
+
+pub async fn job(State(s): State<AppState>) -> Response {
+    let guard = s.job.lock().unwrap_or_else(|e| e.into_inner());
+    let view = guard.as_ref().map(|j| JobView {
+        kind: j.kind.clone(),
+        plan_id: j.plan_id,
+        started: j.started,
+        finished: j.finished,
+        total: j.progress.total.load(Ordering::Relaxed),
+        done: j.progress.done.load(Ordering::Relaxed),
+        current: j
+            .progress
+            .current
+            .lock()
+            .map(|c| c.clone())
+            .unwrap_or_default(),
+        report: j.report.clone(),
+        error: j.error.clone(),
+    });
+    Json(view).into_response()
+}
