@@ -49,6 +49,9 @@ struct Trust {
 struct TrustedPeer {
     name: String,
     paired_at: i64,
+    /// Highest sequence this hub confirmed having (its last `Pull.since`).
+    #[serde(default)]
+    synced_seq: u64,
 }
 
 impl Trust {
@@ -191,6 +194,7 @@ impl agent_server::Agent for Service {
                 TrustedPeer {
                     name: req.get_ref().hub_name.clone(),
                     paired_at: now_secs(),
+                    synced_seq: 0,
                 },
             );
             trust
@@ -358,14 +362,37 @@ impl agent_server::Agent for Service {
         &self,
         req: Request<v1::PullRequest>,
     ) -> Result<Response<Self::PullStream>, Status> {
-        self.authorize(&req)?;
+        let peer = self.authorize(&req)?;
         let since = req.get_ref().since;
+        // A hub asking for changes after `since` has everything up to it:
+        // tombstones every paired hub has seen can go.
+        let prune_below = {
+            let mut trust = self.trust.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(p) = trust.peers.get_mut(peer.device_id.as_str())
+                && since > p.synced_seq
+            {
+                p.synced_seq = since;
+                let _ = trust.save(&self.data);
+            }
+            trust
+                .peers
+                .values()
+                .map(|p| p.synced_seq)
+                .min()
+                .unwrap_or(0)
+        };
         let path = self.cfg.index.clone();
         let (tx, rx) = tokio::sync::mpsc::channel(4);
         tokio::task::spawn_blocking(move || {
             let res = Index::open(&path)
                 .map_err(|e| e.to_string())
                 .and_then(|idx| {
+                    if prune_below > 0 {
+                        let _ = idx.connection().execute(
+                            "DELETE FROM tombstones WHERE seq <= ?1",
+                            [prune_below as i64],
+                        );
+                    }
                     let seq = idx.seq().map_err(|e| e.to_string())?;
                     let mut first = true;
                     sync::read_changes(&idx, since, 5000, |tomb, entries| {

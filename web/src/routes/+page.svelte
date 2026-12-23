@@ -3,6 +3,26 @@
 	import { ago, bytes, count, percent } from '#lib/format.ts';
 	import TwinCard from '#lib/components/TwinCard.svelte';
 	import DupCard from '#lib/components/DupCard.svelte';
+	import { goto } from '$app/navigation';
+
+	let building = $state(false);
+	/** One click: a reviewable plan with sensible defaults. */
+	async function cleanUp() {
+		building = true;
+		try {
+			const { id } = await api.createPlan({
+				action: 'quarantine',
+				twins_min_size: 1 << 20,
+				included_min_size: 1 << 20,
+				dupes_min_size: 1 << 20,
+				rules: { prefer: [], avoid: [], avoid_copy_names: true, tie: 'oldest' }
+			});
+			goto(`/plans/${id}`);
+		} catch (e) {
+			error = (e as Error).message;
+			building = false;
+		}
+	}
 
 	let summary = $state<Summary | null>(null);
 	let twins = $state<Page<TwinGroup> | null>(null);
@@ -66,6 +86,21 @@
 			</span>
 		</div>
 	</section>
+
+	{#if summary.dup_reclaimable > 0 || (twins && twins.total > 0)}
+		<div class="card cta">
+			<div>
+				<strong>Ready to reclaim space?</strong>
+				<span class="hint"
+					>Build a plan from twin folders, included folders and duplicate files over 1 MiB. You
+					review every group; nothing moves until you apply it, and it can be undone.</span
+				>
+			</div>
+			<button class="primary" disabled={building} onclick={cleanUp}
+				>{building ? 'Building…' : 'Clean up'}</button
+			>
+		</div>
+	{/if}
 
 	{#if empties > 0}
 		<p class="quick">
@@ -140,6 +175,26 @@
 <style>
 	section {
 		margin-bottom: 28px;
+	}
+	.cta {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		margin-bottom: 24px;
+		border-color: var(--accent);
+		background: var(--accent-soft);
+	}
+	.cta > div {
+		display: grid;
+		gap: 2px;
+	}
+	.cta .primary {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: #fff;
+		font-weight: 600;
+		flex: none;
 	}
 	.quick {
 		display: flex;
