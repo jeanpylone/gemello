@@ -37,7 +37,7 @@ const messages: Messages = {
 	'overview.unreachable': 'Hub tidak dapat dijangkau: {error}',
 	'overview.empty_title': 'Belum ada yang diindeks',
 	'overview.empty_body':
-		'Jalankan <code class="mono">gemello scan /path/to/folder</code>, lalu muat ulang halaman ini.',
+		'Pilih folder yang ingin dianalisis: Gemello memindainya, lalu menjaganya tetap terbaru secara otomatis.',
 	'overview.indexed': 'Terindeks',
 	'overview.indexed_hint': { other: '{files} file di {n} volume' },
 	'overview.tile_twins': 'Folder kembar',
@@ -368,6 +368,53 @@ const messages: Messages = {
 	'empty.intro':
 		'Folder tanpa satu file pun di dalamnya, sering kali tertinggal dari penataan ulang sebelumnya. Hanya folder tertinggi dari setiap cabang yang dicantumkan.',
 	'empty.total': { other: '<strong>{n}</strong> folder kosong' },
-	'empty.none': 'Tidak ada folder kosong.'
+	'empty.none': 'Tidak ada folder kosong.',
+
+	'nav.folders': 'Folder',
+	'folders.title': 'Folder',
+	'folders.intro':
+		'Gemello menjaga folder ini tetap terbaru secara otomatis: perubahan diindeks saat terjadi, dan duplikat dianalisis ulang tak lama kemudian.',
+	'folders.add': 'Tambah folder',
+	'folders.add_hint': 'Folder langsung dipindai, lalu dijaga tetap terbaru.',
+	'folders.browse': 'Telusuri…',
+	'folders.adding': 'Menambahkan…',
+	'folders.choose': 'Pilih folder ini',
+	'folders.up': 'Naik',
+	'folders.places': 'Lokasi',
+	'folders.no_subfolders': 'Tidak ada subfolder',
+	'folders.none': 'Belum ada folder. Tambahkan satu untuk mulai mencari duplikat.',
+	'folders.rescan_all': 'Pindai ulang semua',
+	'folders.rescan_started': 'Semua folder sedang dipindai ulang.',
+	'folders.remove': 'Hapus',
+	'folders.remove_confirm': 'Berhenti menjaga {path} tetap terbaru?',
+	'folders.forget_confirm':
+		'Hapus juga file-nya dari indeks? OK menghapusnya; Batal membiarkannya seperti sekarang.',
+	'folders.badge.pending': 'Menunggu',
+	'folders.badge.scanning': 'Memindai',
+	'folders.badge.watching': 'Langsung',
+	'folders.badge.polling': 'Berkala',
+	'folders.badge.offline': 'Offline',
+	'folders.mode.pending': 'Menunggu pemindaian pertama.',
+	'folders.mode.watching': 'Dipantau: perubahan diindeks saat terjadi.',
+	'folders.mode.polling': 'Dipindai ulang secara berkala: {reason}.',
+	'folders.mode.offline':
+		'Tidak dapat dijangkau (drive dicabut atau share tidak terpasang): akan dipindai lagi begitu tersedia kembali.',
+	'folders.reason.disabled': 'pemantauan dinonaktifkan',
+	'folders.reason.network_fs': 'share jaringan, perubahan dari tempat lain tidak dilaporkan',
+	'folders.reason.too_many_dirs': 'terlalu banyak subfolder untuk dipantau',
+	'folders.reason.watch_limit':
+		'batas pemantauan sistem telah tercapai (fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': 'pemantauan tidak tersedia di sini',
+	'folders.scanning': '{files} file, {size} sejauh ini',
+	'folders.pending': { other: '{n} folder yang berubah akan segera diindeks' },
+	'folders.last_scan': 'Pemindaian terakhir {when}',
+	'folders.next_scan': 'berikutnya {when}',
+	'folders.analysing': 'Menganalisis duplikat…',
+	'folders.last_analysis': 'Duplikat dianalisis {when}',
+	'folders.err.not_a_folder': 'Ini bukan folder.',
+	'folders.err.inside': 'Sudah dijaga tetap terbaru sebagai bagian dari {path}.',
+	'folders.err.unreachable': 'Folder ini tidak dapat dijangkau.',
+	'folders.busy': 'Folder ini sedang dipindai: coba lagi setelah pemindaian selesai.',
+	'overview.empty_cta': 'Tambah folder'
 };
 export default messages;

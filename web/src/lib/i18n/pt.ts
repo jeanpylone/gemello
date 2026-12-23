@@ -37,7 +37,7 @@ const messages: Messages = {
 	'overview.unreachable': 'Hub inacessível: {error}',
 	'overview.empty_title': 'Nada indexado ainda',
 	'overview.empty_body':
-		'Execute <code class="mono">gemello scan /path/to/folder</code> e recarregue esta página.',
+		'Escolha as pastas a analisar: o Gemello as analisa e depois as mantém atualizadas sozinho.',
 	'overview.indexed': 'Indexado',
 	'overview.indexed_hint': {
 		one: '{files} arquivos em {n} volume',
@@ -448,6 +448,58 @@ const messages: Messages = {
 		many: '<strong>{n}</strong> pastas vazias',
 		other: '<strong>{n}</strong> pastas vazias'
 	},
-	'empty.none': 'Nenhuma pasta vazia.'
+	'empty.none': 'Nenhuma pasta vazia.',
+
+	'nav.folders': 'Pastas',
+	'folders.title': 'Pastas',
+	'folders.intro':
+		'O Gemello mantém estas pastas atualizadas sozinho: as alterações são indexadas assim que acontecem, e os duplicados são reanalisados logo depois.',
+	'folders.add': 'Adicionar uma pasta',
+	'folders.add_hint': 'Ela é analisada imediatamente e depois mantida atualizada.',
+	'folders.browse': 'Procurar…',
+	'folders.adding': 'Adicionando…',
+	'folders.choose': 'Escolher esta pasta',
+	'folders.up': 'Subir',
+	'folders.places': 'Locais',
+	'folders.no_subfolders': 'Nenhuma subpasta',
+	'folders.none': 'Nenhuma pasta ainda. Adicione uma para começar a encontrar duplicados.',
+	'folders.rescan_all': 'Reanalisar tudo',
+	'folders.rescan_started': 'Todas as pastas estão sendo reanalisadas.',
+	'folders.remove': 'Remover',
+	'folders.remove_confirm': 'Deixar de manter {path} atualizada?',
+	'folders.forget_confirm':
+		'Remover também os arquivos dela do índice? OK os remove; Cancelar os mantém como estão agora.',
+	'folders.badge.pending': 'Aguardando',
+	'folders.badge.scanning': 'Analisando',
+	'folders.badge.watching': 'Ao vivo',
+	'folders.badge.polling': 'Periódico',
+	'folders.badge.offline': 'Offline',
+	'folders.mode.pending': 'Aguardando a primeira análise.',
+	'folders.mode.watching': 'Monitorada: as alterações são indexadas assim que acontecem.',
+	'folders.mode.polling': 'Reanalisada periodicamente: {reason}.',
+	'folders.mode.offline':
+		'Inacessível (unidade desconectada ou compartilhamento desmontado): será reanalisada assim que voltar.',
+	'folders.reason.disabled': 'o monitoramento está desativado',
+	'folders.reason.network_fs':
+		'compartilhamento de rede, alterações feitas em outro lugar não são notificadas',
+	'folders.reason.too_many_dirs': 'subpastas demais para monitorar',
+	'folders.reason.watch_limit':
+		'o limite de monitoramento do sistema foi atingido (fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': 'o monitoramento não está disponível aqui',
+	'folders.scanning': '{files} arquivos, {size} até agora',
+	'folders.pending': {
+		one: '{n} pasta alterada prestes a ser indexada',
+		many: '{n} pastas alteradas prestes a ser indexadas',
+		other: '{n} pastas alteradas prestes a ser indexadas'
+	},
+	'folders.last_scan': 'Última análise {when}',
+	'folders.next_scan': 'a próxima {when}',
+	'folders.analysing': 'Analisando duplicados…',
+	'folders.last_analysis': 'Duplicados analisados {when}',
+	'folders.err.not_a_folder': 'Isto não é uma pasta.',
+	'folders.err.inside': 'Já é mantida atualizada como parte de {path}.',
+	'folders.err.unreachable': 'Não é possível acessar esta pasta.',
+	'folders.busy': 'Esta pasta está sendo analisada: tente novamente quando a análise terminar.',
+	'overview.empty_cta': 'Adicionar uma pasta'
 };
 export default messages;

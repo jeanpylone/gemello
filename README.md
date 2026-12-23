@@ -11,6 +11,9 @@ two folders share 92 % of their content — and shows it all on a visual map.
 
 ## Highlights
 
+- **Always up to date**: pick folders in the web UI; they are watched (inotify, FSEvents…)
+  and changes are indexed as they happen, with a periodic rescan where watching cannot
+  work (network shares, huge trees) and removable drives picked up when plugged in.
 - **Twin folders**: identical or reorganised copies of whole trees, and folders
   **included** in bigger ones (renamed subsets, partial backups) — with a side-by-side
   comparison that matches files by content.
@@ -83,7 +86,8 @@ Or download `gemello_<version>_amd64.deb` (or `_arm64.deb`) from the
 `sudo apt install ./gemello_*.deb`. Then:
 
 - **Desktop**: open *Gemello* from the applications menu — it starts the hub for your
-  user (`systemctl --user`) and opens http://127.0.0.1:7460.
+  user (`systemctl --user`) and opens http://127.0.0.1:7460. Add your folders on the
+  *Folders* page: they are scanned, then kept up to date by themselves.
 - **Server / NAS**: choose hub or agent in `/etc/default/gemello`, then
   `sudo systemctl enable --now gemello` (runs as the `gemello` user; the pairing code
   or the access key is in `journalctl -u gemello`).

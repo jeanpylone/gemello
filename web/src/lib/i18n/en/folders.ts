@@ -1,0 +1,51 @@
+// Messages for the folders kept up to date automatically.
+export default {
+	'nav.folders': 'Folders',
+	'folders.title': 'Folders',
+	'folders.intro':
+		'Gemello keeps these folders up to date by itself: changes are indexed as they happen, and duplicates are analysed again shortly after.',
+	'folders.add': 'Add a folder',
+	'folders.add_hint': 'It is scanned right away, then kept up to date.',
+	'folders.browse': 'Browse…',
+	'folders.adding': 'Adding…',
+	'folders.choose': 'Choose this folder',
+	'folders.up': 'Up',
+	'folders.places': 'Places',
+	'folders.no_subfolders': 'No sub-folders',
+	'folders.none': 'No folder yet. Add one to start finding duplicates.',
+	'folders.rescan_all': 'Rescan all',
+	'folders.rescan_started': 'Every folder is being rescanned.',
+	'folders.remove': 'Remove',
+	'folders.remove_confirm': 'Stop keeping {path} up to date?',
+	'folders.forget_confirm':
+		'Also remove its files from the index? OK removes them; Cancel keeps them as they are now.',
+	'folders.badge.pending': 'Waiting',
+	'folders.badge.scanning': 'Scanning',
+	'folders.badge.watching': 'Live',
+	'folders.badge.polling': 'Periodic',
+	'folders.badge.offline': 'Offline',
+	'folders.mode.pending': 'Waiting for its first scan.',
+	'folders.mode.watching': 'Watched: changes are indexed as they happen.',
+	'folders.mode.polling': 'Rescanned periodically: {reason}.',
+	'folders.mode.offline':
+		'Unreachable (drive unplugged or share unmounted): scanned again as soon as it is back.',
+	'folders.reason.disabled': 'watching is turned off',
+	'folders.reason.network_fs': 'network share, changes made elsewhere are not reported',
+	'folders.reason.too_many_dirs': 'too many sub-folders to watch',
+	'folders.reason.watch_limit': 'the system’s watch limit is reached (fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': 'watching is not available here',
+	'folders.scanning': '{files} files, {size} so far',
+	'folders.pending': {
+		one: '{n} changed folder about to be indexed',
+		other: '{n} changed folders about to be indexed'
+	},
+	'folders.last_scan': 'Last scan {when}',
+	'folders.next_scan': 'next one {when}',
+	'folders.analysing': 'Analysing duplicates…',
+	'folders.last_analysis': 'Duplicates analysed {when}',
+	'folders.err.not_a_folder': 'This is not a folder.',
+	'folders.err.inside': 'Already kept up to date as part of {path}.',
+	'folders.err.unreachable': 'This folder cannot be reached.',
+	'folders.busy': 'This folder is being scanned: try again when the scan is over.',
+	'overview.empty_cta': 'Add a folder'
+};

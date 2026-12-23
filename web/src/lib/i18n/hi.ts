@@ -37,7 +37,7 @@ const messages: Messages = {
 	'overview.unreachable': 'हब से संपर्क नहीं हो पा रहा: {error}',
 	'overview.empty_title': 'अभी तक कुछ भी इंडेक्स नहीं हुआ',
 	'overview.empty_body':
-		'<code class="mono">gemello scan /path/to/folder</code> चलाएँ, फिर यह पेज दोबारा लोड करें।',
+		'विश्लेषण के लिए फ़ोल्डर चुनें: Gemello उन्हें स्कैन करता है, फिर अपने-आप अप-टू-डेट रखता है।',
 	'overview.indexed': 'इंडेक्स की गईं',
 	'overview.indexed_hint': {
 		one: '{n} वॉल्यूम पर {files} फ़ाइलें',
@@ -401,6 +401,55 @@ const messages: Messages = {
 		one: '<strong>{n}</strong> खाली फ़ोल्डर',
 		other: '<strong>{n}</strong> खाली फ़ोल्डर'
 	},
-	'empty.none': 'कोई खाली फ़ोल्डर नहीं।'
+	'empty.none': 'कोई खाली फ़ोल्डर नहीं।',
+
+	'nav.folders': 'फ़ोल्डर',
+	'folders.title': 'फ़ोल्डर',
+	'folders.intro':
+		'Gemello इन फ़ोल्डरों को अपने-आप अप-टू-डेट रखता है: बदलाव होते ही इंडेक्स हो जाते हैं, और कुछ ही देर बाद डुप्लिकेट का फिर से विश्लेषण होता है।',
+	'folders.add': 'फ़ोल्डर जोड़ें',
+	'folders.add_hint': 'इसे तुरंत स्कैन किया जाता है, फिर अप-टू-डेट रखा जाता है।',
+	'folders.browse': 'ब्राउज़ करें…',
+	'folders.adding': 'जोड़ा जा रहा है…',
+	'folders.choose': 'यह फ़ोल्डर चुनें',
+	'folders.up': 'ऊपर',
+	'folders.places': 'स्थान',
+	'folders.no_subfolders': 'कोई सब-फ़ोल्डर नहीं',
+	'folders.none': 'अभी कोई फ़ोल्डर नहीं। डुप्लिकेट खोजना शुरू करने के लिए एक फ़ोल्डर जोड़ें।',
+	'folders.rescan_all': 'सभी फिर से स्कैन करें',
+	'folders.rescan_started': 'सभी फ़ोल्डर फिर से स्कैन किए जा रहे हैं।',
+	'folders.remove': 'हटाएँ',
+	'folders.remove_confirm': '{path} को अप-टू-डेट रखना बंद करें?',
+	'folders.forget_confirm':
+		'इसकी फ़ाइलें इंडेक्स से भी हटाएँ? OK उन्हें हटाता है; रद्द करें उन्हें अभी जैसी हैं वैसी रखता है।',
+	'folders.badge.pending': 'प्रतीक्षा में',
+	'folders.badge.scanning': 'स्कैनिंग',
+	'folders.badge.watching': 'लाइव',
+	'folders.badge.polling': 'आवधिक',
+	'folders.badge.offline': 'ऑफ़लाइन',
+	'folders.mode.pending': 'पहले स्कैन की प्रतीक्षा में।',
+	'folders.mode.watching': 'निगरानी में: बदलाव होते ही इंडेक्स हो जाते हैं।',
+	'folders.mode.polling': 'समय-समय पर फिर से स्कैन होता है: {reason}।',
+	'folders.mode.offline':
+		'पहुँच से बाहर (ड्राइव निकाली गई या शेयर माउंट नहीं है): वापस आते ही फिर से स्कैन होगा।',
+	'folders.reason.disabled': 'निगरानी बंद है',
+	'folders.reason.network_fs': 'नेटवर्क शेयर, कहीं और किए गए बदलावों की सूचना नहीं मिलती',
+	'folders.reason.too_many_dirs': 'निगरानी के लिए बहुत ज़्यादा सब-फ़ोल्डर',
+	'folders.reason.watch_limit': 'सिस्टम की निगरानी सीमा पूरी हो गई है (fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': 'यहाँ निगरानी उपलब्ध नहीं है',
+	'folders.scanning': '{files} फ़ाइलें, अब तक {size}',
+	'folders.pending': {
+		one: '{n} बदला हुआ फ़ोल्डर जल्द ही इंडेक्स होगा',
+		other: '{n} बदले हुए फ़ोल्डर जल्द ही इंडेक्स होंगे'
+	},
+	'folders.last_scan': 'पिछला स्कैन {when}',
+	'folders.next_scan': 'अगला {when}',
+	'folders.analysing': 'डुप्लिकेट का विश्लेषण हो रहा है…',
+	'folders.last_analysis': 'डुप्लिकेट का विश्लेषण {when}',
+	'folders.err.not_a_folder': 'यह फ़ोल्डर नहीं है।',
+	'folders.err.inside': '{path} के हिस्से के रूप में पहले से अप-टू-डेट रखा जा रहा है।',
+	'folders.err.unreachable': 'इस फ़ोल्डर तक नहीं पहुँचा जा सकता।',
+	'folders.busy': 'यह फ़ोल्डर स्कैन हो रहा है: स्कैन पूरा होने पर फिर से कोशिश करें।',
+	'overview.empty_cta': 'फ़ोल्डर जोड़ें'
 };
 export default messages;

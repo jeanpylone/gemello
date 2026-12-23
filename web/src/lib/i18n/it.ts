@@ -37,7 +37,7 @@ const messages: Messages = {
 	'overview.unreachable': 'Hub non raggiungibile: {error}',
 	'overview.empty_title': 'Ancora nulla di indicizzato',
 	'overview.empty_body':
-		'Esegui <code class="mono">gemello scan /path/to/folder</code>, poi ricarica questa pagina.',
+		'Scegli le cartelle da analizzare: Gemello le scansiona, poi le mantiene aggiornate da solo.',
 	'overview.indexed': 'Indicizzati',
 	'overview.indexed_hint': {
 		one: '{files} file su {n} volume',
@@ -453,6 +453,58 @@ const messages: Messages = {
 		many: '<strong>{n}</strong> di cartelle vuote',
 		other: '<strong>{n}</strong> cartelle vuote'
 	},
-	'empty.none': 'Nessuna cartella vuota.'
+	'empty.none': 'Nessuna cartella vuota.',
+
+	'nav.folders': 'Cartelle',
+	'folders.title': 'Cartelle',
+	'folders.intro':
+		'Gemello mantiene aggiornate queste cartelle da solo: le modifiche vengono indicizzate man mano che avvengono e i duplicati vengono rianalizzati poco dopo.',
+	'folders.add': 'Aggiungi una cartella',
+	'folders.add_hint': 'Viene scansionata subito, poi mantenuta aggiornata.',
+	'folders.browse': 'Sfoglia…',
+	'folders.adding': 'Aggiunta…',
+	'folders.choose': 'Scegli questa cartella',
+	'folders.up': 'Su',
+	'folders.places': 'Posizioni',
+	'folders.no_subfolders': 'Nessuna sottocartella',
+	'folders.none': 'Ancora nessuna cartella. Aggiungine una per iniziare a cercare i duplicati.',
+	'folders.rescan_all': 'Riscansiona tutto',
+	'folders.rescan_started': 'Tutte le cartelle vengono riscansionate.',
+	'folders.remove': 'Rimuovi',
+	'folders.remove_confirm': 'Smettere di mantenere aggiornata {path}?',
+	'folders.forget_confirm':
+		'Rimuovere anche i suoi file dall’indice? OK li rimuove; Annulla li lascia come sono ora.',
+	'folders.badge.pending': 'In attesa',
+	'folders.badge.scanning': 'Scansione',
+	'folders.badge.watching': 'In tempo reale',
+	'folders.badge.polling': 'Periodica',
+	'folders.badge.offline': 'Offline',
+	'folders.mode.pending': 'In attesa della prima scansione.',
+	'folders.mode.watching': 'Monitorata: le modifiche vengono indicizzate man mano che avvengono.',
+	'folders.mode.polling': 'Riscansionata periodicamente: {reason}.',
+	'folders.mode.offline':
+		'Non raggiungibile (unità scollegata o condivisione smontata): verrà riscansionata appena torna disponibile.',
+	'folders.reason.disabled': 'il monitoraggio è disattivato',
+	'folders.reason.network_fs':
+		'condivisione di rete, le modifiche fatte altrove non vengono segnalate',
+	'folders.reason.too_many_dirs': 'troppe sottocartelle da monitorare',
+	'folders.reason.watch_limit':
+		'è stato raggiunto il limite di monitoraggio del sistema (fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': 'il monitoraggio non è disponibile qui',
+	'folders.scanning': '{files} file, {size} finora',
+	'folders.pending': {
+		one: '{n} cartella modificata in attesa di indicizzazione',
+		many: '{n} di cartelle modificate in attesa di indicizzazione',
+		other: '{n} cartelle modificate in attesa di indicizzazione'
+	},
+	'folders.last_scan': 'Ultima scansione {when}',
+	'folders.next_scan': 'la prossima {when}',
+	'folders.analysing': 'Analisi dei duplicati…',
+	'folders.last_analysis': 'Duplicati analizzati {when}',
+	'folders.err.not_a_folder': 'Questa non è una cartella.',
+	'folders.err.inside': 'Già mantenuta aggiornata come parte di {path}.',
+	'folders.err.unreachable': 'Questa cartella non è raggiungibile.',
+	'folders.busy': 'Questa cartella è in fase di scansione: riprova al termine della scansione.',
+	'overview.empty_cta': 'Aggiungi una cartella'
 };
 export default messages;

@@ -4,7 +4,9 @@
 //! See `SPEC.md` at the repository root for the design.
 
 pub mod actions;
+pub mod autoscan;
 pub mod dupes;
+pub mod folders;
 pub mod hash;
 pub mod index;
 pub mod paths;

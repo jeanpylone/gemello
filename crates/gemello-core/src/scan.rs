@@ -66,6 +66,9 @@ pub struct ScanOptions {
     pub excludes: Vec<String>,
     /// Also apply [`DEFAULT_EXCLUDES`].
     pub default_excludes: bool,
+    /// Only re-list the root and the sub-folders that are new to the index
+    /// (rescan of the folders a file system watcher reported as changed).
+    pub shallow: bool,
 }
 
 impl Default for ScanOptions {
@@ -74,6 +77,7 @@ impl Default for ScanOptions {
             jobs: 8,
             excludes: Vec::new(),
             default_excludes: true,
+            shallow: false,
         }
     }
 }
@@ -346,7 +350,15 @@ fn walk(
         drop(job_rx);
 
         let result = write_loop(
-            conn, volume_id, rev, root, root_id, &job_tx, &list_rx, progress,
+            conn,
+            volume_id,
+            rev,
+            root,
+            root_id,
+            &job_tx,
+            &list_rx,
+            progress,
+            opts.shallow,
         );
         // Release the walkers whatever happened.
         drop(job_tx);
@@ -365,6 +377,7 @@ fn write_loop(
     jobs: &Sender<Job>,
     listings: &Receiver<Listing>,
     progress: &ScanProgress,
+    shallow: bool,
 ) -> Result<(), ScanError> {
     const COMMIT_EVERY: Duration = Duration::from_millis(500);
 
@@ -382,6 +395,7 @@ fn write_loop(
         volume_id,
         rev,
         progress,
+        shallow,
     };
     while pending > 0 {
         let listing = listings
@@ -413,6 +427,7 @@ struct Writer<'a> {
     volume_id: i64,
     rev: i64,
     progress: &'a ScanProgress,
+    shallow: bool,
 }
 
 struct Existing {
@@ -467,18 +482,18 @@ impl Writer<'_> {
             let Some(m) = child.meta else {
                 continue; // unreadable: leave the index as it is
             };
-            let id = match old {
+            let (id, new) = match old {
                 Some(e) if e.kind == m.kind as i64 => {
                     self.update(&e, &m)?;
-                    e.id
+                    (e.id, false)
                 }
                 Some(e) => {
                     self.remove(e.id)?;
-                    self.insert(job.dir_id, &key, &m)?
+                    (self.insert(job.dir_id, &key, &m)?, true)
                 }
-                None => self.insert(job.dir_id, &key, &m)?,
+                None => (self.insert(job.dir_id, &key, &m)?, true),
             };
-            if m.kind == Kind::Dir {
+            if m.kind == Kind::Dir && (new || !self.shallow) {
                 subdirs.push(Job {
                     path: job.path.join(&child.name),
                     dir_id: id,

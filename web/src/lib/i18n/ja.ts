@@ -37,7 +37,7 @@ const messages: Messages = {
 	'overview.unreachable': 'ハブに接続できません：{error}',
 	'overview.empty_title': 'まだ何もインデックスされていません',
 	'overview.empty_body':
-		'<code class="mono">gemello scan /path/to/folder</code> を実行してから、このページを再読み込みしてください。',
+		'分析するフォルダーを選んでください。Gemello がスキャンし、その後は自動で最新の状態に保ちます。',
 	'overview.indexed': 'インデックス済み',
 	'overview.indexed_hint': { other: '{n} 個のボリュームに {files} 個のファイル' },
 	'overview.tile_twins': '双子フォルダー',
@@ -368,6 +368,52 @@ const messages: Messages = {
 	'empty.intro':
 		'配下にファイルが 1 つもないフォルダーです。過去の整理で残されたものがほとんどです。各ブランチの最上位のフォルダーだけを表示します。',
 	'empty.total': { other: '空のフォルダー <strong>{n}</strong> 個' },
-	'empty.none': '空のフォルダーはありません。'
+	'empty.none': '空のフォルダーはありません。',
+
+	'nav.folders': 'フォルダー',
+	'folders.title': 'フォルダー',
+	'folders.intro':
+		'Gemello はこれらのフォルダーを自動で最新の状態に保ちます。変更は発生と同時にインデックスされ、重複はその直後に再分析されます。',
+	'folders.add': 'フォルダーを追加',
+	'folders.add_hint': 'すぐにスキャンされ、その後は最新の状態に保たれます。',
+	'folders.browse': '参照…',
+	'folders.adding': '追加中…',
+	'folders.choose': 'このフォルダーを選択',
+	'folders.up': '上へ',
+	'folders.places': '場所',
+	'folders.no_subfolders': 'サブフォルダーはありません',
+	'folders.none': 'まだフォルダーがありません。追加すると重複の検出を始められます。',
+	'folders.rescan_all': 'すべて再スキャン',
+	'folders.rescan_started': 'すべてのフォルダーを再スキャンしています。',
+	'folders.remove': '削除',
+	'folders.remove_confirm': '{path} の自動更新を停止しますか？',
+	'folders.forget_confirm':
+		'このフォルダーのファイルもインデックスから削除しますか？「OK」で削除、「キャンセル」で現在の状態のまま残します。',
+	'folders.badge.pending': '待機中',
+	'folders.badge.scanning': 'スキャン中',
+	'folders.badge.watching': 'リアルタイム',
+	'folders.badge.polling': '定期',
+	'folders.badge.offline': 'オフライン',
+	'folders.mode.pending': '最初のスキャンを待っています。',
+	'folders.mode.watching': '監視中：変更は発生と同時にインデックスされます。',
+	'folders.mode.polling': '定期的に再スキャン：{reason}。',
+	'folders.mode.offline':
+		'アクセスできません（ドライブが取り外されたか、共有がマウントされていません）。戻りしだい再スキャンします。',
+	'folders.reason.disabled': '監視がオフになっています',
+	'folders.reason.network_fs': 'ネットワーク共有のため、他の場所での変更は通知されません',
+	'folders.reason.too_many_dirs': 'サブフォルダーが多すぎて監視できません',
+	'folders.reason.watch_limit': 'システムの監視上限に達しました（fs.inotify.max_user_watches）',
+	'folders.reason.watch_failed': 'ここでは監視を利用できません',
+	'folders.scanning': '{files} 個のファイル、現在 {size}',
+	'folders.pending': { other: '変更された {n} 個のフォルダーをまもなくインデックスします' },
+	'folders.last_scan': '最終スキャン：{when}',
+	'folders.next_scan': '次回：{when}',
+	'folders.analysing': '重複を分析中…',
+	'folders.last_analysis': '重複の分析：{when}',
+	'folders.err.not_a_folder': 'フォルダーではありません。',
+	'folders.err.inside': '{path} の一部としてすでに最新の状態に保たれています。',
+	'folders.err.unreachable': 'このフォルダーにアクセスできません。',
+	'folders.busy': 'このフォルダーはスキャン中です。スキャンが終わってから再試行してください。',
+	'overview.empty_cta': 'フォルダーを追加'
 };
 export default messages;

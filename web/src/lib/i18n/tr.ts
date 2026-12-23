@@ -37,7 +37,7 @@ const messages: Messages = {
 	'overview.unreachable': 'Merkeze ulaşılamıyor: {error}',
 	'overview.empty_title': 'Henüz hiçbir şey dizinlenmedi',
 	'overview.empty_body':
-		'<code class="mono">gemello scan /path/to/folder</code> komutunu çalıştırın, ardından bu sayfayı yenileyin.',
+		'Analiz edilecek klasörleri seçin: Gemello bunları tarar, ardından kendiliğinden güncel tutar.',
 	'overview.indexed': 'Dizinlenen',
 	'overview.indexed_hint': {
 		one: '{n} birimde {files} dosya',
@@ -407,6 +407,55 @@ const messages: Messages = {
 		one: '<strong>{n}</strong> boş klasör',
 		other: '<strong>{n}</strong> boş klasör'
 	},
-	'empty.none': 'Boş klasör yok.'
+	'empty.none': 'Boş klasör yok.',
+
+	'nav.folders': 'Klasörler',
+	'folders.title': 'Klasörler',
+	'folders.intro':
+		'Gemello bu klasörleri kendiliğinden güncel tutar: değişiklikler gerçekleştiği anda dizinlenir ve yinelenenler kısa süre sonra yeniden analiz edilir.',
+	'folders.add': 'Klasör ekle',
+	'folders.add_hint': 'Hemen taranır, ardından güncel tutulur.',
+	'folders.browse': 'Gözat…',
+	'folders.adding': 'Ekleniyor…',
+	'folders.choose': 'Bu klasörü seç',
+	'folders.up': 'Yukarı',
+	'folders.places': 'Konumlar',
+	'folders.no_subfolders': 'Alt klasör yok',
+	'folders.none': 'Henüz klasör yok. Yinelenenleri bulmaya başlamak için bir klasör ekleyin.',
+	'folders.rescan_all': 'Tümünü yeniden tara',
+	'folders.rescan_started': 'Tüm klasörler yeniden taranıyor.',
+	'folders.remove': 'Kaldır',
+	'folders.remove_confirm': '{path} artık güncel tutulmasın mı?',
+	'folders.forget_confirm':
+		'Dosyaları da dizinden kaldırılsın mı? Tamam kaldırır; İptal onları şimdiki hâliyle tutar.',
+	'folders.badge.pending': 'Bekliyor',
+	'folders.badge.scanning': 'Taranıyor',
+	'folders.badge.watching': 'Canlı',
+	'folders.badge.polling': 'Periyodik',
+	'folders.badge.offline': 'Çevrimdışı',
+	'folders.mode.pending': 'İlk taramasını bekliyor.',
+	'folders.mode.watching': 'İzleniyor: değişiklikler gerçekleştiği anda dizinlenir.',
+	'folders.mode.polling': 'Düzenli aralıklarla yeniden taranır: {reason}.',
+	'folders.mode.offline':
+		'Erişilemiyor (sürücü çıkarılmış veya paylaşım bağlı değil): geri gelir gelmez yeniden taranacak.',
+	'folders.reason.disabled': 'izleme kapalı',
+	'folders.reason.network_fs': 'ağ paylaşımı, başka yerde yapılan değişiklikler bildirilmez',
+	'folders.reason.too_many_dirs': 'izlenemeyecek kadar çok alt klasör',
+	'folders.reason.watch_limit': 'sistemin izleme sınırına ulaşıldı (fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': 'izleme burada kullanılamıyor',
+	'folders.scanning': '{files} dosya, şu ana kadar {size}',
+	'folders.pending': {
+		one: '{n} değişen klasör birazdan dizinlenecek',
+		other: '{n} değişen klasör birazdan dizinlenecek'
+	},
+	'folders.last_scan': 'Son tarama {when}',
+	'folders.next_scan': 'sonraki {when}',
+	'folders.analysing': 'Yinelenenler analiz ediliyor…',
+	'folders.last_analysis': 'Yinelenenler analiz edildi: {when}',
+	'folders.err.not_a_folder': 'Bu bir klasör değil.',
+	'folders.err.inside': 'Zaten {path} kapsamında güncel tutuluyor.',
+	'folders.err.unreachable': 'Bu klasöre erişilemiyor.',
+	'folders.busy': 'Bu klasör taranıyor: tarama bittiğinde yeniden deneyin.',
+	'overview.empty_cta': 'Klasör ekle'
 };
 export default messages;

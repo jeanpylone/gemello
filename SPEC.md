@@ -446,3 +446,22 @@ Testé de bout en bout (M2+) : amorçage, mise à jour 0.1.0 → 0.1.1 depuis l'
 - Le navigateur envoie les cookies QTS (`NAS_SID`, ou `qtoken` + `NAS_USER`) à tous les ports du NAS ; le hub les fait valider par `authLogin.cgi` (`authPassed` et `isAdmin` = 1, comme le paquet Tailscale pour QNAP). Verdict mis en cache 60 s.
 - Les cookies QTS ne sont pas `SameSite` : sous session QTS, toute requête de modification doit porter l'en-tête `x-gemello` (ajouté par l'interface ; un formulaire d'un autre site ne peut pas l'envoyer). La clé d'accès reste valable.
 - Testé avec un QTS simulé : administrateur (sid ou qtoken) 200, utilisateur 401, session invalide 401, POST sans en-tête 403, cache effectif. **Non testé sur un vrai QTS** ; si QTS est servi en HTTPS seul avec des cookies `Secure`, ils ne sont pas envoyés au hub en HTTP.
+
+## 19. Dossiers tenus à jour automatiquement
+
+- Le hub garde la liste de ses dossiers dans l'index (table `folders`, schéma v7) : chemin canonique et volume (`fs_uuid`). On les ajoute depuis la page *Dossiers*, avec un sélecteur qui propose le dossier personnel, les partages `/share/*` d'un QNAP et les disques amovibles. Un dossier inclus dans un autre est refusé ; un parent remplace les dossiers qu'il contient. Le retrait peut aussi effacer les fichiers de l'index.
+- Moteur `gemello_core::autoscan`, partagé par le hub et l'agent :
+  - au démarrage, un scan incrémental complet de chaque dossier rattrape ce qui a changé pendant l'arrêt ;
+  - ensuite une surveillance récursive (crate `notify` : inotify, FSEvents, ReadDirectoryChangesW) note les dossiers modifiés ;
+  - une fois l'activité calmée (10 s sans événement, au plus 2 min), seuls ces dossiers sont relus : un scan *superficiel* (`ScanOptions::shallow`) ne descend que dans les sous-dossiers nouveaux ; au-delà de 1000 dossiers modifiés, scan complet ;
+  - puis hachage des nouveaux candidats et analyse, limitée en fréquence (au moins 60 s, et dix fois sa propre durée, au plus 30 min, entre deux) ; tout de suite après le premier scan d'un dossier ajouté.
+- Pas de surveillance, scan périodique à la place (toutes les heures pour le hub, `--rescan-hours` pour l'agent), et la raison affichée, si :
+  - le système de fichiers est réseau (NFS, SMB… : les modifications faites ailleurs ne sont pas signalées) ;
+  - le dossier a plus de 250 000 sous-dossiers (mémoire noyau et limite `fs.inotify.max_user_watches`) ;
+  - la limite de surveillance est atteinte ;
+  - `--no-watch` (`WATCH=no` dans le QPKG).
+- Les dossiers surveillés sont aussi rescannés une fois par jour, par sécurité (les événements perdus sur débordement déclenchent un scan complet).
+- Disque amovible : si le volume du dossier n'est pas monté, le dossier est « hors ligne » (vérifié toutes les 30 s) puis scanné dès son retour. Un autre volume monté au même endroit n'est pas confondu avec lui (`fs_uuid`).
+- Les événements dans le dossier de données de Gemello et dans les noms exclus par défaut (`@eaDir`, `.gemello-quarantine`…) sont ignorés. Les scans, l'analyse, la synchronisation des nœuds et le retrait d'un dossier passent par un même verrou ; pendant ce temps, le hub est « occupé » et le superviseur ne le redémarre pas.
+- Paquet `.deb` : `postinst` redémarre aussi les services utilisateur (`systemctl --user --machine=<user>@ try-restart`), pour que la nouvelle version soit prise dès la mise à jour.
+- Testé : ajout de fichiers en profondeur, nouveau dossier avec contenu, suppression, noms exclus, dossier hors ligne (test unitaire) ; dans le hub, doublons visibles 2 s après une copie.

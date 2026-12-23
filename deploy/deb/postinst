@@ -1,5 +1,20 @@
 #!/bin/sh
 set -e
+
+# Runs systemctl in the service manager of every signed-in user (desktop
+# installs use the user service).
+each_user() {
+	for dir in /run/user/*; do
+		[ -d "$dir/systemd" ] || continue
+		uid=${dir##*/}
+		user=$(getent passwd "$uid" | cut -d: -f1)
+		[ -n "$user" ] || continue
+		systemctl --user --machine="$user@" "$@" >/dev/null 2>&1 ||
+			runuser -u "$user" -- env XDG_RUNTIME_DIR="$dir" systemctl --user "$@" >/dev/null 2>&1 ||
+			true
+	done
+}
+
 if [ "$1" = "configure" ]; then
 	if ! getent passwd gemello >/dev/null; then
 		adduser --system --group --home /var/lib/gemello --no-create-home \
@@ -7,9 +22,12 @@ if [ "$1" = "configure" ]; then
 	fi
 	if [ -d /run/systemd/system ]; then
 		systemctl daemon-reload >/dev/null 2>&1 || true
-		# Upgrade: restart what was running so the new version takes over.
-		if systemctl is-active --quiet gemello; then
-			systemctl restart gemello || true
+		each_user daemon-reload
+		# Upgrade: restart what was running so the new version takes over
+		# (the daemon adopts the newer /usr/bin/gemello when it starts).
+		if [ -n "$2" ]; then
+			systemctl try-restart gemello.service >/dev/null 2>&1 || true
+			each_user try-restart gemello.service
 		fi
 	fi
 	if [ -z "$2" ]; then

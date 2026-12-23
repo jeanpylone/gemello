@@ -37,7 +37,7 @@ const messages: Messages = {
 	'overview.unreachable': 'Hub nicht erreichbar: {error}',
 	'overview.empty_title': 'Noch nichts indexiert',
 	'overview.empty_body':
-		'<code class="mono">gemello scan /path/to/folder</code> ausführen und dann diese Seite neu laden.',
+		'Wählen Sie die zu analysierenden Ordner: Gemello scannt sie und hält sie anschließend selbstständig aktuell.',
 	'overview.indexed': 'Indexiert',
 	'overview.indexed_hint': {
 		one: '{files} Dateien auf {n} Volume',
@@ -408,6 +408,58 @@ const messages: Messages = {
 		one: '<strong>{n}</strong> leerer Ordner',
 		other: '<strong>{n}</strong> leere Ordner'
 	},
-	'empty.none': 'Kein leerer Ordner.'
+	'empty.none': 'Kein leerer Ordner.',
+
+	'nav.folders': 'Ordner',
+	'folders.title': 'Ordner',
+	'folders.intro':
+		'Gemello hält diese Ordner selbstständig aktuell: Änderungen werden sofort indexiert, und Duplikate werden kurz darauf erneut analysiert.',
+	'folders.add': 'Ordner hinzufügen',
+	'folders.add_hint': 'Er wird sofort gescannt und danach aktuell gehalten.',
+	'folders.browse': 'Durchsuchen…',
+	'folders.adding': 'Wird hinzugefügt…',
+	'folders.choose': 'Diesen Ordner wählen',
+	'folders.up': 'Nach oben',
+	'folders.places': 'Orte',
+	'folders.no_subfolders': 'Keine Unterordner',
+	'folders.none': 'Noch kein Ordner. Fügen Sie einen hinzu, um Duplikate zu finden.',
+	'folders.rescan_all': 'Alle neu scannen',
+	'folders.rescan_started': 'Alle Ordner werden neu gescannt.',
+	'folders.remove': 'Entfernen',
+	'folders.remove_confirm': '{path} nicht mehr aktuell halten?',
+	'folders.forget_confirm':
+		'Auch seine Dateien aus dem Index entfernen? OK entfernt sie; Abbrechen behält sie im jetzigen Zustand.',
+	'folders.badge.pending': 'Wartend',
+	'folders.badge.scanning': 'Scannt',
+	'folders.badge.watching': 'Live',
+	'folders.badge.polling': 'Periodisch',
+	'folders.badge.offline': 'Offline',
+	'folders.mode.pending': 'Wartet auf den ersten Scan.',
+	'folders.mode.watching': 'Überwacht: Änderungen werden sofort indexiert.',
+	'folders.mode.polling': 'Wird regelmäßig neu gescannt: {reason}.',
+	'folders.mode.offline':
+		'Nicht erreichbar (Laufwerk getrennt oder Freigabe nicht eingehängt): wird erneut gescannt, sobald es wieder verfügbar ist.',
+	'folders.reason.disabled': 'Überwachung ist deaktiviert',
+	'folders.reason.network_fs':
+		'Netzwerkfreigabe, anderswo vorgenommene Änderungen werden nicht gemeldet',
+	'folders.reason.too_many_dirs': 'zu viele Unterordner zum Überwachen',
+	'folders.reason.watch_limit':
+		'das Überwachungslimit des Systems ist erreicht (fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': 'Überwachung ist hier nicht verfügbar',
+	'folders.scanning': '{files} Dateien, bisher {size}',
+	'folders.pending': {
+		one: '{n} geänderter Ordner wird gleich indexiert',
+		other: '{n} geänderte Ordner werden gleich indexiert'
+	},
+	'folders.last_scan': 'Letzter Scan {when}',
+	'folders.next_scan': 'nächster {when}',
+	'folders.analysing': 'Duplikate werden analysiert…',
+	'folders.last_analysis': 'Duplikate analysiert {when}',
+	'folders.err.not_a_folder': 'Das ist kein Ordner.',
+	'folders.err.inside': 'Wird bereits als Teil von {path} aktuell gehalten.',
+	'folders.err.unreachable': 'Dieser Ordner ist nicht erreichbar.',
+	'folders.busy':
+		'Dieser Ordner wird gerade gescannt: Versuchen Sie es nach Abschluss des Scans erneut.',
+	'overview.empty_cta': 'Ordner hinzufügen'
 };
 export default messages;

@@ -208,7 +208,11 @@ fn start(s: AppState, id: i64, kind: &'static str, roots: Vec<String>) {
             s.nodes
                 .set(id, "syncing", "comparing across machines".into());
             let path = s.index_path.clone();
-            tokio::task::spawn_blocking(move || client::hash_and_analyze(&path)).await??;
+            tokio::task::spawn_blocking(move || {
+                let _g = crate::HEAVY.lock().unwrap_or_else(|e| e.into_inner());
+                client::hash_and_analyze(&path)
+            })
+            .await??;
             Ok::<_, anyhow::Error>(())
         }
         .await;

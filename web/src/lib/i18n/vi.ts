@@ -37,7 +37,7 @@ const messages: Messages = {
 	'overview.unreachable': 'Không kết nối được hub: {error}',
 	'overview.empty_title': 'Chưa có gì được lập chỉ mục',
 	'overview.empty_body':
-		'Chạy <code class="mono">gemello scan /path/to/folder</code>, rồi tải lại trang này.',
+		'Chọn các thư mục cần phân tích: Gemello quét chúng, rồi tự động giữ chúng luôn cập nhật.',
 	'overview.indexed': 'Đã lập chỉ mục',
 	'overview.indexed_hint': { other: '{files} tệp trên {n} ổ đĩa' },
 	'overview.tile_twins': 'Thư mục song sinh',
@@ -366,6 +366,54 @@ const messages: Messages = {
 	'empty.intro':
 		'Các thư mục không chứa tệp nào bên dưới, thường còn sót lại sau những lần sắp xếp trước đây. Chỉ thư mục cao nhất của mỗi nhánh được liệt kê.',
 	'empty.total': { other: '<strong>{n}</strong> thư mục trống' },
-	'empty.none': 'Không có thư mục trống.'
+	'empty.none': 'Không có thư mục trống.',
+
+	'nav.folders': 'Thư mục',
+	'folders.title': 'Thư mục',
+	'folders.intro':
+		'Gemello tự động giữ các thư mục này luôn cập nhật: thay đổi được lập chỉ mục ngay khi xảy ra, và các bản trùng lặp được phân tích lại ngay sau đó.',
+	'folders.add': 'Thêm thư mục',
+	'folders.add_hint': 'Thư mục được quét ngay, rồi được giữ luôn cập nhật.',
+	'folders.browse': 'Duyệt…',
+	'folders.adding': 'Đang thêm…',
+	'folders.choose': 'Chọn thư mục này',
+	'folders.up': 'Lên trên',
+	'folders.places': 'Vị trí',
+	'folders.no_subfolders': 'Không có thư mục con',
+	'folders.none': 'Chưa có thư mục nào. Hãy thêm một thư mục để bắt đầu tìm bản trùng lặp.',
+	'folders.rescan_all': 'Quét lại tất cả',
+	'folders.rescan_started': 'Tất cả thư mục đang được quét lại.',
+	'folders.remove': 'Gỡ bỏ',
+	'folders.remove_confirm': 'Ngừng giữ {path} luôn cập nhật?',
+	'folders.forget_confirm':
+		'Xóa luôn các tệp của nó khỏi chỉ mục? OK sẽ xóa; Hủy sẽ giữ nguyên như hiện tại.',
+	'folders.badge.pending': 'Đang chờ',
+	'folders.badge.scanning': 'Đang quét',
+	'folders.badge.watching': 'Trực tiếp',
+	'folders.badge.polling': 'Định kỳ',
+	'folders.badge.offline': 'Ngoại tuyến',
+	'folders.mode.pending': 'Đang chờ lần quét đầu tiên.',
+	'folders.mode.watching': 'Đang theo dõi: thay đổi được lập chỉ mục ngay khi xảy ra.',
+	'folders.mode.polling': 'Được quét lại định kỳ: {reason}.',
+	'folders.mode.offline':
+		'Không truy cập được (ổ đĩa đã rút hoặc thư mục chia sẻ chưa được gắn): sẽ được quét lại ngay khi có lại.',
+	'folders.reason.disabled': 'tính năng theo dõi đang tắt',
+	'folders.reason.network_fs':
+		'thư mục chia sẻ qua mạng, thay đổi từ nơi khác không được thông báo',
+	'folders.reason.too_many_dirs': 'quá nhiều thư mục con để theo dõi',
+	'folders.reason.watch_limit':
+		'đã đạt giới hạn theo dõi của hệ thống (fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': 'không thể theo dõi ở đây',
+	'folders.scanning': '{files} tệp, {size} cho đến nay',
+	'folders.pending': { other: '{n} thư mục đã thay đổi sắp được lập chỉ mục' },
+	'folders.last_scan': 'Quét lần cuối {when}',
+	'folders.next_scan': 'lần tới {when}',
+	'folders.analysing': 'Đang phân tích bản trùng lặp…',
+	'folders.last_analysis': 'Đã phân tích bản trùng lặp {when}',
+	'folders.err.not_a_folder': 'Đây không phải là thư mục.',
+	'folders.err.inside': 'Đã được giữ cập nhật như một phần của {path}.',
+	'folders.err.unreachable': 'Không thể truy cập thư mục này.',
+	'folders.busy': 'Thư mục này đang được quét: hãy thử lại khi quét xong.',
+	'overview.empty_cta': 'Thêm thư mục'
 };
 export default messages;

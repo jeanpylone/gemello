@@ -37,7 +37,7 @@ const messages: Messages = {
 	'overview.unreachable': '허브에 연결할 수 없음: {error}',
 	'overview.empty_title': '아직 색인된 항목이 없습니다',
 	'overview.empty_body':
-		'<code class="mono">gemello scan /path/to/folder</code>를 실행한 다음 이 페이지를 새로 고치세요.',
+		'분석할 폴더를 선택하세요. Gemello가 폴더를 스캔한 다음 자동으로 최신 상태로 유지합니다.',
 	'overview.indexed': '색인됨',
 	'overview.indexed_hint': { other: '볼륨 {n}개에 파일 {files}개' },
 	'overview.tile_twins': '쌍둥이 폴더',
@@ -364,6 +364,52 @@ const messages: Messages = {
 	'empty.intro':
 		'하위에 파일이 하나도 없는 폴더로, 주로 예전에 정리하면서 남겨진 것입니다. 각 분기에서 가장 위에 있는 폴더만 표시합니다.',
 	'empty.total': { other: '빈 폴더 <strong>{n}</strong>개' },
-	'empty.none': '빈 폴더가 없습니다.'
+	'empty.none': '빈 폴더가 없습니다.',
+
+	'nav.folders': '폴더',
+	'folders.title': '폴더',
+	'folders.intro':
+		'Gemello는 이 폴더들을 자동으로 최신 상태로 유지합니다. 변경 사항은 발생하는 즉시 색인되고, 중복 항목은 잠시 후 다시 분석됩니다.',
+	'folders.add': '폴더 추가',
+	'folders.add_hint': '즉시 스캔한 다음 최신 상태로 유지합니다.',
+	'folders.browse': '찾아보기…',
+	'folders.adding': '추가 중…',
+	'folders.choose': '이 폴더 선택',
+	'folders.up': '위로',
+	'folders.places': '위치',
+	'folders.no_subfolders': '하위 폴더 없음',
+	'folders.none': '아직 폴더가 없습니다. 폴더를 추가하면 중복 항목 찾기를 시작합니다.',
+	'folders.rescan_all': '모두 다시 스캔',
+	'folders.rescan_started': '모든 폴더를 다시 스캔하는 중입니다.',
+	'folders.remove': '제거',
+	'folders.remove_confirm': '{path}을(를) 더 이상 최신 상태로 유지하지 않을까요?',
+	'folders.forget_confirm':
+		'이 폴더의 파일도 색인에서 제거할까요? 확인을 누르면 제거하고, 취소를 누르면 지금 상태 그대로 둡니다.',
+	'folders.badge.pending': '대기 중',
+	'folders.badge.scanning': '스캔 중',
+	'folders.badge.watching': '실시간',
+	'folders.badge.polling': '주기적',
+	'folders.badge.offline': '오프라인',
+	'folders.mode.pending': '첫 스캔을 기다리는 중입니다.',
+	'folders.mode.watching': '감시 중: 변경 사항은 발생하는 즉시 색인됩니다.',
+	'folders.mode.polling': '주기적으로 다시 스캔: {reason}.',
+	'folders.mode.offline':
+		'연결할 수 없음(드라이브가 분리되었거나 공유가 마운트되지 않음): 다시 연결되는 즉시 다시 스캔합니다.',
+	'folders.reason.disabled': '감시가 꺼져 있음',
+	'folders.reason.network_fs': '네트워크 공유이므로 다른 곳에서 변경한 내용은 알림을 받지 못함',
+	'folders.reason.too_many_dirs': '감시하기에는 하위 폴더가 너무 많음',
+	'folders.reason.watch_limit': '시스템 감시 한도에 도달함(fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': '여기서는 감시를 사용할 수 없음',
+	'folders.scanning': '파일 {files}개, 지금까지 {size}',
+	'folders.pending': { other: '변경된 폴더 {n}개를 곧 색인합니다' },
+	'folders.last_scan': '마지막 스캔: {when}',
+	'folders.next_scan': '다음: {when}',
+	'folders.analysing': '중복 항목 분석 중…',
+	'folders.last_analysis': '중복 항목 분석: {when}',
+	'folders.err.not_a_folder': '폴더가 아닙니다.',
+	'folders.err.inside': '이미 {path}의 일부로 최신 상태로 유지되고 있습니다.',
+	'folders.err.unreachable': '이 폴더에 연결할 수 없습니다.',
+	'folders.busy': '이 폴더를 스캔하는 중입니다. 스캔이 끝나면 다시 시도하세요.',
+	'overview.empty_cta': '폴더 추가'
 };
 export default messages;

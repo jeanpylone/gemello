@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use gemello_core::Index;
+use gemello_core::autoscan;
 use gemello_core::dupes::{self, HashOptions, HashProgress};
 use gemello_core::scan::{self, ScanOptions, ScanProgress};
 use gemello_core::sync;
@@ -26,8 +27,11 @@ pub struct AgentConfig {
     pub roots: Vec<PathBuf>,
     /// Holds `index.db`, `identity/` and `agent/` (trust and pairing).
     pub index: PathBuf,
-    /// Rescan the roots this often (0 = only on request).
+    /// Rescan the roots this often (0 = only on request); watched roots
+    /// are rescanned this often only as a safety net.
     pub rescan: Duration,
+    /// Watch the roots for changes (inotify…) between rescans.
+    pub watch: bool,
     /// Address to advertise in the pairing line (defaults to `bind`).
     pub advertise: Option<String>,
     /// Plain-HTTP liveness endpoint for `gemello daemon` (keep it on loopback).
@@ -520,6 +524,55 @@ fn run_scans(
     });
 }
 
+/// Autoscan hooks: the agent's roots, scans serialised with hub requests.
+struct AgentHooks {
+    roots: Vec<PathBuf>,
+    index: PathBuf,
+    scanning: Arc<tokio::sync::Mutex<()>>,
+}
+
+impl autoscan::Hooks for AgentHooks {
+    fn roots(&self) -> Vec<autoscan::Root> {
+        self.roots
+            .iter()
+            .enumerate()
+            .map(|(i, p)| autoscan::Root {
+                key: i as i64,
+                path: p.clone(),
+                fs_uuid: None,
+            })
+            .collect()
+    }
+
+    fn exclusive(&self, f: &mut dyn FnMut()) {
+        let _guard = self.scanning.blocking_lock();
+        f();
+    }
+
+    fn scanned(&self, key: i64, result: Result<&scan::ScanStats, &str>) {
+        let root = self
+            .roots
+            .get(key as usize)
+            .map(|p| p.display().to_string());
+        match result {
+            Ok(s) => tracing::info!(
+                "scanned {}: {} files, {} changes",
+                root.unwrap_or_default(),
+                s.files,
+                s.added + s.changed + s.removed
+            ),
+            Err(e) => tracing::warn!("scan of {} failed: {e}", root.unwrap_or_default()),
+        }
+    }
+
+    fn after_changes(&self) -> Result<(), String> {
+        let mut idx = Index::open(&self.index).map_err(|e| e.to_string())?;
+        dupes::hash_candidates(&mut idx, &HashOptions::default(), &HashProgress::default())
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+}
+
 /// Runs the agent until Ctrl-C.
 pub async fn run(cfg: AgentConfig) -> Result<()> {
     let data = cfg
@@ -576,27 +629,23 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
         scanning: Arc::new(tokio::sync::Mutex::new(())),
     };
 
-    // Periodic rescans (the first one right away).
-    if !cfg.roots.is_empty() {
-        let svc = svc.clone();
-        tokio::spawn(async move {
-            loop {
-                {
-                    let _guard = svc.scanning.lock().await;
-                    let cfg = svc.cfg.clone();
-                    let roots = cfg.roots.clone();
-                    tracing::info!("scanning {} root(s)", roots.len());
-                    let _ =
-                        tokio::task::spawn_blocking(move || run_scans(&cfg, &roots, None)).await;
-                    tracing::info!("scan finished");
-                }
-                if svc.cfg.rescan.is_zero() {
-                    break;
-                }
-                tokio::time::sleep(svc.cfg.rescan).await;
-            }
+    // A scan right away, then changes as they happen (or periodic rescans).
+    let _autoscan = if cfg.roots.is_empty() {
+        None
+    } else {
+        let mut settings = autoscan::Settings::new(cfg.index.clone());
+        settings.ignore.push(svc.data.clone());
+        settings.watch = cfg.watch;
+        let every = (!cfg.rescan.is_zero()).then_some(cfg.rescan);
+        settings.poll_every = every;
+        settings.full_every = every;
+        let hooks = Arc::new(AgentHooks {
+            roots: cfg.roots.clone(),
+            index: cfg.index.clone(),
+            scanning: svc.scanning.clone(),
         });
-    }
+        Some(autoscan::AutoScan::start(settings, hooks).context("starting automatic scans")?)
+    };
 
     if let Some(addr) = cfg.health {
         let scanning = svc.scanning.clone();

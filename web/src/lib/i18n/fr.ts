@@ -37,7 +37,7 @@ const messages: Messages = {
 	'overview.unreachable': 'Hub injoignable : {error}',
 	'overview.empty_title': 'Rien n’est encore indexé',
 	'overview.empty_body':
-		'Lancez <code class="mono">gemello scan /path/to/folder</code>, puis rechargez cette page.',
+		'Choisissez les dossiers à analyser : Gemello les parcourt, puis les tient à jour tout seul.',
 	'overview.indexed': 'Indexé',
 	'overview.indexed_hint': {
 		one: '{files} fichiers sur {n} volume',
@@ -453,6 +453,59 @@ const messages: Messages = {
 		many: '<strong>{n}</strong> dossiers vides',
 		other: '<strong>{n}</strong> dossiers vides'
 	},
-	'empty.none': 'Aucun dossier vide.'
+	'empty.none': 'Aucun dossier vide.',
+
+	'nav.folders': 'Dossiers',
+	'folders.title': 'Dossiers',
+	'folders.intro':
+		'Gemello tient ces dossiers à jour tout seul : les modifications sont indexées au fil de l’eau, et les doublons sont réanalysés peu après.',
+	'folders.add': 'Ajouter un dossier',
+	'folders.add_hint': 'Il est analysé tout de suite, puis tenu à jour.',
+	'folders.browse': 'Parcourir…',
+	'folders.adding': 'Ajout…',
+	'folders.choose': 'Choisir ce dossier',
+	'folders.up': 'Remonter',
+	'folders.places': 'Emplacements',
+	'folders.no_subfolders': 'Aucun sous-dossier',
+	'folders.none':
+		'Aucun dossier pour l’instant. Ajoutez-en un pour commencer à chercher les doublons.',
+	'folders.rescan_all': 'Tout réanalyser',
+	'folders.rescan_started': 'Tous les dossiers sont en cours de réanalyse.',
+	'folders.remove': 'Retirer',
+	'folders.remove_confirm': 'Ne plus tenir {path} à jour ?',
+	'folders.forget_confirm':
+		'Retirer aussi ses fichiers de l’index ? OK les retire ; Annuler les conserve tels qu’ils sont.',
+	'folders.badge.pending': 'En attente',
+	'folders.badge.scanning': 'Analyse',
+	'folders.badge.watching': 'En direct',
+	'folders.badge.polling': 'Périodique',
+	'folders.badge.offline': 'Hors ligne',
+	'folders.mode.pending': 'En attente de sa première analyse.',
+	'folders.mode.watching': 'Surveillé : les modifications sont indexées au fil de l’eau.',
+	'folders.mode.polling': 'Réanalysé périodiquement : {reason}.',
+	'folders.mode.offline':
+		'Injoignable (disque débranché ou partage démonté) : il sera réanalysé dès son retour.',
+	'folders.reason.disabled': 'la surveillance est désactivée',
+	'folders.reason.network_fs':
+		'partage réseau, les modifications faites ailleurs ne sont pas signalées',
+	'folders.reason.too_many_dirs': 'trop de sous-dossiers à surveiller',
+	'folders.reason.watch_limit':
+		'la limite de surveillance du système est atteinte (fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': 'la surveillance n’est pas disponible ici',
+	'folders.scanning': '{files} fichiers, {size} pour l’instant',
+	'folders.pending': {
+		one: '{n} dossier modifié bientôt indexé',
+		many: '{n} dossiers modifiés bientôt indexés',
+		other: '{n} dossiers modifiés bientôt indexés'
+	},
+	'folders.last_scan': 'Dernière analyse {when}',
+	'folders.next_scan': 'prochaine {when}',
+	'folders.analysing': 'Recherche des doublons…',
+	'folders.last_analysis': 'Doublons recherchés {when}',
+	'folders.err.not_a_folder': 'Ce n’est pas un dossier.',
+	'folders.err.inside': 'Déjà tenu à jour via {path}.',
+	'folders.err.unreachable': 'Ce dossier est inaccessible.',
+	'folders.busy': 'Ce dossier est en cours d’analyse : réessayez une fois l’analyse terminée.',
+	'overview.empty_cta': 'Ajouter un dossier'
 };
 export default messages;

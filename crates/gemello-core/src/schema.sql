@@ -138,3 +138,13 @@ CREATE TABLE phashes (
   width    INTEGER,
   height   INTEGER
 );
+
+-- v7: folders kept up to date automatically (watched or rescanned)
+CREATE TABLE folders (
+  id         INTEGER PRIMARY KEY,
+  path       BLOB NOT NULL UNIQUE,     -- canonical, raw OS bytes
+  fs_uuid    TEXT NOT NULL,            -- volume it lives on (offline detection)
+  added      INTEGER NOT NULL,
+  last_scan  INTEGER,
+  last_error TEXT
+);

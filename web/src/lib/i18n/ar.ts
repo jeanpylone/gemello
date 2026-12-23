@@ -50,8 +50,7 @@ const messages: Messages = {
 	'overview.last_analysis': 'آخر تحليل {when}',
 	'overview.unreachable': 'تعذّر الوصول إلى المركز: {error}',
 	'overview.empty_title': 'لم تتم فهرسة أي شيء بعد',
-	'overview.empty_body':
-		'شغّل <code class="mono">gemello scan /path/to/folder</code>، ثم أعد تحميل هذه الصفحة.',
+	'overview.empty_body': 'اختر المجلدات المراد تحليلها: يفحصها Gemello، ثم يُبقيها محدَّثة تلقائيًا.',
 	'overview.indexed': 'المفهرَس',
 	'overview.indexed_hint': {
 		zero: '{files} ملف على {n} وحدة تخزين',
@@ -543,6 +542,59 @@ const messages: Messages = {
 		many: '<strong>{n}</strong> مجلدًا فارغًا',
 		other: '<strong>{n}</strong> مجلد فارغ'
 	},
-	'empty.none': 'لا توجد مجلدات فارغة.'
+	'empty.none': 'لا توجد مجلدات فارغة.',
+
+	'nav.folders': 'المجلدات',
+	'folders.title': 'المجلدات',
+	'folders.intro':
+		'يُبقي Gemello هذه المجلدات محدَّثة تلقائيًا: تُفهرَس التغييرات فور حدوثها، ويُعاد تحليل الملفات المكررة بعد ذلك بوقت قصير.',
+	'folders.add': 'إضافة مجلد',
+	'folders.add_hint': 'يُفحص فورًا، ثم يُبقى محدَّثًا.',
+	'folders.browse': 'استعراض…',
+	'folders.adding': 'جارٍ الإضافة…',
+	'folders.choose': 'اختيار هذا المجلد',
+	'folders.up': 'للأعلى',
+	'folders.places': 'المواقع',
+	'folders.no_subfolders': 'لا توجد مجلدات فرعية',
+	'folders.none': 'لا توجد مجلدات بعد. أضف مجلدًا لبدء البحث عن الملفات المكررة.',
+	'folders.rescan_all': 'إعادة فحص الكل',
+	'folders.rescan_started': 'تجري إعادة فحص كل المجلدات.',
+	'folders.remove': 'إزالة',
+	'folders.remove_confirm': 'هل تريد التوقف عن إبقاء {path} محدَّثًا؟',
+	'folders.forget_confirm':
+		'هل تريد أيضًا إزالة ملفاته من الفهرس؟ «موافق» يزيلها؛ «إلغاء» يُبقيها كما هي الآن.',
+	'folders.badge.pending': 'في الانتظار',
+	'folders.badge.scanning': 'جارٍ الفحص',
+	'folders.badge.watching': 'مباشر',
+	'folders.badge.polling': 'دوري',
+	'folders.badge.offline': 'غير متصل',
+	'folders.mode.pending': 'في انتظار الفحص الأول.',
+	'folders.mode.watching': 'مُراقَب: تُفهرَس التغييرات فور حدوثها.',
+	'folders.mode.polling': 'يُعاد فحصه دوريًا: {reason}.',
+	'folders.mode.offline':
+		'يتعذر الوصول إليه (القرص مفصول أو المشاركة غير موصولة): سيُفحص مجددًا بمجرد عودته.',
+	'folders.reason.disabled': 'المراقبة متوقفة',
+	'folders.reason.network_fs': 'مشاركة شبكية، ولا يُبلَّغ عن التغييرات التي تُجرى من أجهزة أخرى',
+	'folders.reason.too_many_dirs': 'عدد المجلدات الفرعية أكبر من أن تُراقَب',
+	'folders.reason.watch_limit': 'تم بلوغ حد المراقبة في النظام (fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': 'المراقبة غير متاحة هنا',
+	'folders.scanning': '{files} ملف، {size} حتى الآن',
+	'folders.pending': {
+		zero: 'لا مجلدات معدَّلة بانتظار الفهرسة',
+		one: 'مجلد واحد معدَّل على وشك الفهرسة',
+		two: 'مجلدان معدَّلان على وشك الفهرسة',
+		few: '{n} مجلدات معدَّلة على وشك الفهرسة',
+		many: '{n} مجلدًا معدَّلًا على وشك الفهرسة',
+		other: '{n} مجلد معدَّل على وشك الفهرسة'
+	},
+	'folders.last_scan': 'آخر فحص {when}',
+	'folders.next_scan': 'والتالي {when}',
+	'folders.analysing': 'جارٍ تحليل الملفات المكررة…',
+	'folders.last_analysis': 'حُلِّلت الملفات المكررة {when}',
+	'folders.err.not_a_folder': 'هذا ليس مجلدًا.',
+	'folders.err.inside': 'يُبقى محدَّثًا بالفعل كجزء من {path}.',
+	'folders.err.unreachable': 'يتعذر الوصول إلى هذا المجلد.',
+	'folders.busy': 'يجري فحص هذا المجلد: أعد المحاولة عند انتهاء الفحص.',
+	'overview.empty_cta': 'إضافة مجلد'
 };
 export default messages;

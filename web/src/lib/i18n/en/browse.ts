@@ -5,7 +5,7 @@ export default {
 	'overview.unreachable': 'Hub unreachable: {error}',
 	'overview.empty_title': 'Nothing indexed yet',
 	'overview.empty_body':
-		'Run <code class="mono">gemello scan /path/to/folder</code>, then reload this page.',
+		'Choose the folders to analyse: Gemello scans them, then keeps them up to date by itself.',
 	'overview.indexed': 'Indexed',
 	'overview.indexed_hint': {
 		one: '{files} files on {n} volume',

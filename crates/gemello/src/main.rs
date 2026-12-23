@@ -107,6 +107,9 @@ enum Command {
         /// on this NAS (QTS's web server, e.g. http://127.0.0.1:8080).
         #[arg(long, value_name = "URL")]
         qts_auth: Option<String>,
+        /// Do not watch folders for changes (rescan them every hour instead).
+        #[arg(long)]
+        no_watch: bool,
     },
     /// Action plans: choose copies to keep, quarantine or hard-link the others.
     Plan {
@@ -123,9 +126,13 @@ enum Command {
         /// Name shown on hubs [default: host name].
         #[arg(long)]
         name: Option<String>,
-        /// Rescan the roots every N hours (0 = only on request).
+        /// Rescan the roots every N hours (0 = only on request). Watched
+        /// roots are rescanned this often only as a safety net.
         #[arg(long, default_value_t = 6)]
         rescan_hours: u64,
+        /// Do not watch the roots for changes between rescans.
+        #[arg(long)]
+        no_watch: bool,
         /// Address hubs should use, e.g. nas.local:7461 [default: --bind].
         #[arg(long)]
         advertise: Option<String>,
@@ -301,6 +308,7 @@ async fn main() -> anyhow::Result<()> {
                 jobs,
                 excludes: exclude,
                 default_excludes: !no_default_excludes,
+                ..ScanOptions::default()
             };
             for p in &paths {
                 run_scan(&mut idx, p, &opts)?;
@@ -327,13 +335,15 @@ async fn main() -> anyhow::Result<()> {
             bind,
             allow_actions,
             qts_auth,
-        } => gemello_hub::serve(bind, index_path, allow_actions, qts_auth).await,
+            no_watch,
+        } => gemello_hub::serve(bind, index_path, allow_actions, qts_auth, !no_watch).await,
         Command::Plan { cmd } => plan_cmd(&mut open()?, &index_path, cmd).await,
         Command::Agent {
             bind,
             roots,
             name,
             rescan_hours,
+            no_watch,
             advertise,
             health,
             allow_actions,
@@ -349,6 +359,7 @@ async fn main() -> anyhow::Result<()> {
                 roots,
                 index: index_path,
                 rescan: Duration::from_secs(rescan_hours * 3600),
+                watch: !no_watch,
                 advertise,
                 health,
                 allow_actions,

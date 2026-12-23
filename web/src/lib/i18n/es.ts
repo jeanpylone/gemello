@@ -37,7 +37,7 @@ const messages: Messages = {
 	'overview.unreachable': 'Hub inaccesible: {error}',
 	'overview.empty_title': 'Aún no hay nada indexado',
 	'overview.empty_body':
-		'Ejecuta <code class="mono">gemello scan /path/to/folder</code> y vuelve a cargar esta página.',
+		'Elige las carpetas que quieres analizar: Gemello las analiza y luego las mantiene actualizadas por sí solo.',
 	'overview.indexed': 'Indexado',
 	'overview.indexed_hint': {
 		one: '{files} archivos en {n} volumen',
@@ -447,6 +447,58 @@ const messages: Messages = {
 		many: '<strong>{n}</strong> carpetas vacías',
 		other: '<strong>{n}</strong> carpetas vacías'
 	},
-	'empty.none': 'No hay carpetas vacías.'
+	'empty.none': 'No hay carpetas vacías.',
+
+	'nav.folders': 'Carpetas',
+	'folders.title': 'Carpetas',
+	'folders.intro':
+		'Gemello mantiene estas carpetas actualizadas por sí solo: los cambios se indexan a medida que ocurren y los duplicados se vuelven a analizar poco después.',
+	'folders.add': 'Añadir una carpeta',
+	'folders.add_hint': 'Se analiza de inmediato y luego se mantiene actualizada.',
+	'folders.browse': 'Examinar…',
+	'folders.adding': 'Añadiendo…',
+	'folders.choose': 'Elegir esta carpeta',
+	'folders.up': 'Subir',
+	'folders.places': 'Ubicaciones',
+	'folders.no_subfolders': 'Sin subcarpetas',
+	'folders.none': 'Aún no hay ninguna carpeta. Añade una para empezar a buscar duplicados.',
+	'folders.rescan_all': 'Volver a analizar todo',
+	'folders.rescan_started': 'Se están volviendo a analizar todas las carpetas.',
+	'folders.remove': 'Quitar',
+	'folders.remove_confirm': '¿Dejar de mantener {path} actualizada?',
+	'folders.forget_confirm':
+		'¿Quitar también sus archivos del índice? Aceptar los quita; Cancelar los deja tal como están ahora.',
+	'folders.badge.pending': 'En espera',
+	'folders.badge.scanning': 'Analizando',
+	'folders.badge.watching': 'En vivo',
+	'folders.badge.polling': 'Periódico',
+	'folders.badge.offline': 'Sin conexión',
+	'folders.mode.pending': 'Esperando su primer análisis.',
+	'folders.mode.watching': 'Vigilada: los cambios se indexan a medida que ocurren.',
+	'folders.mode.polling': 'Se vuelve a analizar periódicamente: {reason}.',
+	'folders.mode.offline':
+		'Inaccesible (unidad desconectada o recurso compartido desmontado): se volverá a analizar en cuanto vuelva a estar disponible.',
+	'folders.reason.disabled': 'la vigilancia está desactivada',
+	'folders.reason.network_fs':
+		'recurso compartido de red, los cambios hechos desde otros equipos no se notifican',
+	'folders.reason.too_many_dirs': 'demasiadas subcarpetas para vigilar',
+	'folders.reason.watch_limit':
+		'se alcanzó el límite de vigilancia del sistema (fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': 'la vigilancia no está disponible aquí',
+	'folders.scanning': '{files} archivos, {size} hasta ahora',
+	'folders.pending': {
+		one: '{n} carpeta modificada a punto de indexarse',
+		many: '{n} carpetas modificadas a punto de indexarse',
+		other: '{n} carpetas modificadas a punto de indexarse'
+	},
+	'folders.last_scan': 'Último análisis {when}',
+	'folders.next_scan': 'el próximo {when}',
+	'folders.analysing': 'Analizando duplicados…',
+	'folders.last_analysis': 'Duplicados analizados {when}',
+	'folders.err.not_a_folder': 'No es una carpeta.',
+	'folders.err.inside': 'Ya se mantiene actualizada como parte de {path}.',
+	'folders.err.unreachable': 'No se puede acceder a esta carpeta.',
+	'folders.busy': 'Se está analizando esta carpeta: inténtalo de nuevo cuando termine el análisis.',
+	'overview.empty_cta': 'Añadir una carpeta'
 };
 export default messages;

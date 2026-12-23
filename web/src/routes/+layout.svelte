@@ -11,6 +11,7 @@
 
 	const nav: { href: string; label: Key }[] = [
 		{ href: '/', label: 'nav.overview' },
+		{ href: '/folders', label: 'nav.folders' },
 		{ href: '/map', label: 'nav.map' },
 		{ href: '/twins', label: 'nav.twins' },
 		{ href: '/dupes', label: 'nav.dupes' },
@@ -268,6 +269,21 @@
 	@media (max-width: 1280px) {
 		.search {
 			display: none;
+		}
+	}
+	@media (max-width: 1440px) {
+		nav a {
+			padding: 6px 7px;
+		}
+		/* The menu scrolls: fade its end so hidden entries are noticed. */
+		nav {
+			mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+			padding-right: 24px;
+		}
+		:global([dir='rtl']) nav {
+			mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+			padding-right: 0;
+			padding-left: 24px;
 		}
 	}
 	.dot {

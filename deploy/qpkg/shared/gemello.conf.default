@@ -22,7 +22,12 @@ WEB_PORT=7460
 # access key (yes/no).
 QTS_SSO=yes
 
-# Rescan every N hours (agent).
+# Watch the shares for changes and index them as they happen (yes/no).
+# Shares with too many folders for the system's watch limit are rescanned
+# every RESCAN_HOURS instead.
+WATCH=yes
+
+# Agent: rescan every N hours (a safety net when watching).
 RESCAN_HOURS=6
 
 # Signed updates of the Gemello program: a folder or an https:// feed.

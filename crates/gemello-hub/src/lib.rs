@@ -16,6 +16,7 @@ use gemello_core::{Index, dupes, index::IndexError, report, twins};
 use rust_embed::RustEmbed;
 
 mod auth;
+mod folders;
 mod nodes;
 mod plans;
 mod similar;
@@ -42,11 +43,17 @@ struct AppState {
     similar: similar::Activity,
     /// Agents heard on the local network (mDNS), if it could be started.
     discovery: Option<Arc<gemello_proto::discovery::Browser>>,
+    /// Keeps the hub's own folders up to date.
+    autoscan: Option<Arc<gemello_core::autoscan::AutoScan>>,
     auth: auth::Auth,
 }
 
 /// A long operation runs: the daemon must not restart or update the hub.
 pub(crate) static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Held by whatever writes the index at length (scans, hashing, analysis),
+/// so they run one at a time.
+pub(crate) static HEAVY: Mutex<()> = Mutex::new(());
 
 /// Node syncs or scans in progress (they also make the hub busy).
 pub(crate) static SYNCING: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -380,6 +387,10 @@ fn router(state: AppState) -> Router {
         .route("/api/plans/{id}/keep", post(plans::keep))
         .route("/api/plans/{id}/{job}", post(plans::start_job))
         .route("/api/job", get(plans::job))
+        .route("/api/folders", get(folders::list).post(folders::add))
+        .route("/api/folders/rescan", post(folders::rescan))
+        .route("/api/folders/{id}", axum::routing::delete(folders::remove))
+        .route("/api/fs", get(folders::browse))
         .route("/api/nodes", get(nodes::list).post(nodes::pair))
         .route("/api/nodes/{id}", axum::routing::delete(nodes::remove))
         .route("/api/nodes/{id}/{action}", post(nodes::action))
@@ -399,6 +410,7 @@ pub async fn serve(
     index_path: PathBuf,
     allow_actions: bool,
     qts_auth: Option<String>,
+    watch: bool,
 ) -> anyhow::Result<()> {
     STARTED.get_or_init(std::time::Instant::now);
     let index = Index::open(&index_path)?;
@@ -432,6 +444,7 @@ pub async fn serve(
                 None
             }
         },
+        autoscan: folders::start(&index_path, watch),
         auth,
     };
     nodes::spawn_periodic_sync(state.clone());

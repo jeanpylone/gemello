@@ -63,6 +63,7 @@
 	<div class="card empty">
 		<h2>{t('overview.empty_title')}</h2>
 		<p>{@html th('overview.empty_body')}</p>
+		<a class="cta" href="/folders">{t('overview.empty_cta')}</a>
 	</div>
 {:else if summary && twins && dupes}
 	<section class="tiles">
@@ -182,6 +183,15 @@
 {/if}
 
 <style>
+	.cta {
+		display: inline-block;
+		margin-top: 8px;
+		padding: 8px 18px;
+		border-radius: 8px;
+		background: var(--accent);
+		color: #fff;
+		font-weight: 600;
+	}
 	section {
 		margin-bottom: 28px;
 	}

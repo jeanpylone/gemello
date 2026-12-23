@@ -42,7 +42,7 @@ const messages: Messages = {
 	'overview.unreachable': 'Хаб недоступен: {error}',
 	'overview.empty_title': 'Пока ничего не проиндексировано',
 	'overview.empty_body':
-		'Выполните <code class="mono">gemello scan /path/to/folder</code>, затем перезагрузите эту страницу.',
+		'Выберите папки для анализа: Gemello просканирует их, а затем будет сам поддерживать их в актуальном состоянии.',
 	'overview.indexed': 'Проиндексировано',
 	'overview.indexed_hint': {
 		one: 'файлов: {files} на {n} томе',
@@ -482,6 +482,59 @@ const messages: Messages = {
 		many: '<strong>{n}</strong> пустых папок',
 		other: '<strong>{n}</strong> пустой папки'
 	},
-	'empty.none': 'Пустых папок нет.'
+	'empty.none': 'Пустых папок нет.',
+
+	'nav.folders': 'Папки',
+	'folders.title': 'Папки',
+	'folders.intro':
+		'Gemello сам поддерживает эти папки в актуальном состоянии: изменения индексируются сразу же, а дубликаты анализируются заново вскоре после этого.',
+	'folders.add': 'Добавить папку',
+	'folders.add_hint': 'Она сканируется сразу, а затем поддерживается в актуальном состоянии.',
+	'folders.browse': 'Обзор…',
+	'folders.adding': 'Добавление…',
+	'folders.choose': 'Выбрать эту папку',
+	'folders.up': 'Вверх',
+	'folders.places': 'Расположения',
+	'folders.no_subfolders': 'Нет вложенных папок',
+	'folders.none': 'Папок пока нет. Добавьте папку, чтобы начать поиск дубликатов.',
+	'folders.rescan_all': 'Пересканировать все',
+	'folders.rescan_started': 'Все папки пересканируются.',
+	'folders.remove': 'Удалить',
+	'folders.remove_confirm': 'Перестать отслеживать {path}?',
+	'folders.forget_confirm':
+		'Удалить также её файлы из индекса? OK — удалить; Отмена — оставить их как есть.',
+	'folders.badge.pending': 'Ожидание',
+	'folders.badge.scanning': 'Сканирование',
+	'folders.badge.watching': 'Онлайн',
+	'folders.badge.polling': 'Периодически',
+	'folders.badge.offline': 'Недоступна',
+	'folders.mode.pending': 'Ожидает первого сканирования.',
+	'folders.mode.watching': 'Отслеживается: изменения индексируются сразу же.',
+	'folders.mode.polling': 'Периодически пересканируется: {reason}.',
+	'folders.mode.offline':
+		'Недоступна (диск отключён или сетевая папка не смонтирована): будет просканирована снова, как только станет доступна.',
+	'folders.reason.disabled': 'отслеживание отключено',
+	'folders.reason.network_fs':
+		'сетевая папка, изменения, сделанные на других устройствах, не сообщаются',
+	'folders.reason.too_many_dirs': 'слишком много вложенных папок для отслеживания',
+	'folders.reason.watch_limit':
+		'достигнут системный лимит отслеживания (fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': 'отслеживание здесь недоступно',
+	'folders.scanning': 'файлов: {files}, {size} на данный момент',
+	'folders.pending': {
+		one: '{n} изменённая папка скоро будет проиндексирована',
+		few: '{n} изменённые папки скоро будут проиндексированы',
+		many: '{n} изменённых папок скоро будут проиндексированы',
+		other: '{n} изменённой папки скоро будут проиндексированы'
+	},
+	'folders.last_scan': 'Последнее сканирование: {when}',
+	'folders.next_scan': 'следующее: {when}',
+	'folders.analysing': 'Анализ дубликатов…',
+	'folders.last_analysis': 'Дубликаты проанализированы: {when}',
+	'folders.err.not_a_folder': 'Это не папка.',
+	'folders.err.inside': 'Уже отслеживается в составе {path}.',
+	'folders.err.unreachable': 'Эта папка недоступна.',
+	'folders.busy': 'Эта папка сейчас сканируется: повторите попытку после завершения сканирования.',
+	'overview.empty_cta': 'Добавить папку'
 };
 export default messages;

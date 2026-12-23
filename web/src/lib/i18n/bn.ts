@@ -37,7 +37,7 @@ const messages: Messages = {
 	'overview.unreachable': 'হাবে পৌঁছানো যাচ্ছে না: {error}',
 	'overview.empty_title': 'এখনও কিছু ইনডেক্স করা হয়নি',
 	'overview.empty_body':
-		'<code class="mono">gemello scan /path/to/folder</code> চালান, তারপর এই পেজটি রিলোড করুন।',
+		'বিশ্লেষণের জন্য ফোল্ডার বেছে নিন: Gemello সেগুলো স্ক্যান করে, তারপর নিজে থেকেই হালনাগাদ রাখে।',
 	'overview.indexed': 'ইনডেক্স করা',
 	'overview.indexed_hint': {
 		one: '{n}টি ভলিউমে {files}টি ফাইল',
@@ -402,6 +402,55 @@ const messages: Messages = {
 		one: '<strong>{n}</strong>টি খালি ফোল্ডার',
 		other: '<strong>{n}</strong>টি খালি ফোল্ডার'
 	},
-	'empty.none': 'কোনো খালি ফোল্ডার নেই।'
+	'empty.none': 'কোনো খালি ফোল্ডার নেই।',
+
+	'nav.folders': 'ফোল্ডার',
+	'folders.title': 'ফোল্ডার',
+	'folders.intro':
+		'Gemello এই ফোল্ডারগুলো নিজে থেকেই হালনাগাদ রাখে: পরিবর্তন ঘটার সঙ্গে সঙ্গে ইনডেক্স হয়, আর অল্প পরেই ডুপ্লিকেট আবার বিশ্লেষণ করা হয়।',
+	'folders.add': 'ফোল্ডার যোগ করুন',
+	'folders.add_hint': 'এটি সঙ্গে সঙ্গে স্ক্যান করা হয়, তারপর হালনাগাদ রাখা হয়।',
+	'folders.browse': 'ব্রাউজ করুন…',
+	'folders.adding': 'যোগ করা হচ্ছে…',
+	'folders.choose': 'এই ফোল্ডারটি বেছে নিন',
+	'folders.up': 'উপরে',
+	'folders.places': 'অবস্থান',
+	'folders.no_subfolders': 'কোনো সাব-ফোল্ডার নেই',
+	'folders.none': 'এখনও কোনো ফোল্ডার নেই। ডুপ্লিকেট খোঁজা শুরু করতে একটি ফোল্ডার যোগ করুন।',
+	'folders.rescan_all': 'সব আবার স্ক্যান করুন',
+	'folders.rescan_started': 'সব ফোল্ডার আবার স্ক্যান করা হচ্ছে।',
+	'folders.remove': 'সরান',
+	'folders.remove_confirm': '{path} হালনাগাদ রাখা বন্ধ করবেন?',
+	'folders.forget_confirm':
+		'এর ফাইলগুলো ইনডেক্স থেকেও সরাবেন? OK সেগুলো সরায়; বাতিল সেগুলো এখন যেমন আছে তেমনই রাখে।',
+	'folders.badge.pending': 'অপেক্ষমাণ',
+	'folders.badge.scanning': 'স্ক্যান হচ্ছে',
+	'folders.badge.watching': 'লাইভ',
+	'folders.badge.polling': 'পর্যায়ক্রমিক',
+	'folders.badge.offline': 'অফলাইন',
+	'folders.mode.pending': 'প্রথম স্ক্যানের অপেক্ষায়।',
+	'folders.mode.watching': 'নজরে রাখা হচ্ছে: পরিবর্তন ঘটার সঙ্গে সঙ্গে ইনডেক্স হয়।',
+	'folders.mode.polling': 'নিয়মিত বিরতিতে আবার স্ক্যান করা হয়: {reason}।',
+	'folders.mode.offline':
+		'পৌঁছানো যাচ্ছে না (ড্রাইভ খুলে ফেলা হয়েছে বা শেয়ার মাউন্ট করা নেই): ফিরে এলেই আবার স্ক্যান করা হবে।',
+	'folders.reason.disabled': 'নজরদারি বন্ধ আছে',
+	'folders.reason.network_fs': 'নেটওয়ার্ক শেয়ার, অন্য কোথাও করা পরিবর্তন জানানো হয় না',
+	'folders.reason.too_many_dirs': 'নজরে রাখার জন্য সাব-ফোল্ডার অনেক বেশি',
+	'folders.reason.watch_limit': 'সিস্টেমের নজরদারির সীমা পূর্ণ হয়েছে (fs.inotify.max_user_watches)',
+	'folders.reason.watch_failed': 'এখানে নজরদারি উপলব্ধ নয়',
+	'folders.scanning': '{files}টি ফাইল, এখন পর্যন্ত {size}',
+	'folders.pending': {
+		one: '{n}টি পরিবর্তিত ফোল্ডার শীঘ্রই ইনডেক্স হবে',
+		other: '{n}টি পরিবর্তিত ফোল্ডার শীঘ্রই ইনডেক্স হবে'
+	},
+	'folders.last_scan': 'শেষ স্ক্যান {when}',
+	'folders.next_scan': 'পরেরটি {when}',
+	'folders.analysing': 'ডুপ্লিকেট বিশ্লেষণ হচ্ছে…',
+	'folders.last_analysis': 'ডুপ্লিকেট বিশ্লেষণ {when}',
+	'folders.err.not_a_folder': 'এটি ফোল্ডার নয়।',
+	'folders.err.inside': '{path}-এর অংশ হিসেবে ইতিমধ্যেই হালনাগাদ রাখা হচ্ছে।',
+	'folders.err.unreachable': 'এই ফোল্ডারে পৌঁছানো যাচ্ছে না।',
+	'folders.busy': 'এই ফোল্ডারটি স্ক্যান হচ্ছে: স্ক্যান শেষ হলে আবার চেষ্টা করুন।',
+	'overview.empty_cta': 'ফোল্ডার যোগ করুন'
 };
 export default messages;

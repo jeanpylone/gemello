@@ -10,7 +10,7 @@ use crate::util::now_secs;
 use crate::volume::VolumeId;
 
 /// Current schema version, stored in `PRAGMA user_version`.
-pub const SCHEMA_VERSION: i32 = 6;
+pub const SCHEMA_VERSION: i32 = 7;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -22,7 +22,7 @@ fn section(from: &str, to: Option<&str>) -> &'static str {
 }
 
 /// Device id of the local node until node identities arrive with the agent (M4).
-const LOCAL_DEVICE_ID: &str = "local";
+pub(crate) const LOCAL_DEVICE_ID: &str = "local";
 
 #[derive(Debug, thiserror::Error)]
 pub enum IndexError {
@@ -143,7 +143,10 @@ impl Index {
                     conn.execute_batch(section("-- v5:", Some("-- v6:")))?;
                 }
                 if v < 6 {
-                    conn.execute_batch(section("-- v6:", None))?;
+                    conn.execute_batch(section("-- v6:", Some("-- v7:")))?;
+                }
+                if v < 7 {
+                    conn.execute_batch(section("-- v7:", None))?;
                 }
                 conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
             }
@@ -411,7 +414,7 @@ mod tests {
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(tables, 12);
+        assert_eq!(tables, 13);
     }
 
     #[test]

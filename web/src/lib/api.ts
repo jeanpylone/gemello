@@ -301,6 +301,46 @@ export type JobView = {
 	error: string | null;
 } | null;
 
+export type FolderMode = 'pending' | 'watching' | 'polling' | 'offline';
+export type FolderReason =
+	'disabled' | 'network_fs' | 'too_many_dirs' | 'watch_limit' | 'watch_failed';
+
+export type Folder = {
+	id: number;
+	path: string;
+	added: number;
+	last_scan: number | null;
+	last_error: string | null;
+	mode: FolderMode;
+	reason: FolderReason | null;
+	scanning: { dirs: number; files: number; bytes: number } | null;
+	pending: number;
+	next_scan: number | null;
+};
+
+export type FoldersView = {
+	folders: Folder[];
+	analysing: boolean;
+	last_analysis: number | null;
+};
+
+export type BrowseView = {
+	path: string | null;
+	parent: string | null;
+	dirs: { name: string; path: string }[];
+};
+
+/** Error returned when adding a folder. */
+export class FolderError extends Error {
+	constructor(
+		public code: string,
+		public path: string | null,
+		detail: string
+	) {
+		super(detail);
+	}
+}
+
 async function get<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
 	const qs = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
 	const url = qs.size ? `${path}?${qs}` : path;
@@ -369,6 +409,24 @@ export const api = {
 		},
 	nodeAction: (id: number, action: 'sync' | 'scan') => post(`/api/nodes/${id}/${action}`),
 	removeNode: (id: number) => send('DELETE', `/api/nodes/${id}`),
+	folders: () => get<FoldersView>('/api/folders'),
+	addFolder: async (path: string) => {
+		const r = await fetch('/api/folders', {
+			method: 'POST',
+			headers: { 'x-gemello': '1', 'content-type': 'application/json' },
+			body: JSON.stringify({ path })
+		});
+		if (r.status === 400) {
+			const e = (await r.json()) as { code: string; path: string | null; detail: string };
+			throw new FolderError(e.code, e.path, e.detail);
+		}
+		if (!r.ok) throw new Error((await r.text()) || `${r.status} ${r.statusText}`);
+		return (await r.json()) as { id: number; path: string };
+	},
+	removeFolder: (id: number, forget: boolean) =>
+		send('DELETE', `/api/folders/${id}?forget=${forget}`),
+	rescanFolders: () => post('/api/folders/rescan'),
+	browse: (path?: string) => get<BrowseView>('/api/fs', path ? { path } : {}),
 	summary: () => get<Summary>('/api/summary'),
 	tree: (node: number, depth = 2) => get<TreeView | null>('/api/tree', { node, depth, max: 40 }),
 	twins: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>
