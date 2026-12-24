@@ -695,7 +695,7 @@ fn materialize(index: &Index, heads: Vec<Vec<u8>>, min: i64) -> Result<Vec<DupGr
     let mut resolver = PathResolver::new(index);
     let mut members = index.conn.prepare_cached(
         "SELECT id, volume_id, parent_id, name, size, dev, inode FROM entries
-         WHERE full_h = ?1 AND kind = 0 AND size >= ?2",
+         WHERE full_h = ?1 AND kind = 0 AND size >= ?2 AND ignored = 0",
     )?;
 
     let mut items = Vec::with_capacity(heads.len());

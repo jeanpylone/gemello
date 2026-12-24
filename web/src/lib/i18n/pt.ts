@@ -879,6 +879,28 @@ const messages: Messages = {
 	'rec.none': 'Nada a recomendar por enquanto: o que resta precisa de uma olhada, grupo por grupo.',
 	'rec.safe': 'Cópias dentro de aplicativos e pastas ocultas nunca são removidas por aqui.',
 	'home.expected':
-		'{size} de cópias desejadas (sincronizações, backups, arquivos mortos) não são contados.'
+		'{size} de cópias desejadas (sincronizações, backups, arquivos mortos) não são contados.',
+	'local.title': 'Configurações por local',
+	'local.intro':
+		'Defina-as para tudo e depois ajuste onde for preciso: Em todo lugar › Máquina › Disco › Pasta. Vale o valor mais próximo; os padrões ignorados se somam. Os arquivos excluídos continuam indexados, mas nunca contam como duplicados.',
+	'local.where': 'Onde',
+	'local.global': 'Em todo lugar',
+	'local.node': 'Máquina',
+	'local.volume': 'Disco',
+	'local.dir': 'Pasta',
+	'local.min': 'Menor arquivo',
+	'local.min_hint': 'Vazio: herdado.',
+	'local.ignore': 'Nomes ignorados',
+	'local.ignore_hint':
+		'Um por linha: um nome (node_modules) ou um padrão (*.tmp). As pastas são excluídas com todo o seu conteúdo.',
+	'local.none': 'Nada definido ainda: todos os arquivos contam.',
+	'local.edit': 'Editar',
+	'local.reset': 'Voltar ao herdado',
+	'local.save': 'Salvar',
+	'local.applying': 'Aplicando: os duplicados estão sendo analisados novamente…',
+	'local.saved': 'Salvo: os duplicados estão sendo analisados novamente.',
+	'local.summary_min': 'arquivos com menos de {size} excluídos',
+	'local.summary_ignore': 'ignorados: {names}',
+	'local.unit': 'Unidade'
 };
 export default messages;

@@ -150,5 +150,28 @@ export default {
 	'rec.none': 'Nothing to recommend for now: everything left needs a look, group by group.',
 	'rec.safe': 'Copies inside applications and hidden folders are never removed from here.',
 
-	'home.expected': '{size} of wanted copies (syncs, backups, archives) are not counted.'
+	'home.expected': '{size} of wanted copies (syncs, backups, archives) are not counted.',
+
+	'local.title': 'Settings by place',
+	'local.intro':
+		'Set them for everything, then adjust them where needed: Global › Machine › Disk › Folder. The closest value wins; ignored patterns add up. Files left out are still indexed, but never counted as duplicates.',
+	'local.where': 'Where',
+	'local.global': 'Everywhere',
+	'local.node': 'Machine',
+	'local.volume': 'Disk',
+	'local.dir': 'Folder',
+	'local.min': 'Smallest file',
+	'local.min_hint': 'Empty: inherited.',
+	'local.ignore': 'Ignored names',
+	'local.ignore_hint':
+		'One per line: a name (node_modules) or a pattern (*.tmp). Folders are left out with everything in them.',
+	'local.none': 'Nothing set yet: every file counts.',
+	'local.edit': 'Edit',
+	'local.reset': 'Back to inherited',
+	'local.save': 'Save',
+	'local.applying': 'Applying: duplicates are being analysed again…',
+	'local.saved': 'Saved: duplicates are being analysed again.',
+	'local.summary_min': 'files under {size} left out',
+	'local.summary_ignore': 'ignored: {names}',
+	'local.unit': 'Unit'
 };

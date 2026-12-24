@@ -380,6 +380,23 @@ export type Recommendation = {
 
 export type AddedAll = { added: number; skipped: number; bytes: number };
 
+/** Where a setting applies (Global › Machine › Disk › Folder). */
+export type Scope =
+	| { kind: 'global' }
+	| { kind: 'node'; id: number }
+	| { kind: 'volume'; id: number }
+	| { kind: 'dir'; id: number };
+
+/** Settings of one scope; unset: inherited. */
+export type Local = { min_file_size?: number; ignore?: string[] };
+
+export type LocalsView = {
+	scopes: { scope: Scope; label: string; local: Local }[];
+	nodes: [number, string][];
+	volumes: [number, string][];
+	applying: boolean;
+};
+
 export type PlanItem = {
 	id: number;
 	grp: number;
@@ -628,6 +645,8 @@ export const api = {
 	cartClear: () => send('DELETE', '/api/cart'),
 	cartExecute: () => post('/api/cart/execute'),
 	settings: () => get<Settings>('/api/settings'),
+	locals: () => get<LocalsView>('/api/settings/local'),
+	setLocal: (scope: Scope, local: Local) => send('PUT', '/api/settings/local', { scope, local }),
 	roles: () => get<RoleView[]>('/api/roles'),
 	setRole: (entry: number, role: RoleName, peer: number | null) =>
 		send('PUT', `/api/roles/${entry}`, { role, peer }),

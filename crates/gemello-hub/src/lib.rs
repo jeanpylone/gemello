@@ -349,7 +349,7 @@ fn now_secs() -> u64 {
 /// takes up to a minute on millions of files), so that pages open at once.
 /// A no-op while the results are fresh, or when nobody used the UI lately
 /// (no CPU spent after every analysis of an unattended NAS).
-fn warm(state: &AppState) -> Result<(), IndexError> {
+pub(crate) fn warm(state: &AppState) -> Result<(), IndexError> {
     const IDLE_AFTER: u64 = 30 * 60;
     if now_secs().saturating_sub(LAST_USE.load(std::sync::atomic::Ordering::Relaxed)) > IDLE_AFTER {
         return Ok(());
@@ -546,6 +546,10 @@ fn router(state: AppState) -> Router {
         .route(
             "/api/roles/{id}",
             axum::routing::put(rules::set).delete(rules::clear),
+        )
+        .route(
+            "/api/settings/local",
+            get(rules::locals).put(rules::set_local),
         )
         .route(
             "/api/settings",

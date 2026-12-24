@@ -710,6 +710,28 @@ const messages: Messages = {
 	'rec.added': { other: 'Đã thêm {n} nhóm vào giỏ ({size})' },
 	'rec.none': 'Hiện chưa có gì để đề xuất: phần còn lại cần được xem qua, từng nhóm một.',
 	'rec.safe': 'Các bản sao bên trong ứng dụng và thư mục ẩn không bao giờ bị gỡ từ đây.',
-	'home.expected': '{size} bản sao có chủ đích (đồng bộ, sao lưu, lưu trữ) không được tính.'
+	'home.expected': '{size} bản sao có chủ đích (đồng bộ, sao lưu, lưu trữ) không được tính.',
+	'local.title': 'Cài đặt theo vị trí',
+	'local.intro':
+		'Đặt chung cho tất cả, rồi điều chỉnh ở nơi cần: Mọi nơi › Máy › Ổ đĩa › Thư mục. Giá trị gần nhất được áp dụng; các mẫu bị bỏ qua được cộng dồn. Các tệp bị loại ra vẫn được lập chỉ mục, nhưng không bao giờ được tính là bản trùng lặp.',
+	'local.where': 'Vị trí',
+	'local.global': 'Mọi nơi',
+	'local.node': 'Máy',
+	'local.volume': 'Ổ đĩa',
+	'local.dir': 'Thư mục',
+	'local.min': 'Tệp nhỏ nhất',
+	'local.min_hint': 'Để trống: kế thừa.',
+	'local.ignore': 'Tên bị bỏ qua',
+	'local.ignore_hint':
+		'Mỗi dòng một mục: một tên (node_modules) hoặc một mẫu (*.tmp). Thư mục bị loại ra cùng toàn bộ nội dung bên trong.',
+	'local.none': 'Chưa đặt gì: mọi tệp đều được tính.',
+	'local.edit': 'Sửa',
+	'local.reset': 'Trở về giá trị kế thừa',
+	'local.save': 'Lưu',
+	'local.applying': 'Đang áp dụng: bản trùng lặp đang được phân tích lại…',
+	'local.saved': 'Đã lưu: bản trùng lặp đang được phân tích lại.',
+	'local.summary_min': 'đã loại các tệp dưới {size}',
+	'local.summary_ignore': 'bỏ qua: {names}',
+	'local.unit': 'Đơn vị'
 };
 export default messages;

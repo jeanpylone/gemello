@@ -176,3 +176,6 @@ CREATE TABLE roles (
 ALTER TABLE plan_items ADD COLUMN reason TEXT;  -- kept copy: why this one
 -- Bytes of a folder's files that have other hard links (not freed by removing it).
 ALTER TABLE dir_digests ADD COLUMN linked_bytes INTEGER NOT NULL DEFAULT 0;
+-- v11: entries left out by the settings (minimum size, ignored patterns), set by the analysis
+ALTER TABLE entries ADD COLUMN ignored INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX entries_ignored ON entries(id) WHERE ignored = 1;

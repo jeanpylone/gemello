@@ -790,6 +790,28 @@ const messages: Messages = {
 	},
 	'rec.none': 'Şimdilik önerilecek bir şey yok: kalanlara grup grup bakmak gerekiyor.',
 	'rec.safe': 'Uygulamaların ve gizli klasörlerin içindeki kopyalar buradan asla kaldırılmaz.',
-	'home.expected': 'İstenen kopyaların {size} kadarı (eşitlemeler, yedekler, arşivler) sayılmıyor.'
+	'home.expected': 'İstenen kopyaların {size} kadarı (eşitlemeler, yedekler, arşivler) sayılmıyor.',
+	'local.title': 'Konuma göre ayarlar',
+	'local.intro':
+		'Önce her şey için ayarlayın, sonra gereken yerde düzenleyin: Her yerde › Makine › Disk › Klasör. En yakın değer geçerli olur; yok sayılan kalıplar toplanır. Dışarıda bırakılan dosyalar dizinlenmeye devam eder, ancak asla yinelenen olarak sayılmaz.',
+	'local.where': 'Nerede',
+	'local.global': 'Her yerde',
+	'local.node': 'Makine',
+	'local.volume': 'Disk',
+	'local.dir': 'Klasör',
+	'local.min': 'En küçük dosya',
+	'local.min_hint': 'Boş: devralınır.',
+	'local.ignore': 'Yok sayılan adlar',
+	'local.ignore_hint':
+		'Satır başına bir tane: bir ad (node_modules) veya bir kalıp (*.tmp). Klasörler, içindeki her şeyle birlikte dışarıda bırakılır.',
+	'local.none': 'Henüz bir şey ayarlanmadı: her dosya sayılır.',
+	'local.edit': 'Düzenle',
+	'local.reset': 'Devralınana dön',
+	'local.save': 'Kaydet',
+	'local.applying': 'Uygulanıyor: yinelenenler yeniden analiz ediliyor…',
+	'local.saved': 'Kaydedildi: yinelenenler yeniden analiz ediliyor.',
+	'local.summary_min': '{size} altındaki dosyalar dışarıda',
+	'local.summary_ignore': 'yok sayılan: {names}',
+	'local.unit': 'Birim'
 };
 export default messages;

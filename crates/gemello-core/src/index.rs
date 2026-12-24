@@ -10,7 +10,7 @@ use crate::util::now_secs;
 use crate::volume::VolumeId;
 
 /// Current schema version, stored in `PRAGMA user_version`.
-pub const SCHEMA_VERSION: i32 = 10;
+pub const SCHEMA_VERSION: i32 = 11;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -139,7 +139,7 @@ impl Index {
                 if v < 4 {
                     conn.execute_batch(section("-- v4:", Some("-- v5:")))?;
                     // Fill it now: duplicates must not vanish until the next scan.
-                    conn.execute_batch(crate::twins::DUP_GROUPS_SQL)?;
+                    conn.execute_batch(crate::twins::DUP_GROUPS_SQL_V4)?;
                 }
                 if v < 5 {
                     conn.execute_batch(section("-- v5:", Some("-- v6:")))?;
@@ -157,7 +157,10 @@ impl Index {
                     conn.execute_batch(section("-- v9:", Some("-- v10:")))?;
                 }
                 if v < 10 {
-                    conn.execute_batch(section("-- v10:", None))?;
+                    conn.execute_batch(section("-- v10:", Some("-- v11:")))?;
+                }
+                if v < 11 {
+                    conn.execute_batch(section("-- v11:", None))?;
                 }
                 // Only when migrating: a write here would make every opening
                 // wait for (and time out behind) long writers such as hashing.
@@ -393,6 +396,18 @@ impl Index {
             )
             .optional()?
             .unwrap_or(0) as u64)
+    }
+
+    /// The disk an entry is on.
+    pub fn volume_of(&self, entry_id: i64) -> Result<Option<i64>, IndexError> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT volume_id FROM entries WHERE id = ?1",
+                [entry_id],
+                |r| r.get(0),
+            )
+            .optional()?)
     }
 
     /// Changes with folder roles and settings: results that depend on them

@@ -888,6 +888,28 @@ const messages: Messages = {
 	'rec.safe':
 		'Le copie dentro le applicazioni e le cartelle nascoste non vengono mai rimosse da qui.',
 	'home.expected':
-		'{size} di copie volute (sincronizzazioni, backup, archivi) non sono conteggiati.'
+		'{size} di copie volute (sincronizzazioni, backup, archivi) non sono conteggiati.',
+	'local.title': 'Impostazioni per posizione',
+	'local.intro':
+		'Impostale per tutto, poi regolale dove serve: Ovunque › Macchina › Disco › Cartella. Vale il valore più vicino; i modelli ignorati si sommano. I file esclusi restano indicizzati, ma non contano mai come duplicati.',
+	'local.where': 'Dove',
+	'local.global': 'Ovunque',
+	'local.node': 'Macchina',
+	'local.volume': 'Disco',
+	'local.dir': 'Cartella',
+	'local.min': 'File più piccolo',
+	'local.min_hint': 'Vuoto: ereditato.',
+	'local.ignore': 'Nomi ignorati',
+	'local.ignore_hint':
+		'Uno per riga: un nome (node_modules) o un modello (*.tmp). Le cartelle vengono escluse con tutto il loro contenuto.',
+	'local.none': 'Ancora nulla di impostato: ogni file conta.',
+	'local.edit': 'Modifica',
+	'local.reset': 'Torna al valore ereditato',
+	'local.save': 'Salva',
+	'local.applying': 'Applicazione in corso: i duplicati vengono rianalizzati…',
+	'local.saved': 'Salvato: i duplicati vengono rianalizzati.',
+	'local.summary_min': 'file sotto {size} esclusi',
+	'local.summary_ignore': 'ignorati: {names}',
+	'local.unit': 'Unità'
 };
 export default messages;

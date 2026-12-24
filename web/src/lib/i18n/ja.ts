@@ -716,6 +716,28 @@ const messages: Messages = {
 	'rec.added': { other: '{n} 個のグループをカートに追加しました（{size}）' },
 	'rec.none': '今のところおすすめはありません。残りはグループごとに確認が必要です。',
 	'rec.safe': 'アプリ内や隠しフォルダー内のコピーは、ここから削除されることはありません。',
-	'home.expected': '意図したコピー（同期、バックアップ、アーカイブ）の {size} は含まれていません。'
+	'home.expected': '意図したコピー（同期、バックアップ、アーカイブ）の {size} は含まれていません。',
+	'local.title': '場所ごとの設定',
+	'local.intro':
+		'まず全体に設定し、必要な場所で調整します：すべての場所 › マシン › ディスク › フォルダー。最も近い値が優先され、無視するパターンは積み重なります。除外されたファイルもインデックスされますが、重複として数えられることはありません。',
+	'local.where': '場所',
+	'local.global': 'すべての場所',
+	'local.node': 'マシン',
+	'local.volume': 'ディスク',
+	'local.dir': 'フォルダー',
+	'local.min': '最小ファイルサイズ',
+	'local.min_hint': '空欄：継承',
+	'local.ignore': '無視する名前',
+	'local.ignore_hint':
+		'1行に1つ：名前（node_modules）またはパターン（*.tmp）。フォルダーは中身ごと除外されます。',
+	'local.none': 'まだ何も設定されていません：すべてのファイルが対象です。',
+	'local.edit': '編集',
+	'local.reset': '継承に戻す',
+	'local.save': '保存',
+	'local.applying': '適用中：重複を再分析しています…',
+	'local.saved': '保存しました：重複を再分析しています。',
+	'local.summary_min': '{size} 未満のファイルを除外',
+	'local.summary_ignore': '無視：{names}',
+	'local.unit': '単位'
 };
 export default messages;

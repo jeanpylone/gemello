@@ -124,6 +124,7 @@ Servie par le hub, front compilé et embarqué dans le binaire. Mise à jour en 
 - **Suggestions de rôles** : marqueurs de synchro (`.stfolder` Syncthing, `.sync` Resilio, `.owncloudsync.log` Nextcloud/ownCloud, `.dropbox`, `.qsync` QNAP) et noms parlants (Backup, Sauvegarde, Downloads, Téléchargements, Desktop, Bureau avec majuscule ; DCIM sur disque amovible), hors dossiers cachés, système ou d'application ; seule la plus haute d'une arborescence ; l'autre côté proposé quand un dossier de même contenu existe ailleurs ; « pas cette fois » mémorisé.
 - **Recommandations (accueil)** : lots ajoutables au panier en un clic, par gain : dossiers identiques regroupés par disques concernés, fichiers copiés de 1 Gio ou plus, fichiers nommés comme des copies (avec un original), copies dans les dossiers de transit ; ce qui est déjà au panier en sort ; jamais de dossiers cachés, système ou d'application (ni dans les groupes proposés, ni parmi les copies retirées par un ajout en lot).
 - **Règles de conservation** (Réglages › Règles) : ordre affiché — référence / transit, dossiers préférés, dossiers à éviter, noms de copies, puis plus ancienne, plus récente ou chemin le plus court ; réglage global `keep_rules` utilisé par le panier.
+- **Réglages par endroit** : taille minimale des fichiers et noms ignorés (nom ou motif glob), réglables partout, par machine, par disque ou par dossier (table `settings`, portées `global`, `node:<id>`, `volume:<id>`, `dir:<id>`). La valeur la plus proche l'emporte ; les motifs s'additionnent. L'analyse marque les entrées écartées (`entries.ignored`, un dossier ignoré l'est avec tout son contenu) ; elles restent indexées mais sortent des doublons, des dossiers jumeaux et du récupérable. Enregistrer relance l'analyse en arrière-plan, puis recalcule les résultats.
 - **Rétention de la quarantaine** : réglage `quarantine_days` (30 par défaut, 0 = jamais automatiquement) ; le hub, s'il a `--allow-actions`, purge les plans exécutés depuis plus longtemps (`plans.executed`), un à la fois, quand aucun travail n'est en cours.
 
 1. **Tableau de bord** — espace récupérable total et par volume, nœuds/volumes et leur statut, scans en cours.
@@ -322,6 +323,7 @@ service Agent {
 | GET | `/api/watch` | Alertes et suggestions de rôles |
 | POST | `/api/suggestions/{entry}/dismiss` | Écarte une suggestion |
 | GET/POST | `/api/recommendations` | Recommandations ; `{id}` : ajoute tout le lot au panier |
+| GET/PUT | `/api/settings/local` | Réglages par endroit ; `{scope, local}` les remplace et relance l'analyse (202) |
 | GET | `/api/tree/:volume/:entry?depth=` | Sous-arbre agrégé pour treemap |
 | GET | `/api/dirs?node=&order=size\|duplicated\|name&limit=` | Un niveau de l'arborescence globale (sous-dossiers, totaux, jumeau) |
 | GET | `/api/twins?kind=&min_bytes=&page=` | Dossiers jumeaux |

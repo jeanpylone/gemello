@@ -12,6 +12,7 @@
 	import { toast } from '#lib/cart.svelte.ts';
 	import { t, type Key } from '#lib/i18n.svelte.ts';
 	import FolderPicker from '#lib/components/FolderPicker.svelte';
+	import LocalSettings from '#lib/components/LocalSettings.svelte';
 
 	type Folder = { entry_id: number; path: string };
 
@@ -176,6 +177,8 @@
 		<button class="primary" disabled={!settings} onclick={saveKeep}>{t('rules.save')}</button>
 	</div>
 </section>
+
+<LocalSettings />
 
 <style>
 	section {

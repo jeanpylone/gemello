@@ -45,11 +45,23 @@ struct Dir {
     /// Bytes of files with other hard links: removing this folder does not
     /// free them (timeshift-like snapshots share most of their files).
     linked_bytes: u64,
+    /// Left out by the settings (an ignored pattern): with all its content.
+    ignored: bool,
     strict: Digest,
 }
 
 /// Rebuilds `dup_groups` from the digests in `entries`.
 pub(crate) const DUP_GROUPS_SQL: &str = "DELETE FROM dup_groups;
+     INSERT INTO dup_groups (full_h, size, phys, reclaim)
+       SELECT full_h, size, phys, size * (phys - 1) FROM (
+         SELECT full_h, max(size) AS size,
+                count(DISTINCT volume_id || ':' || coalesce(dev, '') || ':' || coalesce(inode, -id)) AS phys
+         FROM entries WHERE kind = 0 AND full_h IS NOT NULL AND ignored = 0
+         GROUP BY full_h
+       ) WHERE phys > 1;";
+
+/// [`DUP_GROUPS_SQL`] before entries could be ignored (schema v4 to v9).
+pub(crate) const DUP_GROUPS_SQL_V4: &str = "DELETE FROM dup_groups;
      INSERT INTO dup_groups (full_h, size, phys, reclaim)
        SELECT full_h, size, phys, size * (phys - 1) FROM (
          SELECT full_h, max(size) AS size,
@@ -63,33 +75,31 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
     let started = Instant::now();
     let conn = &index.conn;
 
-    // Duplicate groups: digests shared by at least two distinct physical
-    // files (hard links count once). Materialised for fast paging.
-    conn.execute_batch(&format!("BEGIN; {DUP_GROUPS_SQL} COMMIT;"))?;
-    let dup: HashSet<Digest> = {
-        let mut stmt = conn.prepare("SELECT full_h FROM dup_groups")?;
-        stmt.query_map([], |r| r.get::<_, Vec<u8>>(0))?
-            .filter_map(|r| r.ok().and_then(|v| v.try_into().ok()))
-            .collect()
-    };
-
     // All directories.
     let mut dirs: Vec<Dir> = Vec::new();
     let mut idx_of: HashMap<i64, usize> = HashMap::new();
     let mut parent_ids: Vec<Option<i64>> = Vec::new();
+    let mut dir_volume: Vec<i64> = Vec::new();
+    let mut dir_was_ignored: Vec<bool> = Vec::new();
     {
-        let mut stmt = conn.prepare("SELECT id, parent_id, name FROM entries WHERE kind = 1")?;
+        let mut stmt = conn.prepare(
+            "SELECT id, parent_id, name, volume_id, ignored FROM entries WHERE kind = 1",
+        )?;
         let rows = stmt.query_map([], |r| {
             Ok((
                 r.get::<_, i64>(0)?,
                 r.get::<_, Option<i64>>(1)?,
                 r.get::<_, Vec<u8>>(2)?,
+                r.get::<_, i64>(3)?,
+                r.get::<_, bool>(4)?,
             ))
         })?;
         for row in rows {
-            let (id, parent, name) = row?;
+            let (id, parent, name, volume, was_ignored) = row?;
             idx_of.insert(id, dirs.len());
             parent_ids.push(parent);
+            dir_volume.push(volume);
+            dir_was_ignored.push(was_ignored);
             dirs.push(Dir {
                 id,
                 parent: None,
@@ -100,6 +110,7 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
                 files: 0,
                 dup_bytes: 0,
                 linked_bytes: 0,
+                ignored: false,
                 strict: [0; 32],
             });
         }
@@ -109,11 +120,51 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
     }
     drop(parent_ids);
 
+    // Directories top-down (BFS); walked backwards for the bottom-up digests.
+    let mut children: Vec<Vec<usize>> = vec![Vec::new(); dirs.len()];
+    let mut order: Vec<usize> = Vec::with_capacity(dirs.len());
+    for (i, d) in dirs.iter().enumerate() {
+        match d.parent {
+            Some(p) => children[p].push(i),
+            None => order.push(i),
+        }
+    }
+    let mut k = 0;
+    while k < order.len() {
+        let i = order[k];
+        children[i].sort_by(|&a, &b| dirs[a].name.cmp(&dirs[b].name));
+        order.extend_from_slice(&children[i]);
+        k += 1;
+    }
+
+    // What the settings leave out (Global › Machine › Disk › Folder), then
+    // the duplicate groups without it.
+    apply_settings(
+        conn,
+        index,
+        &mut dirs,
+        &order,
+        &children,
+        &dir_volume,
+        &dir_was_ignored,
+    )?;
+    drop((dir_volume, dir_was_ignored));
+
+    // Duplicate groups: digests shared by at least two distinct physical
+    // files (hard links count once). Materialised for fast paging.
+    conn.execute_batch(&format!("BEGIN; {DUP_GROUPS_SQL} COMMIT;"))?;
+    let dup: HashSet<Digest> = {
+        let mut stmt = conn.prepare("SELECT full_h FROM dup_groups")?;
+        stmt.query_map([], |r| r.get::<_, Vec<u8>>(0))?
+            .filter_map(|r| r.ok().and_then(|v| v.try_into().ok()))
+            .collect()
+    };
+
     // Files and symlinks, streamed in (parent, name) order: one hasher alive at a time.
     let mut file_count = 0u64;
     {
         let mut stmt = conn.prepare(
-            "SELECT id, parent_id, name, kind, size, full_h, nlink FROM entries
+            "SELECT id, parent_id, name, kind, size, full_h, nlink, ignored FROM entries
              WHERE kind IN (0, 2) ORDER BY parent_id, name",
         )?;
         let mut rows = stmt.query([])?;
@@ -140,8 +191,9 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
                 current = Some((di, blake3::Hasher::new()));
             }
             let h = &mut current.as_mut().expect("set above").1;
+            let ignored: bool = r.get(7)?;
             match kind {
-                Some(Kind::File) if !is_junk(&name) => {
+                Some(Kind::File) if !is_junk(&name) && !ignored => {
                     let identity = file_identity(id, size, full);
                     h.update(b"F");
                     h.update(&(name.len() as u64).to_le_bytes());
@@ -170,22 +222,6 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
         flush(current, &mut dirs);
     }
 
-    // Bottom-up: order directories top-down (BFS), then walk it backwards.
-    let mut children: Vec<Vec<usize>> = vec![Vec::new(); dirs.len()];
-    let mut order: Vec<usize> = Vec::with_capacity(dirs.len());
-    for (i, d) in dirs.iter().enumerate() {
-        match d.parent {
-            Some(p) => children[p].push(i),
-            None => order.push(i),
-        }
-    }
-    let mut k = 0;
-    while k < order.len() {
-        let i = order[k];
-        children[i].sort_by(|&a, &b| dirs[a].name.cmp(&dirs[b].name));
-        order.extend_from_slice(&children[i]);
-        k += 1;
-    }
     for &i in order.iter().rev() {
         let mut h = blake3::Hasher::new();
         h.update(b"D");
@@ -197,7 +233,7 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
             dirs[i].dup_bytes,
             dirs[i].linked_bytes,
         );
-        for &c in &children[i] {
+        for &c in children[i].iter().filter(|&&c| !dirs[c].ignored) {
             let c = &dirs[c];
             h.update(&(c.name.len() as u64).to_le_bytes());
             h.update(&c.name);
@@ -349,7 +385,7 @@ pub fn find_twins(index: &Index, opts: &TwinOptions) -> Result<Vec<TwinGroup>, I
     let mut stmt = conn.prepare(
         "SELECT d.entry_id, e.volume_id, d.content_h, d.strict_h, d.total_bytes, d.file_count,
                 d.linked_bytes
-         FROM dir_digests d JOIN entries e ON e.id = d.entry_id
+         FROM dir_digests d JOIN entries e ON e.id = d.entry_id AND e.ignored = 0
          WHERE d.file_count >= ?2 AND d.total_bytes >= ?1 AND d.content_h IN (
            SELECT content_h FROM dir_digests
            WHERE file_count >= ?2 AND total_bytes >= ?1
@@ -800,4 +836,91 @@ pub fn find_inclusions(index: &Index, opts: &TwinOptions) -> Result<Vec<Inclusio
             .then(a.dir.path.cmp(&b.dir.path))
     });
     Ok(out)
+}
+
+/// Flags entries that the settings leave out (`entries.ignored`): files
+/// below the minimum size or matching an ignored pattern, folders matching
+/// one (with all their content). Only changed flags are written.
+fn apply_settings(
+    conn: &rusqlite::Connection,
+    index: &Index,
+    dirs: &mut [Dir],
+    order: &[usize],
+    children: &[Vec<usize>],
+    dir_volume: &[i64],
+    dir_was_ignored: &[bool],
+) -> Result<(), IndexError> {
+    let resolver = crate::settings::Resolver::load(index)?;
+    if resolver.is_default() {
+        conn.execute("UPDATE entries SET ignored = 0 WHERE ignored = 1", [])?;
+        return Ok(());
+    }
+    let nodes: HashMap<i64, i64> = index
+        .volumes()?
+        .into_iter()
+        .map(|v| (v.id, v.node_id))
+        .collect();
+    // Settings in effect in each folder (shared between folders that have
+    // no local settings of their own).
+    let mut table: Vec<crate::settings::Effective> = Vec::new();
+    let mut eff: Vec<usize> = vec![0; dirs.len()];
+    for &i in order {
+        let base = match dirs[i].parent {
+            Some(p) => eff[p],
+            None => {
+                let v = dir_volume[i];
+                table.push(resolver.volume(nodes.get(&v).copied().unwrap_or(0), v));
+                table.len() - 1
+            }
+        };
+        eff[i] = match resolver.dir(&table[base], dirs[i].id) {
+            Some(e) => {
+                table.push(e);
+                table.len() - 1
+            }
+            None => base,
+        };
+        for &c in &children[i] {
+            dirs[c].ignored = dirs[i].ignored || table[eff[i]].ignores(&dirs[c].name);
+        }
+    }
+
+    let mut changed: Vec<(i64, bool)> = dirs
+        .iter()
+        .zip(dir_was_ignored)
+        .filter(|(d, was)| d.ignored != **was)
+        .map(|(d, _)| (d.id, d.ignored))
+        .collect();
+    let idx_of: HashMap<i64, usize> = dirs.iter().enumerate().map(|(i, d)| (d.id, i)).collect();
+    {
+        let mut stmt = conn.prepare(
+            "SELECT id, parent_id, name, size, ignored FROM entries WHERE kind IN (0, 2)",
+        )?;
+        let mut rows = stmt.query([])?;
+        while let Some(r) = rows.next()? {
+            let (id, parent, size, was): (i64, Option<i64>, i64, bool) =
+                (r.get(0)?, r.get(1)?, r.get(3)?, r.get(4)?);
+            let Some(&p) = parent.and_then(|p| idx_of.get(&p)) else {
+                continue;
+            };
+            let e = &table[eff[p]];
+            let now = dirs[p].ignored
+                || (size as u64) < e.min_file_size
+                || (!e.ignore.is_empty() && e.ignores(&r.get::<_, Vec<u8>>(2)?));
+            if now != was {
+                changed.push((id, now));
+            }
+        }
+    }
+    if !changed.is_empty() {
+        let tx = conn.unchecked_transaction()?;
+        {
+            let mut stmt = tx.prepare_cached("UPDATE entries SET ignored = ?2 WHERE id = ?1")?;
+            for (id, flag) in changed {
+                stmt.execute(params![id, flag])?;
+            }
+        }
+        tx.commit()?;
+    }
+    Ok(())
 }

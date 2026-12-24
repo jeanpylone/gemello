@@ -803,6 +803,28 @@ const messages: Messages = {
 	},
 	'rec.none': 'Derzeit nichts zu empfehlen: der Rest braucht einen Blick, Gruppe für Gruppe.',
 	'rec.safe': 'Kopien in Anwendungen und versteckten Ordnern werden von hier aus nie entfernt.',
-	'home.expected': '{size} an gewollten Kopien (Syncs, Backups, Archive) werden nicht mitgezählt.'
+	'home.expected': '{size} an gewollten Kopien (Syncs, Backups, Archive) werden nicht mitgezählt.',
+	'local.title': 'Einstellungen nach Ort',
+	'local.intro':
+		'Legen Sie sie für alles fest und passen Sie sie dann gezielt an: Überall › Rechner › Laufwerk › Ordner. Der nächstgelegene Wert gilt; ignorierte Muster summieren sich. Ausgelassene Dateien werden weiterhin indexiert, aber nie als Duplikate gezählt.',
+	'local.where': 'Wo',
+	'local.global': 'Überall',
+	'local.node': 'Rechner',
+	'local.volume': 'Laufwerk',
+	'local.dir': 'Ordner',
+	'local.min': 'Kleinste Datei',
+	'local.min_hint': 'Leer: geerbt.',
+	'local.ignore': 'Ignorierte Namen',
+	'local.ignore_hint':
+		'Einer pro Zeile: ein Name (node_modules) oder ein Muster (*.tmp). Ordner werden mit ihrem gesamten Inhalt ausgelassen.',
+	'local.none': 'Noch nichts festgelegt: jede Datei zählt.',
+	'local.edit': 'Bearbeiten',
+	'local.reset': 'Zurück zum geerbten Wert',
+	'local.save': 'Speichern',
+	'local.applying': 'Wird angewendet: Duplikate werden neu analysiert…',
+	'local.saved': 'Gespeichert: Duplikate werden neu analysiert.',
+	'local.summary_min': 'Dateien unter {size} ausgelassen',
+	'local.summary_ignore': 'ignoriert: {names}',
+	'local.unit': 'Einheit'
 };
 export default messages;

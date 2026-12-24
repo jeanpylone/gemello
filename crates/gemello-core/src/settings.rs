@@ -1,10 +1,15 @@
 //! User settings, stored as JSON values in the index.
 //!
-//! Every setting has a scope; only `global` exists for now (machine, disk
-//! and folder scopes come with the per-folder rules).
+//! Every setting has a scope: `global`, a machine (`node:<id>`), a disk
+//! (`volume:<id>`) or a folder (`dir:<entry id>`). Local settings
+//! ([`LOCAL_KEYS`]) apply below their scope: the closest value wins
+//! (Global › Machine › Disk › Folder › subfolder), and ignored patterns add
+//! up along the way.
+
+use std::collections::HashMap;
 
 use rusqlite::{OptionalExtension, params};
-use serde::{Serialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::index::{Index, IndexError};
 use crate::plan::Rules;
@@ -16,6 +21,14 @@ pub const QUARANTINE_DAYS: &str = "quarantine_days";
 pub const DEFAULT_QUARANTINE_DAYS: u32 = 30;
 /// How to choose the copy to keep ([`Rules`]).
 pub const KEEP_RULES: &str = "keep_rules";
+
+/// Files smaller than this are left out of duplicates (bytes).
+pub const MIN_FILE_SIZE: &str = "min_file_size";
+/// Name patterns (`node_modules`, `*.tmp`) left out of duplicates: files,
+/// and folders with everything in them.
+pub const IGNORE: &str = "ignore";
+/// Settings that can be set per machine, disk or folder.
+pub const LOCAL_KEYS: [&str; 2] = [MIN_FILE_SIZE, IGNORE];
 
 pub fn get<T: DeserializeOwned>(index: &Index, key: &str) -> Result<Option<T>, IndexError> {
     let v: Option<String> = index
@@ -68,5 +81,235 @@ mod tests {
         set(&idx, QUARANTINE_DAYS, &7u32).unwrap();
         set(&idx, QUARANTINE_DAYS, &14u32).unwrap();
         assert_eq!(quarantine_days(&idx).unwrap(), 14);
+    }
+
+    #[test]
+    fn local_settings_inherit() {
+        let idx = Index::open_in_memory().unwrap();
+        let ignore = |v: &[&str]| Some(v.iter().map(|s| s.to_string()).collect());
+        set_local(
+            &idx,
+            Scope::Global,
+            &Local {
+                min_file_size: Some(10),
+                ignore: ignore(&["*.tmp"]),
+            },
+        )
+        .unwrap();
+        set_local(
+            &idx,
+            Scope::Volume(2),
+            &Local {
+                min_file_size: Some(1000),
+                ignore: None,
+            },
+        )
+        .unwrap();
+        set_local(
+            &idx,
+            Scope::Dir(7),
+            &Local {
+                min_file_size: None,
+                ignore: ignore(&["node_modules"]),
+            },
+        )
+        .unwrap();
+        let r = Resolver::load(&idx).unwrap();
+        let other = r.volume(1, 1);
+        assert_eq!(other.min_file_size, 10);
+        let disk = r.volume(1, 2);
+        assert_eq!(disk.min_file_size, 1000, "the closest value wins");
+        assert!(disk.ignores(b"x.tmp") && !disk.ignores(b"node_modules"));
+        let dir = r.dir(&disk, 7).unwrap();
+        assert_eq!(dir.min_file_size, 1000);
+        assert!(
+            dir.ignores(b"x.tmp") && dir.ignores(b"node_modules"),
+            "patterns add up"
+        );
+        assert!(r.dir(&disk, 8).is_none());
+        // Back to inherited.
+        set_local(&idx, Scope::Dir(7), &Local::default()).unwrap();
+        assert!(Resolver::load(&idx).unwrap().dir(&disk, 7).is_none());
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Local settings
+
+/// Where a setting applies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "id", rename_all = "snake_case")]
+pub enum Scope {
+    Global,
+    Node(i64),
+    Volume(i64),
+    Dir(i64),
+}
+
+impl Scope {
+    pub fn key(self) -> String {
+        match self {
+            Scope::Global => GLOBAL.into(),
+            Scope::Node(id) => format!("node:{id}"),
+            Scope::Volume(id) => format!("volume:{id}"),
+            Scope::Dir(id) => format!("dir:{id}"),
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Scope> {
+        if s == GLOBAL {
+            return Some(Scope::Global);
+        }
+        let (kind, id) = s.split_once(':')?;
+        let id = id.parse().ok()?;
+        match kind {
+            "node" => Some(Scope::Node(id)),
+            "volume" => Some(Scope::Volume(id)),
+            "dir" => Some(Scope::Dir(id)),
+            _ => None,
+        }
+    }
+}
+
+/// The local settings of one scope (unset: inherited).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Local {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_file_size: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ignore: Option<Vec<String>>,
+}
+
+impl Local {
+    pub fn is_empty(&self) -> bool {
+        self.min_file_size.is_none() && self.ignore.as_ref().is_none_or(|v| v.is_empty())
+    }
+}
+
+/// Every scope with local settings.
+pub fn locals(index: &Index) -> Result<HashMap<Scope, Local>, IndexError> {
+    let mut out: HashMap<Scope, Local> = HashMap::new();
+    let mut stmt = index
+        .conn
+        .prepare("SELECT scope, key, value FROM settings WHERE key IN (?1, ?2)")?;
+    let mut rows = stmt.query(params![MIN_FILE_SIZE, IGNORE])?;
+    while let Some(r) = rows.next()? {
+        let (scope, key, value): (String, String, String) = (r.get(0)?, r.get(1)?, r.get(2)?);
+        let Some(scope) = Scope::parse(&scope) else {
+            continue;
+        };
+        let l = out.entry(scope).or_default();
+        match key.as_str() {
+            MIN_FILE_SIZE => l.min_file_size = serde_json::from_str(&value).ok(),
+            _ => l.ignore = serde_json::from_str(&value).ok(),
+        }
+    }
+    out.retain(|_, l| !l.is_empty());
+    Ok(out)
+}
+
+/// Replaces the local settings of a scope (empty: inherit everything).
+pub fn set_local(index: &Index, scope: Scope, local: &Local) -> Result<(), IndexError> {
+    let tx = index.conn.unchecked_transaction()?;
+    tx.execute(
+        "DELETE FROM settings WHERE scope = ?1 AND key IN (?2, ?3)",
+        params![scope.key(), MIN_FILE_SIZE, IGNORE],
+    )?;
+    let put = |key: &str, value: String| {
+        tx.execute(
+            "INSERT INTO settings (scope, key, value) VALUES (?1, ?2, ?3)",
+            params![scope.key(), key, value],
+        )
+    };
+    if let Some(m) = local.min_file_size {
+        put(MIN_FILE_SIZE, m.to_string())?;
+    }
+    if let Some(v) = local.ignore.as_ref().filter(|v| !v.is_empty()) {
+        put(IGNORE, serde_json::to_string(v).unwrap_or_default())?;
+    }
+    tx.commit()?;
+    index.rules_changed()?;
+    Ok(())
+}
+
+/// Settings in effect somewhere: the closest minimum size, and every
+/// ignored pattern from the global scope down.
+#[derive(Debug, Clone, Default)]
+pub struct Effective {
+    pub min_file_size: u64,
+    pub ignore: Vec<String>,
+    matcher: Option<std::sync::Arc<globset::GlobSet>>,
+}
+
+impl Effective {
+    fn with(&self, l: &Local) -> Effective {
+        let mut e = Effective {
+            min_file_size: l.min_file_size.unwrap_or(self.min_file_size),
+            ignore: self.ignore.clone(),
+            matcher: self.matcher.clone(),
+        };
+        if let Some(more) = l.ignore.as_ref().filter(|v| !v.is_empty()) {
+            for p in more {
+                if !e.ignore.contains(p) {
+                    e.ignore.push(p.clone());
+                }
+            }
+            let mut b = globset::GlobSetBuilder::new();
+            for p in &e.ignore {
+                if let Ok(g) = globset::Glob::new(p) {
+                    b.add(g);
+                }
+            }
+            e.matcher = b.build().ok().map(std::sync::Arc::new);
+        }
+        e
+    }
+
+    /// A name left out here.
+    pub fn ignores(&self, name: &[u8]) -> bool {
+        self.matcher
+            .as_ref()
+            .is_some_and(|m| m.is_match(String::from_utf8_lossy(name).as_ref()))
+    }
+
+    /// Anything to apply at all (the fast path of the analysis).
+    pub fn is_default(&self) -> bool {
+        self.min_file_size == 0 && self.ignore.is_empty()
+    }
+}
+
+/// Resolves effective settings for folders, given their chain of scopes.
+pub struct Resolver {
+    locals: HashMap<Scope, Local>,
+    global: Effective,
+}
+
+impl Resolver {
+    pub fn load(index: &Index) -> Result<Self, IndexError> {
+        let locals = locals(index)?;
+        let global =
+            Effective::default().with(&locals.get(&Scope::Global).cloned().unwrap_or_default());
+        Ok(Self { locals, global })
+    }
+
+    /// No local setting anywhere.
+    pub fn is_default(&self) -> bool {
+        self.locals.is_empty()
+    }
+
+    /// At the root of a disk.
+    pub fn volume(&self, node: i64, volume: i64) -> Effective {
+        let mut e = self.global.clone();
+        for s in [Scope::Node(node), Scope::Volume(volume)] {
+            if let Some(l) = self.locals.get(&s) {
+                e = e.with(l);
+            }
+        }
+        e
+    }
+
+    /// Inside a folder, given the settings of its parent.
+    pub fn dir(&self, parent: &Effective, dir: i64) -> Option<Effective> {
+        self.locals.get(&Scope::Dir(dir)).map(|l| parent.with(l))
     }
 }

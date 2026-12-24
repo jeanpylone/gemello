@@ -680,6 +680,28 @@ const messages: Messages = {
 	'rec.added': { other: '已将 {n} 个组加入购物车（{size}）' },
 	'rec.none': '暂时没有推荐：剩下的需要逐组查看。',
 	'rec.safe': '应用程序内部和隐藏文件夹中的副本绝不会从这里移除。',
-	'home.expected': '有意保留的副本（同步、备份、归档）共 {size}，不计入其中。'
+	'home.expected': '有意保留的副本（同步、备份、归档）共 {size}，不计入其中。',
+	'local.title': '按位置设置',
+	'local.intro':
+		'先为全部统一设置，再在需要的地方调整：所有位置 › 机器 › 磁盘 › 文件夹。最近的值优先生效；忽略的模式会累加。被排除的文件仍会被索引，但绝不会计为重复项。',
+	'local.where': '位置',
+	'local.global': '所有位置',
+	'local.node': '机器',
+	'local.volume': '磁盘',
+	'local.dir': '文件夹',
+	'local.min': '最小文件',
+	'local.min_hint': '留空：继承',
+	'local.ignore': '忽略的名称',
+	'local.ignore_hint':
+		'每行一个：名称（node_modules）或模式（*.tmp）。文件夹会连同其全部内容一起排除。',
+	'local.none': '尚未设置：所有文件都计入。',
+	'local.edit': '编辑',
+	'local.reset': '恢复继承值',
+	'local.save': '保存',
+	'local.applying': '正在应用：正在重新分析重复项…',
+	'local.saved': '已保存：正在重新分析重复项。',
+	'local.summary_min': '已排除小于 {size} 的文件',
+	'local.summary_ignore': '已忽略：{names}',
+	'local.unit': '单位'
 };
 export default messages;

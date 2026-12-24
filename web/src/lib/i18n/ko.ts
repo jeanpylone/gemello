@@ -703,6 +703,28 @@ const messages: Messages = {
 	'rec.added': { other: '그룹 {n}개를 장바구니에 담았습니다({size})' },
 	'rec.none': '지금은 추천할 것이 없습니다. 남은 것은 그룹별로 살펴봐야 합니다.',
 	'rec.safe': '앱 내부와 숨김 폴더의 사본은 여기서 절대 제거되지 않습니다.',
-	'home.expected': '의도한 사본(동기화, 백업, 보관소) {size}은(는) 계산에 포함되지 않습니다.'
+	'home.expected': '의도한 사본(동기화, 백업, 보관소) {size}은(는) 계산에 포함되지 않습니다.',
+	'local.title': '위치별 설정',
+	'local.intro':
+		'먼저 전체에 설정한 뒤 필요한 곳에서 조정하세요: 모든 곳 › 기기 › 디스크 › 폴더. 가장 가까운 값이 적용되고, 무시 패턴은 누적됩니다. 제외된 파일도 색인되지만 중복으로 계산되지는 않습니다.',
+	'local.where': '위치',
+	'local.global': '모든 곳',
+	'local.node': '기기',
+	'local.volume': '디스크',
+	'local.dir': '폴더',
+	'local.min': '최소 파일 크기',
+	'local.min_hint': '비워 두면 상속됩니다.',
+	'local.ignore': '무시할 이름',
+	'local.ignore_hint':
+		'한 줄에 하나씩: 이름(node_modules) 또는 패턴(*.tmp). 폴더는 그 안의 모든 항목과 함께 제외됩니다.',
+	'local.none': '아직 설정된 항목이 없습니다: 모든 파일이 계산됩니다.',
+	'local.edit': '편집',
+	'local.reset': '상속값으로 되돌리기',
+	'local.save': '저장',
+	'local.applying': '적용 중: 중복 항목을 다시 분석하고 있습니다…',
+	'local.saved': '저장됨: 중복 항목을 다시 분석하고 있습니다.',
+	'local.summary_min': '{size} 미만 파일 제외',
+	'local.summary_ignore': '무시: {names}',
+	'local.unit': '단위'
 };
 export default messages;

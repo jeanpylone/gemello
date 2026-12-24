@@ -205,3 +205,126 @@ pub async fn add_recommendation(
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }
+
+/// Local settings of one scope, with a readable name for it.
+#[derive(serde::Serialize)]
+pub struct LocalView {
+    scope: gemello_core::settings::Scope,
+    label: String,
+    local: gemello_core::settings::Local,
+}
+
+/// Every scope with local settings (the global one first), and the
+/// machines and disks one can pick.
+#[derive(serde::Serialize)]
+pub struct LocalsView {
+    scopes: Vec<LocalView>,
+    nodes: Vec<(i64, String)>,
+    volumes: Vec<(i64, String)>,
+    /// An analysis is applying the last change.
+    applying: bool,
+}
+
+static APPLYING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub async fn locals(State(s): State<AppState>) -> Response {
+    use gemello_core::settings::{self, Scope};
+    query(s, |idx| {
+        let vols = idx.volumes()?;
+        let mut nodes: Vec<(i64, String)> = Vec::new();
+        for v in &vols {
+            if !nodes.iter().any(|(id, _)| *id == v.node_id) {
+                nodes.push((v.node_id, v.node.clone()));
+            }
+        }
+        let volumes: Vec<(i64, String)> = vols
+            .iter()
+            .map(|v| (v.id, format!("{} · {}", v.display_name(), v.node)))
+            .collect();
+        let locator = gemello_core::paths::VolumeLocator::new(idx)?;
+        let mut resolver = gemello_core::paths::PathResolver::new(idx);
+        let mut scopes = Vec::new();
+        let all = settings::locals(idx)?;
+        let mut keys: Vec<&Scope> = all.keys().collect();
+        let rank = |s: &Scope| match s {
+            Scope::Global => 0,
+            Scope::Node(_) => 1,
+            Scope::Volume(_) => 2,
+            Scope::Dir(_) => 3,
+        };
+        keys.sort_by_key(|s| (rank(s), s.key()));
+        for scope in keys {
+            let label = match *scope {
+                Scope::Global => String::new(),
+                Scope::Node(id) => nodes
+                    .iter()
+                    .find(|(n, _)| *n == id)
+                    .map(|(_, name)| name.clone())
+                    .unwrap_or_else(|| format!("#{id}")),
+                Scope::Volume(id) => volumes
+                    .iter()
+                    .find(|(v, _)| *v == id)
+                    .map(|(_, name)| name.clone())
+                    .unwrap_or_else(|| format!("#{id}")),
+                Scope::Dir(id) => {
+                    let volume: Option<i64> = idx.volume_of(id)?;
+                    match volume {
+                        Some(v) => locator.locate(v, &resolver.dir(id)?).path,
+                        None => format!("#{id}"),
+                    }
+                }
+            };
+            scopes.push(LocalView {
+                scope: *scope,
+                label,
+                local: all[scope].clone(),
+            });
+        }
+        Ok(LocalsView {
+            scopes,
+            nodes,
+            volumes,
+            applying: APPLYING.load(std::sync::atomic::Ordering::Relaxed),
+        })
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub struct SetLocal {
+    scope: gemello_core::settings::Scope,
+    local: gemello_core::settings::Local,
+}
+
+/// Saves the local settings of a scope, then analyses again in the
+/// background so that duplicates and folders follow them.
+pub async fn set_local(State(s): State<AppState>, Json(v): Json<SetLocal>) -> Response {
+    let saved = {
+        let s = s.clone();
+        tokio::task::spawn_blocking(move || {
+            let idx = s.index.get()?;
+            gemello_core::settings::set_local(&idx, v.scope, &v.local)
+        })
+        .await
+    };
+    match saved {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+    let path = s.index_path.clone();
+    APPLYING.store(true, std::sync::atomic::Ordering::Relaxed);
+    std::thread::spawn(move || {
+        let r = {
+            let _g = crate::HEAVY.lock().unwrap_or_else(|e| e.into_inner());
+            gemello_core::Index::open(&path)
+                .and_then(|mut idx| gemello_core::twins::analyze(&mut idx).map(|_| ()))
+        };
+        // Results computed now: pages show the new figures at once.
+        if let Err(e) = r.and_then(|()| crate::results::Results::up_to_date(|| crate::warm(&s))) {
+            tracing::warn!("applying settings: {e}");
+        }
+        APPLYING.store(false, std::sync::atomic::Ordering::Relaxed);
+    });
+    StatusCode::ACCEPTED.into_response()
+}

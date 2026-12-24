@@ -672,3 +672,86 @@ fn twin_snapshots_share_their_space() {
     assert_eq!(g[0].dirs.len(), 3);
     assert_eq!(g[0].reclaimable, 100_000);
 }
+
+#[test]
+fn local_settings_leave_files_out() {
+    use gemello_core::settings::{self, Local, Scope};
+
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, d: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, d).unwrap();
+    };
+    let (small, big, dep) = (data(3, 2_000), data(5, 90_000), data(7, 30_000));
+    w("a/small.txt", &small);
+    w("b/small.txt", &small);
+    w("a/big.bin", &big);
+    w("b/big.bin", &big);
+    w("p1/node_modules/lib.js", &dep);
+    w("p2/node_modules/lib.js", &dep);
+    w("p1/x.tmp", &dep);
+    let mut idx = index_of(&root, &tmp.path().join("i.db"));
+    assert_eq!(
+        report::reclaim(&idx).unwrap().reclaimable,
+        2_000 + 90_000 + 30_000 * 2
+    );
+
+    settings::set_local(
+        &idx,
+        Scope::Global,
+        &Local {
+            min_file_size: Some(10_000),
+            ignore: Some(vec!["*.tmp".into()]),
+        },
+    )
+    .unwrap();
+    let p1 = report::search(&idx, "p1", 10)
+        .unwrap()
+        .into_iter()
+        .find(|h| h.is_dir)
+        .unwrap();
+    settings::set_local(
+        &idx,
+        Scope::Dir(p1.entry_id),
+        &Local {
+            min_file_size: None,
+            ignore: Some(vec!["node_modules".into()]),
+        },
+    )
+    .unwrap();
+    twins::analyze(&mut idx).unwrap();
+    // Small files everywhere, *.tmp everywhere, p1's node_modules: out.
+    assert_eq!(report::reclaim(&idx).unwrap().reclaimable, 90_000);
+    let g = dupes::find_duplicates(&idx, 1).unwrap();
+    assert!(
+        g.iter().all(|g| g
+            .files
+            .iter()
+            .all(|f| !tail(&f.path, &root).starts_with("p1/"))),
+        "{g:#?}"
+    );
+    // Folder twins too: `a` and `b` now differ only by ignored files.
+    let t = twins::find_twins(
+        &idx,
+        &TwinOptions {
+            min_bytes: 1,
+            min_files: 1,
+        },
+    )
+    .unwrap();
+    assert!(
+        t.iter()
+            .any(|g| g.dirs.iter().any(|d| slashes(&d.path).ends_with("root/a")))
+    );
+
+    // Back to inherited: everything is back.
+    settings::set_local(&idx, Scope::Global, &Local::default()).unwrap();
+    settings::set_local(&idx, Scope::Dir(p1.entry_id), &Local::default()).unwrap();
+    twins::analyze(&mut idx).unwrap();
+    assert_eq!(
+        report::reclaim(&idx).unwrap().reclaimable,
+        2_000 + 90_000 + 30_000 * 2
+    );
+}

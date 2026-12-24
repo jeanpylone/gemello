@@ -880,6 +880,28 @@ const messages: Messages = {
 	'rec.none': 'Nada que recomendar por ahora: lo que queda necesita un vistazo, grupo por grupo.',
 	'rec.safe': 'Las copias dentro de aplicaciones y carpetas ocultas nunca se quitan desde aquí.',
 	'home.expected':
-		'No se cuentan {size} de copias deseadas (sincronizaciones, copias de seguridad, archivos históricos).'
+		'No se cuentan {size} de copias deseadas (sincronizaciones, copias de seguridad, archivos históricos).',
+	'local.title': 'Ajustes por ubicación',
+	'local.intro':
+		'Defínelos para todo y luego ajústalos donde haga falta: En todas partes › Máquina › Disco › Carpeta. Gana el valor más cercano; los patrones ignorados se suman. Los archivos excluidos se siguen indexando, pero nunca cuentan como duplicados.',
+	'local.where': 'Dónde',
+	'local.global': 'En todas partes',
+	'local.node': 'Máquina',
+	'local.volume': 'Disco',
+	'local.dir': 'Carpeta',
+	'local.min': 'Archivo más pequeño',
+	'local.min_hint': 'Vacío: heredado.',
+	'local.ignore': 'Nombres ignorados',
+	'local.ignore_hint':
+		'Uno por línea: un nombre (node_modules) o un patrón (*.tmp). Las carpetas se excluyen con todo su contenido.',
+	'local.none': 'Nada definido todavía: todos los archivos cuentan.',
+	'local.edit': 'Editar',
+	'local.reset': 'Volver a lo heredado',
+	'local.save': 'Guardar',
+	'local.applying': 'Aplicando: se están volviendo a analizar los duplicados…',
+	'local.saved': 'Guardado: se están volviendo a analizar los duplicados.',
+	'local.summary_min': 'archivos de menos de {size} excluidos',
+	'local.summary_ignore': 'ignorados: {names}',
+	'local.unit': 'Unidad'
 };
 export default messages;

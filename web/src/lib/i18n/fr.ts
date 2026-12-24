@@ -891,6 +891,29 @@ const messages: Messages = {
 		'Rien à recommander pour l’instant : ce qui reste demande un coup d’œil, groupe par groupe.',
 	'rec.safe':
 		'Les copies à l’intérieur des applications et des dossiers cachés ne sont jamais retirées d’ici.',
-	'home.expected': '{size} de copies voulues (synchros, sauvegardes, archives) ne sont pas comptés.'
+	'home.expected':
+		'{size} de copies voulues (synchros, sauvegardes, archives) ne sont pas comptés.',
+	'local.title': 'Réglages par endroit',
+	'local.intro':
+		'Réglez-les pour tout, puis ajustez-les là où il faut : Global › Machine › Disque › Dossier. La valeur la plus proche l’emporte ; les motifs ignorés s’additionnent. Les fichiers écartés restent indexés, mais ne comptent jamais comme doublons.',
+	'local.where': 'Où',
+	'local.global': 'Partout',
+	'local.node': 'Machine',
+	'local.volume': 'Disque',
+	'local.dir': 'Dossier',
+	'local.min': 'Plus petit fichier',
+	'local.min_hint': 'Vide : hérité.',
+	'local.ignore': 'Noms ignorés',
+	'local.ignore_hint':
+		'Un par ligne : un nom (node_modules) ou un motif (*.tmp). Les dossiers sont écartés avec tout leur contenu.',
+	'local.none': 'Rien de réglé pour l’instant : tous les fichiers comptent.',
+	'local.edit': 'Modifier',
+	'local.reset': 'Revenir à l’héritage',
+	'local.save': 'Enregistrer',
+	'local.applying': 'Application en cours : les doublons sont réanalysés…',
+	'local.saved': 'Enregistré : les doublons sont réanalysés.',
+	'local.summary_min': 'fichiers de moins de {size} écartés',
+	'local.summary_ignore': 'ignorés : {names}',
+	'local.unit': 'Unité'
 };
 export default messages;

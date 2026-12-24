@@ -33,6 +33,11 @@ fn stamp(index: &Index) -> Result<Stamp, IndexError> {
 
 type Entry = (Stamp, Arc<dyn Any + Send + Sync>);
 
+thread_local! {
+    /// Set by [`Results::up_to_date`]: compute stale results now.
+    static WAIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 #[derive(Clone, Default)]
 pub(crate) struct Results {
     /// The latest result of each key, fresh or not.
@@ -63,13 +68,22 @@ impl Results {
         let stamp = stamp(index)?;
         match self.cached::<T>(&key) {
             Some((s, v)) if s == stamp => return Ok(v),
-            Some((_, v)) if self.pool.is_some() => {
+            Some((_, v)) if self.pool.is_some() && !WAIT.get() => {
                 self.refresh_in_background(key, f);
                 return Ok(v);
             }
             _ => {}
         }
         self.compute(index, key, f)
+    }
+
+    /// Runs `f` with stale results computed again before being returned
+    /// (after a change the user is waiting to see).
+    pub(crate) fn up_to_date<R>(f: impl FnOnce() -> R) -> R {
+        WAIT.set(true);
+        let r = f();
+        WAIT.set(false);
+        r
     }
 
     /// Computes `key` unless another caller just did (or is doing) it.

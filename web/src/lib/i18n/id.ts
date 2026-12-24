@@ -717,6 +717,28 @@ const messages: Messages = {
 	'rec.added': { other: '{n} grup ditambahkan ke keranjang ({size})' },
 	'rec.none': 'Belum ada yang bisa disarankan: sisanya perlu dilihat, grup demi grup.',
 	'rec.safe': 'Salinan di dalam aplikasi dan folder tersembunyi tidak pernah dihapus dari sini.',
-	'home.expected': '{size} salinan yang disengaja (sinkronisasi, cadangan, arsip) tidak dihitung.'
+	'home.expected': '{size} salinan yang disengaja (sinkronisasi, cadangan, arsip) tidak dihitung.',
+	'local.title': 'Pengaturan per lokasi',
+	'local.intro':
+		'Atur untuk semuanya, lalu sesuaikan di tempat yang perlu: Semua tempat › Mesin › Disk › Folder. Nilai terdekat yang berlaku; pola yang diabaikan saling menambah. File yang dikecualikan tetap diindeks, tetapi tidak pernah dihitung sebagai duplikat.',
+	'local.where': 'Di mana',
+	'local.global': 'Semua tempat',
+	'local.node': 'Mesin',
+	'local.volume': 'Disk',
+	'local.dir': 'Folder',
+	'local.min': 'File terkecil',
+	'local.min_hint': 'Kosong: diwarisi.',
+	'local.ignore': 'Nama yang diabaikan',
+	'local.ignore_hint':
+		'Satu per baris: nama (node_modules) atau pola (*.tmp). Folder dikecualikan beserta seluruh isinya.',
+	'local.none': 'Belum ada yang diatur: semua file dihitung.',
+	'local.edit': 'Ubah',
+	'local.reset': 'Kembali ke warisan',
+	'local.save': 'Simpan',
+	'local.applying': 'Menerapkan: duplikat sedang dianalisis ulang…',
+	'local.saved': 'Tersimpan: duplikat sedang dianalisis ulang.',
+	'local.summary_min': 'file di bawah {size} dikecualikan',
+	'local.summary_ignore': 'diabaikan: {names}',
+	'local.unit': 'Satuan'
 };
 export default messages;
