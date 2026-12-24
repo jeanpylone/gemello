@@ -540,6 +540,7 @@ impl autoscan::Hooks for AgentHooks {
                 key: i as i64,
                 path: p.clone(),
                 fs_uuid: None,
+                excludes: Vec::new(),
             })
             .collect()
     }

@@ -36,6 +36,9 @@ pub enum FolderError {
     NotADirectory(PathBuf),
     #[error("{path} is already inside {parent}")]
     Inside { path: PathBuf, parent: PathBuf },
+    /// Only what is inside a followed folder can be left out of it.
+    #[error("{0} is not inside a followed folder")]
+    NotFollowed(PathBuf),
     #[error("{0}: {1}")]
     Io(PathBuf, std::io::Error),
     #[error(transparent)]
@@ -118,13 +121,97 @@ pub fn remove(index: &Index, id: i64, forget: bool) -> Result<bool, IndexError> 
     let Some(f) = list(index)?.into_iter().find(|f| f.id == id) else {
         return Ok(false);
     };
-    if forget && let Some(entry) = entry_of(index, &f)? {
+    if forget && let Some(entry) = entry_at(index, &f.fs_uuid, &f.path)? {
         crate::scan::delete_subtree(&index.conn, entry)?;
     }
     index
         .conn
         .execute("DELETE FROM folders WHERE id = ?1", [id])?;
+    // Its exclusions go with it.
+    for e in exclusions(index)?.iter().filter(|e| e.starts_with(&f.path)) {
+        include(index, e)?;
+    }
     Ok(true)
+}
+
+/// Folders left out of the followed ones.
+pub fn exclusions(index: &Index) -> Result<Vec<PathBuf>, IndexError> {
+    let mut stmt = index
+        .conn
+        .prepare("SELECT path FROM exclusions ORDER BY path")?;
+    let rows = stmt.query_map([], |r| {
+        Ok(PathBuf::from(bytes_to_os(&r.get::<_, Vec<u8>>(0)?)))
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+/// Exclusions below `folder` (what its scans and watches skip).
+pub fn exclusions_in(all: &[PathBuf], folder: &Path) -> Vec<PathBuf> {
+    all.iter()
+        .filter(|e| e.starts_with(folder) && e.as_path() != folder)
+        .cloned()
+        .collect()
+}
+
+/// An exclusion just recorded: what the index still holds of it.
+#[derive(Debug, Clone)]
+pub struct Excluded {
+    pub path: PathBuf,
+    /// Its index entry, to remove with [`forget_excluded`].
+    pub entry: Option<i64>,
+}
+
+/// Leaves `path` out of the followed folder it is in: scans and watches skip
+/// it from now on. Its files are still in the index until
+/// [`forget_excluded`] (slow for millions of files: run it in the background).
+pub fn exclude(index: &Index, path: &Path) -> Result<Excluded, FolderError> {
+    let canon = fs::canonicalize(path).map_err(|e| FolderError::Io(path.to_path_buf(), e))?;
+    if !canon.is_dir() {
+        return Err(FolderError::NotADirectory(canon));
+    }
+    let mounts = volume::mount_points();
+    let Some(folder) = list(index)?
+        .into_iter()
+        .find(|f| f.path != canon && covers(&f.path, &canon, &mounts))
+    else {
+        return Err(FolderError::NotFollowed(canon));
+    };
+    let existing = exclusions(index)?;
+    // Already left out with a folder above it: nothing to do.
+    if let Some(e) = existing.iter().find(|e| canon.starts_with(e)) {
+        return Ok(Excluded {
+            path: e.clone(),
+            entry: None,
+        });
+    }
+    // Exclusions inside it are now redundant.
+    for e in existing.iter().filter(|e| e.starts_with(&canon)) {
+        include(index, e)?;
+    }
+    index.conn.execute(
+        "INSERT OR IGNORE INTO exclusions (path, added) VALUES (?1, ?2)",
+        params![os_to_bytes(canon.as_os_str()), now_secs()],
+    )?;
+    let entry = entry_at(index, &folder.fs_uuid, &canon)?;
+    Ok(Excluded { path: canon, entry })
+}
+
+/// Removes an excluded folder's files from the index (run the analysis
+/// afterwards); returns the number of entries removed.
+pub fn forget_excluded(index: &Index, e: &Excluded) -> Result<usize, IndexError> {
+    match e.entry {
+        Some(id) => Ok(crate::scan::delete_subtree_batched(&index.conn, id)?),
+        None => Ok(0),
+    }
+}
+
+/// Follows an excluded folder again (it is indexed by the next full scan of
+/// the folder it is in). Returns whether it was excluded.
+pub fn include(index: &Index, path: &Path) -> Result<bool, IndexError> {
+    Ok(index.conn.execute(
+        "DELETE FROM exclusions WHERE path = ?1",
+        [os_to_bytes(path.as_os_str())],
+    )? > 0)
 }
 
 /// Records the outcome of a scan of the folder.
@@ -136,14 +223,116 @@ pub fn scanned(index: &Index, id: i64, error: Option<&str>) -> Result<(), IndexE
     Ok(())
 }
 
-/// Index entry of the folder, found by walking down from its volume root.
-fn entry_of(index: &Index, f: &Folder) -> Result<Option<i64>, IndexError> {
+/// Folders that are often worth leaving out, by name, with why.
+const NOISE: &[(&str, &str)] = &[
+    ("timeshift", "snapshots"),
+    (".snapshots", "snapshots"),
+    (".cache", "cache"),
+    (".npm", "cache"),
+    (".pnpm-store", "cache"),
+    (".gradle", "cache"),
+    (".m2", "cache"),
+    ("__pycache__", "cache"),
+    ("Trash", "trash"),
+    (".Trash", "trash"),
+    ("node_modules", "dev"),
+    (".cargo", "dev"),
+    (".rustup", "dev"),
+    (".venv", "dev"),
+    ("venv", "dev"),
+];
+
+/// A folder suggested for exclusion.
+#[derive(Debug, Clone, Serialize)]
+pub struct Suggestion {
+    pub path: String,
+    /// `snapshots`, `cache`, `trash` or `dev`.
+    pub kind: &'static str,
+    pub bytes: u64,
+    pub files: u64,
+    pub dup_bytes: u64,
+}
+
+/// Backups, caches, trash and development dependencies found in the
+/// followed folders (from the last analysis), largest duplicated first.
+/// Only the highest such folder of a branch is listed.
+pub fn suggestions(index: &Index, min_bytes: u64) -> Result<Vec<Suggestion>, IndexError> {
+    let placeholders = vec!["?"; NOISE.len()].join(",");
+    let mut stmt = index.conn.prepare(&format!(
+        "SELECT e.id, e.volume_id, e.name, d.total_bytes, d.file_count, d.dup_bytes
+         FROM entries e JOIN dir_digests d ON d.entry_id = e.id
+         WHERE e.kind = 1 AND d.total_bytes >= ? AND e.name IN ({placeholders})"
+    ))?;
+    let mut args: Vec<rusqlite::types::Value> = vec![(min_bytes as i64).into()];
+    args.extend(NOISE.iter().map(|(n, _)| n.as_bytes().to_vec().into()));
+    let rows: Vec<(i64, i64, Vec<u8>, u64, u64, u64)> = stmt
+        .query_map(rusqlite::params_from_iter(args), |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get::<_, i64>(3)? as u64,
+                r.get::<_, i64>(4)? as u64,
+                r.get::<_, i64>(5)? as u64,
+            ))
+        })?
+        .collect::<Result<_, _>>()?;
+
+    let followed = list(index)?;
+    let excluded = exclusions(index)?;
+    let mounts = volume::mount_points();
+    let locator = crate::paths::VolumeLocator::new(index)?;
+    let mut resolver = crate::paths::PathResolver::new(index);
+    let mut found: Vec<(PathBuf, Suggestion)> = Vec::new();
+    for (id, volume_id, name, bytes, files, dup_bytes) in rows {
+        let loc = locator.locate(volume_id, &resolver.dir(id)?);
+        if loc.remote {
+            continue;
+        }
+        let path = PathBuf::from(&loc.path);
+        let excludable = followed
+            .iter()
+            .any(|f| f.path != path && covers(&f.path, &path, &mounts));
+        if !excludable || excluded.iter().any(|e| path.starts_with(e)) {
+            continue;
+        }
+        let kind = NOISE
+            .iter()
+            .find(|(n, _)| n.as_bytes() == name.as_slice())
+            .map_or("cache", |(_, k)| k);
+        found.push((
+            path,
+            Suggestion {
+                path: loc.path,
+                kind,
+                bytes,
+                files,
+                dup_bytes,
+            },
+        ));
+    }
+    // The highest of a branch (node_modules inside node_modules…).
+    found.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut out: Vec<(PathBuf, Suggestion)> = Vec::new();
+    for (p, s) in found {
+        if !out.iter().any(|(q, _)| p.starts_with(q)) {
+            out.push((p, s));
+        }
+    }
+    let mut out: Vec<Suggestion> = out.into_iter().map(|(_, s)| s).collect();
+    out.sort_by_key(|s| std::cmp::Reverse((s.dup_bytes, s.bytes)));
+    Ok(out)
+}
+
+/// Index entry of the local folder `path` on volume `fs_uuid`, found by
+/// walking down from the volume root.
+fn entry_at(index: &Index, fs_uuid: &str, path: &Path) -> Result<Option<i64>, IndexError> {
     let volume: Option<i64> = index
         .conn
         .query_row(
             "SELECT v.id FROM volumes v JOIN nodes n ON n.id = v.node_id
              WHERE n.device_id = ?1 AND v.fs_uuid = ?2",
-            params![LOCAL_DEVICE_ID, f.fs_uuid],
+            params![LOCAL_DEVICE_ID, fs_uuid],
             |r| r.get(0),
         )
         .optional()?;
@@ -151,10 +340,10 @@ fn entry_of(index: &Index, f: &Folder) -> Result<Option<i64>, IndexError> {
         return Ok(None);
     };
     // The folder must be mounted to know its path inside the volume.
-    let Ok(loc) = volume::locate(&f.path) else {
+    let Ok(loc) = volume::locate(path) else {
         return Ok(None);
     };
-    if loc.volume.fs_uuid != f.fs_uuid {
+    if loc.volume.fs_uuid != fs_uuid {
         return Ok(None);
     }
     let mut id: Option<i64> = index
@@ -242,5 +431,83 @@ mod tests {
         assert!(remove(&idx, outer.id, true).unwrap());
         assert_eq!(files(&idx), 0);
         assert!(list(&idx).unwrap().is_empty());
+    }
+
+    #[test]
+    fn exclude_forget_and_include() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(tmp.path()).unwrap().join("r");
+        fs::create_dir_all(root.join("a/keep")).unwrap();
+        fs::create_dir_all(root.join("a/skip/deep")).unwrap();
+        fs::create_dir_all(root.join("b")).unwrap();
+        fs::write(root.join("a/keep/f1"), b"one").unwrap();
+        fs::write(root.join("a/skip/f2"), b"two").unwrap();
+        fs::write(root.join("a/skip/deep/f3"), b"three").unwrap();
+        let mut idx = Index::open_in_memory().unwrap();
+        let folder = add(&idx, &root.join("a")).unwrap();
+        let files = |idx: &Index| -> i64 {
+            idx.conn
+                .query_row("SELECT count(*) FROM entries WHERE kind = 0", [], |r| {
+                    r.get(0)
+                })
+                .unwrap()
+        };
+        let scan_with = |idx: &mut Index, skip: Vec<PathBuf>| {
+            let opts = ScanOptions {
+                skip,
+                ..ScanOptions::default()
+            };
+            scan::scan(idx, &folder.path, &opts, &ScanProgress::default()).unwrap();
+        };
+        scan_with(&mut idx, Vec::new());
+        assert_eq!(files(&idx), 3);
+
+        // Only inside a followed folder, not the folder itself.
+        assert!(matches!(
+            exclude(&idx, &root.join("b")),
+            Err(FolderError::NotFollowed(_))
+        ));
+        assert!(matches!(
+            exclude(&idx, &root.join("a")),
+            Err(FolderError::NotFollowed(_))
+        ));
+
+        let e = exclude(&idx, &root.join("a/skip")).unwrap();
+        assert_eq!(e.path, root.join("a/skip"));
+        assert!(e.entry.is_some());
+        assert_eq!(forget_excluded(&idx, &e).unwrap(), 4); // skip, deep, f2, f3
+        assert_eq!(files(&idx), 1);
+        let all = exclusions(&idx).unwrap();
+        assert_eq!(exclusions_in(&all, &folder.path), vec![root.join("a/skip")]);
+        assert!(exclusions_in(&all, &root.join("b")).is_empty());
+
+        // Scans skip it from now on.
+        scan_with(&mut idx, exclusions_in(&all, &folder.path));
+        assert_eq!(files(&idx), 1);
+        // Inside an exclusion: already left out.
+        assert_eq!(
+            exclude(&idx, &root.join("a/skip/deep")).unwrap().path,
+            root.join("a/skip")
+        );
+        assert_eq!(exclusions(&idx).unwrap(), vec![root.join("a/skip")]);
+        // A higher exclusion replaces the ones inside it.
+        fs::create_dir_all(root.join("a/keep/sub")).unwrap();
+        exclude(&idx, &root.join("a/keep/sub")).unwrap();
+        exclude(&idx, &root.join("a/keep")).unwrap();
+        assert_eq!(
+            exclusions(&idx).unwrap(),
+            vec![root.join("a/keep"), root.join("a/skip")]
+        );
+        assert!(include(&idx, &root.join("a/keep")).unwrap());
+
+        assert!(include(&idx, &root.join("a/skip")).unwrap());
+        assert!(!include(&idx, &root.join("a/skip")).unwrap());
+        scan_with(&mut idx, Vec::new());
+        assert_eq!(files(&idx), 3);
+
+        // Removing the folder drops its exclusions.
+        exclude(&idx, &root.join("a/keep")).unwrap();
+        assert!(remove(&idx, folder.id, false).unwrap());
+        assert!(exclusions(&idx).unwrap().is_empty());
     }
 }

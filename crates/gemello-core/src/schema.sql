@@ -148,3 +148,9 @@ CREATE TABLE folders (
   last_scan  INTEGER,
   last_error TEXT
 );
+
+-- v8: folders left out of the followed ones (scans and watches skip them)
+CREATE TABLE exclusions (
+  path   BLOB PRIMARY KEY,          -- canonical, raw OS bytes
+  added  INTEGER NOT NULL
+);

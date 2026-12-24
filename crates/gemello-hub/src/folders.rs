@@ -25,12 +25,16 @@ struct HubHooks {
 
 impl Hooks for HubHooks {
     fn roots(&self) -> Vec<Root> {
-        Index::open(&self.index_path)
-            .and_then(|i| folders::list(&i))
+        let Ok(idx) = Index::open(&self.index_path) else {
+            return Vec::new();
+        };
+        let excluded = folders::exclusions(&idx).unwrap_or_default();
+        folders::list(&idx)
             .unwrap_or_default()
             .into_iter()
             .map(|f| Root {
                 key: f.id,
+                excludes: folders::exclusions_in(&excluded, &f.path),
                 path: f.path,
                 fs_uuid: Some(f.fs_uuid),
             })
@@ -190,25 +194,131 @@ pub async fn add(State(s): State<AppState>, Json(b): Json<AddBody>) -> Response 
             )
                 .into_response()
         }
-        Ok(Err(e)) => {
-            let (code, path) = match &e {
-                FolderError::NotADirectory(_) => ("not_a_folder", None),
-                FolderError::Inside { parent, .. } => {
-                    ("inside", Some(parent.display().to_string()))
+        Ok(Err(e)) => folder_error(e),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+fn folder_error(e: FolderError) -> Response {
+    let (code, path) = match &e {
+        FolderError::NotADirectory(_) => ("not_a_folder", None),
+        FolderError::Inside { parent, .. } => ("inside", Some(parent.display().to_string())),
+        FolderError::NotFollowed(_) => ("not_followed", None),
+        FolderError::Io(..) => ("unreachable", None),
+        FolderError::Index(_) => ("internal", None),
+    };
+    (
+        StatusCode::BAD_REQUEST,
+        Json(AddError {
+            code,
+            path,
+            detail: e.to_string(),
+        }),
+    )
+        .into_response()
+}
+
+#[derive(Serialize)]
+struct ExclusionsView {
+    exclusions: Vec<String>,
+    /// Excluded folders whose files are being removed from the index.
+    removing: Vec<String>,
+}
+
+/// `GET /api/exclusions`
+pub async fn exclusions(State(s): State<AppState>) -> Response {
+    let path = s.index_path.clone();
+    let res = tokio::task::spawn_blocking(move || {
+        Index::open(&path).and_then(|i| folders::exclusions(&i))
+    })
+    .await;
+    match res {
+        Ok(Ok(list)) => Json(ExclusionsView {
+            exclusions: list.iter().map(|p| p.display().to_string()).collect(),
+            removing: s.removing.lock().unwrap_or_else(|e| e.into_inner()).clone(),
+        })
+        .into_response(),
+        Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct PathBody {
+    path: String,
+}
+
+/// `POST /api/exclusions {path}`: leaves a folder out; its files leave the
+/// index in the background (millions of entries for a backup folder).
+pub async fn exclude(State(s): State<AppState>, Json(b): Json<PathBody>) -> Response {
+    let path = s.index_path.clone();
+    let wanted = PathBuf::from(b.path.trim());
+    let res = tokio::task::spawn_blocking(move || {
+        let idx = Index::open(&path)?;
+        idx.set_busy_timeout(std::time::Duration::from_secs(120))?;
+        folders::exclude(&idx, &wanted)
+    })
+    .await;
+    let excluded = match res {
+        Ok(Ok(e)) => e,
+        Ok(Err(e)) => return folder_error(e),
+        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    };
+    if let Some(a) = &s.autoscan {
+        a.reload();
+    }
+    let shown = excluded.path.display().to_string();
+    if excluded.entry.is_some() {
+        s.removing
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(shown.clone());
+        let state = s.clone();
+        std::thread::spawn(move || {
+            SYNCING.fetch_add(1, Ordering::SeqCst);
+            {
+                // Not while a scan or an analysis writes.
+                let _g = HEAVY.lock().unwrap_or_else(|e| e.into_inner());
+                match Index::open(&state.index_path)
+                    .and_then(|i| folders::forget_excluded(&i, &excluded))
+                {
+                    Ok(n) => tracing::info!("{n} entries of {} removed", excluded.path.display()),
+                    Err(e) => tracing::warn!("{}: {e}", excluded.path.display()),
                 }
-                FolderError::Io(..) => ("unreachable", None),
-                FolderError::Index(_) => ("internal", None),
-            };
-            (
-                StatusCode::BAD_REQUEST,
-                Json(AddError {
-                    code,
-                    path,
-                    detail: e.to_string(),
-                }),
-            )
-                .into_response()
+            }
+            SYNCING.fetch_sub(1, Ordering::SeqCst);
+            state
+                .removing
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .retain(|p| *p != shown);
+            if let Some(a) = &state.autoscan {
+                a.changed();
+            }
+        });
+    }
+    StatusCode::CREATED.into_response()
+}
+
+/// `DELETE /api/exclusions {path}`: follows the folder again (indexed by
+/// the next full scan, started now).
+pub async fn include(State(s): State<AppState>, Json(b): Json<PathBody>) -> Response {
+    let path = s.index_path.clone();
+    let res = tokio::task::spawn_blocking(move || {
+        let idx = Index::open(&path)?;
+        idx.set_busy_timeout(std::time::Duration::from_secs(120))?;
+        folders::include(&idx, Path::new(b.path.trim()))
+    })
+    .await;
+    match res {
+        Ok(Ok(true)) => {
+            if let Some(a) = &s.autoscan {
+                a.reload();
+            }
+            StatusCode::NO_CONTENT.into_response()
         }
+        Ok(Ok(false)) => StatusCode::NOT_FOUND.into_response(),
+        Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }
@@ -279,6 +389,8 @@ enum Coverage {
     Inside,
     /// Some of them are below it.
     Contains,
+    /// Inside one of them, but left out.
+    Excluded,
 }
 
 #[derive(Serialize)]
@@ -290,6 +402,10 @@ struct Dir {
     coverage: Option<Coverage>,
     /// The folder's id when `coverage` is `folder`.
     folder: Option<i64>,
+    /// It is itself excluded (not merely inside an excluded folder).
+    exclusion: bool,
+    /// Followed, with excluded folders below.
+    partial: bool,
 }
 
 #[derive(Serialize)]
@@ -304,21 +420,61 @@ struct BrowseView {
 /// Indexed folders with their device, to tell what covers a path.
 struct Covered {
     folders: Vec<(i64, PathBuf)>,
+    exclusions: Vec<PathBuf>,
     mounts: Vec<PathBuf>,
+}
+
+/// What a path is to the folders kept up to date.
+struct Cov {
+    coverage: Option<Coverage>,
+    folder: Option<i64>,
+    exclusion: bool,
+    partial: bool,
 }
 
 impl Covered {
     fn load(index_path: &Path) -> Self {
-        let list = Index::open(index_path)
-            .and_then(|i| folders::list(&i))
+        let idx = Index::open(index_path);
+        let list = idx
+            .as_ref()
+            .ok()
+            .and_then(|i| folders::list(i).ok())
             .unwrap_or_default();
         Self {
             folders: list.into_iter().map(|f| (f.id, f.path)).collect(),
+            exclusions: idx
+                .ok()
+                .and_then(|i| folders::exclusions(&i).ok())
+                .unwrap_or_default(),
             mounts: volume::mount_points(),
         }
     }
 
-    fn of(&self, p: &Path) -> (Option<Coverage>, Option<i64>) {
+    fn of(&self, p: &Path) -> Cov {
+        let (coverage, folder) = self.coverage(p);
+        let followed = matches!(coverage, Some(Coverage::Folder | Coverage::Inside));
+        let excluded_by = self.exclusions.iter().find(|e| p.starts_with(e));
+        if followed && let Some(e) = excluded_by {
+            return Cov {
+                coverage: Some(Coverage::Excluded),
+                folder: None,
+                exclusion: e == p,
+                partial: false,
+            };
+        }
+        Cov {
+            coverage,
+            folder,
+            exclusion: false,
+            partial: followed
+                && self
+                    .exclusions
+                    .iter()
+                    .any(|e| e.starts_with(p) && e != p && self.coverage(e).0.is_some()),
+        }
+    }
+
+    fn coverage(&self, p: &Path) -> (Option<Coverage>, Option<i64>) {
         if let Some((id, _)) = self.folders.iter().find(|(_, f)| f == p) {
             return (Some(Coverage::Folder), Some(*id));
         }
@@ -363,18 +519,22 @@ pub async fn browse(State(s): State<AppState>, Query(q): Query<BrowseQuery>) -> 
                     return None;
                 }
                 let path = e.path();
-                let (coverage, folder) = covered.of(&path);
+                let c = covered.of(&path);
                 Some(Dir {
                     mount: dev.is_some() && device(&path) != dev,
                     path: path.display().to_string(),
                     name,
-                    coverage,
-                    folder,
+                    coverage: c.coverage,
+                    folder: c.folder,
+                    exclusion: c.exclusion,
+                    partial: c.partial,
                 })
             })
             .collect();
         dirs.sort_by_key(|d| d.name.to_lowercase());
-        let (coverage, folder) = covered.of(&p);
+        let Cov {
+            coverage, folder, ..
+        } = covered.of(&p);
         Ok::<_, std::io::Error>(BrowseView {
             parent: p.parent().map(|d| d.display().to_string()),
             path: p.display().to_string(),
@@ -411,7 +571,7 @@ pub async fn disks(State(s): State<AppState>) -> Response {
         volume::disks()
             .into_iter()
             .map(|disk| {
-                let (mut coverage, folder) = covered.of(&disk.mount_point);
+                let (mut coverage, folder) = covered.coverage(&disk.mount_point);
                 // "Contains" from a parent path means nothing for a disk:
                 // only folders on this very disk count.
                 if coverage == Some(Coverage::Contains)

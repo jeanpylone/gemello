@@ -544,6 +544,28 @@ const messages: Messages = {
 	'folders.tree.mount': 'otro disco',
 	'folders.tree.mount_title': 'Aquí hay otro disco montado: se analiza por separado.',
 	'folders.tree.followed': 'seguida',
+	'folders.tree.excluded': 'excluida',
+	'folders.tree.exclude_title': 'Desmarca para dejar esta carpeta fuera del índice',
+	'folders.err.not_followed':
+		'Solo se puede excluir una carpeta situada dentro de una carpeta seguida.',
+	'folders.exclude_confirm':
+		'¿Excluir {path}? Sus archivos salen del índice (puede tardar unos minutos en una carpeta grande) y deja de analizarse y vigilarse. Puedes volver a incluirla en cualquier momento.',
+	'folders.included': '{path} vuelve a estar seguida: se está analizando.',
+	'folders.exclusions': 'Exclusiones',
+	'folders.exclusions_intro':
+		'Carpetas excluidas de las seguidas: ni indexadas ni vigiladas. Para excluir una, desmárcala en el árbol de carpetas de su disco, más arriba, o elige una sugerencia.',
+	'folders.no_exclusions': 'Sin exclusiones.',
+	'folders.removing': 'quitando del índice…',
+	'folders.include': 'Volver a incluir',
+	'folders.exclude': 'Excluir',
+	'folders.suggestions': 'Sugerencias',
+	'folders.suggestions_intro':
+		'Copias de seguridad, cachés, papeleras y dependencias de desarrollo encontradas en tus carpetas. Suelen contener copias a propósito e inflan los duplicados.',
+	'folders.kind.snapshots': 'instantáneas de copia de seguridad',
+	'folders.kind.cache': 'caché',
+	'folders.kind.trash': 'papelera',
+	'folders.kind.dev': 'dependencias de desarrollo',
+	'folders.sugg_dup': '{size} en duplicados ({pct})',
 	'folders.tree.unreadable': 'No se puede leer',
 	'folders.other': 'Otra ubicación (ruta)…',
 	'folders.followed': 'Carpetas seguidas',

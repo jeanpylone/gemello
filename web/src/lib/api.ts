@@ -370,7 +370,7 @@ export type FoldersView = {
 };
 
 /** How a folder relates to the folders kept up to date. */
-export type Coverage = 'folder' | 'inside' | 'contains' | null;
+export type Coverage = 'folder' | 'inside' | 'contains' | 'excluded' | null;
 
 export type BrowseDir = {
 	name: string;
@@ -379,6 +379,24 @@ export type BrowseDir = {
 	mount: boolean;
 	coverage: Coverage;
 	folder: number | null;
+	/** Itself excluded (not merely inside an excluded folder). */
+	exclusion: boolean;
+	/** Followed, with excluded folders below. */
+	partial: boolean;
+};
+
+export type Exclusions = {
+	exclusions: string[];
+	/** Excluded folders whose files are being removed from the index. */
+	removing: string[];
+};
+
+export type ExclusionSuggestion = {
+	path: string;
+	kind: 'snapshots' | 'cache' | 'trash' | 'dev';
+	bytes: number;
+	files: number;
+	dup_bytes: number;
 };
 
 export type BrowseView = {
@@ -496,6 +514,21 @@ export const api = {
 		if (!r.ok) throw new Error((await r.text()) || `${r.status} ${r.statusText}`);
 		return (await r.json()) as { id: number; path: string };
 	},
+	exclusions: () => get<Exclusions>('/api/exclusions'),
+	exclusionSuggestions: () => get<ExclusionSuggestion[]>('/api/exclusions/suggestions'),
+	exclude: async (path: string) => {
+		const r = await fetch('/api/exclusions', {
+			method: 'POST',
+			headers: { 'x-gemello': '1', 'content-type': 'application/json' },
+			body: JSON.stringify({ path })
+		});
+		if (r.status === 400) {
+			const e = (await r.json()) as { code: string; path: string | null; detail: string };
+			throw new FolderError(e.code, e.path, e.detail);
+		}
+		if (!r.ok) throw new Error((await r.text()) || `${r.status} ${r.statusText}`);
+	},
+	include: (path: string) => send('DELETE', '/api/exclusions', { path }),
 	removeFolder: (id: number, forget: boolean) =>
 		send('DELETE', `/api/folders/${id}?forget=${forget}`),
 	rescanFolders: () => post('/api/folders/rescan'),

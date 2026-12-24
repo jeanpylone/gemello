@@ -43,6 +43,14 @@ pub struct Root {
     pub path: PathBuf,
     /// Volume it must be on to be considered plugged in; `None`: any.
     pub fs_uuid: Option<String>,
+    /// Folders inside it left out (canonical paths): not scanned, not watched.
+    pub excludes: Vec<PathBuf>,
+}
+
+impl Root {
+    fn same_folder(&self, other: &Root) -> bool {
+        self.key == other.key && self.path == other.path && self.fs_uuid == other.fs_uuid
+    }
 }
 
 /// What the engine needs from its host.
@@ -173,6 +181,7 @@ pub struct Status {
 enum Msg {
     Reload,
     RescanAll,
+    Changed,
 }
 
 /// Handle on the background engine; dropping it stops the engine.
@@ -218,6 +227,12 @@ impl AutoScan {
     /// Rescan every folder now.
     pub fn rescan_all(&self) {
         let _ = self.tx.send(Msg::RescanAll);
+    }
+
+    /// The index changed outside the engine (files of an excluded folder
+    /// removed): analyse it again.
+    pub fn changed(&self) {
+        let _ = self.tx.send(Msg::Changed);
     }
 
     pub fn status(&self) -> Status {
@@ -311,6 +326,39 @@ impl RootState {
         }
     }
 
+    /// New exclusions: stop watching them. Folders followed again: only a
+    /// full scan (and new watches) brings them back.
+    fn set_excludes(&mut self, excludes: Vec<PathBuf>) {
+        let old = std::mem::replace(&mut self.root.excludes, excludes);
+        if old.iter().any(|e| !self.root.excludes.contains(e)) {
+            self.full_due = true;
+            self.watch = None;
+        }
+        let added: Vec<PathBuf> = self
+            .root
+            .excludes
+            .iter()
+            .filter(|e| !old.contains(e))
+            .cloned()
+            .collect();
+        if let Some(w) = self.watch.as_mut() {
+            let gone: Vec<PathBuf> = w
+                .dirs
+                .iter()
+                .filter(|d| added.iter().any(|e| d.starts_with(e)))
+                .cloned()
+                .collect();
+            for d in gone {
+                let _ = w.watcher.unwatch(&d);
+                w.dirs.remove(&d);
+            }
+        }
+        self.dirty
+            .retain(|d| !added.iter().any(|e| d.starts_with(e)));
+        self.moved
+            .retain(|d| !added.iter().any(|e| d.starts_with(e)));
+    }
+
     fn watched(&self) -> usize {
         self.watch.as_ref().map_or(0, |w| w.dirs.len())
     }
@@ -398,6 +446,7 @@ impl Engine {
             select! {
                 recv(rx) -> m => match m {
                     Ok(Msg::Reload) => self.reload(),
+                    Ok(Msg::Changed) => self.changed = true,
                     Ok(Msg::RescanAll) => {
                         for r in &mut self.roots {
                             r.full_due = true;
@@ -431,10 +480,13 @@ impl Engine {
 
     fn reload(&mut self) {
         let wanted = self.hooks.roots();
-        self.roots.retain(|r| wanted.contains(&r.root));
+        self.roots
+            .retain(|r| wanted.iter().any(|w| w.same_folder(&r.root)));
         for root in wanted {
-            if !self.roots.iter().any(|r| r.root == root) {
-                self.roots.push(RootState::new(root));
+            match self.roots.iter_mut().find(|r| r.root.same_folder(&root)) {
+                Some(r) if r.root.excludes != root.excludes => r.set_excludes(root.excludes),
+                Some(_) => {}
+                None => self.roots.push(RootState::new(root)),
             }
         }
         self.check_online();
@@ -463,6 +515,11 @@ impl Engine {
 
     fn excluded(&self, root: &Path, path: &Path) -> bool {
         self.settings.ignore.iter().any(|i| path.starts_with(i))
+            || self
+                .roots
+                .iter()
+                .find(|r| r.root.path == root)
+                .is_some_and(|r| r.root.excludes.iter().any(|e| path.starts_with(e)))
             || path
                 .strip_prefix(root)
                 .unwrap_or(Path::new(""))
@@ -597,6 +654,12 @@ impl Engine {
         }
         let opts = ScanOptions {
             shallow,
+            skip: self
+                .roots
+                .iter()
+                .find(|r| r.root.key == key)
+                .map(|r| r.root.excludes.clone())
+                .unwrap_or_default(),
             ..ScanOptions::default()
         };
         let mut result = Err("not run".to_string());
@@ -1001,6 +1064,7 @@ mod tests {
                 key: 7,
                 path: root.clone(),
                 fs_uuid: None,
+                excludes: Vec::new(),
             }],
             analyses: AtomicUsize::new(0),
         });
@@ -1049,6 +1113,7 @@ mod tests {
                 key: 8,
                 path: root.clone(),
                 fs_uuid: Some("uuid:not-this-one".into()),
+                excludes: Vec::new(),
             }],
             analyses: AtomicUsize::new(0),
         });
@@ -1075,6 +1140,7 @@ mod tests {
                 key: 1,
                 path: root.clone(),
                 fs_uuid: None,
+                excludes: Vec::new(),
             }],
             analyses: AtomicUsize::new(0),
         });
@@ -1104,6 +1170,7 @@ mod tests {
                 key: 1,
                 path: root.clone(),
                 fs_uuid: None,
+                excludes: Vec::new(),
             }],
             analyses: AtomicUsize::new(0),
         });

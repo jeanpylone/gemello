@@ -501,6 +501,28 @@ const messages: Messages = {
 	'folders.tree.mount': 'anderes Laufwerk',
 	'folders.tree.mount_title': 'Hier ist ein anderes Laufwerk eingehängt: Es wird separat gescannt.',
 	'folders.tree.followed': 'verfolgt',
+	'folders.tree.excluded': 'ausgeschlossen',
+	'folders.tree.exclude_title': 'Häkchen entfernen, um diesen Ordner aus dem Index herauszunehmen',
+	'folders.err.not_followed':
+		'Nur ein Ordner innerhalb eines verfolgten Ordners kann ausgeschlossen werden.',
+	'folders.exclude_confirm':
+		'{path} ausschließen? Seine Dateien werden aus dem Index entfernt (bei einem großen Ordner kann das einige Minuten dauern), und er wird weder gescannt noch überwacht. Sie können ihn jederzeit wieder einschließen.',
+	'folders.included': '{path} wird wieder verfolgt und gerade gescannt.',
+	'folders.exclusions': 'Ausschlüsse',
+	'folders.exclusions_intro':
+		'Aus den verfolgten Ordnern ausgenommene Ordner: weder indexiert noch überwacht. Um einen auszuschließen, entfernen Sie oben im Ordnerbaum seines Laufwerks das Häkchen oder wählen Sie einen Vorschlag.',
+	'folders.no_exclusions': 'Keine Ausschlüsse.',
+	'folders.removing': 'wird aus dem Index entfernt…',
+	'folders.include': 'Wieder einschließen',
+	'folders.exclude': 'Ausschließen',
+	'folders.suggestions': 'Vorschläge',
+	'folders.suggestions_intro':
+		'In Ihren Ordnern gefundene Backups, Caches, Papierkörbe und Entwicklungsabhängigkeiten. Sie enthalten meist absichtliche Kopien und blähen die Duplikate auf.',
+	'folders.kind.snapshots': 'Backup-Snapshots',
+	'folders.kind.cache': 'Cache',
+	'folders.kind.trash': 'Papierkorb',
+	'folders.kind.dev': 'Entwicklungsabhängigkeiten',
+	'folders.sugg_dup': '{size} in Duplikaten ({pct})',
 	'folders.tree.unreadable': 'Nicht lesbar',
 	'folders.other': 'Anderer Ort (Pfad)…',
 	'folders.followed': 'Verfolgte Ordner',

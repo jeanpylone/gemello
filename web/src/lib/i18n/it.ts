@@ -554,6 +554,28 @@ const messages: Messages = {
 	'folders.tree.mount': 'altro disco',
 	'folders.tree.mount_title': 'Qui è montato un altro disco: viene scansionato separatamente.',
 	'folders.tree.followed': 'seguita',
+	'folders.tree.excluded': 'esclusa',
+	'folders.tree.exclude_title': 'Deseleziona per lasciare questa cartella fuori dall’indice',
+	'folders.err.not_followed':
+		'Si può escludere solo una cartella che si trova in una cartella seguita.',
+	'folders.exclude_confirm':
+		'Escludere {path}? I suoi file escono dall’indice (può richiedere alcuni minuti per una cartella grande) e non viene più scansionata né monitorata. Puoi includerla di nuovo in qualsiasi momento.',
+	'folders.included': '{path} è di nuovo seguita: scansione in corso.',
+	'folders.exclusions': 'Esclusioni',
+	'folders.exclusions_intro':
+		'Cartelle lasciate fuori da quelle seguite: né indicizzate né monitorate. Per escluderne una, deselezionala nell’albero delle cartelle del suo disco qui sopra, oppure scegli un suggerimento.',
+	'folders.no_exclusions': 'Nessuna esclusione.',
+	'folders.removing': 'rimozione dall’indice…',
+	'folders.include': 'Includi di nuovo',
+	'folders.exclude': 'Escludi',
+	'folders.suggestions': 'Suggerimenti',
+	'folders.suggestions_intro':
+		'Backup, cache, cestini e dipendenze di sviluppo trovati nelle tue cartelle. Contengono per lo più copie volute e gonfiano i duplicati.',
+	'folders.kind.snapshots': 'snapshot di backup',
+	'folders.kind.cache': 'cache',
+	'folders.kind.trash': 'cestino',
+	'folders.kind.dev': 'dipendenze di sviluppo',
+	'folders.sugg_dup': '{size} in duplicati ({pct})',
 	'folders.tree.unreadable': 'Illeggibile',
 	'folders.other': 'Altra posizione (percorso)…',
 	'folders.followed': 'Cartelle seguite',

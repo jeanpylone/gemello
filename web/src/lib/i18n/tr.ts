@@ -497,6 +497,28 @@ const messages: Messages = {
 	'folders.tree.mount': 'başka disk',
 	'folders.tree.mount_title': 'Buraya başka bir disk bağlı: ayrı olarak taranır.',
 	'folders.tree.followed': 'takipte',
+	'folders.tree.excluded': 'hariç',
+	'folders.tree.exclude_title': 'Bu klasörü dizinin dışında bırakmak için işareti kaldırın',
+	'folders.err.not_followed':
+		'Yalnızca takip edilen bir klasörün içindeki bir klasör hariç tutulabilir.',
+	'folders.exclude_confirm':
+		'{path} hariç tutulsun mu? Dosyaları dizinden çıkarılır (büyük bir klasörde birkaç dakika sürebilir) ve artık taranmaz ya da izlenmez. İstediğiniz zaman yeniden dahil edebilirsiniz.',
+	'folders.included': '{path} yeniden takipte: taranıyor.',
+	'folders.exclusions': 'Hariç tutulanlar',
+	'folders.exclusions_intro':
+		'Takip edilen klasörlerin dışında bırakılan klasörler: ne dizinlenir ne izlenir. Birini hariç tutmak için yukarıda diskinin klasör ağacında işaretini kaldırın ya da bir öneri seçin.',
+	'folders.no_exclusions': 'Hariç tutulan yok.',
+	'folders.removing': 'dizinden kaldırılıyor…',
+	'folders.include': 'Yeniden dahil et',
+	'folders.exclude': 'Hariç tut',
+	'folders.suggestions': 'Öneriler',
+	'folders.suggestions_intro':
+		'Klasörlerinizde bulunan yedekler, önbellekler, çöp kutuları ve geliştirme bağımlılıkları. Çoğunlukla bilerek tutulan kopyalar içerirler ve yinelenenleri şişirirler.',
+	'folders.kind.snapshots': 'yedek anlık görüntüleri',
+	'folders.kind.cache': 'önbellek',
+	'folders.kind.trash': 'çöp kutusu',
+	'folders.kind.dev': 'geliştirme bağımlılıkları',
+	'folders.sugg_dup': '{size} yinelenen ({pct})',
 	'folders.tree.unreadable': 'Okunamıyor',
 	'folders.other': 'Başka bir konum (yol)…',
 	'folders.followed': 'Takip edilen klasörler',

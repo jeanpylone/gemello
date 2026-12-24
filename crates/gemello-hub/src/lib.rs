@@ -39,6 +39,8 @@ struct AppState {
     index: pool::Pool,
     /// Results derived from the analysis, kept until the next one.
     results: results::Results,
+    /// Excluded folders whose files are being removed from the index.
+    removing: Arc<Mutex<Vec<String>>>,
     index_path: PathBuf,
     /// Plans may be executed from the web UI (`--allow-actions`).
     allow_actions: bool,
@@ -294,6 +296,20 @@ fn empty_dirs(results: &results::Results, idx: &Index) -> Result<Arc<EmptyDirs>,
     results.get(idx, "empty".into(), |idx| report::empty_dirs(idx, 500))
 }
 
+/// Folders worth leaving out (backups, caches…), from the last analysis.
+async fn exclusion_suggestions(State(s): State<AppState>) -> Response {
+    let results = s.results.clone();
+    query(s, move |idx| {
+        // Depends on the exclusions too: computed again when they change.
+        let key = format!("suggestions/{:?}", gemello_core::folders::exclusions(idx)?);
+        let all = results.get(idx, key, |idx| {
+            gemello_core::folders::suggestions(idx, 50 << 20)
+        })?;
+        Ok(all.iter().take(30).cloned().collect::<Vec<_>>())
+    })
+    .await
+}
+
 /// When the web UI last asked for data (seconds since the epoch).
 static LAST_USE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -489,6 +505,13 @@ fn router(state: AppState) -> Router {
         .route("/api/folders/rescan", post(folders::rescan))
         .route("/api/folders/{id}", axum::routing::delete(folders::remove))
         .route("/api/fs", get(folders::browse))
+        .route(
+            "/api/exclusions",
+            get(folders::exclusions)
+                .post(folders::exclude)
+                .delete(folders::include),
+        )
+        .route("/api/exclusions/suggestions", get(exclusion_suggestions))
         .route("/api/disks", get(folders::disks))
         .route("/api/nodes", get(nodes::list).post(nodes::pair))
         .route("/api/nodes/{id}", axum::routing::delete(nodes::remove))
@@ -532,6 +555,7 @@ pub async fn serve(
     let state = AppState {
         index: pool::Pool::new(index_path.clone(), index),
         results: results::Results::default(),
+        removing: Arc::default(),
         index_path: index_path.clone(),
         allow_actions,
         job: Arc::new(Mutex::new(None)),

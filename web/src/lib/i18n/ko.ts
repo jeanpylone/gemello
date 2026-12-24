@@ -452,6 +452,27 @@ const messages: Messages = {
 	'folders.tree.mount_title':
 		'여기에 다른 디스크가 마운트되어 있습니다. 해당 디스크는 따로 스캔됩니다.',
 	'folders.tree.followed': '추적 중',
+	'folders.tree.excluded': '제외됨',
+	'folders.tree.exclude_title': '체크를 해제하면 이 폴더를 색인에서 제외합니다',
+	'folders.err.not_followed': '추적 중인 폴더 안의 폴더만 제외할 수 있습니다.',
+	'folders.exclude_confirm':
+		'{path}을(를) 제외할까요? 파일이 색인에서 제거되고(큰 폴더는 몇 분 걸릴 수 있음) 더 이상 스캔하거나 감시하지 않습니다. 언제든 다시 포함할 수 있습니다.',
+	'folders.included': '{path}을(를) 다시 추적합니다: 스캔 중입니다.',
+	'folders.exclusions': '제외 항목',
+	'folders.exclusions_intro':
+		'추적 중인 폴더에서 제외된 폴더로, 색인도 감시도 하지 않습니다. 폴더를 제외하려면 위의 해당 디스크 폴더 트리에서 체크를 해제하거나 제안을 선택하세요.',
+	'folders.no_exclusions': '제외 항목이 없습니다.',
+	'folders.removing': '색인에서 제거 중…',
+	'folders.include': '다시 포함',
+	'folders.exclude': '제외',
+	'folders.suggestions': '제안',
+	'folders.suggestions_intro':
+		'폴더에서 찾은 백업, 캐시, 휴지통, 개발 의존성입니다. 대부분 의도적으로 사본을 보관하며 중복 항목을 부풀립니다.',
+	'folders.kind.snapshots': '백업 스냅샷',
+	'folders.kind.cache': '캐시',
+	'folders.kind.trash': '휴지통',
+	'folders.kind.dev': '개발 의존성',
+	'folders.sugg_dup': '중복 {size} ({pct})',
 	'folders.tree.unreadable': '읽을 수 없음',
 	'folders.other': '다른 위치(경로)…',
 	'folders.followed': '추적 중인 폴더',

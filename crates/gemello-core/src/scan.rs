@@ -69,6 +69,8 @@ pub struct ScanOptions {
     /// Only re-list the root and the sub-folders that are new to the index
     /// (rescan of the folders a file system watcher reported as changed).
     pub shallow: bool,
+    /// Folders left out (canonical paths): neither listed nor kept.
+    pub skip: Vec<PathBuf>,
 }
 
 impl Default for ScanOptions {
@@ -78,6 +80,7 @@ impl Default for ScanOptions {
             excludes: Vec::new(),
             default_excludes: true,
             shallow: false,
+            skip: Vec::new(),
         }
     }
 }
@@ -147,7 +150,9 @@ pub fn scan(
         return Err(ScanError::NotADirectory(canon));
     }
     let loc = volume::locate(&canon).map_err(io_err)?;
-    let filter = Filter::new(opts, volume::nested_mount_points(&canon))?;
+    let mut skip = volume::nested_mount_points(&canon);
+    skip.extend(opts.skip.iter().cloned());
+    let filter = Filter::new(opts, skip)?;
 
     let node = index.local_node_id()?;
     let volume_id = index.upsert_volume(node, &loc.volume, &loc.mount.mount_point)?;
@@ -574,6 +579,41 @@ impl Writer<'_> {
         self.progress.removed.fetch_add(n as u64, Relaxed);
         Ok(())
     }
+}
+
+/// Like [`delete_subtree`], in transactions of a few thousand rows, so that
+/// removing millions of entries (an excluded backup folder) neither holds
+/// the index for minutes nor grows the journal by gigabytes.
+pub(crate) fn delete_subtree_batched(conn: &Connection, id: i64) -> Result<usize, rusqlite::Error> {
+    // Top-down order; deleted bottom-up (children before their parent).
+    let mut ids = vec![id];
+    {
+        let mut kids = conn.prepare_cached("SELECT id FROM entries WHERE parent_id = ?1")?;
+        let mut i = 0;
+        while i < ids.len() {
+            let found: Vec<i64> = kids
+                .query_map([ids[i]], |r| r.get(0))?
+                .collect::<Result<_, _>>()?;
+            ids.extend(found);
+            i += 1;
+        }
+    }
+    let mut del = conn.prepare_cached("DELETE FROM entries WHERE id = ?1")?;
+    for chunk in ids.rchunks(5000) {
+        conn.execute_batch("BEGIN")?;
+        let res = chunk
+            .iter()
+            .rev()
+            .try_for_each(|id| del.execute([id]).map(|_| ()));
+        match res {
+            Ok(()) => conn.execute_batch("COMMIT")?,
+            Err(e) => {
+                let _ = conn.execute_batch("ROLLBACK");
+                return Err(e);
+            }
+        }
+    }
+    Ok(ids.len())
 }
 
 /// Deletes an entry and all its descendants; returns the number of rows.

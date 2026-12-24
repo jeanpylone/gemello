@@ -5,6 +5,8 @@
 		type Activity,
 		type BrowseDir,
 		type Disk,
+		type ExclusionSuggestion,
+		type Exclusions,
 		type Folder,
 		type FoldersView
 	} from '#lib/api.ts';
@@ -23,6 +25,23 @@
 	let trees = $state<Record<string, BrowseDir[] | null>>({});
 	/** Bumped after every change so open trees reload. */
 	let version = $state(0);
+	let excl = $state<Exclusions | null>(null);
+	let suggestions = $state<ExclusionSuggestion[] | null>(null);
+
+	async function refreshExclusions() {
+		try {
+			excl = await api.exclusions();
+		} catch (e) {
+			error = (e as Error).message;
+		}
+	}
+	async function refreshSuggestions() {
+		try {
+			suggestions = await api.exclusionSuggestions();
+		} catch {
+			suggestions = [];
+		}
+	}
 
 	async function refresh() {
 		try {
@@ -44,14 +63,23 @@
 	$effect(() => {
 		refresh();
 		refreshDisks();
+		refreshExclusions();
+		refreshSuggestions();
 	});
 
 	// Faster while something happens.
 	const busy = $derived(
-		!!view && (!!view.activity || view.folders.some((f) => f.pending || f.mode === 'pending'))
+		(!!view && (!!view.activity || view.folders.some((f) => f.pending || f.mode === 'pending'))) ||
+			!!excl?.removing.length
 	);
 	$effect(() => {
-		const timer = setInterval(refresh, busy ? 1500 : 10000);
+		const timer = setInterval(
+			() => {
+				refresh();
+				if (excl?.removing.length) refreshExclusions();
+			},
+			busy ? 1500 : 10000
+		);
 		return () => clearInterval(timer);
 	});
 
@@ -60,13 +88,43 @@
 			if (e.code === 'not_a_folder') return t('folders.err.not_a_folder');
 			if (e.code === 'inside') return t('folders.err.inside', { path: e.path ?? '' });
 			if (e.code === 'unreachable') return t('folders.err.unreachable');
+			if (e.code === 'not_followed') return t('folders.err.not_followed');
 		}
 		return (e as Error).message;
 	}
 
 	async function changed() {
 		version++;
-		await Promise.all([refresh(), refreshDisks()]);
+		await Promise.all([refresh(), refreshDisks(), refreshExclusions()]);
+	}
+
+	/** Leaves a folder inside a followed one out of the index. */
+	async function excludePath(p: string) {
+		if (!confirm(t('folders.exclude_confirm', { path: p }))) return false;
+		error = null;
+		try {
+			await api.exclude(p);
+			if (suggestions) suggestions = suggestions.filter((s) => !s.path.startsWith(p));
+			await changed();
+			return true;
+		} catch (e) {
+			error = folderError(e);
+			return false;
+		}
+	}
+
+	async function includePath(p: string) {
+		error = null;
+		try {
+			await api.include(p);
+			message = t('folders.included', { path: p });
+			await changed();
+			refreshSuggestions();
+			return true;
+		} catch (e) {
+			error = (e as Error).message;
+			return false;
+		}
 	}
 
 	async function addPath(p: string) {
@@ -106,11 +164,17 @@
 	}
 
 	async function toggle(dir: BrowseDir, on: boolean) {
-		if (on) {
-			if (!(await addPath(dir.path))) version++;
+		let done = true;
+		if (on && dir.coverage === 'excluded') {
+			done = await includePath(dir.path);
+		} else if (on) {
+			done = await addPath(dir.path);
 		} else if (dir.folder !== null) {
-			if (!(await stop(dir.folder, dir.path))) version++;
+			done = await stop(dir.folder, dir.path);
+		} else if (dir.coverage === 'inside') {
+			done = await excludePath(dir.path);
 		}
+		if (!done) version++;
 	}
 
 	async function openTree(d: Disk) {
@@ -348,7 +412,79 @@
 	{/if}
 {/if}
 
+<h2 class="section">{t('folders.exclusions')}</h2>
+<p class="lead hint">{t('folders.exclusions_intro')}</p>
+{#if excl?.exclusions.length}
+	<div class="card excl">
+		{#each excl.exclusions as p (p)}
+			<div class="xrow">
+				<span class="mono path">{p}</span>
+				{#if excl.removing.includes(p)}
+					<span class="badge pending">{t('folders.removing')}</span>
+				{/if}
+				<button onclick={() => includePath(p)}>{t('folders.include')}</button>
+			</div>
+		{/each}
+	</div>
+{:else if excl}
+	<p class="hint">{t('folders.no_exclusions')}</p>
+{/if}
+
+{#if suggestions?.length}
+	<h3 class="sub-section">{t('folders.suggestions')}</h3>
+	<p class="lead hint">{t('folders.suggestions_intro')}</p>
+	<div class="card excl">
+		{#each suggestions as sg (sg.path)}
+			<div class="xrow">
+				<div class="what">
+					<span class="mono path">{sg.path}</span>
+					<span class="hint num"
+						>{t(`folders.kind.${sg.kind}`)} · {bytes(sg.bytes)} · {t('common.files', {
+							n: sg.files
+						})}{#if sg.dup_bytes}{' · '}<span class="dupt"
+								>{t('folders.sugg_dup', {
+									size: bytes(sg.dup_bytes),
+									pct: percent(sg.dup_bytes, sg.bytes)
+								})}</span
+							>{/if}</span
+					>
+				</div>
+				<button onclick={() => excludePath(sg.path)}>{t('folders.exclude')}</button>
+			</div>
+		{/each}
+	</div>
+{/if}
+
 <style>
+	.sub-section {
+		font-size: 14px;
+		margin: 20px 0 4px;
+	}
+	.excl {
+		padding: 4px 0;
+	}
+	.xrow {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 8px 16px;
+		border-bottom: 1px solid var(--border);
+	}
+	.xrow:last-child {
+		border-bottom: none;
+	}
+	.xrow .path {
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
+		font-size: 13px;
+	}
+	.xrow .what {
+		flex: 1;
+	}
+	.dupt {
+		color: var(--dup);
+	}
 	.title {
 		display: flex;
 		align-items: flex-start;

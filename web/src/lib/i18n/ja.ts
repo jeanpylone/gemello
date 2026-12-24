@@ -456,6 +456,27 @@ const messages: Messages = {
 	'folders.tree.mount_title':
 		'ここには別のディスクがマウントされています。そのディスクは個別にスキャンされます。',
 	'folders.tree.followed': '追跡中',
+	'folders.tree.excluded': '除外',
+	'folders.tree.exclude_title': 'チェックを外すとこのフォルダーをインデックスから外します',
+	'folders.err.not_followed': '除外できるのは追跡中のフォルダー内にあるフォルダーだけです。',
+	'folders.exclude_confirm':
+		'{path} を除外しますか？ファイルはインデックスから削除され（大きなフォルダーでは数分かかることがあります）、スキャンも監視もされなくなります。いつでも再び含めることができます。',
+	'folders.included': '{path} を再び追跡しています：スキャン中です。',
+	'folders.exclusions': '除外したフォルダー',
+	'folders.exclusions_intro':
+		'追跡中のフォルダーから外したフォルダーです。インデックスも監視もされません。除外するには、上のディスクのフォルダーツリーでチェックを外すか、候補を選んでください。',
+	'folders.no_exclusions': '除外はありません。',
+	'folders.removing': 'インデックスから削除中…',
+	'folders.include': '再び含める',
+	'folders.exclude': '除外',
+	'folders.suggestions': '候補',
+	'folders.suggestions_intro':
+		'フォルダー内で見つかったバックアップ、キャッシュ、ゴミ箱、開発用の依存関係です。多くは意図的なコピーを含み、重複を水増しします。',
+	'folders.kind.snapshots': 'バックアップのスナップショット',
+	'folders.kind.cache': 'キャッシュ',
+	'folders.kind.trash': 'ゴミ箱',
+	'folders.kind.dev': '開発用の依存関係',
+	'folders.sugg_dup': '重複 {size}（{pct}）',
 	'folders.tree.unreadable': '読み取れません',
 	'folders.other': '別の場所（パス）…',
 	'folders.followed': '追跡中のフォルダー',

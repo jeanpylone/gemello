@@ -4,8 +4,9 @@
 	import FolderTree from './FolderTree.svelte';
 
 	/**
-	 * One folder of a disk, with a checkbox to keep it up to date and its
-	 * sub-folders loaded when opened.
+	 * One folder of a disk, with a checkbox to keep it up to date (or, inside
+	 * a followed folder, to leave it out) and its sub-folders loaded when
+	 * opened.
 	 */
 	let {
 		dir,
@@ -37,9 +38,11 @@
 	});
 
 	const checked = $derived(dir.coverage === 'folder' || dir.coverage === 'inside');
+	/** Inside an excluded folder: follows its fate. */
+	const locked = $derived(dir.coverage === 'excluded' && !dir.exclusion);
 	let box = $state<HTMLInputElement>();
 	$effect(() => {
-		if (box) box.indeterminate = dir.coverage === 'contains';
+		if (box) box.indeterminate = dir.coverage === 'contains' || dir.partial;
 	});
 	let busy = $state(false);
 
@@ -63,13 +66,14 @@
 			aria-label={open ? t('folders.tree.close') : t('folders.tree.open')}
 			onclick={() => (open = !open)}>{open ? '▾' : '▸'}</button
 		>
-		<label class={{ dim: dir.coverage === 'inside' }}>
+		<label class={{ dim: dir.coverage === 'excluded' }}>
 			<input
 				type="checkbox"
 				bind:this={box}
 				{checked}
-				disabled={busy || dir.coverage === 'inside'}
+				disabled={busy || locked}
 				onchange={change}
+				title={dir.coverage === 'inside' ? t('folders.tree.exclude_title') : undefined}
 			/>
 			<span class="name">{dir.name}</span>
 		</label>
@@ -77,6 +81,7 @@
 				>{t('folders.tree.mount')}</span
 			>{/if}
 		{#if dir.coverage === 'folder'}<span class="badge ok">{t('folders.tree.followed')}</span>{/if}
+		{#if dir.exclusion}<span class="badge">{t('folders.tree.excluded')}</span>{/if}
 	</div>
 	{#if open}
 		{#if failed}
