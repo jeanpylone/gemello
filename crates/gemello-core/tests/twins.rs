@@ -425,3 +425,250 @@ fn cart_fill_and_execute() {
     );
     assert!(cart::view(&idx).unwrap().plan.is_none());
 }
+
+#[test]
+fn folder_roles() {
+    use gemello_core::cart::{self, Addition};
+    use gemello_core::plan::{self, Action, PlanOptions};
+    use gemello_core::roles::{self, Role};
+
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, d: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, d).unwrap();
+    };
+    let (a, b, c, d) = (
+        data(3, 100_000),
+        data(5, 50_000),
+        data(7, 30_000),
+        data(9, 20_000),
+    );
+    w("Photos/a.jpg", &a);
+    w("Photos/b.jpg", &b);
+    w("Backup/Photos/a.jpg", &a);
+    w("Backup/Photos/b.jpg", &b);
+    w("Work/c.txt", &c);
+    w("Downloads/Work/c.txt", &c);
+    w("Ref/d.bin", &d);
+    w("Copy/d.bin", &d);
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+
+    let twins = twins::find_twins(
+        &idx,
+        &TwinOptions {
+            min_bytes: 1,
+            min_files: 1,
+        },
+    )
+    .unwrap();
+    let dir = |name: &str| {
+        twins
+            .iter()
+            .flat_map(|g| &g.dirs)
+            .find(|d| slashes(&d.path).ends_with(name))
+            .unwrap_or_else(|| panic!("{name}"))
+            .entry_id
+    };
+    let before = report::reclaim(&idx).unwrap();
+    assert_eq!(before.reclaimable, 200_000);
+
+    roles::set(
+        &idx,
+        dir("/Backup/Photos"),
+        Role::Backup,
+        Some(dir("root/Photos")),
+    )
+    .unwrap();
+    roles::set(&idx, dir("/Downloads/Work"), Role::Transit, None).unwrap();
+    roles::set(&idx, dir("/Copy"), Role::Reference, None).unwrap();
+    assert_eq!(roles::list(&idx).unwrap().len(), 3);
+
+    // Backups are wanted copies: not waste.
+    let after = report::reclaim(&idx).unwrap();
+    assert_eq!(after.reclaimable, 50_000);
+    assert_eq!(after.expected, 150_000);
+
+    // Nor offered for removal.
+    let photos = twins
+        .iter()
+        .find(|g| {
+            g.dirs
+                .iter()
+                .any(|d| slashes(&d.path).ends_with("/Backup/Photos"))
+        })
+        .unwrap();
+    let r = cart::add(
+        &idx,
+        &Addition::Folders {
+            entries: photos.dirs.iter().map(|d| d.entry_id).collect(),
+        },
+    )
+    .unwrap();
+    assert!(!r.added);
+
+    let mut idx = idx;
+    let id = plan::create(
+        &mut idx,
+        &PlanOptions {
+            action: Action::Quarantine,
+            twins_min_size: Some(1),
+            dupes_min_size: Some(1),
+            included_min_size: None,
+            rules: serde_json::from_str("{}").unwrap(),
+        },
+    )
+    .unwrap();
+    let items = plan::items(&idx, id).unwrap();
+    let kept = |name: &str| {
+        items
+            .iter()
+            .find(|i| i.op == "keep" && slashes(&i.path).ends_with(name))
+            .unwrap_or_else(|| panic!("{name} not kept: {items:#?}"))
+            .reason
+            .clone()
+            .unwrap()
+    };
+    // The reference wins over the copy-like name; transit copies go first.
+    assert_eq!(kept("/Copy"), "reference");
+    assert_eq!(kept("root/Work"), "others_in_transit");
+    assert!(
+        !items
+            .iter()
+            .any(|i| slashes(&i.path).contains("/Backup/") || slashes(&i.path).ends_with("/Photos")),
+        "backups are left alone"
+    );
+}
+
+#[test]
+fn role_alerts_and_suggestions() {
+    use gemello_core::alerts::{self, AlertKind};
+    use gemello_core::roles::{self, Role};
+    use std::time::{Duration, SystemTime};
+
+    // Suggestions skip hidden folders: not `.tmpXXXX`.
+    let tmp = tempfile::Builder::new()
+        .prefix("gemello")
+        .tempdir()
+        .unwrap();
+    let root = tmp.path().join("root");
+    let old = SystemTime::now() - Duration::from_secs(3 * 86_400);
+    let w = |rel: &str, d: &[u8], aged: bool| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(&p, d).unwrap();
+        if aged {
+            fs::File::options()
+                .write(true)
+                .open(&p)
+                .unwrap()
+                .set_modified(old)
+                .unwrap();
+        }
+    };
+    // A sync that drifted.
+    w("Sync/same.txt", &data(1, 1000), true);
+    w("NAS/same.txt", &data(1, 1000), true);
+    w("Sync/only_here.txt", &data(2, 1100), true);
+    w("NAS/only_there.txt", &data(3, 1200), true);
+    w("Sync/fresh.txt", &data(4, 1300), false);
+    w("Sync/changed.txt", &data(5, 1400), true);
+    w("NAS/changed.txt", &data(6, 1400), true);
+    w("Sync/.stfolder/x", b"", false);
+    // A backup missing a file.
+    w("Src/kept.bin", &data(7, 2000), true);
+    w("Src/lost.bin", &data(8, 2100), true);
+    w("Bk/kept.bin", &data(7, 2000), true);
+    // Important files, one of them unique.
+    w("Imp/unique.bin", &data(9, 3000), true);
+    w("Imp/shared.bin", &data(10, 3100), true);
+    w("Elsewhere/shared.bin", &data(10, 3100), true);
+    w("Downloads/a.zip", &data(11, 3200), false);
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+
+    let dir = |rel: &str| {
+        report::search(&idx, rel.rsplit('/').next().unwrap(), 50)
+            .unwrap()
+            .into_iter()
+            .find(|h| h.is_dir && slashes(&h.path).ends_with(&format!("root/{rel}")))
+            .unwrap_or_else(|| panic!("{rel}"))
+            .entry_id
+    };
+
+    // Suggestions before any role.
+    let s = alerts::suggestions(&idx).unwrap();
+    let sugg = |rel: &str| {
+        s.iter()
+            .find(|x| slashes(&x.path).ends_with(&format!("root/{rel}")))
+    };
+    assert_eq!(
+        sugg("Sync").map(|x| (x.role, x.because)),
+        Some((Role::Sync, "syncthing"))
+    );
+    assert_eq!(sugg("Downloads").map(|x| x.role), Some(Role::Transit));
+
+    roles::set(&idx, dir("Sync"), Role::Sync, Some(dir("NAS"))).unwrap();
+    roles::set(&idx, dir("Bk"), Role::Backup, Some(dir("Src"))).unwrap();
+    roles::set(&idx, dir("Imp"), Role::Important, None).unwrap();
+    let s = alerts::suggestions(&idx).unwrap();
+    assert!(!s.iter().any(|x| slashes(&x.path).ends_with("root/Sync")));
+
+    let a = alerts::alerts(&idx).unwrap();
+    let get = |k: AlertKind| {
+        a.iter()
+            .find(|x| x.kind == k)
+            .unwrap_or_else(|| panic!("{k:?}: {a:#?}"))
+    };
+    let one = get(AlertKind::SyncOneSided);
+    assert_eq!((one.here, one.there), (1, 1), "{one:#?}");
+    assert_eq!(get(AlertKind::SyncDiverged).samples, vec!["changed.txt"]);
+    assert_eq!(get(AlertKind::BackupMissing).samples, vec!["lost.bin"]);
+    let single = get(AlertKind::SingleCopy);
+    assert_eq!(
+        (single.here, single.there),
+        (1, 1),
+        "unique, and shared on this machine only"
+    );
+}
+
+#[test]
+fn twin_snapshots_share_their_space() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("root");
+    let (a, b) = (data(3, 40_000), data(5, 60_000));
+    for d in ["snap1", "snap2", "copy"] {
+        fs::create_dir_all(root.join(d)).unwrap();
+    }
+    fs::write(root.join("snap1/a.bin"), &a).unwrap();
+    fs::write(root.join("snap1/b.bin"), &b).unwrap();
+    // A snapshot: the same files, hard linked.
+    fs::hard_link(root.join("snap1/a.bin"), root.join("snap2/a.bin")).unwrap();
+    fs::hard_link(root.join("snap1/b.bin"), root.join("snap2/b.bin")).unwrap();
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+    let only_snapshots = twins::find_twins(
+        &idx,
+        &TwinOptions {
+            min_bytes: 1,
+            min_files: 1,
+        },
+    )
+    .unwrap();
+    // Two snapshots are one physical copy: nothing to reclaim.
+    assert!(only_snapshots.iter().all(|g| g.reclaimable == 0));
+
+    // A real copy next to them: removing it (or both snapshots) frees it once.
+    fs::write(root.join("copy/a.bin"), &a).unwrap();
+    fs::write(root.join("copy/b.bin"), &b).unwrap();
+    let idx = index_of(&root, &tmp.path().join("i2.db"));
+    let g = twins::find_twins(
+        &idx,
+        &TwinOptions {
+            min_bytes: 1,
+            min_files: 1,
+        },
+    )
+    .unwrap();
+    assert_eq!(g[0].dirs.len(), 3);
+    assert_eq!(g[0].reclaimable, 100_000);
+}

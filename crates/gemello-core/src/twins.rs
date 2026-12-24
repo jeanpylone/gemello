@@ -42,6 +42,9 @@ struct Dir {
     bytes: u64,
     files: u64,
     dup_bytes: u64,
+    /// Bytes of files with other hard links: removing this folder does not
+    /// free them (timeshift-like snapshots share most of their files).
+    linked_bytes: u64,
     strict: Digest,
 }
 
@@ -96,6 +99,7 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
                 bytes: 0,
                 files: 0,
                 dup_bytes: 0,
+                linked_bytes: 0,
                 strict: [0; 32],
             });
         }
@@ -109,7 +113,7 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
     let mut file_count = 0u64;
     {
         let mut stmt = conn.prepare(
-            "SELECT id, parent_id, name, kind, size, full_h FROM entries
+            "SELECT id, parent_id, name, kind, size, full_h, nlink FROM entries
              WHERE kind IN (0, 2) ORDER BY parent_id, name",
         )?;
         let mut rows = stmt.query([])?;
@@ -150,6 +154,9 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
                     if full.is_some_and(|f| dup.contains(&f)) {
                         d.dup_bytes += size;
                     }
+                    if r.get::<_, Option<i64>>(6)?.is_some_and(|n| n > 1) {
+                        d.linked_bytes += size;
+                    }
                     file_count += 1;
                 }
                 Some(Kind::Symlink) => {
@@ -183,11 +190,12 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
         let mut h = blake3::Hasher::new();
         h.update(b"D");
         h.update(&dirs[i].files_part.unwrap_or([0; 32]));
-        let (mut content, mut bytes, mut files, mut dup_bytes) = (
+        let (mut content, mut bytes, mut files, mut dup_bytes, mut linked) = (
             dirs[i].content,
             dirs[i].bytes,
             dirs[i].files,
             dirs[i].dup_bytes,
+            dirs[i].linked_bytes,
         );
         for &c in &children[i] {
             let c = &dirs[c];
@@ -198,10 +206,12 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
             bytes += c.bytes;
             files += c.files;
             dup_bytes += c.dup_bytes;
+            linked += c.linked_bytes;
         }
         let d = &mut dirs[i];
         d.strict = *h.finalize().as_bytes();
-        (d.content, d.bytes, d.files, d.dup_bytes) = (content, bytes, files, dup_bytes);
+        (d.content, d.bytes, d.files, d.dup_bytes, d.linked_bytes) =
+            (content, bytes, files, dup_bytes, linked);
     }
 
     // Persist.
@@ -209,8 +219,8 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
     conn.execute_batch("BEGIN; DELETE FROM dir_digests;")?;
     {
         let mut stmt = conn.prepare(
-            "INSERT INTO dir_digests (entry_id, strict_h, content_h, total_bytes, file_count, dup_bytes, analysis_rev)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            "INSERT INTO dir_digests (entry_id, strict_h, content_h, total_bytes, file_count, dup_bytes, analysis_rev, linked_bytes)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
         )?;
         for d in &dirs {
             stmt.execute(params![
@@ -220,7 +230,8 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
                 d.bytes as i64,
                 d.files as i64,
                 d.dup_bytes as i64,
-                rev
+                rev,
+                d.linked_bytes as i64
             ])?;
         }
     }
@@ -324,6 +335,8 @@ struct Member {
     id: i64,
     volume_id: i64,
     strict: Vec<u8>,
+    /// Bytes not freed by removing it (hard links).
+    linked: u64,
 }
 
 /// Groups of twin folders, largest reclaimable space first.
@@ -334,7 +347,8 @@ struct Member {
 pub fn find_twins(index: &Index, opts: &TwinOptions) -> Result<Vec<TwinGroup>, IndexError> {
     let conn = &index.conn;
     let mut stmt = conn.prepare(
-        "SELECT d.entry_id, e.volume_id, d.content_h, d.strict_h, d.total_bytes, d.file_count
+        "SELECT d.entry_id, e.volume_id, d.content_h, d.strict_h, d.total_bytes, d.file_count,
+                d.linked_bytes
          FROM dir_digests d JOIN entries e ON e.id = d.entry_id
          WHERE d.file_count >= ?2 AND d.total_bytes >= ?1 AND d.content_h IN (
            SELECT content_h FROM dir_digests
@@ -351,6 +365,7 @@ pub fn find_twins(index: &Index, opts: &TwinOptions) -> Result<Vec<TwinGroup>, I
                     id: r.get(0)?,
                     volume_id: r.get(1)?,
                     strict: r.get(3)?,
+                    linked: r.get::<_, i64>(6)?.max(0) as u64,
                 },
                 r.get::<_, Vec<u8>>(2)?,
                 r.get::<_, i64>(4)? as u64,
@@ -439,6 +454,12 @@ pub fn find_twins(index: &Index, opts: &TwinOptions) -> Result<Vec<TwinGroup>, I
         } else {
             TwinKind::SameContent
         };
+        // Hard-linked files take space once: each copy owns its unlinked
+        // bytes, and the linked ones count as one more copy (snapshots of
+        // one another are a single physical copy). One copy is kept.
+        let unlinked: u64 = kept.iter().map(|m| bytes.saturating_sub(m.linked)).sum();
+        let linked = kept.iter().map(|m| m.linked.min(bytes)).max().unwrap_or(0);
+        let reclaimable = (unlinked + linked).saturating_sub(bytes);
         let mut dirs = Vec::with_capacity(kept.len());
         for (m, &variant) in kept.iter().zip(&kinds) {
             let rel = resolver.dir(m.id)?;
@@ -459,7 +480,7 @@ pub fn find_twins(index: &Index, opts: &TwinOptions) -> Result<Vec<TwinGroup>, I
             kind,
             bytes,
             files,
-            reclaimable: bytes * (dirs.len() as u64 - 1),
+            reclaimable,
             dirs,
         });
     }

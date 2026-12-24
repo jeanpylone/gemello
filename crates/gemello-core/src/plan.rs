@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::dupes;
 use crate::index::{Index, IndexError};
+use crate::roles::{Role, Roles};
 use crate::twins::{self, TwinGroup, TwinOptions};
 use crate::util::now_secs;
 
@@ -96,6 +97,9 @@ pub struct PlanItem {
     pub status: String,
     pub message: Option<String>,
     pub dst: Option<String>,
+    /// Kept copy: why this one (`reference`, `preferred`, `oldest`…;
+    /// `chosen` when picked by hand).
+    pub reason: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -146,9 +150,24 @@ pub(crate) struct Guard {
     pub(crate) removed_dirs: HashSet<String>,
     kept_dirs: HashSet<String>,
     kept_ancestors: HashSet<String>,
+    /// Folder roles: protected folders are never removed, wanted copies
+    /// are left alone, transit copies go first.
+    pub(crate) roles: Roles,
 }
 
 impl Guard {
+    pub(crate) fn with_roles(roles: Roles) -> Self {
+        Self {
+            roles,
+            ..Self::default()
+        }
+    }
+
+    /// `m` may be removed: it holds no kept folder and no protected one.
+    pub(crate) fn can_remove(&self, m: &Member) -> bool {
+        !self.holds_keeper(&m.path) && !self.roles.shields(m.volume_id, &m.path)
+    }
+
     /// Inside (or equal to) a folder already removed by the plan.
     pub(crate) fn is_removed(&self, path: &str) -> bool {
         Path::new(path)
@@ -216,9 +235,77 @@ pub fn looks_like_copy(path: &str) -> bool {
 /// `(mtime, dev, inode)` of an entry.
 pub(crate) type EntryMeta = (i64, Option<i64>, Option<i64>);
 
-pub(crate) type RankKey = (usize, u8, u8, u8, i128, usize, usize, String);
+pub(crate) type RankKey = (u8, usize, u8, u8, u8, i128, usize, usize, String);
+
+/// Why the kept copy was chosen: the first criterion that set it apart from
+/// the next best copy.
+fn reason(keeper: &RankKey, next: &RankKey, rules: &Rules) -> &'static str {
+    if keeper.0 != next.0 {
+        return if keeper.0 == 0 {
+            "reference"
+        } else {
+            "others_in_transit"
+        };
+    }
+    if keeper.1 != next.1 {
+        return "preferred";
+    }
+    if keeper.2 != next.2 {
+        return "others_avoided";
+    }
+    if keeper.3 != next.3 {
+        return "in_kept_folder";
+    }
+    if keeper.4 != next.4 {
+        return "not_a_copy_name";
+    }
+    if keeper.5 != next.5 {
+        return match rules.tie {
+            Tie::Oldest => "oldest",
+            Tie::Newest => "newest",
+            Tie::Shortest => "shortest",
+        };
+    }
+    if keeper.6 != next.6 || keeper.7 != next.7 {
+        return "shortest";
+    }
+    "first"
+}
+
+/// The copy to keep among `members` (wanted copies left aside), why, and
+/// the copies that may be removed (hard links not yet deduplicated).
+pub(crate) fn choose(
+    mut members: Vec<Member>,
+    rules: &Rules,
+    guard: &Guard,
+) -> Option<(Member, &'static str, Vec<Member>)> {
+    members.retain(|m| {
+        !guard
+            .roles
+            .of(m.volume_id, &m.path)
+            .is_some_and(Role::expected)
+    });
+    if members.len() < 2 {
+        return None;
+    }
+    let mut ranked: Vec<(RankKey, Member)> = members
+        .into_iter()
+        .map(|m| (rank(&m, rules, guard), m))
+        .collect();
+    ranked.sort_by(|a, b| a.0.cmp(&b.0));
+    let why = reason(&ranked[0].0, &ranked[1].0, rules);
+    let mut it = ranked.into_iter().map(|(_, m)| m);
+    let keeper = it.next()?;
+    let removable: Vec<Member> = it.filter(|m| guard.can_remove(m)).collect();
+    (!removable.is_empty()).then_some((keeper, why, removable))
+}
 
 pub(crate) fn rank(m: &Member, rules: &Rules, guard: &Guard) -> RankKey {
+    let role = match guard.roles.of(m.volume_id, &m.path) {
+        Some(Role::Reference) => 0,
+        Some(Role::Transit) => 2,
+        _ => 1,
+    };
     let prefer = rules
         .prefer
         .iter()
@@ -234,6 +321,7 @@ pub(crate) fn rank(m: &Member, rules: &Rules, guard: &Guard) -> RankKey {
     };
     let depth = m.path.matches(['/', '\\']).count();
     (
+        role,
         prefer,
         avoid,
         outside_kept,
@@ -293,10 +381,16 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
     )?;
     let plan_id = tx.last_insert_rowid();
     let mut insert = tx.prepare(
-        "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime, reason)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
     )?;
-    let mut emit = |grp: i64, kind: &str, op: &str, m: &Member, is_dir: bool, bytes: u64| {
+    let mut emit = |grp: i64,
+                    kind: &str,
+                    op: &str,
+                    m: &Member,
+                    is_dir: bool,
+                    bytes: u64,
+                    reason: Option<&str>| {
         insert
             .execute(params![
                 plan_id,
@@ -308,12 +402,13 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                 m.path,
                 is_dir,
                 bytes as i64,
-                m.mtime
+                m.mtime,
+                reason
             ])
             .map(|_| ())
     };
 
-    let mut guard = Guard::default();
+    let mut guard = Guard::with_roles(Roles::load(index)?);
     let mut grp = 0i64;
 
     for g in &twin_groups {
@@ -333,22 +428,15 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                 });
             }
         }
-        if members.len() < 2 {
+        let Some((keeper, why, removable)) = choose(members, &opts.rules, &guard) else {
             continue;
-        }
-        members.sort_by_cached_key(|m| rank(m, &opts.rules, &guard));
-        let mut it = members.into_iter();
-        let keeper = it.next().expect("len >= 2");
-        let removable: Vec<Member> = it.filter(|m| !guard.holds_keeper(&m.path)).collect();
-        if removable.is_empty() {
-            continue;
-        }
+        };
         grp += 1;
         guard.keep_dir(&keeper.path);
-        emit(grp, "twin", "keep", &keeper, true, g.bytes)?;
+        emit(grp, "twin", "keep", &keeper, true, g.bytes, Some(why))?;
         for m in removable {
             guard.removed_dirs.insert(m.path.clone());
-            emit(grp, "twin", "quarantine", &m, true, g.bytes)?;
+            emit(grp, "twin", "quarantine", &m, true, g.bytes, None)?;
         }
     }
     drop(twin_groups);
@@ -383,6 +471,11 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                 || guard.is_removed(&inc.dir.path)
                 || guard.is_removed(&c.path)
                 || guard.holds_keeper(&inc.dir.path)
+                || guard.roles.shields(inc.dir.volume_id, &inc.dir.path)
+                || guard
+                    .roles
+                    .of(inc.dir.volume_id, &inc.dir.path)
+                    .is_some_and(Role::expected)
             {
                 continue;
             }
@@ -409,8 +502,24 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
             };
             guard.keep_dir(&keeper.path);
             guard.removed_dirs.insert(removed.path.clone());
-            emit(grp, "included", "keep", &keeper, true, inc.container_bytes)?;
-            emit(grp, "included", "quarantine", &removed, true, inc.bytes)?;
+            emit(
+                grp,
+                "included",
+                "keep",
+                &keeper,
+                true,
+                inc.container_bytes,
+                Some("container"),
+            )?;
+            emit(
+                grp,
+                "included",
+                "quarantine",
+                &removed,
+                true,
+                inc.bytes,
+                None,
+            )?;
         }
     }
 
@@ -435,18 +544,15 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                         });
                     }
                 }
-                if members.len() < 2 {
+                let Some((keeper, why, rest)) = choose(members, &opts.rules, &guard) else {
                     continue;
-                }
-                members.sort_by_cached_key(|m| rank(m, &opts.rules, &guard));
-                let mut it = members.into_iter();
-                let keeper = it.next().expect("len >= 2");
+                };
                 let mut seen_phys: HashSet<(i64, i64, i64)> = HashSet::new();
                 if let Some(p) = keeper.phys {
                     seen_phys.insert((keeper.volume_id, p.0, p.1));
                 }
                 let mut removable = Vec::new();
-                for m in it {
+                for m in rest {
                     // Already a hard link of a copy we keep or remove: nothing to gain.
                     if let Some(p) = m.phys
                         && !seen_phys.insert((m.volume_id, p.0, p.1))
@@ -465,9 +571,9 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                     continue;
                 }
                 grp += 1;
-                emit(grp, "dupe", "keep", &keeper, false, g.size)?;
+                emit(grp, "dupe", "keep", &keeper, false, g.size, Some(why))?;
                 for m in &removable {
-                    emit(grp, "dupe", opts.action.as_str(), m, false, g.size)?;
+                    emit(grp, "dupe", opts.action.as_str(), m, false, g.size, None)?;
                 }
             }
             match next {
@@ -488,7 +594,7 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
 fn read_items(index: &Index, plan_id: i64, grp: Option<i64>) -> Result<Vec<PlanItem>, IndexError> {
     let mut stmt = index.conn.prepare_cached(
         "SELECT id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime, excluded,
-                status, message, dst
+                status, message, dst, reason
          FROM plan_items WHERE plan_id = ?1 AND (?2 IS NULL OR grp = ?2)
          ORDER BY grp, op != 'keep', path",
     )?;
@@ -508,6 +614,7 @@ fn read_items(index: &Index, plan_id: i64, grp: Option<i64>) -> Result<Vec<PlanI
             status: r.get(11)?,
             message: r.get(12)?,
             dst: r.get(13)?,
+            reason: r.get(14)?,
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
@@ -721,12 +828,23 @@ pub fn set_keeper(index: &Index, plan_id: i64, item_id: i64) -> Result<(), EditE
             )));
         }
     }
+    // Folders with a protected role are never removed.
+    let roles = Roles::load(index)?;
+    if roles.shields(old.volume_id, &old.path) {
+        return Err(EditError::Invalid(format!(
+            "{} is in a protected folder (reference, sync, backup or archive)",
+            old.path
+        )));
+    }
     let tx = index.conn.unchecked_transaction()?;
     tx.execute(
-        "UPDATE plan_items SET op = ?2 WHERE id = ?1",
+        "UPDATE plan_items SET op = ?2, reason = NULL WHERE id = ?1",
         params![old.id, removal_op],
     )?;
-    tx.execute("UPDATE plan_items SET op = 'keep' WHERE id = ?1", [new.id])?;
+    tx.execute(
+        "UPDATE plan_items SET op = 'keep', reason = 'chosen' WHERE id = ?1",
+        [new.id],
+    )?;
     tx.commit()?;
     Ok(())
 }

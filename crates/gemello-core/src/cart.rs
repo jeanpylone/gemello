@@ -18,7 +18,8 @@ use serde::{Deserialize, Serialize};
 use crate::dupes;
 use crate::index::{Index, IndexError};
 use crate::paths::{PathResolver, VolumeLocator};
-use crate::plan::{self, Action, EditError, Guard, Member, PlanOptions, entry_meta, rank, within};
+use crate::plan::{self, Action, EditError, Guard, Member, PlanOptions, entry_meta, within};
+use crate::roles::{Role, Roles};
 use crate::settings;
 use crate::util::now_secs;
 
@@ -96,7 +97,7 @@ struct State {
 
 fn state(index: &Index, plan_id: i64) -> Result<State, IndexError> {
     let mut st = State {
-        guard: Guard::default(),
+        guard: Guard::with_roles(Roles::load(index)?),
         entries: HashSet::new(),
         next_grp: 1,
     };
@@ -162,7 +163,55 @@ pub fn add(index: &Index, a: &Addition) -> Result<Added, EditError> {
     let rules = plan::summary(index, plan_id)?
         .map(|s| s.options.rules)
         .unwrap_or_default();
-    let st = state(index, plan_id)?;
+    let mut st = state(index, plan_id)?;
+    add_in(index, plan_id, &rules, &mut st, a, false)
+}
+
+/// Several groups at once (a recommendation).
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct AddedAll {
+    pub added: u64,
+    pub skipped: u64,
+    pub bytes: u64,
+    /// The additions that could not be made (positions in the request).
+    #[serde(skip)]
+    pub refused: Vec<usize>,
+}
+
+/// Copies inside hidden, system or application folders are never removed
+/// this way (see [`crate::alerts::is_system_path`]): a recommendation is
+/// accepted without looking at each group.
+pub fn add_all(index: &Index, all: &[Addition]) -> Result<AddedAll, EditError> {
+    let plan_id = open(index)?;
+    let rules = plan::summary(index, plan_id)?
+        .map(|s| s.options.rules)
+        .unwrap_or_default();
+    let mut st = state(index, plan_id)?;
+    let mut out = AddedAll::default();
+    for (i, a) in all.iter().enumerate() {
+        match add_in(index, plan_id, &rules, &mut st, a, true) {
+            Ok(r) if r.added => {
+                out.added += 1;
+                out.bytes += r.bytes;
+            }
+            Ok(_) | Err(EditError::Invalid(_)) => {
+                out.skipped += 1;
+                out.refused.push(i);
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(out)
+}
+
+fn add_in(
+    index: &Index,
+    plan_id: i64,
+    rules: &plan::Rules,
+    st: &mut State,
+    a: &Addition,
+    cautious: bool,
+) -> Result<Added, EditError> {
     let usable = |m: &Member| !st.entries.contains(&m.entry_id) && !st.guard.is_removed(&m.path);
 
     // Candidates, and the copy that must be kept (inclusions).
@@ -239,18 +288,40 @@ pub fn add(index: &Index, a: &Addition) -> Result<Added, EditError> {
             "fewer than two copies available"
         }));
     }
-    members.sort_by_cached_key(|m| (Some(m.entry_id) != forced, rank(m, &rules, &st.guard)));
-    let mut it = members.into_iter();
-    let keeper = it.next().expect("len >= 2");
-    if forced.is_some_and(|f| f != keeper.entry_id) {
-        return Ok(Added::no("the containing folder is not available"));
-    }
+    let chosen = match forced {
+        // A folder inside another: the container is the kept copy.
+        Some(f) => {
+            let Some(at) = members.iter().position(|m| m.entry_id == f) else {
+                return Ok(Added::no("the containing folder is not available"));
+            };
+            let keeper = members.remove(at);
+            let rest: Vec<Member> = members
+                .into_iter()
+                .filter(|m| {
+                    st.guard.can_remove(m)
+                        && !st
+                            .guard
+                            .roles
+                            .of(m.volume_id, &m.path)
+                            .is_some_and(Role::expected)
+                })
+                .collect();
+            (!rest.is_empty()).then_some((keeper, "container", rest))
+        }
+        None => plan::choose(members, rules, &st.guard),
+    };
+    let Some((keeper, why, rest)) = chosen else {
+        return Ok(Added::no(
+            "nothing to remove without losing a kept or protected copy",
+        ));
+    };
     let mut seen_phys: HashSet<(i64, i64, i64)> = HashSet::new();
     if let Some(p) = keeper.phys {
         seen_phys.insert((keeper.volume_id, p.0, p.1));
     }
-    let removable: Vec<Member> = it
-        .filter(|m| !st.guard.holds_keeper(&m.path))
+    let removable: Vec<Member> = rest
+        .into_iter()
+        .filter(|m| !cautious || !crate::alerts::is_system_path(&m.path))
         // Hard links of a copy already handled free nothing.
         .filter(|m| {
             is_dir
@@ -285,8 +356,8 @@ pub fn add(index: &Index, a: &Addition) -> Result<Added, EditError> {
     }
     {
         let mut insert = tx.prepare(
-            "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime, reason)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
         )?;
         let keeper_bytes = if kind == "included" { 0 } else { bytes };
         for (op, m, b) in std::iter::once(("keep", &keeper, keeper_bytes))
@@ -302,11 +373,19 @@ pub fn add(index: &Index, a: &Addition) -> Result<Added, EditError> {
                 m.path,
                 is_dir,
                 b as i64,
-                m.mtime
+                m.mtime,
+                (op == "keep").then_some(why)
             ])?;
         }
     }
     tx.commit()?;
+    st.next_grp += 1;
+    st.entries.insert(keeper.entry_id);
+    st.guard.keep_dir(&keeper.path);
+    for m in &removable {
+        st.entries.insert(m.entry_id);
+        st.guard.removed_dirs.insert(m.path.clone());
+    }
     Ok(Added {
         added: true,
         bytes: bytes * removable.len() as u64,

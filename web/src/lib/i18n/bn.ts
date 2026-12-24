@@ -642,6 +642,140 @@ const messages: Messages = {
 	'cart.job.execute': 'কোয়ারেন্টাইনে সরানো হচ্ছে',
 	'cart.job.undo': 'আগের জায়গায় ফেরানো হচ্ছে',
 	'cart.job.purge': 'কোয়ারেন্টাইন খালি করা হচ্ছে',
-	'cart.job.result': 'সম্পন্ন: {done}টি সরানো, {skipped}টি বাদ, {failed}টি ব্যর্থ।'
+	'cart.job.result': 'সম্পন্ন: {done}টি সরানো, {skipped}টি বাদ, {failed}টি ব্যর্থ।',
+	'nav.rules': 'নিয়ম',
+	'role.sync': 'সিঙ্ক',
+	'role.backup': 'ব্যাকআপ',
+	'role.reference': 'রেফারেন্স',
+	'role.important': 'গুরুত্বপূর্ণ',
+	'role.transit': 'ট্রানজিট',
+	'role.archive': 'আর্কাইভ',
+	'role.sync_hint':
+		'একটি সিঙ্ক টুল (Qsync, Syncthing, Nextcloud…) এটিকে অন্য একটি ফোল্ডারের মতো হুবহু রাখে। এর ডুপ্লিকেট প্রত্যাশিত; দুই দিক আলাদা হয়ে গেলে Gemello সতর্ক করে।',
+	'role.backup_hint':
+		'অন্য একটি ফোল্ডারের কপি। কখনো সরানোর প্রস্তাব দেওয়া হয় না; মূলের ফাইল এতে না থাকলে Gemello সতর্ক করে।',
+	'role.reference_hint': 'সত্যের উৎস: সবসময় রাখা হয়, কখনো সরানো হয় না। অন্য জায়গার কপিগুলো আগে সরে।',
+	'role.important_hint':
+		'দুই জায়গায় থাকতে হবে, যার একটি অন্য মেশিনে। একটিমাত্র কপি থাকা ফাইল সম্পর্কে Gemello জানায়।',
+	'role.transit_hint':
+		'ডাউনলোড, ডেস্কটপ, কার্ড থেকে ইমপোর্ট: এখানকার কপিগুলো আগে সরানো হয়। এখানে 30 দিনের বেশি পড়ে থাকা ফাইল সম্পর্কে Gemello জানায়।',
+	'role.archive_hint':
+		'একটি আর্কাইভ ডিস্ক বা ফোল্ডার: নিরাপত্তা কপি হিসেবে গণ্য, কখনো সরানো হয় না। কোনো ফাইলের একমাত্র কপি এতে থাকলে Gemello সতর্ক করে।',
+	'role.peer_sync': 'অন্য দিক',
+	'role.peer_backup': 'মূল',
+	'rules.title': 'নিয়ম',
+	'rules.intro':
+		'আপনার ফোল্ডারগুলো কীসের জন্য, তা Gemello-কে জানান। ইচ্ছাকৃত ডুপ্লিকেট (সিঙ্ক, ব্যাকআপ) খালি করা যাবে এমন জায়গার হিসাব থেকে বাদ পড়ে, আর Gemello সেগুলোর ওপর নজর রাখে।',
+	'rules.roles': 'ফোল্ডারের ভূমিকা',
+	'rules.none': 'এখনও কোনো ফোল্ডারের ভূমিকা নেই।',
+	'rules.add': 'একটি ফোল্ডারকে ভূমিকা দিন',
+	'rules.folder': 'ফোল্ডার',
+	'rules.role': 'ভূমিকা',
+	'rules.pick': 'ফোল্ডারের নামের কিছু অংশ লিখুন…',
+	'rules.no_match': 'কোনো ফোল্ডার মেলেনি।',
+	'rules.save': 'সেভ করুন',
+	'rules.remove': 'সরান',
+	'rules.need_peer': 'অন্য ফোল্ডারটি বেছে নিন।',
+	'rules.saved': 'নিয়ম সেভ হয়েছে',
+	'rules.offline': 'অফলাইন',
+	'keep.title': 'কোন কপি রাখবেন',
+	'keep.intro':
+		'প্রতিটি গ্রুপে Gemello একটি কপি রাখে এবং বাকিগুলো সরায়। মানদণ্ডগুলো এই ক্রমে প্রযোজ্য; কোনটি সিদ্ধান্ত নিয়েছে তা কার্টে দেখা যায়।',
+	'keep.order_reference': 'রেফারেন্স ফোল্ডারে থাকা কপি (এবং কখনো ট্রানজিট ফোল্ডারের কপি নয়)',
+	'keep.prefer': 'এই ফোল্ডারগুলোর ভেতরের কপি, এই ক্রমে',
+	'keep.avoid': 'এই ফোল্ডারগুলোর ভেতরের কপি নয়',
+	'keep.copy_names': 'কপির মতো নামের কপি নয় (“x (1).jpg”, “Copy of x”)',
+	'keep.tie': 'তারপর',
+	'keep.tie.oldest': 'সবচেয়ে পুরোনোটি',
+	'keep.tie.newest': 'সবচেয়ে নতুনটি',
+	'keep.tie.shortest': 'সবচেয়ে ছোট পাথ',
+	'keep.paths_hint': 'প্রতি লাইনে একটি পাথ।',
+	'keep.quarantine': 'কোয়ারেন্টাইন',
+	'reason.reference': 'রেফারেন্স ফোল্ডারে আছে',
+	'reason.others_in_transit': 'অন্য কপিগুলো ট্রানজিট ফোল্ডারে আছে',
+	'reason.preferred': 'পছন্দের ফোল্ডারে আছে',
+	'reason.others_avoided': 'অন্য কপিগুলো এড়িয়ে চলা ফোল্ডারে আছে',
+	'reason.in_kept_folder': 'ইতিমধ্যে রাখা ফোল্ডারের ভেতরে',
+	'reason.not_a_copy_name': 'অন্যগুলোর নাম কপির মতো',
+	'reason.oldest': 'সবচেয়ে পুরোনো',
+	'reason.newest': 'সবচেয়ে নতুন',
+	'reason.shortest': 'সবচেয়ে ছোট পাথ',
+	'reason.first': 'বর্ণানুক্রমে প্রথম',
+	'reason.container': 'যে ফোল্ডারে অন্যটি আছে',
+	'reason.chosen': 'আপনার বেছে নেওয়া',
+	'reason.why': 'রাখা হয়েছে: {why}',
+	'alert.title': 'মনোযোগ দরকার',
+	'alert.sync_one_sided': {
+		one: '{path} ও {peer} আর সিঙ্কে নেই: {n}টি ফাইল কেবল এক দিকে আছে',
+		other: '{path} ও {peer} আর সিঙ্কে নেই: {n}টি ফাইল কেবল এক দিকে আছে'
+	},
+	'alert.sync_diverged': {
+		one: '{path} ও {peer}-এর মধ্যে {n}টি ফাইল আলাদা',
+		other: '{path} ও {peer}-এর মধ্যে {n}টি ফাইল আলাদা'
+	},
+	'alert.backup_missing': {
+		one: '{peer}-এর {n}টি ফাইল তার ব্যাকআপ {path}-এ নেই',
+		other: '{peer}-এর {n}টি ফাইল তার ব্যাকআপ {path}-এ নেই'
+	},
+	'alert.single_copy': {
+		one: '{n}টি গুরুত্বপূর্ণ ফাইলের কেবল একটি কপি আছে, {path}-এ',
+		other: '{n}টি গুরুত্বপূর্ণ ফাইলের কেবল একটি কপি আছে, {path}-এ'
+	},
+	'alert.transit_old': {
+		one: '{n}টি ফাইল 30 দিনের বেশি ধরে {path}-এ পড়ে আছে, অন্য কোথাও কপি নেই',
+		other: '{n}টি ফাইল 30 দিনের বেশি ধরে {path}-এ পড়ে আছে, অন্য কোথাও কপি নেই'
+	},
+	'alert.archive_only_copy': {
+		one: 'আর্কাইভ {path}-এ {n}টি ফাইলের একমাত্র কপি আছে',
+		other: 'আর্কাইভ {path}-এ {n}টি ফাইলের একমাত্র কপি আছে'
+	},
+	'alert.this_machine_only': {
+		one: 'আরও {n}টির কপি কেবল এই মেশিনে আছে',
+		other: 'আরও {n}টির কপি কেবল এই মেশিনে আছে'
+	},
+	'alert.sides': 'কেবল এখানে: {here} · কেবল সেখানে: {there}',
+	'alert.last_backup': 'ব্যাকআপে শেষ পরিবর্তন {when}',
+	'alert.examples': 'যেমন:',
+	'suggest.title': 'Gemello লক্ষ করেছে',
+	'suggest.sync': '{path} দেখে মনে হচ্ছে {tool} দিয়ে সিঙ্ক করা ফোল্ডার',
+	'suggest.backup': '{path} দেখে মনে হচ্ছে একটি ব্যাকআপ',
+	'suggest.transit': '{path} দেখে মনে হচ্ছে একটি ট্রানজিট ফোল্ডার',
+	'suggest.card_import': '{path} দেখে মনে হচ্ছে একটি ক্যামেরা কার্ড',
+	'suggest.twin': '{peer}-এর মতো একই কনটেন্ট।',
+	'suggest.declare': '“{role}” ঘোষণা করুন',
+	'suggest.choose_peer': 'অন্য দিক বেছে নিন',
+	'suggest.dismiss': 'এবার নয়',
+	'suggest.more': { one: 'আরও {n}টি পরামর্শ দেখান', other: 'আরও {n}টি পরামর্শ দেখান' },
+	'suggest.tool.syncthing': 'Syncthing',
+	'suggest.tool.resilio': 'Resilio Sync',
+	'suggest.tool.nextcloud': 'Nextcloud বা ownCloud',
+	'suggest.tool.dropbox': 'Dropbox',
+	'suggest.tool.qsync': 'QNAP Qsync',
+	'rec.title': 'প্রস্তাবিত',
+	'rec.twins': { one: '{disks}-এ {n}টি অভিন্ন ফোল্ডার', other: '{disks}-এ {n}টি অভিন্ন ফোল্ডার' },
+	'rec.twins_hint':
+		'প্রতিটি ফোল্ডার পুরোপুরি অন্য কোথাও আছে: আপনার নিয়ম অনুযায়ী বেছে নেওয়া একটি কপি রাখা হয়।',
+	'rec.big_files': {
+		one: '1 GiB বা তার বেশি {n}টি কপি হওয়া ফাইল',
+		other: '1 GiB বা তার বেশি {n}টি কপি হওয়া ফাইল'
+	},
+	'rec.big_files_hint': 'ভিডিও, ডিস্ক ইমেজ, আর্কাইভ: অল্প ফাইল, অনেক জায়গা।',
+	'rec.copy_names': { one: 'কপির মতো নামের {n}টি ফাইল', other: 'কপির মতো নামের {n}টি ফাইল' },
+	'rec.copy_names_hint': '“x (1).jpg”, “Copy of x”: মূলটি রাখা হয়।',
+	'rec.transit': {
+		one: 'ট্রানজিট ফোল্ডারে থাকা {n}টি ফাইল, যা আগেই অন্য কোথাও রাখা',
+		other: 'ট্রানজিট ফোল্ডারে থাকা {n}টি ফাইল, যা আগেই অন্য কোথাও রাখা'
+	},
+	'rec.transit_hint': 'যে ফাইল আপনি আগেই অন্য কোথাও রাখেন, ডাউনলোড ও ডেস্কটপে থাকা সেগুলোর কপি।',
+	'rec.add': '{size} কার্টে যোগ করুন',
+	'rec.more': { one: 'আরও {n}টি সুপারিশ দেখান', other: 'আরও {n}টি সুপারিশ দেখান' },
+	'rec.review': 'পর্যালোচনা',
+	'rec.added': {
+		one: '{n}টি গ্রুপ কার্টে যোগ হয়েছে ({size})',
+		other: '{n}টি গ্রুপ কার্টে যোগ হয়েছে ({size})'
+	},
+	'rec.none': 'এখন সুপারিশ করার কিছু নেই: বাকিগুলো একটি একটি গ্রুপ করে দেখতে হবে।',
+	'rec.safe': 'অ্যাপ্লিকেশন ও লুকানো ফোল্ডারের ভেতরের কপি এখান থেকে কখনো সরানো হয় না।',
+	'home.expected': 'ইচ্ছাকৃত কপির (সিঙ্ক, ব্যাকআপ, আর্কাইভ) {size} গণনায় ধরা হয়নি।'
 };
 export default messages;

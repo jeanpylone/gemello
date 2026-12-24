@@ -120,6 +120,9 @@ pub struct Reclaim {
     pub reclaimable: u64,
     /// Space taken by every copy of those files, the kept one included.
     pub duplicated: u64,
+    /// Copies that are wanted (sync, backup and archive folders): left out
+    /// of `reclaimable`.
+    pub expected: u64,
     pub by_kind: Vec<Slice<FileKind>>,
     /// By size class ([`SIZE_CLASSES`]: at least that many bytes).
     pub by_size: Vec<Slice<u64>>,
@@ -142,17 +145,36 @@ pub fn reclaim(index: &Index) -> Result<Reclaim, IndexError> {
             reclaimable: 0,
         })
         .collect();
-    let (mut groups, mut reclaimable, mut duplicated) = (0u64, 0u64, 0u64);
-    let mut stmt = index.conn.prepare(
+    let (mut groups, mut reclaimable, mut duplicated, mut expected) = (0u64, 0u64, 0u64, 0u64);
+    // Copies in folders whose duplicates are wanted (roles) do not count.
+    let wanted = crate::roles::fill_expected(index)? > 0;
+    let mut stmt = index.conn.prepare(if wanted {
         "SELECT g.size, g.phys, g.reclaim,
-                (SELECT name FROM entries e WHERE e.full_h = g.full_h LIMIT 1)
-         FROM dup_groups g",
-    )?;
+                (SELECT name FROM entries e WHERE e.full_h = g.full_h LIMIT 1),
+                (SELECT count(DISTINCT coalesce(e.dev || ':' || e.inode, 'id' || e.id))
+                 FROM entries e JOIN temp.expected x ON x.id = e.id
+                 WHERE e.full_h = g.full_h)
+         FROM dup_groups g"
+    } else {
+        "SELECT g.size, g.phys, g.reclaim,
+                (SELECT name FROM entries e WHERE e.full_h = g.full_h LIMIT 1), 0
+         FROM dup_groups g"
+    })?;
     let mut rows = stmt.query([])?;
     while let Some(r) = rows.next()? {
         let (size, phys, reclaim): (i64, i64, i64) = (r.get(0)?, r.get(1)?, r.get(2)?);
         let name: Option<Vec<u8>> = r.get(3)?;
-        let (size, reclaim) = (size.max(0) as u64, reclaim.max(0) as u64);
+        let wanted_copies: i64 = r.get(4)?;
+        let (size, mut reclaim) = (size.max(0) as u64, reclaim.max(0) as u64);
+        if wanted_copies > 0 {
+            // One everyday copy is kept; wanted copies are not waste.
+            let free = (phys - wanted_copies - 1).max(0) as u64 * size;
+            expected += reclaim - free.min(reclaim);
+            reclaim = free.min(reclaim);
+            if reclaim == 0 {
+                continue;
+            }
+        }
         groups += 1;
         reclaimable += reclaim;
         duplicated += size * phys.max(0) as u64;
@@ -171,6 +193,7 @@ pub fn reclaim(index: &Index) -> Result<Reclaim, IndexError> {
         groups,
         reclaimable,
         duplicated,
+        expected,
         by_kind,
         by_size,
     })

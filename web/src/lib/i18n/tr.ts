@@ -647,6 +647,149 @@ const messages: Messages = {
 	'cart.job.execute': 'Karantinaya taşınıyor',
 	'cart.job.undo': 'Yerine geri konuyor',
 	'cart.job.purge': 'Karantina temizleniyor',
-	'cart.job.result': 'Bitti: {done} taşındı, {skipped} atlandı, {failed} başarısız.'
+	'cart.job.result': 'Bitti: {done} taşındı, {skipped} atlandı, {failed} başarısız.',
+	'nav.rules': 'Kurallar',
+	'role.sync': 'Eşitleme',
+	'role.backup': 'Yedek',
+	'role.reference': 'Referans',
+	'role.important': 'Önemli',
+	'role.transit': 'Geçici',
+	'role.archive': 'Arşiv',
+	'role.sync_hint':
+		'Bir eşitleme aracı (Qsync, Syncthing, Nextcloud…) tarafından başka bir klasörle aynı tutulur. Kopyaları beklenendir; iki taraf birbirinden ayrıldığında Gemello uyarır.',
+	'role.backup_hint':
+		'Başka bir klasörün kopyası. Asla kaldırılmak üzere önerilmez; orijinaldeki dosyalar içinde eksik olduğunda Gemello uyarır.',
+	'role.reference_hint':
+		'Doğruluk kaynağı: her zaman tutulur, asla kaldırılmaz. Başka yerlerdeki kopyalar önce gider.',
+	'role.important_hint':
+		'İki yerde, biri başka bir makinede olmak üzere bulunmalıdır. Gemello tek kopyası olan dosyaları bildirir.',
+	'role.transit_hint':
+		'İndirilenler, Masaüstü, kart aktarımları: buradaki kopyalar önce kaldırılır. Gemello burada 30 günden uzun kalan dosyaları bildirir.',
+	'role.archive_hint':
+		'Bir arşiv diski veya klasörü: güvenlik kopyası sayılır, asla kaldırılmaz. Bir dosyanın tek kopyasını barındırdığında Gemello uyarır.',
+	'role.peer_sync': 'Diğer taraf',
+	'role.peer_backup': 'Orijinal',
+	'rules.title': 'Kurallar',
+	'rules.intro':
+		'Klasörlerinizin ne işe yaradığını Gemello’ya söyleyin. İstenen kopyalar (eşitlemeler, yedekler) geri kazanılabilir alandan çıkar ve Gemello onlara göz kulak olur.',
+	'rules.roles': 'Klasör rolleri',
+	'rules.none': 'Henüz hiçbir klasörün rolü yok.',
+	'rules.add': 'Bir klasöre rol ver',
+	'rules.folder': 'Klasör',
+	'rules.role': 'Rol',
+	'rules.pick': 'Klasör adının bir kısmını yazın…',
+	'rules.no_match': 'Eşleşen klasör yok.',
+	'rules.save': 'Kaydet',
+	'rules.remove': 'Kaldır',
+	'rules.need_peer': 'Diğer klasörü seçin.',
+	'rules.saved': 'Kural kaydedildi',
+	'rules.offline': 'çevrimdışı',
+	'keep.title': 'Hangi kopya tutulsun',
+	'keep.intro':
+		'Gemello her grupta bir kopyayı tutar ve diğerlerini kaldırır. Ölçütler bu sırayla uygulanır; sepet hangisinin karar verdiğini gösterir.',
+	'keep.order_reference':
+		'Referans klasöründeki bir kopya (ve asla geçici klasördeki bir kopya değil)',
+	'keep.prefer': 'Bu klasörlerin altındaki bir kopya, bu sırayla',
+	'keep.avoid': 'Bu klasörlerin altındaki bir kopya değil',
+	'keep.copy_names': 'Kopya gibi adlandırılmış bir kopya değil (“x (1).jpg”, “x - Kopya”)',
+	'keep.tie': 'Ardından',
+	'keep.tie.oldest': 'en eskisi',
+	'keep.tie.newest': 'en yenisi',
+	'keep.tie.shortest': 'en kısa yol',
+	'keep.paths_hint': 'Her satıra bir yol.',
+	'keep.quarantine': 'Karantina',
+	'reason.reference': 'bir referans klasöründe',
+	'reason.others_in_transit': 'diğer kopyalar geçici bir klasörde',
+	'reason.preferred': 'tercih edilen bir klasörde',
+	'reason.others_avoided': 'diğer kopyalar kaçınılan klasörlerde',
+	'reason.in_kept_folder': 'zaten tutulan bir klasörün içinde',
+	'reason.not_a_copy_name': 'diğerleri kopya gibi adlandırılmış',
+	'reason.oldest': 'en eskisi',
+	'reason.newest': 'en yenisi',
+	'reason.shortest': 'en kısa yol',
+	'reason.first': 'alfabetik sırada ilk',
+	'reason.container': 'diğerini içeren klasör',
+	'reason.chosen': 'sizin seçiminiz',
+	'reason.why': 'Tutuldu: {why}',
+	'alert.title': 'İlgilenilmesi gerekenler',
+	'alert.sync_one_sided': {
+		one: '{path} ve {peer} artık eşit değil: {n} dosya yalnızca bir tarafta',
+		other: '{path} ve {peer} artık eşit değil: {n} dosya yalnızca bir tarafta'
+	},
+	'alert.sync_diverged': {
+		one: '{path} ile {peer} arasında {n} dosya farklı',
+		other: '{path} ile {peer} arasında {n} dosya farklı'
+	},
+	'alert.backup_missing': {
+		one: '{peer} klasöründeki {n} dosya {path} yedeğinde eksik',
+		other: '{peer} klasöründeki {n} dosya {path} yedeğinde eksik'
+	},
+	'alert.single_copy': {
+		one: '{n} önemli dosyanın tek kopyası var, {path} içinde',
+		other: '{n} önemli dosyanın tek kopyası var, {path} içinde'
+	},
+	'alert.transit_old': {
+		one: '{n} dosya 30 günden uzun süredir {path} içinde bekliyor, başka yerde kopyası yok',
+		other: '{n} dosya 30 günden uzun süredir {path} içinde bekliyor, başka yerde kopyası yok'
+	},
+	'alert.archive_only_copy': {
+		one: '{path} arşivi {n} dosyanın tek kopyasını barındırıyor',
+		other: '{path} arşivi {n} dosyanın tek kopyasını barındırıyor'
+	},
+	'alert.this_machine_only': {
+		one: '{n} tanesinin daha kopyaları yalnızca bu makinede',
+		other: '{n} tanesinin daha kopyaları yalnızca bu makinede'
+	},
+	'alert.sides': 'yalnızca burada: {here} · yalnızca orada: {there}',
+	'alert.last_backup': 'yedekteki son değişiklik {when}',
+	'alert.examples': 'Örneğin:',
+	'suggest.title': 'Gemello fark etti',
+	'suggest.sync': '{path}, {tool} ile eşitlenen bir klasöre benziyor',
+	'suggest.backup': '{path} bir yedeğe benziyor',
+	'suggest.transit': '{path} geçici bir klasöre benziyor',
+	'suggest.card_import': '{path} bir fotoğraf makinesi kartına benziyor',
+	'suggest.twin': '{peer} ile aynı içerik.',
+	'suggest.declare': '“{role}” olarak tanımla',
+	'suggest.choose_peer': 'Diğer tarafı seç',
+	'suggest.dismiss': 'Bu sefer değil',
+	'suggest.more': { one: '{n} öneri daha göster', other: '{n} öneri daha göster' },
+	'suggest.tool.syncthing': 'Syncthing',
+	'suggest.tool.resilio': 'Resilio Sync',
+	'suggest.tool.nextcloud': 'Nextcloud veya ownCloud',
+	'suggest.tool.dropbox': 'Dropbox',
+	'suggest.tool.qsync': 'QNAP Qsync',
+	'rec.title': 'Önerilen',
+	'rec.twins': {
+		one: '{disks} üzerinde {n} özdeş klasör',
+		other: '{disks} üzerinde {n} özdeş klasör'
+	},
+	'rec.twins_hint':
+		'Her klasör başka bir yerde eksiksiz bulunuyor: kurallarınıza göre seçilen bir kopya tutulur.',
+	'rec.big_files': {
+		one: '1 GiB veya daha büyük {n} kopyalanmış dosya',
+		other: '1 GiB veya daha büyük {n} kopyalanmış dosya'
+	},
+	'rec.big_files_hint': 'Videolar, disk görüntüleri, arşivler: az dosya, çok yer.',
+	'rec.copy_names': {
+		one: 'Kopya gibi adlandırılmış {n} dosya',
+		other: 'Kopya gibi adlandırılmış {n} dosya'
+	},
+	'rec.copy_names_hint': '“x (1).jpg”, “x - Kopya”: orijinal tutulur.',
+	'rec.transit': {
+		one: 'Geçici klasörde olup başka yerde zaten bulunan {n} dosya',
+		other: 'Geçici klasörlerde olup başka yerde zaten bulunan {n} dosya'
+	},
+	'rec.transit_hint':
+		'Başka yerde zaten sakladığınız dosyaların İndirilenler ve Masaüstündeki kopyaları.',
+	'rec.add': '{size} sepete ekle',
+	'rec.more': { one: '{n} öneri daha göster', other: '{n} öneri daha göster' },
+	'rec.review': 'İncele',
+	'rec.added': {
+		one: '{n} grup sepete eklendi ({size})',
+		other: '{n} grup sepete eklendi ({size})'
+	},
+	'rec.none': 'Şimdilik önerilecek bir şey yok: kalanlara grup grup bakmak gerekiyor.',
+	'rec.safe': 'Uygulamaların ve gizli klasörlerin içindeki kopyalar buradan asla kaldırılmaz.',
+	'home.expected': 'İstenen kopyaların {size} kadarı (eşitlemeler, yedekler, arşivler) sayılmıyor.'
 };
 export default messages;

@@ -16,10 +16,11 @@
 	const nav: (Link & { also?: string[] })[] = [
 		{ href: '/', label: 'nav.home' },
 		{ href: '/tree', label: 'nav.explore' },
-		{ href: '/folders', label: 'nav.settings', also: ['/nodes', '/system'] }
+		{ href: '/folders', label: 'nav.settings', also: ['/rules', '/nodes', '/system'] }
 	];
 	const settings: Link[] = [
 		{ href: '/folders', label: 'nav.sources' },
+		{ href: '/rules', label: 'nav.rules' },
 		{ href: '/nodes', label: 'nav.nodes' },
 		{ href: '/system', label: 'nav.system' }
 	];

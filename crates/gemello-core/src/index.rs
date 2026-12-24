@@ -10,7 +10,7 @@ use crate::util::now_secs;
 use crate::volume::VolumeId;
 
 /// Current schema version, stored in `PRAGMA user_version`.
-pub const SCHEMA_VERSION: i32 = 9;
+pub const SCHEMA_VERSION: i32 = 10;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -154,7 +154,10 @@ impl Index {
                     conn.execute_batch(section("-- v8:", Some("-- v9:")))?;
                 }
                 if v < 9 {
-                    conn.execute_batch(section("-- v9:", None))?;
+                    conn.execute_batch(section("-- v9:", Some("-- v10:")))?;
+                }
+                if v < 10 {
+                    conn.execute_batch(section("-- v10:", None))?;
                 }
                 // Only when migrating: a write here would make every opening
                 // wait for (and time out behind) long writers such as hashing.
@@ -392,6 +395,27 @@ impl Index {
             .unwrap_or(0) as u64)
     }
 
+    /// Changes with folder roles and settings: results that depend on them
+    /// (the reclaimable figure, recommendations) are stale after it moves.
+    pub fn rules_generation(&self) -> Result<u64, IndexError> {
+        Ok(self
+            .conn
+            .query_row("SELECT value FROM counters WHERE name = 'rules'", [], |r| {
+                r.get::<_, i64>(0)
+            })
+            .optional()?
+            .unwrap_or(0) as u64)
+    }
+
+    pub(crate) fn rules_changed(&self) -> Result<(), IndexError> {
+        self.conn.execute(
+            "INSERT INTO counters (name, value) VALUES ('rules', 1)
+             ON CONFLICT (name) DO UPDATE SET value = value + 1",
+            [],
+        )?;
+        Ok(())
+    }
+
     /// Current change sequence (agent side).
     pub fn seq(&self) -> Result<u64, IndexError> {
         Ok(self
@@ -450,7 +474,7 @@ mod tests {
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(tables, 15);
+        assert_eq!(tables, 16);
     }
 
     #[test]

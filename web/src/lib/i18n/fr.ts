@@ -726,6 +726,171 @@ const messages: Messages = {
 	'cart.job.execute': 'Mise en quarantaine',
 	'cart.job.undo': 'Remise en place',
 	'cart.job.purge': 'Vidage de la quarantaine',
-	'cart.job.result': 'Terminé : {done} déplacés, {skipped} ignorés, {failed} en échec.'
+	'cart.job.result': 'Terminé : {done} déplacés, {skipped} ignorés, {failed} en échec.',
+	'nav.rules': 'Règles',
+	'role.sync': 'Synchro',
+	'role.backup': 'Sauvegarde',
+	'role.reference': 'Référence',
+	'role.important': 'Important',
+	'role.transit': 'Transit',
+	'role.archive': 'Archive',
+	'role.sync_hint':
+		'Tenu identique à un autre dossier par un outil de synchro (Qsync, Syncthing, Nextcloud…). Ses doublons sont attendus ; Gemello prévient quand les deux côtés divergent.',
+	'role.backup_hint':
+		'Une copie d’un autre dossier. Jamais proposée au retrait ; Gemello prévient quand des fichiers de l’original y manquent.',
+	'role.reference_hint':
+		'La source de vérité : toujours gardée, jamais retirée. Les copies ailleurs partent en premier.',
+	'role.important_hint':
+		'Doit exister en deux endroits, dont un sur une autre machine. Gemello signale les fichiers en un seul exemplaire.',
+	'role.transit_hint':
+		'Téléchargements, Bureau, imports de cartes : les copies ici partent en premier. Gemello signale les fichiers laissés là plus de 30 jours.',
+	'role.archive_hint':
+		'Un disque ou un dossier d’archive : compte comme copie de sécurité, jamais retiré. Gemello prévient quand il détient la seule copie d’un fichier.',
+	'role.peer_sync': 'Autre côté',
+	'role.peer_backup': 'Original',
+	'rules.title': 'Règles',
+	'rules.intro':
+		'Dites à Gemello à quoi servent vos dossiers. Les doublons voulus (synchros, sauvegardes) sortent du récupérable, et Gemello veille sur eux.',
+	'rules.roles': 'Rôles des dossiers',
+	'rules.none': 'Aucun dossier n’a encore de rôle.',
+	'rules.add': 'Donner un rôle à un dossier',
+	'rules.folder': 'Dossier',
+	'rules.role': 'Rôle',
+	'rules.pick': 'Tapez une partie du nom d’un dossier…',
+	'rules.no_match': 'Aucun dossier ne correspond.',
+	'rules.save': 'Enregistrer',
+	'rules.remove': 'Retirer',
+	'rules.need_peer': 'Choisissez l’autre dossier.',
+	'rules.saved': 'Règle enregistrée',
+	'rules.offline': 'hors ligne',
+	'keep.title': 'Quelle copie garder',
+	'keep.intro':
+		'Dans chaque groupe, Gemello garde une copie et retire les autres. Les critères s’appliquent dans cet ordre ; le panier montre lequel a décidé.',
+	'keep.order_reference':
+		'Une copie dans un dossier de référence (et jamais une copie dans un dossier de transit)',
+	'keep.prefer': 'Une copie sous ces dossiers, dans cet ordre',
+	'keep.avoid': 'Pas une copie sous ces dossiers',
+	'keep.copy_names': 'Pas une copie nommée comme une copie (« x (1).jpg », « Copie de x »)',
+	'keep.tie': 'Ensuite',
+	'keep.tie.oldest': 'la plus ancienne',
+	'keep.tie.newest': 'la plus récente',
+	'keep.tie.shortest': 'le chemin le plus court',
+	'keep.paths_hint': 'Un chemin par ligne.',
+	'keep.quarantine': 'Quarantaine',
+	'reason.reference': 'dans un dossier de référence',
+	'reason.others_in_transit': 'les autres copies sont dans un dossier de transit',
+	'reason.preferred': 'dans un dossier préféré',
+	'reason.others_avoided': 'les autres copies sont dans des dossiers à éviter',
+	'reason.in_kept_folder': 'dans un dossier déjà gardé',
+	'reason.not_a_copy_name': 'les autres sont nommées comme des copies',
+	'reason.oldest': 'la plus ancienne',
+	'reason.newest': 'la plus récente',
+	'reason.shortest': 'le chemin le plus court',
+	'reason.first': 'première par ordre alphabétique',
+	'reason.container': 'le dossier qui contient l’autre',
+	'reason.chosen': 'choisie par vous',
+	'reason.why': 'Gardée : {why}',
+	'alert.title': 'À surveiller',
+	'alert.sync_one_sided': {
+		one: '{path} et {peer} ne sont plus synchronisés : {n} fichier d’un seul côté',
+		many: '{path} et {peer} ne sont plus synchronisés : {n} fichiers d’un seul côté',
+		other: '{path} et {peer} ne sont plus synchronisés : {n} fichiers d’un seul côté'
+	},
+	'alert.sync_diverged': {
+		one: '{n} fichier diffère entre {path} et {peer}',
+		many: '{n} fichiers diffèrent entre {path} et {peer}',
+		other: '{n} fichiers diffèrent entre {path} et {peer}'
+	},
+	'alert.backup_missing': {
+		one: '{n} fichier de {peer} manque dans sa sauvegarde {path}',
+		many: '{n} fichiers de {peer} manquent dans leur sauvegarde {path}',
+		other: '{n} fichiers de {peer} manquent dans leur sauvegarde {path}'
+	},
+	'alert.single_copy': {
+		one: '{n} fichier important n’existe qu’en un exemplaire, dans {path}',
+		many: '{n} fichiers importants n’existent qu’en un exemplaire, dans {path}',
+		other: '{n} fichiers importants n’existent qu’en un exemplaire, dans {path}'
+	},
+	'alert.transit_old': {
+		one: '{n} fichier attend dans {path} depuis plus de 30 jours, sans copie ailleurs',
+		many: '{n} fichiers attendent dans {path} depuis plus de 30 jours, sans copie ailleurs',
+		other: '{n} fichiers attendent dans {path} depuis plus de 30 jours, sans copie ailleurs'
+	},
+	'alert.archive_only_copy': {
+		one: 'L’archive {path} détient la seule copie de {n} fichier',
+		many: 'L’archive {path} détient la seule copie de {n} fichiers',
+		other: 'L’archive {path} détient la seule copie de {n} fichiers'
+	},
+	'alert.this_machine_only': {
+		one: '{n} autre n’a de copies que sur cette machine',
+		many: '{n} autres n’ont de copies que sur cette machine',
+		other: '{n} autres n’ont de copies que sur cette machine'
+	},
+	'alert.sides': 'seulement ici : {here} · seulement là-bas : {there}',
+	'alert.last_backup': 'dernier changement dans la sauvegarde {when}',
+	'alert.examples': 'Par exemple :',
+	'suggest.title': 'Gemello a remarqué',
+	'suggest.sync': '{path} semble être un dossier synchronisé par {tool}',
+	'suggest.backup': '{path} semble être une sauvegarde',
+	'suggest.transit': '{path} semble être un dossier de transit',
+	'suggest.card_import': '{path} semble être une carte d’appareil photo',
+	'suggest.twin': 'Même contenu que {peer}.',
+	'suggest.declare': 'Déclarer « {role} »',
+	'suggest.choose_peer': 'Choisir l’autre côté',
+	'suggest.dismiss': 'Pas cette fois',
+	'suggest.more': {
+		one: 'Afficher {n} suggestion de plus',
+		many: 'Afficher {n} suggestions de plus',
+		other: 'Afficher {n} suggestions de plus'
+	},
+	'suggest.tool.syncthing': 'Syncthing',
+	'suggest.tool.resilio': 'Resilio Sync',
+	'suggest.tool.nextcloud': 'Nextcloud ou ownCloud',
+	'suggest.tool.dropbox': 'Dropbox',
+	'suggest.tool.qsync': 'QNAP Qsync',
+	'rec.title': 'Recommandé',
+	'rec.twins': {
+		one: '{n} dossier identique sur {disks}',
+		many: '{n} dossiers identiques sur {disks}',
+		other: '{n} dossiers identiques sur {disks}'
+	},
+	'rec.twins_hint':
+		'Chaque dossier existe en entier ailleurs : une copie est gardée, choisie par vos règles.',
+	'rec.big_files': {
+		one: '{n} fichier copié de 1 Gio ou plus',
+		many: '{n} fichiers copiés de 1 Gio ou plus',
+		other: '{n} fichiers copiés de 1 Gio ou plus'
+	},
+	'rec.big_files_hint': 'Vidéos, images disque, archives : peu de fichiers, beaucoup de place.',
+	'rec.copy_names': {
+		one: '{n} fichier nommé comme une copie',
+		many: '{n} fichiers nommés comme des copies',
+		other: '{n} fichiers nommés comme des copies'
+	},
+	'rec.copy_names_hint': '« x (1).jpg », « Copie de x » : l’original est gardé.',
+	'rec.transit': {
+		one: '{n} fichier d’un dossier de transit déjà rangé ailleurs',
+		many: '{n} fichiers de dossiers de transit déjà rangés ailleurs',
+		other: '{n} fichiers de dossiers de transit déjà rangés ailleurs'
+	},
+	'rec.transit_hint':
+		'Les copies dans Téléchargements et sur le Bureau de fichiers que vous gardez déjà ailleurs.',
+	'rec.add': 'Ajouter {size} au panier',
+	'rec.more': {
+		one: 'Afficher {n} recommandation de plus',
+		many: 'Afficher {n} recommandations de plus',
+		other: 'Afficher {n} recommandations de plus'
+	},
+	'rec.review': 'Revoir',
+	'rec.added': {
+		one: '{n} groupe ajouté au panier ({size})',
+		many: '{n} groupes ajoutés au panier ({size})',
+		other: '{n} groupes ajoutés au panier ({size})'
+	},
+	'rec.none':
+		'Rien à recommander pour l’instant : ce qui reste demande un coup d’œil, groupe par groupe.',
+	'rec.safe':
+		'Les copies à l’intérieur des applications et des dossiers cachés ne sont jamais retirées d’ici.',
+	'home.expected': '{size} de copies voulues (synchros, sauvegardes, archives) ne sont pas comptés.'
 };
 export default messages;

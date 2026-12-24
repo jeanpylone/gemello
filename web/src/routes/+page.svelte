@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { api, type FileKind, type Overview, type Volume } from '#lib/api.ts';
 	import { ago, bytes, percent } from '#lib/format.ts';
 	import { t, th, type Key } from '#lib/i18n.svelte.ts';
+	import Advice from '#lib/components/Advice.svelte';
 
 	let ov = $state<Overview | null>(null);
 	let error = $state<string | null>(null);
@@ -48,25 +48,6 @@
 		)
 	);
 
-	let building = $state(false);
-	/** A reviewable plan with sensible defaults (the cart replaces it later). */
-	async function cleanUp() {
-		building = true;
-		try {
-			const { id } = await api.createPlan({
-				action: 'quarantine',
-				twins_min_size: 1 << 20,
-				included_min_size: 1 << 20,
-				dupes_min_size: 1 << 20,
-				rules: { prefer: [], avoid: [], avoid_copy_names: true, tie: 'oldest' }
-			});
-			goto(`/plans/${id}`);
-		} catch (e) {
-			error = (e as Error).message;
-			building = false;
-		}
-	}
-
 	const next: { href: string; title: Key; hint: Key }[] = [
 		{ href: '/twins', title: 'home.next_twins', hint: 'home.next_twins_hint' },
 		{ href: '/dupes', title: 'home.next_dupes', hint: 'home.next_dupes_hint' },
@@ -107,6 +88,12 @@
 				{/each}
 			</ul>
 			<p class="explain">{t('home.explain', { dup: bytes(ov.reclaim.duplicated) })}</p>
+			{#if ov.reclaim.expected > 0}
+				<p class="explain">
+					{t('home.expected', { size: bytes(ov.reclaim.expected) })}
+					<a href="/rules">{t('nav.rules')}</a>
+				</p>
+			{/if}
 			<p class="meta num">
 				{t('home.groups', { n: ov.reclaim.groups })} ·
 				{t('home.indexed', { bytes: bytes(ov.bytes), n: ov.volumes.length })} ·
@@ -128,6 +115,8 @@
 		</div>
 	</section>
 
+	<Advice />
+
 	<section>
 		<h2>{t('home.next')}</h2>
 		<div class="next">
@@ -136,12 +125,7 @@
 					<b>{t(n.title)}</b><span>{t(n.hint)}</span>
 				</a>
 			{/each}
-			<button class="card step go" disabled={building} onclick={cleanUp}>
-				<b>{building ? t('overview.building') : t('home.next_clean')}</b>
-				<span>{t('home.next_clean_hint')}</span>
-			</button>
 		</div>
-		<p class="soon">{t('home.soon')}</p>
 	</section>
 
 	<section>
@@ -299,14 +283,6 @@
 	}
 	.step:hover {
 		border-color: var(--accent);
-	}
-	.go b {
-		color: var(--accent);
-	}
-	.soon {
-		font-size: 12.5px;
-		color: var(--muted);
-		margin: 10px 0 0;
 	}
 	.disks {
 		padding-block: 4px;

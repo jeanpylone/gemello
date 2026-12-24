@@ -715,6 +715,171 @@ const messages: Messages = {
 	'cart.job.execute': 'Moviendo a cuarentena',
 	'cart.job.undo': 'Devolviendo a su sitio',
 	'cart.job.purge': 'Vaciando la cuarentena',
-	'cart.job.result': 'Hecho: {done} movidas, {skipped} omitidas, {failed} con error.'
+	'cart.job.result': 'Hecho: {done} movidas, {skipped} omitidas, {failed} con error.',
+	'nav.rules': 'Reglas',
+	'role.sync': 'Sincronización',
+	'role.backup': 'Copia de seguridad',
+	'role.reference': 'Referencia',
+	'role.important': 'Importante',
+	'role.transit': 'Tránsito',
+	'role.archive': 'Archivo histórico',
+	'role.sync_hint':
+		'Una herramienta de sincronización (Qsync, Syncthing, Nextcloud…) la mantiene idéntica a otra carpeta. Sus duplicados son esperados; Gemello avisa cuando los dos lados se desincronizan.',
+	'role.backup_hint':
+		'Una copia de otra carpeta. Nunca se propone quitarla; Gemello avisa cuando le faltan archivos del original.',
+	'role.reference_hint':
+		'La fuente de verdad: siempre se conserva, nunca se quita. Las copias de otros sitios se van primero.',
+	'role.important_hint':
+		'Debe existir en dos lugares, uno de ellos en otra máquina. Gemello avisa de los archivos con una sola copia.',
+	'role.transit_hint':
+		'Descargas, Escritorio, importaciones de tarjetas: las copias de aquí se quitan primero. Gemello avisa de los archivos que llevan aquí más de 30 días.',
+	'role.archive_hint':
+		'Un disco o carpeta de archivo histórico: cuenta como copia de seguridad, nunca se quita. Gemello avisa cuando contiene la única copia de un archivo.',
+	'role.peer_sync': 'Otro lado',
+	'role.peer_backup': 'Original',
+	'rules.title': 'Reglas',
+	'rules.intro':
+		'Dile a Gemello para qué sirven tus carpetas. Los duplicados deseados (sincronizaciones, copias de seguridad) dejan de contar como recuperables, y Gemello vela por ellos.',
+	'rules.roles': 'Roles de carpetas',
+	'rules.none': 'Ninguna carpeta tiene rol todavía.',
+	'rules.add': 'Dar un rol a una carpeta',
+	'rules.folder': 'Carpeta',
+	'rules.role': 'Rol',
+	'rules.pick': 'Escribe parte del nombre de una carpeta…',
+	'rules.no_match': 'Ninguna carpeta coincide.',
+	'rules.save': 'Guardar',
+	'rules.remove': 'Quitar',
+	'rules.need_peer': 'Elige la otra carpeta.',
+	'rules.saved': 'Regla guardada',
+	'rules.offline': 'sin conexión',
+	'keep.title': 'Qué copia conservar',
+	'keep.intro':
+		'En cada grupo, Gemello conserva una copia y quita las demás. Los criterios se aplican en este orden; el carrito muestra cuál decidió.',
+	'keep.order_reference':
+		'Una copia en una carpeta de referencia (y nunca una en una carpeta de tránsito)',
+	'keep.prefer': 'Una copia bajo estas carpetas, en este orden',
+	'keep.avoid': 'No una copia bajo estas carpetas',
+	'keep.copy_names': 'No una copia con nombre de copia («x (1).jpg», «Copia de x»)',
+	'keep.tie': 'Después',
+	'keep.tie.oldest': 'la más antigua',
+	'keep.tie.newest': 'la más reciente',
+	'keep.tie.shortest': 'la ruta más corta',
+	'keep.paths_hint': 'Una ruta por línea.',
+	'keep.quarantine': 'Cuarentena',
+	'reason.reference': 'en una carpeta de referencia',
+	'reason.others_in_transit': 'las otras copias están en una carpeta de tránsito',
+	'reason.preferred': 'en una carpeta preferida',
+	'reason.others_avoided': 'las otras copias están en carpetas a evitar',
+	'reason.in_kept_folder': 'dentro de una carpeta ya conservada',
+	'reason.not_a_copy_name': 'las otras tienen nombre de copia',
+	'reason.oldest': 'la más antigua',
+	'reason.newest': 'la más reciente',
+	'reason.shortest': 'la ruta más corta',
+	'reason.first': 'la primera por orden alfabético',
+	'reason.container': 'la carpeta que contiene a la otra',
+	'reason.chosen': 'elegida por ti',
+	'reason.why': 'Conservada: {why}',
+	'alert.title': 'Requiere atención',
+	'alert.sync_one_sided': {
+		one: '{path} y {peer} ya no están sincronizadas: {n} archivo solo en un lado',
+		many: '{path} y {peer} ya no están sincronizadas: {n} archivos solo en un lado',
+		other: '{path} y {peer} ya no están sincronizadas: {n} archivos solo en un lado'
+	},
+	'alert.sync_diverged': {
+		one: '{n} archivo difiere entre {path} y {peer}',
+		many: '{n} archivos difieren entre {path} y {peer}',
+		other: '{n} archivos difieren entre {path} y {peer}'
+	},
+	'alert.backup_missing': {
+		one: 'Falta {n} archivo de {peer} en su copia de seguridad {path}',
+		many: 'Faltan {n} archivos de {peer} en su copia de seguridad {path}',
+		other: 'Faltan {n} archivos de {peer} en su copia de seguridad {path}'
+	},
+	'alert.single_copy': {
+		one: '{n} archivo importante tiene una sola copia, en {path}',
+		many: '{n} archivos importantes tienen una sola copia, en {path}',
+		other: '{n} archivos importantes tienen una sola copia, en {path}'
+	},
+	'alert.transit_old': {
+		one: '{n} archivo lleva más de 30 días esperando en {path}, sin copia en otro sitio',
+		many: '{n} archivos llevan más de 30 días esperando en {path}, sin copia en otro sitio',
+		other: '{n} archivos llevan más de 30 días esperando en {path}, sin copia en otro sitio'
+	},
+	'alert.archive_only_copy': {
+		one: 'El archivo histórico {path} contiene la única copia de {n} archivo',
+		many: 'El archivo histórico {path} contiene la única copia de {n} archivos',
+		other: 'El archivo histórico {path} contiene la única copia de {n} archivos'
+	},
+	'alert.this_machine_only': {
+		one: '{n} más tiene copias solo en esta máquina',
+		many: '{n} más tienen copias solo en esta máquina',
+		other: '{n} más tienen copias solo en esta máquina'
+	},
+	'alert.sides': 'solo aquí: {here} · solo allí: {there}',
+	'alert.last_backup': 'último cambio en la copia de seguridad {when}',
+	'alert.examples': 'Por ejemplo:',
+	'suggest.title': 'Gemello ha notado',
+	'suggest.sync': '{path} parece una carpeta sincronizada por {tool}',
+	'suggest.backup': '{path} parece una copia de seguridad',
+	'suggest.transit': '{path} parece una carpeta de tránsito',
+	'suggest.card_import': '{path} parece una tarjeta de cámara',
+	'suggest.twin': 'Mismo contenido que {peer}.',
+	'suggest.declare': 'Declarar «{role}»',
+	'suggest.choose_peer': 'Elegir el otro lado',
+	'suggest.dismiss': 'Esta vez no',
+	'suggest.more': {
+		one: 'Mostrar {n} sugerencia más',
+		many: 'Mostrar {n} sugerencias más',
+		other: 'Mostrar {n} sugerencias más'
+	},
+	'suggest.tool.syncthing': 'Syncthing',
+	'suggest.tool.resilio': 'Resilio Sync',
+	'suggest.tool.nextcloud': 'Nextcloud u ownCloud',
+	'suggest.tool.dropbox': 'Dropbox',
+	'suggest.tool.qsync': 'QNAP Qsync',
+	'rec.title': 'Recomendado',
+	'rec.twins': {
+		one: '{n} carpeta idéntica en {disks}',
+		many: '{n} carpetas idénticas en {disks}',
+		other: '{n} carpetas idénticas en {disks}'
+	},
+	'rec.twins_hint':
+		'Cada carpeta existe completa en otro sitio: se conserva una copia, elegida según tus reglas.',
+	'rec.big_files': {
+		one: '{n} archivo copiado de 1 GiB o más',
+		many: '{n} archivos copiados de 1 GiB o más',
+		other: '{n} archivos copiados de 1 GiB o más'
+	},
+	'rec.big_files_hint':
+		'Vídeos, imágenes de disco, archivos comprimidos: pocos archivos, mucho espacio.',
+	'rec.copy_names': {
+		one: '{n} archivo con nombre de copia',
+		many: '{n} archivos con nombre de copia',
+		other: '{n} archivos con nombre de copia'
+	},
+	'rec.copy_names_hint': '«x (1).jpg», «Copia de x»: se conserva el original.',
+	'rec.transit': {
+		one: '{n} archivo en una carpeta de tránsito ya guardado en otro sitio',
+		many: '{n} archivos en carpetas de tránsito ya guardados en otro sitio',
+		other: '{n} archivos en carpetas de tránsito ya guardados en otro sitio'
+	},
+	'rec.transit_hint':
+		'Copias en Descargas y en el Escritorio de archivos que ya guardas en otro sitio.',
+	'rec.add': 'Añadir {size} al carrito',
+	'rec.more': {
+		one: 'Mostrar {n} recomendación más',
+		many: 'Mostrar {n} recomendaciones más',
+		other: 'Mostrar {n} recomendaciones más'
+	},
+	'rec.review': 'Revisar',
+	'rec.added': {
+		one: '{n} grupo añadido al carrito ({size})',
+		many: '{n} grupos añadidos al carrito ({size})',
+		other: '{n} grupos añadidos al carrito ({size})'
+	},
+	'rec.none': 'Nada que recomendar por ahora: lo que queda necesita un vistazo, grupo por grupo.',
+	'rec.safe': 'Las copias dentro de aplicaciones y carpetas ocultas nunca se quitan desde aquí.',
+	'home.expected':
+		'No se cuentan {size} de copias deseadas (sincronizaciones, copias de seguridad, archivos históricos).'
 };
 export default messages;

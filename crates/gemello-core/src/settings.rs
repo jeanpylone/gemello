@@ -39,6 +39,7 @@ pub fn set<T: Serialize>(index: &Index, key: &str, value: &T) -> Result<(), Inde
             serde_json::to_string(value).unwrap_or_default()
         ],
     )?;
+    index.rules_changed()?;
     Ok(())
 }
 

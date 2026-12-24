@@ -4,6 +4,7 @@
 //! See `SPEC.md` at the repository root for the design.
 
 pub mod actions;
+pub mod alerts;
 pub mod autoscan;
 pub mod cart;
 pub mod dupes;
@@ -12,7 +13,9 @@ pub mod hash;
 pub mod index;
 pub mod paths;
 pub mod plan;
+pub mod recommend;
 pub mod report;
+pub mod roles;
 pub mod scan;
 pub mod settings;
 pub mod similar;

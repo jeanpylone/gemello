@@ -22,6 +22,7 @@ mod nodes;
 mod plans;
 mod pool;
 mod results;
+mod rules;
 mod similar;
 use serde::{Deserialize, Serialize};
 
@@ -297,7 +298,7 @@ fn page<T: Clone>(
     }
 }
 
-fn all_twins(
+pub(crate) fn all_twins(
     results: &results::Results,
     idx: &Index,
     opts: twins::TwinOptions,
@@ -366,6 +367,7 @@ fn warm(state: &AppState) -> Result<(), IndexError> {
         all_inclusions(r, &idx, opts)?;
     }
     empty_dirs(r, &idx)?;
+    rules::warm(r, &idx)?;
     Ok(())
 }
 
@@ -534,6 +536,17 @@ fn router(state: AppState) -> Router {
         )
         .route("/api/cart/execute", post(cart::execute))
         .route("/api/cart/{grp}", axum::routing::delete(cart::remove))
+        .route("/api/roles", get(rules::list))
+        .route("/api/watch", get(rules::watch))
+        .route(
+            "/api/recommendations",
+            get(rules::recommendations).post(rules::add_recommendation),
+        )
+        .route("/api/suggestions/{id}/dismiss", post(rules::dismiss))
+        .route(
+            "/api/roles/{id}",
+            axum::routing::put(rules::set).delete(rules::clear),
+        )
         .route(
             "/api/settings",
             get(cart::get_settings).put(cart::put_settings),

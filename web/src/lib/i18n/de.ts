@@ -657,6 +657,152 @@ const messages: Messages = {
 	'cart.job.execute': 'Verschieben in Quarantäne',
 	'cart.job.undo': 'Zurücklegen',
 	'cart.job.purge': 'Leeren der Quarantäne',
-	'cart.job.result': 'Fertig: {done} verschoben, {skipped} übersprungen, {failed} fehlgeschlagen.'
+	'cart.job.result': 'Fertig: {done} verschoben, {skipped} übersprungen, {failed} fehlgeschlagen.',
+	'nav.rules': 'Regeln',
+	'role.sync': 'Sync',
+	'role.backup': 'Backup',
+	'role.reference': 'Referenz',
+	'role.important': 'Wichtig',
+	'role.transit': 'Durchgang',
+	'role.archive': 'Archiv',
+	'role.sync_hint':
+		'Wird von einem Sync-Tool (Qsync, Syncthing, Nextcloud…) identisch mit einem anderen Ordner gehalten. Seine Duplikate sind gewollt; Gemello warnt, wenn beide Seiten auseinanderlaufen.',
+	'role.backup_hint':
+		'Eine Kopie eines anderen Ordners. Wird nie zum Entfernen vorgeschlagen; Gemello warnt, wenn Dateien des Originals darin fehlen.',
+	'role.reference_hint':
+		'Die maßgebliche Quelle: wird immer behalten, nie entfernt. Kopien anderswo gehen zuerst.',
+	'role.important_hint':
+		'Muss an zwei Orten existieren, einer davon auf einem anderen Gerät. Gemello meldet Dateien, die es nur einmal gibt.',
+	'role.transit_hint':
+		'Downloads, Schreibtisch, Kartenimporte: Kopien hier werden zuerst entfernt. Gemello meldet Dateien, die hier länger als 30 Tage liegen.',
+	'role.archive_hint':
+		'Ein Archivlaufwerk oder -ordner: zählt als Sicherheitskopie, wird nie entfernt. Gemello warnt, wenn es die einzige Kopie einer Datei enthält.',
+	'role.peer_sync': 'Andere Seite',
+	'role.peer_backup': 'Original',
+	'rules.title': 'Regeln',
+	'rules.intro':
+		'Sagen Sie Gemello, wofür Ihre Ordner da sind. Gewollte Duplikate (Syncs, Backups) zählen nicht mehr zum freigebbaren Platz, und Gemello behält sie im Auge.',
+	'rules.roles': 'Ordnerrollen',
+	'rules.none': 'Noch kein Ordner hat eine Rolle.',
+	'rules.add': 'Einem Ordner eine Rolle geben',
+	'rules.folder': 'Ordner',
+	'rules.role': 'Rolle',
+	'rules.pick': 'Teil eines Ordnernamens eingeben…',
+	'rules.no_match': 'Kein Ordner passt.',
+	'rules.save': 'Speichern',
+	'rules.remove': 'Entfernen',
+	'rules.need_peer': 'Wählen Sie den anderen Ordner.',
+	'rules.saved': 'Regel gespeichert',
+	'rules.offline': 'offline',
+	'keep.title': 'Welche Kopie behalten',
+	'keep.intro':
+		'In jeder Gruppe behält Gemello eine Kopie und entfernt die anderen. Die Kriterien gelten in dieser Reihenfolge; der Warenkorb zeigt, welches entschieden hat.',
+	'keep.order_reference':
+		'Eine Kopie in einem Referenzordner (und nie eine in einem Durchgangsordner)',
+	'keep.prefer': 'Eine Kopie unter diesen Ordnern, in dieser Reihenfolge',
+	'keep.avoid': 'Keine Kopie unter diesen Ordnern',
+	'keep.copy_names': 'Keine Kopie, die wie eine Kopie heißt („x (1).jpg“, „Kopie von x“)',
+	'keep.tie': 'Dann',
+	'keep.tie.oldest': 'die älteste',
+	'keep.tie.newest': 'die neueste',
+	'keep.tie.shortest': 'der kürzeste Pfad',
+	'keep.paths_hint': 'Ein Pfad pro Zeile.',
+	'keep.quarantine': 'Quarantäne',
+	'reason.reference': 'in einem Referenzordner',
+	'reason.others_in_transit': 'die anderen Kopien liegen in einem Durchgangsordner',
+	'reason.preferred': 'in einem bevorzugten Ordner',
+	'reason.others_avoided': 'die anderen Kopien liegen in gemiedenen Ordnern',
+	'reason.in_kept_folder': 'in einem bereits behaltenen Ordner',
+	'reason.not_a_copy_name': 'die anderen heißen wie Kopien',
+	'reason.oldest': 'die älteste',
+	'reason.newest': 'die neueste',
+	'reason.shortest': 'der kürzeste Pfad',
+	'reason.first': 'die erste in alphabetischer Reihenfolge',
+	'reason.container': 'der Ordner, der den anderen enthält',
+	'reason.chosen': 'von Ihnen gewählt',
+	'reason.why': 'Behalten: {why}',
+	'alert.title': 'Braucht Aufmerksamkeit',
+	'alert.sync_one_sided': {
+		one: '{path} und {peer} sind nicht mehr synchron: {n} Datei nur auf einer Seite',
+		other: '{path} und {peer} sind nicht mehr synchron: {n} Dateien nur auf einer Seite'
+	},
+	'alert.sync_diverged': {
+		one: '{n} Datei unterscheidet sich zwischen {path} und {peer}',
+		other: '{n} Dateien unterscheiden sich zwischen {path} und {peer}'
+	},
+	'alert.backup_missing': {
+		one: '{n} Datei aus {peer} fehlt in ihrem Backup {path}',
+		other: '{n} Dateien aus {peer} fehlen in ihrem Backup {path}'
+	},
+	'alert.single_copy': {
+		one: '{n} wichtige Datei gibt es nur einmal, in {path}',
+		other: '{n} wichtige Dateien gibt es nur einmal, in {path}'
+	},
+	'alert.transit_old': {
+		one: '{n} Datei wartet seit über 30 Tagen in {path}, ohne Kopie anderswo',
+		other: '{n} Dateien warten seit über 30 Tagen in {path}, ohne Kopie anderswo'
+	},
+	'alert.archive_only_copy': {
+		one: 'Das Archiv {path} enthält die einzige Kopie von {n} Datei',
+		other: 'Das Archiv {path} enthält die einzige Kopie von {n} Dateien'
+	},
+	'alert.this_machine_only': {
+		one: '{n} weitere hat Kopien nur auf diesem Gerät',
+		other: '{n} weitere haben Kopien nur auf diesem Gerät'
+	},
+	'alert.sides': 'nur hier: {here} · nur dort: {there}',
+	'alert.last_backup': 'letzte Änderung im Backup {when}',
+	'alert.examples': 'Zum Beispiel:',
+	'suggest.title': 'Gemello ist aufgefallen',
+	'suggest.sync': '{path} scheint ein von {tool} synchronisierter Ordner zu sein',
+	'suggest.backup': '{path} scheint ein Backup zu sein',
+	'suggest.transit': '{path} scheint ein Durchgangsordner zu sein',
+	'suggest.card_import': '{path} scheint eine Kamerakarte zu sein',
+	'suggest.twin': 'Gleicher Inhalt wie {peer}.',
+	'suggest.declare': 'Als „{role}“ festlegen',
+	'suggest.choose_peer': 'Andere Seite wählen',
+	'suggest.dismiss': 'Diesmal nicht',
+	'suggest.more': {
+		one: '{n} weiteren Vorschlag anzeigen',
+		other: '{n} weitere Vorschläge anzeigen'
+	},
+	'suggest.tool.syncthing': 'Syncthing',
+	'suggest.tool.resilio': 'Resilio Sync',
+	'suggest.tool.nextcloud': 'Nextcloud oder ownCloud',
+	'suggest.tool.dropbox': 'Dropbox',
+	'suggest.tool.qsync': 'QNAP Qsync',
+	'rec.title': 'Empfohlen',
+	'rec.twins': {
+		one: '{n} identischer Ordner auf {disks}',
+		other: '{n} identische Ordner auf {disks}'
+	},
+	'rec.twins_hint':
+		'Jeder Ordner existiert vollständig anderswo: eine Kopie wird behalten, gewählt nach Ihren Regeln.',
+	'rec.big_files': { one: '{n} kopierte Datei ab 1 GiB', other: '{n} kopierte Dateien ab 1 GiB' },
+	'rec.big_files_hint': 'Videos, Disk-Images, Archive: wenige Dateien, viel Platz.',
+	'rec.copy_names': {
+		one: '{n} Datei, die wie eine Kopie heißt',
+		other: '{n} Dateien, die wie Kopien heißen'
+	},
+	'rec.copy_names_hint': '„x (1).jpg“, „Kopie von x“: das Original wird behalten.',
+	'rec.transit': {
+		one: '{n} Datei in einem Durchgangsordner, schon anderswo abgelegt',
+		other: '{n} Dateien in Durchgangsordnern, schon anderswo abgelegt'
+	},
+	'rec.transit_hint':
+		'Kopien in Downloads und auf dem Schreibtisch von Dateien, die Sie schon anderswo aufbewahren.',
+	'rec.add': '{size} in den Warenkorb',
+	'rec.more': {
+		one: '{n} weitere Empfehlung anzeigen',
+		other: '{n} weitere Empfehlungen anzeigen'
+	},
+	'rec.review': 'Prüfen',
+	'rec.added': {
+		one: '{n} Gruppe in den Warenkorb gelegt ({size})',
+		other: '{n} Gruppen in den Warenkorb gelegt ({size})'
+	},
+	'rec.none': 'Derzeit nichts zu empfehlen: der Rest braucht einen Blick, Gruppe für Gruppe.',
+	'rec.safe': 'Kopien in Anwendungen und versteckten Ordnern werden von hier aus nie entfernt.',
+	'home.expected': '{size} an gewollten Kopien (Syncs, Backups, Archive) werden nicht mitgezählt.'
 };
 export default messages;

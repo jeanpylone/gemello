@@ -165,3 +165,14 @@ CREATE TABLE settings (
   value  TEXT NOT NULL,             -- JSON
   PRIMARY KEY (scope, key)
 ) WITHOUT ROWID;
+
+-- v10: folder roles (wanted duplicates, alerts) and why a copy is kept
+CREATE TABLE roles (
+  entry_id INTEGER PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE,
+  role     TEXT NOT NULL,            -- sync, backup, reference, important, transit, archive
+  peer     INTEGER REFERENCES entries(id) ON DELETE SET NULL, -- other side (sync, backup)
+  added    INTEGER NOT NULL
+);
+ALTER TABLE plan_items ADD COLUMN reason TEXT;  -- kept copy: why this one
+-- Bytes of a folder's files that have other hard links (not freed by removing it).
+ALTER TABLE dir_digests ADD COLUMN linked_bytes INTEGER NOT NULL DEFAULT 0;

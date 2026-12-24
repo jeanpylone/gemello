@@ -3,6 +3,7 @@
 
 import browse from './en/browse.ts';
 import cart from './en/cart.ts';
+import rules from './en/rules.ts';
 import common from './en/common.ts';
 import folders from './en/folders.ts';
 import home from './en/home.ts';
@@ -14,6 +15,7 @@ const en = {
 	...common,
 	...browse,
 	...cart,
+	...rules,
 	...folders,
 	...home,
 	...plans,

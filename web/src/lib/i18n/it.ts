@@ -724,6 +724,170 @@ const messages: Messages = {
 	'cart.job.execute': 'Spostamento in quarantena',
 	'cart.job.undo': 'Ripristino',
 	'cart.job.purge': 'Svuotamento della quarantena',
-	'cart.job.result': 'Fatto: {done} spostate, {skipped} saltate, {failed} non riuscite.'
+	'cart.job.result': 'Fatto: {done} spostate, {skipped} saltate, {failed} non riuscite.',
+	'nav.rules': 'Regole',
+	'role.sync': 'Sincronizzazione',
+	'role.backup': 'Backup',
+	'role.reference': 'Riferimento',
+	'role.important': 'Importante',
+	'role.transit': 'Transito',
+	'role.archive': 'Archivio',
+	'role.sync_hint':
+		'Mantenuta identica a un’altra cartella da uno strumento di sincronizzazione (Qsync, Syncthing, Nextcloud…). I suoi duplicati sono previsti; Gemello avvisa quando i due lati divergono.',
+	'role.backup_hint':
+		'Una copia di un’altra cartella. Mai proposta per la rimozione; Gemello avvisa quando vi mancano file dell’originale.',
+	'role.reference_hint':
+		'La fonte di verità: sempre conservata, mai rimossa. Le copie altrove vanno via per prime.',
+	'role.important_hint':
+		'Deve esistere in due posti, uno su un’altra macchina. Gemello segnala i file con una sola copia.',
+	'role.transit_hint':
+		'Download, Scrivania, importazioni da scheda: le copie qui vengono rimosse per prime. Gemello segnala i file lasciati qui da più di 30 giorni.',
+	'role.archive_hint':
+		'Un disco o una cartella d’archivio: conta come copia di sicurezza, mai rimosso. Gemello avvisa quando contiene l’unica copia di un file.',
+	'role.peer_sync': 'Altro lato',
+	'role.peer_backup': 'Originale',
+	'rules.title': 'Regole',
+	'rules.intro':
+		'Di’ a Gemello a cosa servono le tue cartelle. I duplicati voluti (sincronizzazioni, backup) escono dallo spazio recuperabile, e Gemello veglia su di loro.',
+	'rules.roles': 'Ruoli delle cartelle',
+	'rules.none': 'Nessuna cartella ha ancora un ruolo.',
+	'rules.add': 'Assegna un ruolo a una cartella',
+	'rules.folder': 'Cartella',
+	'rules.role': 'Ruolo',
+	'rules.pick': 'Digita parte del nome di una cartella…',
+	'rules.no_match': 'Nessuna cartella corrisponde.',
+	'rules.save': 'Salva',
+	'rules.remove': 'Rimuovi',
+	'rules.need_peer': 'Scegli l’altra cartella.',
+	'rules.saved': 'Regola salvata',
+	'rules.offline': 'offline',
+	'keep.title': 'Quale copia conservare',
+	'keep.intro':
+		'In ogni gruppo, Gemello conserva una copia e rimuove le altre. I criteri si applicano in quest’ordine; il carrello mostra quale ha deciso.',
+	'keep.order_reference':
+		'Una copia in una cartella di riferimento (e mai una in una cartella di transito)',
+	'keep.prefer': 'Una copia sotto queste cartelle, in quest’ordine',
+	'keep.avoid': 'Non una copia sotto queste cartelle',
+	'keep.copy_names': 'Non una copia con nome da copia («x (1).jpg», «Copia di x»)',
+	'keep.tie': 'Poi',
+	'keep.tie.oldest': 'la più vecchia',
+	'keep.tie.newest': 'la più recente',
+	'keep.tie.shortest': 'il percorso più corto',
+	'keep.paths_hint': 'Un percorso per riga.',
+	'keep.quarantine': 'Quarantena',
+	'reason.reference': 'in una cartella di riferimento',
+	'reason.others_in_transit': 'le altre copie sono in una cartella di transito',
+	'reason.preferred': 'in una cartella preferita',
+	'reason.others_avoided': 'le altre copie sono in cartelle da evitare',
+	'reason.in_kept_folder': 'dentro una cartella già conservata',
+	'reason.not_a_copy_name': 'le altre hanno nomi da copia',
+	'reason.oldest': 'la più vecchia',
+	'reason.newest': 'la più recente',
+	'reason.shortest': 'il percorso più corto',
+	'reason.first': 'la prima in ordine alfabetico',
+	'reason.container': 'la cartella che contiene l’altra',
+	'reason.chosen': 'scelta da te',
+	'reason.why': 'Conservata: {why}',
+	'alert.title': 'Da tenere d’occhio',
+	'alert.sync_one_sided': {
+		one: '{path} e {peer} non sono più sincronizzate: {n} file su un solo lato',
+		many: '{path} e {peer} non sono più sincronizzate: {n} di file su un solo lato',
+		other: '{path} e {peer} non sono più sincronizzate: {n} file su un solo lato'
+	},
+	'alert.sync_diverged': {
+		one: '{n} file differisce tra {path} e {peer}',
+		many: '{n} di file differiscono tra {path} e {peer}',
+		other: '{n} file differiscono tra {path} e {peer}'
+	},
+	'alert.backup_missing': {
+		one: '{n} file di {peer} manca nel suo backup {path}',
+		many: '{n} di file di {peer} mancano nel loro backup {path}',
+		other: '{n} file di {peer} mancano nel loro backup {path}'
+	},
+	'alert.single_copy': {
+		one: '{n} file importante ha una sola copia, in {path}',
+		many: '{n} di file importanti hanno una sola copia, in {path}',
+		other: '{n} file importanti hanno una sola copia, in {path}'
+	},
+	'alert.transit_old': {
+		one: '{n} file aspetta in {path} da più di 30 giorni, senza copia altrove',
+		many: '{n} di file aspettano in {path} da più di 30 giorni, senza copia altrove',
+		other: '{n} file aspettano in {path} da più di 30 giorni, senza copia altrove'
+	},
+	'alert.archive_only_copy': {
+		one: 'L’archivio {path} contiene l’unica copia di {n} file',
+		many: 'L’archivio {path} contiene l’unica copia di {n} di file',
+		other: 'L’archivio {path} contiene l’unica copia di {n} file'
+	},
+	'alert.this_machine_only': {
+		one: 'Altro {n} ha copie solo su questa macchina',
+		many: 'Altri {n} hanno copie solo su questa macchina',
+		other: 'Altri {n} hanno copie solo su questa macchina'
+	},
+	'alert.sides': 'solo qui: {here} · solo là: {there}',
+	'alert.last_backup': 'ultima modifica nel backup {when}',
+	'alert.examples': 'Per esempio:',
+	'suggest.title': 'Gemello ha notato',
+	'suggest.sync': '{path} sembra una cartella sincronizzata da {tool}',
+	'suggest.backup': '{path} sembra un backup',
+	'suggest.transit': '{path} sembra una cartella di transito',
+	'suggest.card_import': '{path} sembra una scheda di fotocamera',
+	'suggest.twin': 'Stesso contenuto di {peer}.',
+	'suggest.declare': 'Dichiara «{role}»',
+	'suggest.choose_peer': 'Scegli l’altro lato',
+	'suggest.dismiss': 'Non stavolta',
+	'suggest.more': {
+		one: 'Mostra {n} altro suggerimento',
+		many: 'Mostra altri {n} di suggerimenti',
+		other: 'Mostra altri {n} suggerimenti'
+	},
+	'suggest.tool.syncthing': 'Syncthing',
+	'suggest.tool.resilio': 'Resilio Sync',
+	'suggest.tool.nextcloud': 'Nextcloud o ownCloud',
+	'suggest.tool.dropbox': 'Dropbox',
+	'suggest.tool.qsync': 'QNAP Qsync',
+	'rec.title': 'Consigliato',
+	'rec.twins': {
+		one: '{n} cartella identica su {disks}',
+		many: '{n} di cartelle identiche su {disks}',
+		other: '{n} cartelle identiche su {disks}'
+	},
+	'rec.twins_hint':
+		'Ogni cartella esiste per intero altrove: una copia viene conservata, scelta dalle tue regole.',
+	'rec.big_files': {
+		one: '{n} file copiato da 1 GiB o più',
+		many: '{n} di file copiati da 1 GiB o più',
+		other: '{n} file copiati da 1 GiB o più'
+	},
+	'rec.big_files_hint': 'Video, immagini disco, archivi: pochi file, tanto spazio.',
+	'rec.copy_names': {
+		one: '{n} file con nome da copia',
+		many: '{n} di file con nome da copia',
+		other: '{n} file con nome da copia'
+	},
+	'rec.copy_names_hint': '«x (1).jpg», «Copia di x»: l’originale viene conservato.',
+	'rec.transit': {
+		one: '{n} file in una cartella di transito già archiviato altrove',
+		many: '{n} di file in cartelle di transito già archiviati altrove',
+		other: '{n} file in cartelle di transito già archiviati altrove'
+	},
+	'rec.transit_hint': 'Copie in Download e sulla Scrivania di file che conservi già altrove.',
+	'rec.add': 'Aggiungi {size} al carrello',
+	'rec.more': {
+		one: 'Mostra {n} altro consiglio',
+		many: 'Mostra altri {n} di consigli',
+		other: 'Mostra altri {n} consigli'
+	},
+	'rec.review': 'Rivedi',
+	'rec.added': {
+		one: '{n} gruppo aggiunto al carrello ({size})',
+		many: '{n} di gruppi aggiunti al carrello ({size})',
+		other: '{n} gruppi aggiunti al carrello ({size})'
+	},
+	'rec.none': 'Niente da consigliare per ora: ciò che resta va guardato, gruppo per gruppo.',
+	'rec.safe':
+		'Le copie dentro le applicazioni e le cartelle nascoste non vengono mai rimosse da qui.',
+	'home.expected':
+		'{size} di copie volute (sincronizzazioni, backup, archivi) non sono conteggiati.'
 };
 export default messages;

@@ -233,6 +233,9 @@
 						<li class={it.op === 'keep' ? 'kept' : 'gone'}>
 							<span class="tag">{it.op === 'keep' ? t('cart.kept') : t('cart.removed')}</span>
 							<PathLabel path={it.path} online={true} />
+							{#if it.op === 'keep' && it.reason}
+								<small class="why">{t(`reason.${it.reason}` as Key)}</small>
+							{/if}
 							{#if it.op !== 'keep' && g.kind !== 'included'}
 								<button class="link" onclick={() => keep(it.id)}>{t('cart.keep_this')}</button>
 							{/if}
@@ -457,6 +460,11 @@
 		cursor: pointer;
 		font-size: 12.5px;
 		padding: 2px 4px;
+		white-space: nowrap;
+	}
+	.why {
+		color: var(--muted);
+		font-size: 12px;
 		white-space: nowrap;
 	}
 	.grp li .link {

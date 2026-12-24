@@ -19,8 +19,17 @@ use gemello_core::{Index, index::IndexError, volume};
 
 use crate::pool::Pool;
 
-/// What cached results depend on: the analysis and the mounted disks.
-type Stamp = (u64, Vec<PathBuf>);
+/// What cached results depend on: the analysis, folder roles and settings,
+/// and the mounted disks.
+type Stamp = (u64, u64, Vec<PathBuf>);
+
+fn stamp(index: &Index) -> Result<Stamp, IndexError> {
+    Ok((
+        index.analysis_generation()?,
+        index.rules_generation()?,
+        volume::mount_points(),
+    ))
+}
 
 type Entry = (Stamp, Arc<dyn Any + Send + Sync>);
 
@@ -51,7 +60,7 @@ impl Results {
         T: Send + Sync + 'static,
         F: FnOnce(&Index) -> Result<T, IndexError> + Send + 'static,
     {
-        let stamp = (index.analysis_generation()?, volume::mount_points());
+        let stamp = stamp(index)?;
         match self.cached::<T>(&key) {
             Some((s, v)) if s == stamp => return Ok(v),
             Some((_, v)) if self.pool.is_some() => {
@@ -71,7 +80,7 @@ impl Results {
     {
         let lock = self.lock_of(&key);
         let _g = lock.lock().unwrap_or_else(|e| e.into_inner());
-        let stamp = (index.analysis_generation()?, volume::mount_points());
+        let stamp = stamp(index)?;
         if let Some((s, v)) = self.cached::<T>(&key)
             && s == stamp
         {

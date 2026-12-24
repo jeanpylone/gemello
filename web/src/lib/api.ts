@@ -62,6 +62,8 @@ export type Reclaim = {
 	reclaimable: number;
 	/** Every copy of those files, the kept one included. */
 	duplicated: number;
+	/** Wanted copies (sync, backup, archive folders), left out of reclaimable. */
+	expected: number;
 	by_kind: Slice<FileKind>[];
 	/** Size classes: at least `key` bytes, largest first (the last is 0). */
 	by_size: Slice<number>[];
@@ -317,6 +319,67 @@ export type CartView = {
 
 export type Settings = { quarantine_days: number; keep_rules: Rules };
 
+/** What a folder is for (see SPEC: folder roles). */
+export type RoleName = 'sync' | 'backup' | 'reference' | 'important' | 'transit' | 'archive';
+export const ROLES: RoleName[] = ['sync', 'backup', 'reference', 'important', 'transit', 'archive'];
+/** Roles that need the other folder (the other side, or the original). */
+export const PEER_ROLES: RoleName[] = ['sync', 'backup'];
+
+export type PeerView = { entry_id: number; path: string; volume_id: number };
+
+export type RoleView = {
+	entry_id: number;
+	role: RoleName;
+	path: string;
+	volume_id: number;
+	online: boolean;
+	peer: PeerView | null;
+	added: number;
+};
+
+export type AlertKind =
+	| 'sync_one_sided'
+	| 'sync_diverged'
+	| 'backup_missing'
+	| 'single_copy'
+	| 'transit_old'
+	| 'archive_only_copy';
+
+export type Alert = {
+	kind: AlertKind;
+	entry_id: number;
+	path: string;
+	peer_path: string | null;
+	here: number;
+	there: number;
+	bytes: number;
+	samples: string[];
+	since: number | null;
+};
+
+export type Suggestion = {
+	entry_id: number;
+	path: string;
+	role: RoleName;
+	peer: PeerView | null;
+	because: 'syncthing' | 'resilio' | 'nextcloud' | 'dropbox' | 'qsync' | 'name' | 'card_import';
+};
+
+export type Watch = { alerts: Alert[]; suggestions: Suggestion[] };
+
+export type RecKind = 'twins' | 'big_files' | 'copy_names' | 'transit';
+
+export type Recommendation = {
+	id: string;
+	kind: RecKind;
+	reclaimable: number;
+	groups: number;
+	volumes: string[];
+	samples: string[];
+};
+
+export type AddedAll = { added: number; skipped: number; bytes: number };
+
 export type PlanItem = {
 	id: number;
 	grp: number;
@@ -332,7 +395,23 @@ export type PlanItem = {
 	status: 'planned' | 'done' | 'skipped' | 'failed' | 'undone' | 'purged';
 	message: string | null;
 	dst: string | null;
+	/** Kept copy: why this one. */
+	reason: KeepReason | null;
 };
+
+export type KeepReason =
+	| 'reference'
+	| 'others_in_transit'
+	| 'preferred'
+	| 'others_avoided'
+	| 'in_kept_folder'
+	| 'not_a_copy_name'
+	| 'oldest'
+	| 'newest'
+	| 'shortest'
+	| 'first'
+	| 'container'
+	| 'chosen';
 
 export type PlanGroup = {
 	grp: number;
@@ -549,6 +628,15 @@ export const api = {
 	cartClear: () => send('DELETE', '/api/cart'),
 	cartExecute: () => post('/api/cart/execute'),
 	settings: () => get<Settings>('/api/settings'),
+	roles: () => get<RoleView[]>('/api/roles'),
+	setRole: (entry: number, role: RoleName, peer: number | null) =>
+		send('PUT', `/api/roles/${entry}`, { role, peer }),
+	clearRole: (entry: number) => send('DELETE', `/api/roles/${entry}`),
+	watch: () => get<Watch>('/api/watch'),
+	dismissSuggestion: (entry: number) => post(`/api/suggestions/${entry}/dismiss`),
+	recommendations: () => get<Recommendation[]>('/api/recommendations'),
+	addRecommendation: async (id: string) =>
+		(await (await send('POST', '/api/recommendations', { id })).json()) as AddedAll,
 	saveSettings: (s: Settings) => send('PUT', '/api/settings', s),
 	nodes: () => get<NodesView>('/api/nodes'),
 	pairNode: async (line: string) =>

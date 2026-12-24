@@ -714,6 +714,171 @@ const messages: Messages = {
 	'cart.job.execute': 'Movendo para a quarentena',
 	'cart.job.undo': 'Devolvendo ao lugar',
 	'cart.job.purge': 'Esvaziando a quarentena',
-	'cart.job.result': 'Concluído: {done} movidas, {skipped} ignoradas, {failed} com falha.'
+	'cart.job.result': 'Concluído: {done} movidas, {skipped} ignoradas, {failed} com falha.',
+	'nav.rules': 'Regras',
+	'role.sync': 'Sincronização',
+	'role.backup': 'Backup',
+	'role.reference': 'Referência',
+	'role.important': 'Importante',
+	'role.transit': 'Trânsito',
+	'role.archive': 'Arquivo morto',
+	'role.sync_hint':
+		'Mantida idêntica a outra pasta por uma ferramenta de sincronização (Qsync, Syncthing, Nextcloud…). Suas duplicatas são esperadas; o Gemello avisa quando os dois lados divergem.',
+	'role.backup_hint':
+		'Uma cópia de outra pasta. Nunca é proposta para remoção; o Gemello avisa quando faltam nela arquivos do original.',
+	'role.reference_hint':
+		'A fonte da verdade: sempre mantida, nunca removida. As cópias em outros lugares saem primeiro.',
+	'role.important_hint':
+		'Deve existir em dois lugares, um deles em outra máquina. O Gemello avisa sobre arquivos com uma única cópia.',
+	'role.transit_hint':
+		'Downloads, Área de Trabalho, importações de cartões: as cópias aqui são removidas primeiro. O Gemello avisa sobre arquivos deixados aqui por mais de 30 dias.',
+	'role.archive_hint':
+		'Um disco ou pasta de arquivo morto: conta como cópia de segurança, nunca é removido. O Gemello avisa quando ele guarda a única cópia de um arquivo.',
+	'role.peer_sync': 'Outro lado',
+	'role.peer_backup': 'Original',
+	'rules.title': 'Regras',
+	'rules.intro':
+		'Diga ao Gemello para que servem suas pastas. As duplicatas desejadas (sincronizações, backups) deixam de contar como recuperáveis, e o Gemello cuida delas.',
+	'rules.roles': 'Papéis das pastas',
+	'rules.none': 'Nenhuma pasta tem papel ainda.',
+	'rules.add': 'Dar um papel a uma pasta',
+	'rules.folder': 'Pasta',
+	'rules.role': 'Papel',
+	'rules.pick': 'Digite parte do nome de uma pasta…',
+	'rules.no_match': 'Nenhuma pasta corresponde.',
+	'rules.save': 'Salvar',
+	'rules.remove': 'Remover',
+	'rules.need_peer': 'Escolha a outra pasta.',
+	'rules.saved': 'Regra salva',
+	'rules.offline': 'offline',
+	'keep.title': 'Qual cópia manter',
+	'keep.intro':
+		'Em cada grupo, o Gemello mantém uma cópia e remove as outras. Os critérios se aplicam nesta ordem; o carrinho mostra qual decidiu.',
+	'keep.order_reference':
+		'Uma cópia em uma pasta de referência (e nunca uma em uma pasta de trânsito)',
+	'keep.prefer': 'Uma cópia nestas pastas, nesta ordem',
+	'keep.avoid': 'Não uma cópia nestas pastas',
+	'keep.copy_names': 'Não uma cópia com nome de cópia (“x (1).jpg”, “Cópia de x”)',
+	'keep.tie': 'Depois',
+	'keep.tie.oldest': 'a mais antiga',
+	'keep.tie.newest': 'a mais recente',
+	'keep.tie.shortest': 'o caminho mais curto',
+	'keep.paths_hint': 'Um caminho por linha.',
+	'keep.quarantine': 'Quarentena',
+	'reason.reference': 'em uma pasta de referência',
+	'reason.others_in_transit': 'as outras cópias estão em uma pasta de trânsito',
+	'reason.preferred': 'em uma pasta preferida',
+	'reason.others_avoided': 'as outras cópias estão em pastas a evitar',
+	'reason.in_kept_folder': 'dentro de uma pasta já mantida',
+	'reason.not_a_copy_name': 'as outras têm nome de cópia',
+	'reason.oldest': 'a mais antiga',
+	'reason.newest': 'a mais recente',
+	'reason.shortest': 'o caminho mais curto',
+	'reason.first': 'a primeira em ordem alfabética',
+	'reason.container': 'a pasta que contém a outra',
+	'reason.chosen': 'escolhida por você',
+	'reason.why': 'Mantida: {why}',
+	'alert.title': 'Requer atenção',
+	'alert.sync_one_sided': {
+		one: '{path} e {peer} não estão mais sincronizadas: {n} arquivo em um lado só',
+		many: '{path} e {peer} não estão mais sincronizadas: {n} arquivos em um lado só',
+		other: '{path} e {peer} não estão mais sincronizadas: {n} arquivos em um lado só'
+	},
+	'alert.sync_diverged': {
+		one: '{n} arquivo difere entre {path} e {peer}',
+		many: '{n} arquivos diferem entre {path} e {peer}',
+		other: '{n} arquivos diferem entre {path} e {peer}'
+	},
+	'alert.backup_missing': {
+		one: '{n} arquivo de {peer} falta no backup {path}',
+		many: '{n} arquivos de {peer} faltam no backup {path}',
+		other: '{n} arquivos de {peer} faltam no backup {path}'
+	},
+	'alert.single_copy': {
+		one: '{n} arquivo importante tem uma única cópia, em {path}',
+		many: '{n} arquivos importantes têm uma única cópia, em {path}',
+		other: '{n} arquivos importantes têm uma única cópia, em {path}'
+	},
+	'alert.transit_old': {
+		one: '{n} arquivo está esperando em {path} há mais de 30 dias, sem cópia em outro lugar',
+		many: '{n} arquivos estão esperando em {path} há mais de 30 dias, sem cópia em outro lugar',
+		other: '{n} arquivos estão esperando em {path} há mais de 30 dias, sem cópia em outro lugar'
+	},
+	'alert.archive_only_copy': {
+		one: 'O arquivo morto {path} guarda a única cópia de {n} arquivo',
+		many: 'O arquivo morto {path} guarda a única cópia de {n} arquivos',
+		other: 'O arquivo morto {path} guarda a única cópia de {n} arquivos'
+	},
+	'alert.this_machine_only': {
+		one: 'Mais {n} tem cópias só nesta máquina',
+		many: 'Mais {n} têm cópias só nesta máquina',
+		other: 'Mais {n} têm cópias só nesta máquina'
+	},
+	'alert.sides': 'só aqui: {here} · só lá: {there}',
+	'alert.last_backup': 'última alteração no backup {when}',
+	'alert.examples': 'Por exemplo:',
+	'suggest.title': 'O Gemello notou',
+	'suggest.sync': '{path} parece uma pasta sincronizada pelo {tool}',
+	'suggest.backup': '{path} parece um backup',
+	'suggest.transit': '{path} parece uma pasta de trânsito',
+	'suggest.card_import': '{path} parece um cartão de câmera',
+	'suggest.twin': 'Mesmo conteúdo que {peer}.',
+	'suggest.declare': 'Declarar “{role}”',
+	'suggest.choose_peer': 'Escolher o outro lado',
+	'suggest.dismiss': 'Agora não',
+	'suggest.more': {
+		one: 'Mostrar mais {n} sugestão',
+		many: 'Mostrar mais {n} sugestões',
+		other: 'Mostrar mais {n} sugestões'
+	},
+	'suggest.tool.syncthing': 'Syncthing',
+	'suggest.tool.resilio': 'Resilio Sync',
+	'suggest.tool.nextcloud': 'Nextcloud ou ownCloud',
+	'suggest.tool.dropbox': 'Dropbox',
+	'suggest.tool.qsync': 'QNAP Qsync',
+	'rec.title': 'Recomendado',
+	'rec.twins': {
+		one: '{n} pasta idêntica em {disks}',
+		many: '{n} pastas idênticas em {disks}',
+		other: '{n} pastas idênticas em {disks}'
+	},
+	'rec.twins_hint':
+		'Cada pasta existe inteira em outro lugar: uma cópia é mantida, escolhida pelas suas regras.',
+	'rec.big_files': {
+		one: '{n} arquivo copiado de 1 GiB ou mais',
+		many: '{n} arquivos copiados de 1 GiB ou mais',
+		other: '{n} arquivos copiados de 1 GiB ou mais'
+	},
+	'rec.big_files_hint':
+		'Vídeos, imagens de disco, arquivos compactados: poucos arquivos, muito espaço.',
+	'rec.copy_names': {
+		one: '{n} arquivo com nome de cópia',
+		many: '{n} arquivos com nome de cópia',
+		other: '{n} arquivos com nome de cópia'
+	},
+	'rec.copy_names_hint': '“x (1).jpg”, “Cópia de x”: o original é mantido.',
+	'rec.transit': {
+		one: '{n} arquivo em uma pasta de trânsito já guardado em outro lugar',
+		many: '{n} arquivos em pastas de trânsito já guardados em outro lugar',
+		other: '{n} arquivos em pastas de trânsito já guardados em outro lugar'
+	},
+	'rec.transit_hint':
+		'Cópias em Downloads e na Área de Trabalho de arquivos que você já guarda em outro lugar.',
+	'rec.add': 'Adicionar {size} ao carrinho',
+	'rec.more': {
+		one: 'Mostrar mais {n} recomendação',
+		many: 'Mostrar mais {n} recomendações',
+		other: 'Mostrar mais {n} recomendações'
+	},
+	'rec.review': 'Revisar',
+	'rec.added': {
+		one: '{n} grupo adicionado ao carrinho ({size})',
+		many: '{n} grupos adicionados ao carrinho ({size})',
+		other: '{n} grupos adicionados ao carrinho ({size})'
+	},
+	'rec.none': 'Nada a recomendar por enquanto: o que resta precisa de uma olhada, grupo por grupo.',
+	'rec.safe': 'Cópias dentro de aplicativos e pastas ocultas nunca são removidas por aqui.',
+	'home.expected':
+		'{size} de cópias desejadas (sincronizações, backups, arquivos mortos) não são contados.'
 };
 export default messages;
