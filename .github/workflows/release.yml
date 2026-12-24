@@ -116,9 +116,11 @@ jobs:
 
   # macOS runners are often unavailable for hours: built after publishing,
   # so they never hold the release back; the update feed is then refreshed.
+  # Arm64 runners are the scarcest (jobs dropped after 15 min in the queue):
+  # an Intel one cross-compiles the arm64 binary just as well.
   macos:
     needs: publish
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 60
     env:
       GEMELLO_SIGNING_KEY: ${{ secrets.GEMELLO_SIGNING_KEY }}
