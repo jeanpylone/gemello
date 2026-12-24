@@ -4,6 +4,7 @@
 import browse from './en/browse.ts';
 import common from './en/common.ts';
 import folders from './en/folders.ts';
+import home from './en/home.ts';
 import plans from './en/plans.ts';
 import similar from './en/similar.ts';
 import tools from './en/tools.ts';
@@ -12,6 +13,7 @@ const en = {
 	...common,
 	...browse,
 	...folders,
+	...home,
 	...plans,
 	...similar,
 	...tools

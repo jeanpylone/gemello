@@ -290,3 +290,39 @@ fn global_tree_levels() {
     assert_eq!(l2019.dirs.len(), 1);
     assert!(!l2019.dirs[0].has_subdirs);
 }
+
+#[test]
+fn reclaimable_breakdown() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, d: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, d).unwrap();
+    };
+    let (photo, video) = (data(3, 150_000), data(5, 90_000));
+    w("a/p.JPG", &photo);
+    w("b/p.jpg", &photo);
+    w("c/p copy.jpg", &photo);
+    w("a/v.mov", &video);
+    w("b/v.mov", &video);
+    w("a/unique.txt", &data(7, 40_000));
+    // A hard link takes no extra space: not reclaimable.
+    fs::hard_link(root.join("a/v.mov"), root.join("a/v-link.mov")).unwrap();
+
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+    let r = report::reclaim(&idx).unwrap();
+    assert_eq!(r.groups, 2);
+    assert_eq!(r.reclaimable, 2 * 150_000 + 90_000);
+    assert_eq!(r.duplicated, 3 * 150_000 + 2 * 90_000);
+    assert_eq!(
+        r.reclaimable,
+        report::summary(&idx).unwrap().dup_reclaimable
+    );
+    let kind = |k| r.by_kind.iter().find(|s| s.key == k).unwrap().reclaimable;
+    assert_eq!(kind(report::FileKind::Photos), 300_000);
+    assert_eq!(kind(report::FileKind::Videos), 90_000);
+    assert_eq!(r.by_kind[0].key, report::FileKind::Photos, "largest first");
+    let small = r.by_size.iter().find(|s| s.key == 0).unwrap();
+    assert_eq!((small.groups, small.reclaimable), (2, r.reclaimable));
+}

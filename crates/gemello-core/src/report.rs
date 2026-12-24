@@ -56,6 +56,126 @@ pub fn summary(index: &Index) -> Result<Summary, IndexError> {
     })
 }
 
+/// Kinds of files, by extension, for the reclaimable breakdown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FileKind {
+    Photos,
+    Videos,
+    Music,
+    Documents,
+    Archives,
+    Other,
+}
+
+impl FileKind {
+    pub const ALL: [FileKind; 6] = [
+        Self::Videos,
+        Self::Photos,
+        Self::Archives,
+        Self::Music,
+        Self::Documents,
+        Self::Other,
+    ];
+
+    pub fn of(name: &[u8]) -> Self {
+        let Some(dot) = name.iter().rposition(|&b| b == b'.') else {
+            return Self::Other;
+        };
+        let ext = name[dot + 1..].to_ascii_lowercase();
+        match ext.as_slice() {
+            b"jpg" | b"jpeg" | b"png" | b"gif" | b"heic" | b"heif" | b"webp" | b"tif" | b"tiff"
+            | b"bmp" | b"cr2" | b"cr3" | b"nef" | b"arw" | b"dng" | b"orf" | b"rw2" | b"raf"
+            | b"raw" | b"psd" | b"xcf" => Self::Photos,
+            b"mp4" | b"mov" | b"avi" | b"mkv" | b"m4v" | b"mts" | b"m2ts" | b"wmv" | b"mpg"
+            | b"mpeg" | b"3gp" | b"webm" | b"flv" | b"vob" => Self::Videos,
+            b"mp3" | b"flac" | b"m4a" | b"aac" | b"wav" | b"ogg" | b"opus" | b"wma" | b"aiff"
+            | b"alac" => Self::Music,
+            b"pdf" | b"doc" | b"docx" | b"xls" | b"xlsx" | b"ppt" | b"pptx" | b"odt" | b"ods"
+            | b"odp" | b"txt" | b"rtf" | b"md" | b"epub" | b"csv" => Self::Documents,
+            b"zip" | b"7z" | b"rar" | b"tar" | b"gz" | b"tgz" | b"bz2" | b"xz" | b"zst"
+            | b"iso" | b"img" | b"dmg" | b"vmdk" | b"vdi" | b"qcow2" | b"deb" | b"rpm" | b"exe"
+            | b"msi" => Self::Archives,
+            _ => Self::Other,
+        }
+    }
+}
+
+/// Size classes of duplicate files (lower bounds, in bytes).
+pub const SIZE_CLASSES: [u64; 4] = [1 << 30, 100 << 20, 1 << 20, 0];
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Slice<K> {
+    pub key: K,
+    pub groups: u64,
+    pub reclaimable: u64,
+}
+
+/// What keeping one copy of each duplicate file would free, broken down.
+#[derive(Debug, Clone, Serialize)]
+pub struct Reclaim {
+    pub groups: u64,
+    /// Space freed by keeping one copy of each duplicate file (hard links
+    /// count once: they take no extra space).
+    pub reclaimable: u64,
+    /// Space taken by every copy of those files, the kept one included.
+    pub duplicated: u64,
+    pub by_kind: Vec<Slice<FileKind>>,
+    /// By size class ([`SIZE_CLASSES`]: at least that many bytes).
+    pub by_size: Vec<Slice<u64>>,
+}
+
+pub fn reclaim(index: &Index) -> Result<Reclaim, IndexError> {
+    let mut by_kind: Vec<Slice<FileKind>> = FileKind::ALL
+        .iter()
+        .map(|&key| Slice {
+            key,
+            groups: 0,
+            reclaimable: 0,
+        })
+        .collect();
+    let mut by_size: Vec<Slice<u64>> = SIZE_CLASSES
+        .iter()
+        .map(|&key| Slice {
+            key,
+            groups: 0,
+            reclaimable: 0,
+        })
+        .collect();
+    let (mut groups, mut reclaimable, mut duplicated) = (0u64, 0u64, 0u64);
+    let mut stmt = index.conn.prepare(
+        "SELECT g.size, g.phys, g.reclaim,
+                (SELECT name FROM entries e WHERE e.full_h = g.full_h LIMIT 1)
+         FROM dup_groups g",
+    )?;
+    let mut rows = stmt.query([])?;
+    while let Some(r) = rows.next()? {
+        let (size, phys, reclaim): (i64, i64, i64) = (r.get(0)?, r.get(1)?, r.get(2)?);
+        let name: Option<Vec<u8>> = r.get(3)?;
+        let (size, reclaim) = (size.max(0) as u64, reclaim.max(0) as u64);
+        groups += 1;
+        reclaimable += reclaim;
+        duplicated += size * phys.max(0) as u64;
+        let kind = FileKind::of(name.as_deref().unwrap_or_default());
+        for s in by_kind.iter_mut().filter(|s| s.key == kind) {
+            s.groups += 1;
+            s.reclaimable += reclaim;
+        }
+        if let Some(s) = by_size.iter_mut().find(|s| size >= s.key) {
+            s.groups += 1;
+            s.reclaimable += reclaim;
+        }
+    }
+    by_kind.sort_by_key(|s| std::cmp::Reverse(s.reclaimable));
+    Ok(Reclaim {
+        groups,
+        reclaimable,
+        duplicated,
+        by_kind,
+        by_size,
+    })
+}
+
 /// The volume root, descended through single-child placeholder chains
 /// (`/` → `home` → `jp` → `Photos` when only Photos was scanned).
 pub fn default_node(index: &Index, volume_id: i64) -> Result<Option<i64>, IndexError> {

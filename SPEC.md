@@ -112,6 +112,11 @@ Seuls les fichiers en collision à l'étape *n* passent à l'étape *n+1*.
 
 Servie par le hub, front compilé et embarqué dans le binaire. Mise à jour en direct (SSE).
 
+**Refonte (décembre 2026, en cours par lots).** L'interface s'organise autour d'une question, « que puis-je libérer, sans risque ? », en quatre espaces plus les réglages : **Accueil** (le récupérable et quoi faire), **Trier** (file de décisions au clavier), **Explorer** (liste à la Baobab), **Panier** (seul endroit où l'on agit ; quarantaine 30 jours par défaut, réglable), **Réglages** (sources, machines, système, puis règles). Lots : 1 socle (menu, palette Ctrl K, chiffre récupérable unique, aucune page n'attend un calcul) · 2 panier et historique · 3 recommandations, réglages hérités Global › Machine › Disque › Dossier, rôles de dossiers (synchro, sauvegarde, référence, important, transit, archive) et alertes · 4 Trier · 5 photos, Explorer, Réglages › Sources. Les pages ci-dessous restent sous « Vues avancées » jusqu'au lot 5.
+
+- **Accueil (lot 1)** : un seul chiffre, le récupérable = Σ taille × (exemplaires physiques − 1) sur les groupes de fichiers identiques (les liens physiques comptent une fois), réparti par type de fichier (extension) et par classe de taille ; la place occupée par tous les exemplaires est donnée en explication ; disques avec la part de leur contenu qui existe aussi ailleurs.
+- **Palette** (Ctrl K / ⌘K) : pages, actions (réanalyser), recherche de fichiers et dossiers.
+
 1. **Tableau de bord** — espace récupérable total et par volume, nœuds/volumes et leur statut, scans en cours.
 2. **Carte de duplication** — treemap (et sunburst) d'un volume, couleur = taux de duplication de chaque dossier ; zoom, survol, clic vers le détail.
 2 bis. **Arborescence** — tous les disques de toutes les machines dans un seul arbre (machine › disque › dossiers), chargé un niveau à la fois : taille, fichiers, octets en double (barre : part du parent, dont la part en double), tri par taille, doublons ou nom ; badges « jumeau » (lien vers la comparaison, copie exacte préférée) et « tout en double », lien vers la carte.
@@ -299,6 +304,7 @@ service Agent {
 | GET | `/api/nodes`, `/api/volumes` | Nœuds et volumes, statuts |
 | POST | `/api/scans` · GET `/api/scans/:id` | Lancer / suivre un scan |
 | GET | `/api/summary` | Chiffres du tableau de bord |
+| GET | `/api/overview` | Accueil : chiffres du tableau de bord et récupérable ventilé (type, taille) |
 | GET | `/api/tree/:volume/:entry?depth=` | Sous-arbre agrégé pour treemap |
 | GET | `/api/dirs?node=&order=size\|duplicated\|name&limit=` | Un niveau de l'arborescence globale (sous-dossiers, totaux, jumeau) |
 | GET | `/api/twins?kind=&min_bytes=&page=` | Dossiers jumeaux |
@@ -452,7 +458,7 @@ Testé de bout en bout (M2+) : amorçage, mise à jour 0.1.0 → 0.1.1 depuis l'
 ## 19. Dossiers tenus à jour automatiquement
 
 - Concurrence sur l'index (SQLite WAL) : les lectures de l'interface ne bloquent jamais ; scans et calcul des empreintes valident leurs écritures toutes les 0,5 s, y compris en attendant un disque lent, pour que les autres écritures (ajout d'un dossier, empreintes de photos) n'attendent pas ; l'ajout d'un dossier patiente jusqu'à 2 min derrière la recherche des doublons. Un scan complet qui échoue est relancé après 1 min, puis 2, 4… jusqu'à 30 min.
-- Réactivité de l'interface : chaque requête de l'API a sa propre connexion à l'index (pool), et les résultats dérivés de l'analyse (dossiers jumeaux, inclusions, dossiers vides) sont gardés en mémoire jusqu'à l'analyse suivante ou un changement de disques montés (compteur `analysis` de la table `counters`). Ils sont précalculés en arrière-plan dès la fin d'une analyse, seulement si l'interface a servi dans la dernière demi-heure.
+- Réactivité de l'interface : chaque requête de l'API a sa propre connexion à l'index (pool), et les résultats dérivés de l'analyse (dossiers jumeaux, inclusions, dossiers vides) sont gardés en mémoire jusqu'à l'analyse suivante ou un changement de disques montés (compteur `analysis` de la table `counters`). Ils sont précalculés en arrière-plan dès la fin d'une analyse, seulement si l'interface a servi dans la dernière demi-heure (et une fois au démarrage du hub). Une page n'attend jamais un résultat déjà calculé une fois : après une nouvelle analyse, le précédent est servi pendant que le nouveau se calcule en arrière-plan.
 - Le hub garde la liste de ses dossiers dans l'index (table `folders`, schéma v7) : chemin canonique et volume (`fs_uuid`). Un dossier inclus dans un autre est refusé ; un parent remplace les dossiers qu'il contient. « Inclus » s'entend sur le même système de fichiers : les scans s'arrêtent aux autres disques montés à l'intérieur, donc suivre `/` ne couvre pas `/data/datax` si un disque y est monté, et ajouter `/` ne remplace pas le suivi de ce disque (`folders::covers`, partagé avec l'arborescence de la page *Dossiers*). Le retrait peut aussi effacer les fichiers de l'index.
 - Page *Dossiers* :
   - **disques** (`/api/disks`) : chaque système de fichiers monté une fois (les montages liés sous leur point de montage le plus court), sans les pseudo-systèmes (proc, tmpfs, squashfs des snaps, overlay…) ni `/boot`, avec taille, espace libre, amovible ou réseau, et la part suivie (en entier, en partie, pas du tout). Un disque est indépendant : suivre `/` n'inclut pas les disques montés dessous ;

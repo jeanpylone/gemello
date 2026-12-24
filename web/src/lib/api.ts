@@ -51,6 +51,24 @@ export type Summary = {
 	volumes: Volume[];
 };
 
+export type FileKind = 'photos' | 'videos' | 'music' | 'documents' | 'archives' | 'other';
+
+export type Slice<K> = { key: K; groups: number; reclaimable: number };
+
+/** What keeping one copy of each duplicate file would free. */
+export type Reclaim = {
+	groups: number;
+	/** Hard links count once. */
+	reclaimable: number;
+	/** Every copy of those files, the kept one included. */
+	duplicated: number;
+	by_kind: Slice<FileKind>[];
+	/** Size classes: at least `key` bytes, largest first (the last is 0). */
+	by_size: Slice<number>[];
+};
+
+export type Overview = Summary & { reclaim: Reclaim };
+
 export type TreeNode = {
 	entry_id: number | null;
 	name: string;
@@ -535,6 +553,7 @@ export const api = {
 	browse: (path?: string) => get<BrowseView>('/api/fs', path ? { path } : {}),
 	disks: () => get<Disk[]>('/api/disks'),
 	summary: () => get<Summary>('/api/summary'),
+	overview: () => get<Overview>('/api/overview'),
 	dirs: (node: number, order: DirOrder) => get<DirChildren | null>('/api/dirs', { node, order }),
 	tree: (node: number, depth = 2) => get<TreeView | null>('/api/tree', { node, depth, max: 40 }),
 	twins: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>

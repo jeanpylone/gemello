@@ -2,25 +2,38 @@
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
 	import { api } from '#lib/api.ts';
 	import { LANGS, lang, setLang, t, th, type Key, type Lang } from '#lib/i18n.svelte.ts';
+	import CommandPalette from '#lib/components/CommandPalette.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
-	const nav: { href: string; label: Key }[] = [
-		{ href: '/', label: 'nav.overview' },
-		{ href: '/folders', label: 'nav.folders' },
-		{ href: '/tree', label: 'nav.tree' },
-		{ href: '/map', label: 'nav.map' },
-		{ href: '/twins', label: 'nav.twins' },
-		{ href: '/dupes', label: 'nav.dupes' },
-		{ href: '/similar', label: 'nav.similar' },
-		{ href: '/plans', label: 'nav.plans' },
+	type Link = { href: string; label: Key };
+	/** The spaces; each also covers the paths listed in `also`. */
+	const nav: (Link & { also?: string[] })[] = [
+		{ href: '/', label: 'nav.home' },
+		{ href: '/tree', label: 'nav.explore' },
+		{ href: '/folders', label: 'nav.settings', also: ['/nodes', '/system'] }
+	];
+	const settings: Link[] = [
+		{ href: '/folders', label: 'nav.sources' },
 		{ href: '/nodes', label: 'nav.nodes' },
 		{ href: '/system', label: 'nav.system' }
 	];
+	/** The previous pages, until every lot of the redesign is done. */
+	const advanced: Link[] = [
+		{ href: '/twins', label: 'nav.twins' },
+		{ href: '/dupes', label: 'nav.dupes' },
+		{ href: '/similar', label: 'nav.similar' },
+		{ href: '/map', label: 'nav.map' },
+		{ href: '/empty', label: 'nav.empty' },
+		{ href: '/plans', label: 'nav.plans' },
+		{ href: '/search', label: 'nav.search' }
+	];
+	const allPages: Link[] = [...nav.slice(0, 2), ...settings, ...advanced];
+	let palette = $state<{ show: () => void } | null>(null);
+	let advOpen = $state(false);
 
 	// Hubs reachable from the network ask for their access key.
 	let gate = $state<'checking' | 'open' | 'login'>('checking');
@@ -47,12 +60,6 @@
 		}
 	}
 
-	let q = $state('');
-	function search(e: SubmitEvent) {
-		e.preventDefault();
-		if (q.trim().length >= 2) goto(`/search?q=${encodeURIComponent(q.trim())}`);
-	}
-
 	// Dot on "System" when the daemon announces an update.
 	let updateAvailable = $state(false);
 	$effect(() => {
@@ -65,9 +72,19 @@
 		const t = setInterval(poll, 60_000);
 		return () => clearInterval(t);
 	});
-	const active = (href: string) =>
+	const under = (href: string) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
+	const active = (n: Link & { also?: string[] }) => [n.href, ...(n.also ?? [])].some(under);
+	const inSettings = $derived(settings.some((l) => under(l.href)));
+	const inAdvanced = $derived(advanced.some((l) => under(l.href)));
+	const mac = typeof navigator !== 'undefined' && /Mac|iP(hone|ad)/.test(navigator.platform);
 </script>
+
+<svelte:window
+	onclick={(e) => {
+		if (advOpen && !(e.target as Element).closest('.adv')) advOpen = false;
+	}}
+/>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
@@ -86,22 +103,34 @@
 		{#if gate === 'open'}
 			<nav>
 				{#each nav as n (n.href)}
-					<a href={n.href} class={{ active: active(n.href) }}
-						>{t(n.label)}{#if n.href === '/system' && updateAvailable}<span
+					<a href={n.href} class={{ active: active(n) }}
+						>{t(n.label)}{#if n.label === 'nav.settings' && updateAvailable}<span
 								class="dot"
 								title={t('nav.update_available')}
 							></span>{/if}</a
 					>
 				{/each}
+				<div class="adv">
+					<button
+						class={['advbtn', inAdvanced && 'active']}
+						aria-expanded={advOpen}
+						aria-haspopup="menu"
+						onclick={() => (advOpen = !advOpen)}>{t('nav.advanced')} ▾</button
+					>
+					{#if advOpen}
+						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+						<div class="advmenu" role="menu" tabindex="-1" onclick={() => (advOpen = false)}>
+							<p>{t('nav.advanced_hint')}</p>
+							{#each advanced as l (l.href)}
+								<a role="menuitem" href={l.href} class={{ active: under(l.href) }}>{t(l.label)}</a>
+							{/each}
+						</div>
+					{/if}
+				</div>
 			</nav>
-			<form class="search" onsubmit={search} role="search">
-				<input
-					type="search"
-					bind:value={q}
-					placeholder={t('search.placeholder')}
-					aria-label={t('search.label')}
-				/>
-			</form>
+			<button class="pal" onclick={() => palette?.show()}
+				>{t('palette.open')} <kbd>{mac ? '⌘' : 'Ctrl'} K</kbd></button
+			>
 		{/if}
 		<select
 			class="lang"
@@ -150,7 +179,18 @@
 				<button class="primary" disabled={key.trim().length < 8}>{t('login.open')}</button>
 			</form>
 		{:else if gate === 'open'}
+			{#if inSettings}
+				<div class="sub-nav" role="navigation" aria-label={t('nav.settings')}>
+					{#each settings as l (l.href)}
+						<a href={l.href} class={{ active: under(l.href) }}
+							>{t(l.label)}{#if l.href === '/system' && updateAvailable}<span class="dot"
+								></span>{/if}</a
+						>
+					{/each}
+				</div>
+			{/if}
 			{@render children()}
+			<CommandPalette bind:this={palette} pages={allPages} />
 		{/if}
 	</main>
 </div>
@@ -237,9 +277,6 @@
 		color: #fff;
 		font-weight: 600;
 	}
-	.search {
-		margin-inline-start: auto;
-	}
 	.lang {
 		width: auto;
 		max-width: 8em;
@@ -250,41 +287,96 @@
 		border-color: transparent;
 		color: var(--muted);
 	}
-	.search {
+	.pal {
+		margin-inline-start: auto;
 		flex: none;
-	}
-	.search input {
-		width: 150px;
-		transition: width 0.2s;
-		padding: 5px 12px;
-		border-radius: 99px;
+		display: flex;
+		gap: 10px;
+		align-items: center;
+		padding: 5px 8px 5px 12px;
+		border-radius: 8px;
 		background: var(--surface-2);
-		border-color: transparent;
+		border: 1px solid transparent;
+		color: var(--muted);
+		font-size: 13px;
+		cursor: pointer;
 	}
-	.search input:focus {
-		width: 240px;
-		outline: none;
-		border-color: var(--accent);
+	.pal:hover {
+		border-color: var(--border);
+	}
+	kbd {
+		font: 600 11px var(--mono);
+		border: 1px solid var(--border);
+		border-bottom-width: 2px;
+		border-radius: 4px;
+		padding: 0 5px;
 		background: var(--surface);
 	}
-	@media (max-width: 1280px) {
-		.search {
-			display: none;
-		}
+	.adv {
+		position: relative;
 	}
-	@media (max-width: 1440px) {
-		nav a {
-			padding: 6px 7px;
-		}
-		/* The menu scrolls: fade its end so hidden entries are noticed. */
-		nav {
-			mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-			padding-right: 24px;
-		}
-		:global([dir='rtl']) nav {
-			mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
-			padding-right: 0;
-			padding-left: 24px;
+	.advbtn {
+		background: none;
+		border: 0;
+		color: var(--muted);
+		padding: 6px 10px;
+		border-radius: 8px;
+		font: inherit;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+	.advbtn:hover {
+		color: var(--text);
+		background: var(--surface-2);
+	}
+	.advbtn.active {
+		color: var(--accent);
+	}
+	.advmenu {
+		position: fixed;
+		margin-top: 6px;
+		min-width: 230px;
+		max-width: 300px;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 10px;
+		box-shadow: 0 12px 30px rgb(0 0 0 / 15%);
+		padding: 6px;
+		display: flex;
+		flex-direction: column;
+		z-index: 20;
+	}
+	.advmenu p {
+		margin: 4px 8px 6px;
+		font-size: 12px;
+		color: var(--muted);
+	}
+	.advmenu a {
+		padding: 7px 10px;
+	}
+	.sub-nav {
+		display: flex;
+		gap: 4px;
+		margin: -8px 0 20px;
+		border-bottom: 1px solid var(--border);
+		overflow: visible;
+	}
+	.sub-nav a {
+		color: var(--muted);
+		padding: 8px 12px;
+		border-radius: 0;
+		border-bottom: 2px solid transparent;
+		margin-bottom: -1px;
+	}
+	.sub-nav a.active {
+		color: var(--accent);
+		font-weight: 600;
+		border-bottom-color: var(--accent);
+	}
+	@media (max-width: 760px) {
+		.pal {
+			font-size: 0;
+			gap: 0;
 		}
 	}
 	.dot {

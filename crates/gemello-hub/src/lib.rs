@@ -190,6 +190,30 @@ async fn summary(State(s): State<AppState>) -> Response {
     query(s, report::summary).await
 }
 
+#[derive(Serialize)]
+struct Overview {
+    #[serde(flatten)]
+    summary: report::Summary,
+    reclaim: report::Reclaim,
+}
+
+/// The home page: what is indexed and what keeping one copy of each
+/// duplicate file would free.
+async fn overview(State(s): State<AppState>) -> Response {
+    let results = s.results.clone();
+    query(s, move |idx| {
+        Ok(Overview {
+            summary: report::summary(idx)?,
+            reclaim: (*reclaim(&results, idx)?).clone(),
+        })
+    })
+    .await
+}
+
+fn reclaim(results: &results::Results, idx: &Index) -> Result<Arc<report::Reclaim>, IndexError> {
+    results.get(idx, "reclaim".into(), report::reclaim)
+}
+
 #[derive(Deserialize)]
 struct TreeQuery {
     node: i64,
@@ -278,7 +302,7 @@ fn all_twins(
     opts: twins::TwinOptions,
 ) -> Result<Arc<Vec<twins::TwinGroup>>, IndexError> {
     let key = format!("twins/{}/{}", opts.min_bytes, opts.min_files);
-    results.get(idx, key, |idx| twins::find_twins(idx, &opts))
+    results.get(idx, key, move |idx| twins::find_twins(idx, &opts))
 }
 
 fn all_inclusions(
@@ -287,7 +311,7 @@ fn all_inclusions(
     opts: twins::TwinOptions,
 ) -> Result<Arc<Vec<twins::Inclusion>>, IndexError> {
     let key = format!("inclusions/{}/{}", opts.min_bytes, opts.min_files);
-    results.get(idx, key, |idx| twins::find_inclusions(idx, &opts))
+    results.get(idx, key, move |idx| twins::find_inclusions(idx, &opts))
 }
 
 type EmptyDirs = (u64, Vec<report::EmptyDir>);
@@ -330,6 +354,7 @@ fn warm(state: &AppState) -> Result<(), IndexError> {
     }
     let idx = state.index.get()?;
     let r = &state.results;
+    reclaim(r, &idx)?;
     // The UI's default filter, and the unfiltered count it shows next to it.
     for min_bytes in [1 << 20, 1] {
         let opts = twins::TwinOptions {
@@ -480,6 +505,7 @@ fn router(state: AppState) -> Router {
     Router::new()
         .route("/api/health", get(health))
         .route("/api/summary", get(summary))
+        .route("/api/overview", get(overview))
         .route("/api/tree", get(tree))
         .route("/api/dirs", get(dirs))
         .route("/api/twins", get(twin_list))
@@ -552,9 +578,10 @@ pub async fn serve(
             None => a,
         }
     };
+    let pool = pool::Pool::new(index_path.clone(), index);
     let state = AppState {
-        index: pool::Pool::new(index_path.clone(), index),
-        results: results::Results::default(),
+        index: pool.clone(),
+        results: results::Results::with_pool(pool),
         removing: Arc::default(),
         index_path: index_path.clone(),
         allow_actions,
@@ -581,6 +608,9 @@ pub async fn serve(
         listener.local_addr()?,
         index_path.display()
     );
+    // Results computed once after a start too, so that the first visit after
+    // a restart or an update does not wait for them.
+    LAST_USE.store(now_secs(), std::sync::atomic::Ordering::Relaxed);
     let warmer = state.clone();
     tokio::spawn(async move {
         loop {
