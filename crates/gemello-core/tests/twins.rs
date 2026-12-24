@@ -221,3 +221,72 @@ fn finds_included_and_scattered_folders() {
         .expect("Tri2");
     assert_eq!(tri2.kind, twins::InclusionKind::Contained);
 }
+
+#[test]
+fn global_tree_levels() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, d: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, d).unwrap();
+    };
+    let (a, b, c) = (data(3, 150_000), data(5, 90_000), data(7, 40_000));
+    w("Photos/2019/a.jpg", &a);
+    w("Photos/2019/b.jpg", &b);
+    w("Photos/2019/sub/c.jpg", &c);
+    w("Photos/2020/z.jpg", &data(11, 10_000));
+    // Same files, renamed and flattened: listed before the exact copy by id.
+    w("Reorg/x.jpg", &a);
+    w("Reorg/b.jpg", &b);
+    w("Reorg/c.jpg", &c);
+    // Exact copy, wrapped in folders that contain nothing else.
+    w("Wrap/old/Photos-2019/a.jpg", &a);
+    w("Wrap/old/Photos-2019/b.jpg", &b);
+    w("Wrap/old/Photos-2019/sub/c.jpg", &c);
+    w("Other/a.jpg", &data(13, 150_000));
+
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+    let vol = idx.volumes().unwrap()[0].id;
+    let top = report::default_node(&idx, vol).unwrap().unwrap();
+    let level = |id: i64, order| report::dir_children(&idx, id, order, 100).unwrap().unwrap();
+    let find = |l: &report::DirChildren, name: &str| {
+        l.dirs.iter().find(|d| d.name == name).unwrap().clone()
+    };
+
+    let l = level(top, report::ChildOrder::Size);
+    assert_eq!(l.dirs[0].name, "Photos", "largest first");
+    let by_dup = level(top, report::ChildOrder::Duplicated);
+    assert_eq!(by_dup.dirs.last().unwrap().name, "Other");
+    let names: Vec<_> = level(top, report::ChildOrder::Name)
+        .dirs
+        .into_iter()
+        .map(|d| d.name)
+        .collect();
+    assert_eq!(names, ["Other", "Photos", "Reorg", "Wrap"]);
+
+    let other = find(&l, "Other");
+    assert_eq!((other.dup_bytes, other.twin), (0, None));
+    let wrap = find(&l, "Wrap");
+    let old = find(&level(wrap.entry_id, report::ChildOrder::Size), "old");
+    let copy = find(
+        &level(old.entry_id, report::ChildOrder::Size),
+        "Photos-2019",
+    );
+
+    let photos = level(find(&l, "Photos").entry_id, report::ChildOrder::Size);
+    let y2019 = find(&photos, "2019");
+    assert!(y2019.has_subdirs);
+    assert_eq!(y2019.dup_bytes, y2019.bytes);
+    // The exact copy is preferred to the reorganised one.
+    assert_eq!(y2019.twin, Some(copy.entry_id));
+    // Its wrappers are not twins of the copy inside them.
+    let inner = level(old.entry_id, report::ChildOrder::Size);
+    assert_ne!(inner.dirs[0].twin, Some(wrap.entry_id));
+    assert_ne!(inner.dirs[0].twin, Some(old.entry_id));
+
+    let l2019 = level(y2019.entry_id, report::ChildOrder::Size);
+    assert_eq!((l2019.own_files, l2019.own_bytes), (2, 240_000));
+    assert_eq!(l2019.dirs.len(), 1);
+    assert!(!l2019.dirs[0].has_subdirs);
+}

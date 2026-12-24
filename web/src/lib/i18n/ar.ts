@@ -3,6 +3,7 @@ import type { Messages } from '../i18n.svelte.ts';
 
 const messages: Messages = {
 	'nav.overview': 'نظرة عامة',
+	'nav.tree': 'شجرة المجلدات',
 	'nav.map': 'خريطة التكرار',
 	'nav.twins': 'المجلدات التوأم',
 	'nav.dupes': 'الملفات المكررة',
@@ -107,6 +108,48 @@ const messages: Messages = {
 	'overview.no_twins': 'لا توجد مجلدات توأم.',
 	'overview.no_dupes': 'لا توجد ملفات مكررة.',
 
+	'tree.title': 'شجرة المجلدات',
+	'tree.intro':
+		'كل أقراص كل الأجهزة في شجرة واحدة، مع المساحة التي تشغلها الملفات المكررة في كل مستوى.',
+	'tree.order': 'الترتيب حسب',
+	'tree.order.size': 'الحجم',
+	'tree.order.duplicated': 'التكرارات',
+	'tree.order.name': 'الاسم',
+	'tree.col.name': 'الاسم',
+	'tree.col.size': 'الحجم',
+	'tree.col.files': 'الملفات',
+	'tree.col.dup': 'في التكرارات',
+	'tree.this_machine': '{name} (هذا الجهاز)',
+	'tree.open': 'فتح',
+	'tree.close': 'إغلاق',
+	'tree.twin': 'توأم',
+	'tree.twin_title': 'مجلد آخر يحتوي على الملفات نفسها تمامًا: قارن بينهما',
+	'tree.all_dup': 'الكل مكرر',
+	'tree.all_dup_title': 'كل ملف في هذا المجلد موجود في مكان آخر أيضًا',
+	'tree.map': 'فتح في خريطة التكرار',
+	'tree.bar_title': '{share} من المجلد الأصل',
+	'tree.more': {
+		zero: 'لا مجلدات أخرى',
+		one: 'مجلد واحد آخر',
+		two: 'مجلدان آخران',
+		few: '{n} مجلدات أخرى',
+		many: '{n} مجلدًا آخر',
+		other: '{n} مجلد آخر'
+	},
+	'tree.own_files': {
+		zero: 'لا ملفات هنا مباشرة',
+		one: 'ملف واحد هنا مباشرة',
+		two: 'ملفان هنا مباشرة',
+		few: '{n} ملفات هنا مباشرة',
+		many: '{n} ملفًا هنا مباشرة',
+		other: '{n} ملف هنا مباشرة'
+	},
+	'tree.empty': 'مجلد فارغ.',
+	'tree.not_analysed': 'لم يُحلَّل بعد: ستظهر المجاميع بعد التحليل التالي.',
+	'tree.nothing': 'لم تتم فهرسة أي شيء بعد.',
+	'tree.choose_folders': 'اختر المجلدات المراد تحليلها ←',
+	'tree.legend_size': 'الحصة من المجلد الأصل',
+	'tree.legend_dup': 'الحصة في الملفات المكررة',
 	'map.title': 'خريطة التكرار',
 	'map.intro':
 		'المساحة تمثّل الحجم، واللون يمثّل نسبة المحتوى الموجود في مكان آخر أيضًا. انقر على مجلد لتكبيره.',

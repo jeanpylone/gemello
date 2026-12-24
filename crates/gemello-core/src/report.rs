@@ -254,6 +254,162 @@ fn node(
     Ok(Some(n))
 }
 
+// ---------------------------------------------------------------------------
+// Folder tree: one level at a time, for every disk and machine.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ChildOrder {
+    /// Largest first.
+    #[default]
+    Size,
+    /// Most bytes in duplicate files first.
+    Duplicated,
+    Name,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DirRow {
+    pub entry_id: i64,
+    pub name: String,
+    pub bytes: u64,
+    pub files: u64,
+    pub dup_bytes: u64,
+    /// Has sub-folders worth expanding.
+    pub has_subdirs: bool,
+    /// A folder elsewhere (not an ancestor or descendant) with the very same
+    /// files: open both with `/compare`.
+    pub twin: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DirChildren {
+    pub entry_id: i64,
+    pub volume_id: i64,
+    /// Where the folder is now (or was last seen).
+    pub path: String,
+    pub online: bool,
+    pub dirs: Vec<DirRow>,
+    /// Sub-folders beyond the limit, summed.
+    pub more: u64,
+    pub more_bytes: u64,
+    /// Files directly in the folder.
+    pub own_files: u64,
+    pub own_bytes: u64,
+    pub own_dup_bytes: u64,
+}
+
+/// Sub-folders of `entry_id` with their totals (from the last analysis);
+/// `None` if the folder is unknown or not analysed yet.
+pub fn dir_children(
+    index: &Index,
+    entry_id: i64,
+    order: ChildOrder,
+    limit: usize,
+) -> Result<Option<DirChildren>, IndexError> {
+    let conn = &index.conn;
+    let Some((volume_id, bytes, files, dup_bytes)) = conn
+        .query_row(
+            "SELECT e.volume_id, d.total_bytes, d.file_count, d.dup_bytes
+             FROM entries e JOIN dir_digests d ON d.entry_id = e.id
+             WHERE e.id = ?1 AND e.kind = 1",
+            [entry_id],
+            |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, i64>(1)? as u64,
+                    r.get::<_, i64>(2)? as u64,
+                    r.get::<_, i64>(3)? as u64,
+                ))
+            },
+        )
+        .optional()?
+    else {
+        return Ok(None);
+    };
+    // With each folder's (content, strict) digests, to look for twins.
+    type Digests = (Vec<u8>, Vec<u8>);
+    let mut rows: Vec<(DirRow, Digests)> = conn
+        .prepare_cached(
+            "SELECT e.id, e.name, d.total_bytes, d.file_count, d.dup_bytes, d.content_h, d.strict_h,
+                    EXISTS (SELECT 1 FROM entries c WHERE c.parent_id = e.id AND c.kind = 1)
+             FROM entries e JOIN dir_digests d ON d.entry_id = e.id
+             WHERE e.parent_id = ?1 AND e.kind = 1",
+        )?
+        .query_map([entry_id], |r| {
+            Ok((
+                DirRow {
+                    entry_id: r.get(0)?,
+                    name: display(&r.get::<_, Vec<u8>>(1)?),
+                    bytes: r.get::<_, i64>(2)? as u64,
+                    files: r.get::<_, i64>(3)? as u64,
+                    dup_bytes: r.get::<_, i64>(4)? as u64,
+                    has_subdirs: r.get(7)?,
+                    twin: None,
+                },
+                (r.get(5)?, r.get(6)?),
+            ))
+        })?
+        .collect::<Result<_, _>>()?;
+    let (sub_bytes, sub_files, sub_dup) = rows.iter().fold((0, 0, 0), |(b, f, d), (r, _)| {
+        (b + r.bytes, f + r.files, d + r.dup_bytes)
+    });
+    match order {
+        ChildOrder::Size => rows.sort_by_key(|a| std::cmp::Reverse(a.0.bytes)),
+        ChildOrder::Duplicated => {
+            rows.sort_by_key(|a| std::cmp::Reverse((a.0.dup_bytes, a.0.bytes)))
+        }
+        ChildOrder::Name => rows.sort_by(|a, b| {
+            a.0.name
+                .to_lowercase()
+                .cmp(&b.0.name.to_lowercase())
+                .then_with(|| a.0.name.cmp(&b.0.name))
+        }),
+    }
+    let rest = rows.split_off(rows.len().min(limit));
+
+    // Twins: same content somewhere that is not this folder's own branch
+    // (a folder wrapping a single sub-folder has the same content as it).
+    // Exact copies (same names and layout) first.
+    let mut parents = crate::twins::ParentCache::new(index);
+    let mut same = conn.prepare_cached(
+        "SELECT entry_id FROM dir_digests WHERE content_h = ?1 AND entry_id != ?2
+         ORDER BY strict_h = ?3 DESC LIMIT 16",
+    )?;
+    let mut dirs = Vec::with_capacity(rows.len());
+    for (mut row, (content, strict)) in rows {
+        if row.bytes > 0 {
+            let others: Vec<i64> = same
+                .query_map(params![content, row.entry_id, strict], |r| r.get(0))?
+                .collect::<Result<_, _>>()?;
+            for o in others {
+                if !parents.is_ancestor(o, row.entry_id)?
+                    && !parents.is_ancestor(row.entry_id, o)?
+                {
+                    row.twin = Some(o);
+                    break;
+                }
+            }
+        }
+        dirs.push(row);
+    }
+
+    let locator = VolumeLocator::new(index)?;
+    let loc = locator.locate(volume_id, &PathResolver::new(index).dir(entry_id)?);
+    Ok(Some(DirChildren {
+        entry_id,
+        volume_id,
+        path: loc.path,
+        online: loc.online,
+        dirs,
+        more: rest.len() as u64,
+        more_bytes: rest.iter().map(|r| r.0.bytes).sum(),
+        own_files: files.saturating_sub(sub_files),
+        own_bytes: bytes.saturating_sub(sub_bytes),
+        own_dup_bytes: dup_bytes.saturating_sub(sub_dup),
+    }))
+}
+
 fn display(name: &[u8]) -> String {
     bytes_to_os(name).to_string_lossy().into_owned()
 }

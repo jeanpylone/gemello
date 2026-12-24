@@ -12,6 +12,7 @@
 	const nav: { href: string; label: Key }[] = [
 		{ href: '/', label: 'nav.overview' },
 		{ href: '/folders', label: 'nav.folders' },
+		{ href: '/tree', label: 'nav.tree' },
 		{ href: '/map', label: 'nav.map' },
 		{ href: '/twins', label: 'nav.twins' },
 		{ href: '/dupes', label: 'nav.dupes' },

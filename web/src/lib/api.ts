@@ -11,6 +11,8 @@ export type Volume = {
 	last_seen: number | null;
 	files: number;
 	bytes: number;
+	/** Bytes in files that have a copy elsewhere. */
+	dup_bytes: number;
 	online: boolean;
 	root_entry: number | null;
 	node: string;
@@ -56,6 +58,33 @@ export type TreeNode = {
 	dup_bytes: number;
 	files: number;
 	children: TreeNode[];
+};
+
+export type DirOrder = 'size' | 'duplicated' | 'name';
+
+/** A sub-folder in the global tree. */
+export type DirRow = {
+	entry_id: number;
+	name: string;
+	bytes: number;
+	files: number;
+	dup_bytes: number;
+	has_subdirs: boolean;
+	/** A folder elsewhere with the very same files. */
+	twin: number | null;
+};
+
+export type DirChildren = {
+	entry_id: number;
+	volume_id: number;
+	path: string;
+	online: boolean;
+	dirs: DirRow[];
+	more: number;
+	more_bytes: number;
+	own_files: number;
+	own_bytes: number;
+	own_dup_bytes: number;
 };
 
 export type TreeView = {
@@ -473,6 +502,7 @@ export const api = {
 	browse: (path?: string) => get<BrowseView>('/api/fs', path ? { path } : {}),
 	disks: () => get<Disk[]>('/api/disks'),
 	summary: () => get<Summary>('/api/summary'),
+	dirs: (node: number, order: DirOrder) => get<DirChildren | null>('/api/dirs', { node, order }),
 	tree: (node: number, depth = 2) => get<TreeView | null>('/api/tree', { node, depth, max: 40 }),
 	twins: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>
 		get<Page<TwinGroup>>('/api/twins', p),

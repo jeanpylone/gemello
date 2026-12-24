@@ -210,6 +210,27 @@ async fn tree(State(s): State<AppState>, Query(q): Query<TreeQuery>) -> Response
 }
 
 #[derive(Deserialize)]
+struct DirsQuery {
+    node: i64,
+    #[serde(default)]
+    order: report::ChildOrder,
+    #[serde(default = "default_dirs_limit")]
+    limit: usize,
+}
+fn default_dirs_limit() -> usize {
+    200
+}
+
+/// One level of the folder tree (global tree view).
+async fn dirs(State(s): State<AppState>, Query(q): Query<DirsQuery>) -> Response {
+    let limit = q.limit.clamp(1, 1000);
+    query(s, move |idx| {
+        report::dir_children(idx, q.node, q.order, limit)
+    })
+    .await
+}
+
+#[derive(Deserialize)]
 struct ListQuery {
     #[serde(default)]
     min_size: Option<u64>,
@@ -444,6 +465,7 @@ fn router(state: AppState) -> Router {
         .route("/api/health", get(health))
         .route("/api/summary", get(summary))
         .route("/api/tree", get(tree))
+        .route("/api/dirs", get(dirs))
         .route("/api/twins", get(twin_list))
         .route("/api/dupes", get(dupe_list))
         .route("/api/inclusions", get(inclusion_list))

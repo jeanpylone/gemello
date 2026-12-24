@@ -3,6 +3,7 @@ import type { Messages } from '../i18n.svelte.ts';
 
 const messages: Messages = {
 	'nav.overview': 'Resumen',
+	'nav.tree': 'Árbol de carpetas',
 	'nav.map': 'Mapa de duplicados',
 	'nav.twins': 'Carpetas gemelas',
 	'nav.dupes': 'Archivos duplicados',
@@ -82,6 +83,38 @@ const messages: Messages = {
 	'overview.no_twins': 'No hay carpetas gemelas.',
 	'overview.no_dupes': 'No hay archivos duplicados.',
 
+	'tree.title': 'Árbol de carpetas',
+	'tree.intro':
+		'Todos los discos de todas las máquinas en un solo árbol, con el espacio que ocupan los archivos duplicados en cada nivel.',
+	'tree.order': 'Ordenar por',
+	'tree.order.size': 'Tamaño',
+	'tree.order.duplicated': 'Duplicados',
+	'tree.order.name': 'Nombre',
+	'tree.col.name': 'Nombre',
+	'tree.col.size': 'Tamaño',
+	'tree.col.files': 'Archivos',
+	'tree.col.dup': 'Duplicado',
+	'tree.this_machine': '{name} (esta máquina)',
+	'tree.open': 'Abrir',
+	'tree.close': 'Cerrar',
+	'tree.twin': 'gemela',
+	'tree.twin_title': 'Otra carpeta contiene exactamente los mismos archivos: compararlas',
+	'tree.all_dup': 'todo duplicado',
+	'tree.all_dup_title': 'Cada archivo de esta carpeta también existe en otro lugar',
+	'tree.map': 'Abrir en el mapa de duplicados',
+	'tree.bar_title': '{share} de la carpeta superior',
+	'tree.more': { one: '{n} carpeta más', many: '{n} carpetas más', other: '{n} carpetas más' },
+	'tree.own_files': {
+		one: '{n} archivo directamente aquí',
+		many: '{n} archivos directamente aquí',
+		other: '{n} archivos directamente aquí'
+	},
+	'tree.empty': 'Carpeta vacía.',
+	'tree.not_analysed': 'Aún no analizada: los totales aparecerán tras el próximo análisis.',
+	'tree.nothing': 'Todavía no hay nada indexado.',
+	'tree.choose_folders': 'Elegir las carpetas que analizar →',
+	'tree.legend_size': 'parte de la carpeta superior',
+	'tree.legend_dup': 'parte en archivos duplicados',
 	'map.title': 'Mapa de duplicados',
 	'map.intro':
 		'El área indica el tamaño y el color, la parte del contenido que también existe en otro lugar. Haz clic en una carpeta para ampliarla.',

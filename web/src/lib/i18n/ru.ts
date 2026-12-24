@@ -3,6 +3,7 @@ import type { Messages } from '../i18n.svelte.ts';
 
 const messages: Messages = {
 	'nav.overview': 'Обзор',
+	'nav.tree': 'Дерево папок',
 	'nav.map': 'Карта дубликатов',
 	'nav.twins': 'Папки-близнецы',
 	'nav.dupes': 'Дубликаты файлов',
@@ -91,6 +92,44 @@ const messages: Messages = {
 	'overview.no_twins': 'Папок-близнецов нет.',
 	'overview.no_dupes': 'Дубликатов файлов нет.',
 
+	'tree.title': 'Дерево папок',
+	'tree.intro':
+		'Все диски всех машин в одном дереве, с местом, занятым дубликатами файлов на каждом уровне.',
+	'tree.order': 'Сортировать по',
+	'tree.order.size': 'Размер',
+	'tree.order.duplicated': 'Дубликаты',
+	'tree.order.name': 'Имя',
+	'tree.col.name': 'Имя',
+	'tree.col.size': 'Размер',
+	'tree.col.files': 'Файлы',
+	'tree.col.dup': 'В дубликатах',
+	'tree.this_machine': '{name} (эта машина)',
+	'tree.open': 'Открыть',
+	'tree.close': 'Закрыть',
+	'tree.twin': 'близнец',
+	'tree.twin_title': 'Другая папка содержит точно такие же файлы: сравнить их',
+	'tree.all_dup': 'всё в дубликатах',
+	'tree.all_dup_title': 'Каждый файл этой папки есть и в другом месте',
+	'tree.map': 'Открыть на карте дубликатов',
+	'tree.bar_title': '{share} родительской папки',
+	'tree.more': {
+		one: 'ещё {n} папка',
+		few: 'ещё {n} папки',
+		many: 'ещё {n} папок',
+		other: 'ещё {n} папки'
+	},
+	'tree.own_files': {
+		one: '{n} файл прямо здесь',
+		few: '{n} файла прямо здесь',
+		many: '{n} файлов прямо здесь',
+		other: '{n} файла прямо здесь'
+	},
+	'tree.empty': 'Пустая папка.',
+	'tree.not_analysed': 'Ещё не проанализировано: итоги появятся после следующего анализа.',
+	'tree.nothing': 'Пока ничего не проиндексировано.',
+	'tree.choose_folders': 'Выбрать папки для анализа →',
+	'tree.legend_size': 'доля родительской папки',
+	'tree.legend_dup': 'доля дубликатов файлов',
 	'map.title': 'Карта дубликатов',
 	'map.intro':
 		'Площадь — это размер, цвет — доля содержимого, которое есть и в других местах. Нажмите на папку, чтобы приблизить её.',

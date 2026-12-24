@@ -114,6 +114,7 @@ Servie par le hub, front compilé et embarqué dans le binaire. Mise à jour en 
 
 1. **Tableau de bord** — espace récupérable total et par volume, nœuds/volumes et leur statut, scans en cours.
 2. **Carte de duplication** — treemap (et sunburst) d'un volume, couleur = taux de duplication de chaque dossier ; zoom, survol, clic vers le détail.
+2 bis. **Arborescence** — tous les disques de toutes les machines dans un seul arbre (machine › disque › dossiers), chargé un niveau à la fois : taille, fichiers, octets en double (barre : part du parent, dont la part en double), tri par taille, doublons ou nom ; badges « jumeau » (lien vers la comparaison, copie exacte préférée) et « tout en double », lien vers la carte.
 3. **Dossiers jumeaux** — liste triée par espace récupérable (identiques / inclus / similaires) ; **diff côte à côte** des deux arborescences.
 4. **Groupes de fichiers** — liste filtrable (type, taille, volume, chemin, date), aperçu des images.
 5. **Panier d'actions** — construction du plan, règles de sélection, récapitulatif, exécution, historique et `undo`.
@@ -299,6 +300,7 @@ service Agent {
 | POST | `/api/scans` · GET `/api/scans/:id` | Lancer / suivre un scan |
 | GET | `/api/summary` | Chiffres du tableau de bord |
 | GET | `/api/tree/:volume/:entry?depth=` | Sous-arbre agrégé pour treemap |
+| GET | `/api/dirs?node=&order=size\|duplicated\|name&limit=` | Un niveau de l'arborescence globale (sous-dossiers, totaux, jumeau) |
 | GET | `/api/twins?kind=&min_bytes=&page=` | Dossiers jumeaux |
 | GET | `/api/twins/:id/diff` | Diff de deux arborescences |
 | GET | `/api/groups?…` | Groupes de fichiers en double |

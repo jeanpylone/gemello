@@ -1,6 +1,7 @@
 // Shell (header, navigation, login) and shared words.
 export default {
 	'nav.overview': 'Overview',
+	'nav.tree': 'Tree',
 	'nav.map': 'Duplication map',
 	'nav.twins': 'Twin folders',
 	'nav.dupes': 'Duplicate files',

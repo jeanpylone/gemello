@@ -3,6 +3,7 @@ import type { Messages } from '../i18n.svelte.ts';
 
 const messages: Messages = {
 	'nav.overview': 'Vue d’ensemble',
+	'nav.tree': 'Arborescence',
 	'nav.map': 'Carte des doublons',
 	'nav.twins': 'Dossiers jumeaux',
 	'nav.dupes': 'Fichiers en double',
@@ -82,6 +83,42 @@ const messages: Messages = {
 	'overview.no_twins': 'Aucun dossier jumeau.',
 	'overview.no_dupes': 'Aucun fichier en double.',
 
+	'tree.title': 'Arborescence',
+	'tree.intro':
+		'Tous les disques de toutes les machines dans une seule arborescence, avec la place occupée par les fichiers en double à chaque niveau.',
+	'tree.order': 'Trier par',
+	'tree.order.size': 'Taille',
+	'tree.order.duplicated': 'Doublons',
+	'tree.order.name': 'Nom',
+	'tree.col.name': 'Nom',
+	'tree.col.size': 'Taille',
+	'tree.col.files': 'Fichiers',
+	'tree.col.dup': 'En double',
+	'tree.this_machine': '{name} (cette machine)',
+	'tree.open': 'Ouvrir',
+	'tree.close': 'Fermer',
+	'tree.twin': 'jumeau',
+	'tree.twin_title': 'Un autre dossier contient exactement les mêmes fichiers : les comparer',
+	'tree.all_dup': 'tout en double',
+	'tree.all_dup_title': 'Chaque fichier de ce dossier existe aussi ailleurs',
+	'tree.map': 'Ouvrir dans la carte des doublons',
+	'tree.bar_title': '{share} du dossier parent',
+	'tree.more': {
+		one: '{n} autre dossier',
+		many: '{n} autres dossiers',
+		other: '{n} autres dossiers'
+	},
+	'tree.own_files': {
+		one: '{n} fichier directement ici',
+		many: '{n} fichiers directement ici',
+		other: '{n} fichiers directement ici'
+	},
+	'tree.empty': 'Dossier vide.',
+	'tree.not_analysed': 'Pas encore analysé : les totaux apparaîtront après la prochaine analyse.',
+	'tree.nothing': 'Rien n’est encore indexé.',
+	'tree.choose_folders': 'Choisir les dossiers à analyser →',
+	'tree.legend_size': 'part du dossier parent',
+	'tree.legend_dup': 'part en fichiers en double',
 	'map.title': 'Carte des doublons',
 	'map.intro':
 		'La surface représente la taille, la couleur la part du contenu qui existe aussi ailleurs. Cliquez sur un dossier pour zoomer.',

@@ -3,6 +3,7 @@ import type { Messages } from '../i18n.svelte.ts';
 
 const messages: Messages = {
 	'nav.overview': 'Visão geral',
+	'nav.tree': 'Árvore de pastas',
 	'nav.map': 'Mapa de duplicatas',
 	'nav.twins': 'Pastas gêmeas',
 	'nav.dupes': 'Arquivos duplicados',
@@ -82,6 +83,38 @@ const messages: Messages = {
 	'overview.no_twins': 'Nenhuma pasta gêmea.',
 	'overview.no_dupes': 'Nenhum arquivo duplicado.',
 
+	'tree.title': 'Árvore de pastas',
+	'tree.intro':
+		'Todos os discos de todas as máquinas numa única árvore, com o espaço ocupado por arquivos duplicados em cada nível.',
+	'tree.order': 'Ordenar por',
+	'tree.order.size': 'Tamanho',
+	'tree.order.duplicated': 'Duplicatas',
+	'tree.order.name': 'Nome',
+	'tree.col.name': 'Nome',
+	'tree.col.size': 'Tamanho',
+	'tree.col.files': 'Arquivos',
+	'tree.col.dup': 'Duplicado',
+	'tree.this_machine': '{name} (esta máquina)',
+	'tree.open': 'Abrir',
+	'tree.close': 'Fechar',
+	'tree.twin': 'gêmea',
+	'tree.twin_title': 'Outra pasta contém exatamente os mesmos arquivos: compará-las',
+	'tree.all_dup': 'tudo duplicado',
+	'tree.all_dup_title': 'Cada arquivo desta pasta também existe em outro lugar',
+	'tree.map': 'Abrir no mapa de duplicatas',
+	'tree.bar_title': '{share} da pasta superior',
+	'tree.more': { one: 'mais {n} pasta', many: 'mais {n} pastas', other: 'mais {n} pastas' },
+	'tree.own_files': {
+		one: '{n} arquivo diretamente aqui',
+		many: '{n} arquivos diretamente aqui',
+		other: '{n} arquivos diretamente aqui'
+	},
+	'tree.empty': 'Pasta vazia.',
+	'tree.not_analysed': 'Ainda não analisada: os totais aparecerão após a próxima análise.',
+	'tree.nothing': 'Nada indexado ainda.',
+	'tree.choose_folders': 'Escolher as pastas a analisar →',
+	'tree.legend_size': 'parte da pasta superior',
+	'tree.legend_dup': 'parte em arquivos duplicados',
 	'map.title': 'Mapa de duplicatas',
 	'map.intro':
 		'A área indica o tamanho e a cor, a parte do conteúdo que também existe em outro lugar. Clique em uma pasta para ampliar.',

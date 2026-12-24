@@ -3,6 +3,7 @@ import type { Messages } from '../i18n.svelte.ts';
 
 const messages: Messages = {
 	'nav.overview': 'Panoramica',
+	'nav.tree': 'Albero delle cartelle',
 	'nav.map': 'Mappa dei duplicati',
 	'nav.twins': 'Cartelle gemelle',
 	'nav.dupes': 'File duplicati',
@@ -82,6 +83,42 @@ const messages: Messages = {
 	'overview.no_twins': 'Nessuna cartella gemella.',
 	'overview.no_dupes': 'Nessun file duplicato.',
 
+	'tree.title': 'Albero delle cartelle',
+	'tree.intro':
+		'Tutti i dischi di tutte le macchine in un unico albero, con lo spazio occupato dai file duplicati a ogni livello.',
+	'tree.order': 'Ordina per',
+	'tree.order.size': 'Dimensione',
+	'tree.order.duplicated': 'Duplicati',
+	'tree.order.name': 'Nome',
+	'tree.col.name': 'Nome',
+	'tree.col.size': 'Dimensione',
+	'tree.col.files': 'File',
+	'tree.col.dup': 'Duplicato',
+	'tree.this_machine': '{name} (questa macchina)',
+	'tree.open': 'Apri',
+	'tree.close': 'Chiudi',
+	'tree.twin': 'gemella',
+	'tree.twin_title': 'Un’altra cartella contiene esattamente gli stessi file: confrontarle',
+	'tree.all_dup': 'tutto duplicato',
+	'tree.all_dup_title': 'Ogni file di questa cartella esiste anche altrove',
+	'tree.map': 'Apri nella mappa dei duplicati',
+	'tree.bar_title': '{share} della cartella superiore',
+	'tree.more': {
+		one: '{n} altra cartella',
+		many: 'altre {n} di cartelle',
+		other: 'altre {n} cartelle'
+	},
+	'tree.own_files': {
+		one: '{n} file direttamente qui',
+		many: '{n} di file direttamente qui',
+		other: '{n} file direttamente qui'
+	},
+	'tree.empty': 'Cartella vuota.',
+	'tree.not_analysed': 'Non ancora analizzata: i totali appariranno dopo la prossima analisi.',
+	'tree.nothing': 'Ancora nulla di indicizzato.',
+	'tree.choose_folders': 'Scegli le cartelle da analizzare →',
+	'tree.legend_size': 'quota della cartella superiore',
+	'tree.legend_dup': 'quota in file duplicati',
 	'map.title': 'Mappa dei duplicati',
 	'map.intro':
 		'L’area indica la dimensione, il colore la quota di contenuto presente anche altrove. Fai clic su una cartella per ingrandirla.',

@@ -65,6 +65,8 @@ pub struct VolumeRecord {
     pub last_seen: Option<i64>,
     pub files: u64,
     pub bytes: u64,
+    /// Bytes in files that have a copy elsewhere.
+    pub dup_bytes: u64,
     /// Node holding the volume.
     pub node_id: i64,
     /// Name of the node holding the volume.
@@ -224,7 +226,8 @@ impl Index {
             "SELECT v.id, v.fs_uuid, v.label, v.fs_type, v.total_bytes, v.mount_hint,
                     v.removable, v.last_seen,
                     coalesce(d.file_count, 0), coalesce(d.total_bytes, 0),
-                    n.name, n.device_id != 'local', v.fs_root, v.node_id
+                    n.name, n.device_id != 'local', v.fs_root, v.node_id,
+                    coalesce(d.dup_bytes, 0)
              FROM volumes v
              JOIN nodes n ON n.id = v.node_id
              LEFT JOIN entries r ON +r.volume_id = v.id AND r.parent_id IS NULL
@@ -243,6 +246,7 @@ impl Index {
                 last_seen: r.get(7)?,
                 files: r.get::<_, i64>(8)? as u64,
                 bytes: r.get::<_, i64>(9)? as u64,
+                dup_bytes: r.get::<_, i64>(14)? as u64,
                 node: r.get(10)?,
                 remote: r.get(11)?,
                 fs_root: r.get(12)?,
