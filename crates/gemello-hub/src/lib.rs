@@ -16,6 +16,7 @@ use gemello_core::{Index, dupes, index::IndexError, report, twins};
 use rust_embed::RustEmbed;
 
 mod auth;
+mod cart;
 mod folders;
 mod nodes;
 mod plans;
@@ -527,6 +528,16 @@ fn router(state: AppState) -> Router {
         .route("/api/plans/{id}/keep", post(plans::keep))
         .route("/api/plans/{id}/{job}", post(plans::start_job))
         .route("/api/job", get(plans::job))
+        .route(
+            "/api/cart",
+            get(cart::show).post(cart::add).delete(cart::clear),
+        )
+        .route("/api/cart/execute", post(cart::execute))
+        .route("/api/cart/{grp}", axum::routing::delete(cart::remove))
+        .route(
+            "/api/settings",
+            get(cart::get_settings).put(cart::put_settings),
+        )
         .route("/api/folders", get(folders::list).post(folders::add))
         .route("/api/folders/rescan", post(folders::rescan))
         .route("/api/folders/{id}", axum::routing::delete(folders::remove))
@@ -615,6 +626,10 @@ pub async fn serve(
     tokio::spawn(async move {
         loop {
             let s = warmer.clone();
+            let p = s.clone();
+            if let Ok(Err(e)) = tokio::task::spawn_blocking(move || cart::purge_expired(&p)).await {
+                tracing::debug!("expired quarantines not purged: {e}");
+            }
             if let Ok(Err(e)) = tokio::task::spawn_blocking(move || warm(&s)).await {
                 tracing::debug!("results not precomputed: {e}");
             }

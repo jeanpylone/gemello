@@ -461,6 +461,11 @@ pub fn execute_with(
 ) -> Result<JobReport, ActionError> {
     require(index, plan_id, &["draft", "partial"])?;
     plan::set_status(index, plan_id, "executing")?;
+    // A cart being executed becomes a plan of the history; the next
+    // additions start a new cart.
+    index
+        .conn
+        .execute("UPDATE plans SET cart = 0 WHERE id = ?1", [plan_id])?;
     let qname = plan::quarantine_name(index, plan_id)?;
     let items = plan::items(index, plan_id)?;
     let keepers = plan::keepers(&items);
@@ -549,6 +554,10 @@ pub fn execute_with(
         "partial"
     };
     plan::set_status(index, plan_id, status)?;
+    index.conn.execute(
+        "UPDATE plans SET executed = ?2 WHERE id = ?1",
+        rusqlite::params![plan_id, crate::util::now_secs()],
+    )?;
     refresh(index, &touched, progress, &mut report);
     Ok(report)
 }

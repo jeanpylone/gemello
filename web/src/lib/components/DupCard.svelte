@@ -2,6 +2,7 @@
 	import { api, type DupGroup } from '#lib/api.ts';
 	import { bytes } from '#lib/format.ts';
 	import PathLabel from './PathLabel.svelte';
+	import AddToCart from './AddToCart.svelte';
 	import { t } from '#lib/i18n.svelte.ts';
 
 	let { group }: { group: DupGroup } = $props();
@@ -16,6 +17,12 @@
 	<div class="head">
 		<span class="badge dup num">{t('card.reclaimable', { size: bytes(group.reclaimable) })}</span>
 		<span class="meta num">{t('card.copies', { n: group.files.length })} × {bytes(group.size)}</span
+		>
+		<span class="cart-slot"
+			><AddToCart
+				what={{ kind: 'files', hash: group.hash }}
+				ids={group.files.map((f) => f.entry_id)}
+			/></span
 		>
 	</div>
 	<div class="body">

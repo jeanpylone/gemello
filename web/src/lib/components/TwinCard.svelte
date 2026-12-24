@@ -2,6 +2,7 @@
 	import type { TwinGroup } from '#lib/api.ts';
 	import { bytes } from '#lib/format.ts';
 	import PathLabel from './PathLabel.svelte';
+	import AddToCart from './AddToCart.svelte';
 	import { t } from '#lib/i18n.svelte.ts';
 
 	let { group }: { group: TwinGroup } = $props();
@@ -19,6 +20,12 @@
 				n: group.files
 			})}
 		</span>
+		<span class="cart-slot"
+			><AddToCart
+				what={{ kind: 'folders', entries: group.dirs.map((d) => d.entry_id) }}
+				ids={group.dirs.map((d) => d.entry_id)}
+			/></span
+		>
 	</div>
 	<ul>
 		{#each group.dirs as d (d.entry_id)}

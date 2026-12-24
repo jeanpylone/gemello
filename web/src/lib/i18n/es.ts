@@ -640,6 +640,81 @@ const messages: Messages = {
 	'home.next_clean_hint':
 		'Un plan con todas las carpetas y archivos idénticos de más de 1 MiB, revisado antes de mover nada.',
 	'home.soon':
-		'Las recomendaciones ordenadas por ganancia, un carrito y una cola de revisión con teclado llegarán en las próximas versiones.'
+		'Las recomendaciones ordenadas por ganancia, un carrito y una cola de revisión con teclado llegarán en las próximas versiones.',
+	'cart.title': 'Carrito',
+	'cart.intro':
+		'Todo lo que decidiste quitar, desde cualquier página. Nada se mueve hasta que ejecutes el carrito; después, todo se puede devolver a su sitio desde el historial.',
+	'cart.add': 'Añadir al carrito',
+	'cart.in_cart': 'En el carrito',
+	'cart.added': 'Añadido al carrito: {size} por liberar',
+	'cart.not_added': 'No añadido: {reason}',
+	'cart.empty': 'El carrito está vacío',
+	'cart.empty_hint':
+		'Añade carpetas idénticas o archivos duplicados desde sus páginas con «Añadir al carrito». Aquí lo revisas todo antes de que nada se mueva.',
+	'cart.groups': { one: '{n} grupo', many: '{n} de grupos', other: '{n} grupos' },
+	'cart.removals': {
+		one: '{n} copia por quitar',
+		many: '{n} de copias por quitar',
+		other: '{n} copias por quitar'
+	},
+	'cart.mode':
+		'Las copias van a una carpeta de cuarentena en su propio disco, conservada {days} días: hasta entonces, todo se puede devolver a su sitio.',
+	'cart.mode_forever':
+		'Las copias van a una carpeta de cuarentena en su propio disco, conservada hasta que la purgues: hasta entonces, todo se puede devolver a su sitio.',
+	'cart.actions_off':
+		'Las acciones están desactivadas en este hub: inícialo con --allow-actions (el servicio lo hace).',
+	'cart.execute': 'Mover {size} a cuarentena',
+	'cart.confirm': {
+		one: '¿Mover {n} copia ({size}) a cuarentena, en {disks} disco(s)? Cada una se compara byte a byte con la copia conservada justo antes.',
+		many: '¿Mover {n} de copias ({size}) a cuarentena, en {disks} disco(s)? Cada una se compara byte a byte con la copia conservada justo antes.',
+		other:
+			'¿Mover {n} copias ({size}) a cuarentena, en {disks} disco(s)? Cada una se compara byte a byte con la copia conservada justo antes.'
+	},
+	'cart.confirm_go': 'Sí, moverlas',
+	'cart.clear': 'Vaciar el carrito',
+	'cart.checks': 'Comprobaciones',
+	'cart.check_keep': 'Cada grupo conserva una copia, nunca dentro de una carpeta quitada',
+	'cart.check_bytes': 'Cada copia se compara byte a byte con la conservada justo antes de moverla',
+	'cart.check_offline': {
+		one: '{n} copia está en un disco no accesible ahora: se omitirá',
+		many: '{n} de copias están en discos no accesibles ahora: se omitirán',
+		other: '{n} copias están en discos no accesibles ahora: se omitirán'
+	},
+	'cart.check_removable': {
+		one: '{n} copia conservada está en un disco extraíble: podría quedar como la única copia',
+		many: '{n} de copias conservadas están en discos extraíbles: podrían quedar como las únicas copias',
+		other:
+			'{n} copias conservadas están en discos extraíbles: podrían quedar como las únicas copias'
+	},
+	'cart.by_disk': 'Liberado en cada disco',
+	'cart.contents': 'Contenido',
+	'cart.kind.twin': 'Carpetas idénticas',
+	'cart.kind.included': 'Carpeta dentro de otra',
+	'cart.kind.dupe': 'Archivos idénticos',
+	'cart.kept': 'Conservada',
+	'cart.removed': 'Quitada',
+	'cart.keep_this': 'Conservar esta',
+	'cart.remove': 'Sacar del carrito',
+	'cart.more': {
+		one: 'Mostrar {n} grupo más',
+		many: 'Mostrar {n} de grupos más',
+		other: 'Mostrar {n} grupos más'
+	},
+	'cart.history': 'Historial',
+	'cart.no_history': 'Todavía no se ha ejecutado nada.',
+	'cart.purged_on': 'cuarentena vaciada el {date}',
+	'cart.undo': 'Devolver a su sitio',
+	'cart.purge': 'Vaciar la cuarentena ahora',
+	'cart.undo_q': '¿Devolver cada copia a su sitio?',
+	'cart.purge_q': '¿Eliminar para siempre las copias en cuarentena?',
+	'cart.yes': 'Sí',
+	'cart.keep_for': 'Conservar las cuarentenas durante',
+	'cart.days_hint': 'días (0: hasta vaciarlas a mano)',
+	'cart.saved': 'Guardado',
+	'cart.details': 'Detalles',
+	'cart.job.execute': 'Moviendo a cuarentena',
+	'cart.job.undo': 'Devolviendo a su sitio',
+	'cart.job.purge': 'Vaciando la cuarentena',
+	'cart.job.result': 'Hecho: {done} movidas, {skipped} omitidas, {failed} con error.'
 };
 export default messages;

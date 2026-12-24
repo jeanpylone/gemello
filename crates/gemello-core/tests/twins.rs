@@ -326,3 +326,102 @@ fn reclaimable_breakdown() {
     let small = r.by_size.iter().find(|s| s.key == 0).unwrap();
     assert_eq!((small.groups, small.reclaimable), (2, r.reclaimable));
 }
+
+#[test]
+fn cart_fill_and_execute() {
+    use gemello_core::actions::{self, JobProgress};
+    use gemello_core::cart::{self, Addition};
+
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, d: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, d).unwrap();
+    };
+    let (x, f1, f2) = (data(3, 120_000), data(5, 80_000), data(7, 60_000));
+    w("loose/x.bin", &x);
+    w("other/x (1).bin", &x);
+    w("A/f1.bin", &f1);
+    w("A/f2.bin", &f2);
+    w("Backup/A/f1.bin", &f1);
+    w("Backup/A/f2.bin", &f2);
+    let mut idx = index_of(&root, &tmp.path().join("i.db"));
+
+    let hash = |name: &str| {
+        dupes::find_duplicates(&idx, 1)
+            .unwrap()
+            .into_iter()
+            .find(|g| g.files.iter().any(|f| f.path.ends_with(name)))
+            .unwrap()
+            .hash
+    };
+    let files = Addition::Files {
+        hash: hash("x.bin"),
+    };
+    let added = cart::add(&idx, &files).unwrap();
+    assert!(added.added);
+    assert_eq!(added.bytes, 120_000);
+    let again = cart::add(&idx, &files).unwrap();
+    assert_eq!(again.reason.as_deref(), Some("already in the cart"));
+
+    // A file inside twin folders, then the folders: the folder decision
+    // covers the file, whose group leaves the cart.
+    let f1_hash = hash("f1.bin");
+    assert!(
+        cart::add(
+            &idx,
+            &Addition::Files {
+                hash: f1_hash.clone()
+            }
+        )
+        .unwrap()
+        .added
+    );
+    let twin = twins::find_twins(
+        &idx,
+        &TwinOptions {
+            min_bytes: 1,
+            min_files: 1,
+        },
+    )
+    .unwrap()
+    .into_iter()
+    .find(|g| g.dirs.iter().any(|d| d.path.ends_with("/A")))
+    .unwrap();
+    let entries: Vec<i64> = twin.dirs.iter().map(|d| d.entry_id).collect();
+    assert!(
+        cart::add(&idx, &Addition::Folders { entries })
+            .unwrap()
+            .added
+    );
+    let v = cart::view(&idx).unwrap();
+    let plan = v.plan.unwrap();
+    assert_eq!(
+        plan.groups, 2,
+        "the file group inside a removed folder is gone"
+    );
+    assert_eq!(plan.bytes, 120_000 + 140_000);
+    assert_eq!(v.checks.disks.len(), 1);
+    // The copy name is the one removed; the copy outside the backup is kept.
+    let items = gemello_core::plan::items(&idx, plan.id).unwrap();
+    let removed: Vec<_> = items
+        .iter()
+        .filter(|i| i.op != "keep")
+        .map(|i| tail(&i.path, &root))
+        .collect();
+    assert!(
+        removed.contains(&"other/x (1).bin".to_string()),
+        "{removed:?}"
+    );
+
+    actions::execute(&mut idx, plan.id, &JobProgress::default()).unwrap();
+    assert!(root.join("loose/x.bin").exists());
+    assert!(!root.join("other/x (1).bin").exists());
+    assert_eq!(
+        cart::current(&idx).unwrap(),
+        None,
+        "an executed cart moves to the history"
+    );
+    assert!(cart::view(&idx).unwrap().plan.is_none());
+}

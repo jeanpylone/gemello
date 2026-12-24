@@ -40,7 +40,7 @@ pub struct JobView {
     error: Option<String>,
 }
 
-fn edit_error(e: EditError) -> Response {
+pub(crate) fn edit_error(e: EditError) -> Response {
     let code = match e {
         EditError::NotFound => StatusCode::NOT_FOUND,
         EditError::NotDraft => StatusCode::CONFLICT,
@@ -50,7 +50,7 @@ fn edit_error(e: EditError) -> Response {
     (code, e.to_string()).into_response()
 }
 
-async fn edit<F>(s: AppState, f: F) -> Response
+pub(crate) async fn edit<F>(s: AppState, f: F) -> Response
 where
     F: FnOnce(&Index) -> Result<(), EditError> + Send + 'static,
 {
@@ -170,6 +170,11 @@ pub async fn start_job(
     State(s): State<AppState>,
     Path((id, kind)): Path<(i64, String)>,
 ) -> Response {
+    launch(&s, id, kind)
+}
+
+/// Starts a job on a plan in the background (202), or says why not.
+pub(crate) fn launch(s: &AppState, id: i64, kind: String) -> Response {
     if !matches!(kind.as_str(), "execute" | "undo" | "purge") {
         return StatusCode::NOT_FOUND.into_response();
     }

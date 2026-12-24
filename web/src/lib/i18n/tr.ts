@@ -584,6 +584,69 @@ const messages: Messages = {
 	'home.next_clean_hint':
 		'1 MiB üzerindeki tüm aynı klasör ve dosyalardan bir plan; hiçbir şey taşınmadan önce gözden geçirilir.',
 	'home.soon':
-		'Kazanca göre sıralanmış öneriler, bir sepet ve klavyeyle inceleme kuyruğu sonraki sürümlerde geliyor.'
+		'Kazanca göre sıralanmış öneriler, bir sepet ve klavyeyle inceleme kuyruğu sonraki sürümlerde geliyor.',
+	'cart.title': 'Sepet',
+	'cart.intro':
+		'Herhangi bir sayfadan kaldırmaya karar verdiğiniz her şey. Sepeti çalıştırana kadar hiçbir şey taşınmaz; sonra her şey geçmişten yerine geri konabilir.',
+	'cart.add': 'Sepete ekle',
+	'cart.in_cart': 'Sepette',
+	'cart.added': 'Sepete eklendi: {size} boşalacak',
+	'cart.not_added': 'Eklenmedi: {reason}',
+	'cart.empty': 'Sepet boş',
+	'cart.empty_hint':
+		'Aynı klasörleri veya yinelenen dosyaları kendi sayfalarından “Sepete ekle” ile ekleyin. Hiçbir şey taşınmadan önce her şeyi burada gözden geçirirsiniz.',
+	'cart.groups': { one: '{n} grup', other: '{n} grup' },
+	'cart.removals': { one: 'kaldırılacak {n} kopya', other: 'kaldırılacak {n} kopya' },
+	'cart.mode':
+		'Kopyalar kendi diskindeki bir karantina klasörüne gider ve {days} gün tutulur: o zamana kadar her şey yerine geri konabilir.',
+	'cart.mode_forever':
+		'Kopyalar kendi diskindeki bir karantina klasörüne gider ve siz temizleyene kadar tutulur: o zamana kadar her şey yerine geri konabilir.',
+	'cart.actions_off':
+		'Bu hub’da eylemler devre dışı: hub’ı --allow-actions ile başlatın (hizmet bunu yapar).',
+	'cart.execute': '{size} karantinaya taşı',
+	'cart.confirm': {
+		one: '{n} kopya ({size}), {disks} diskte karantinaya taşınsın mı? Her biri hemen önce tutulan kopyayla bayt bayt karşılaştırılır.',
+		other:
+			'{n} kopya ({size}), {disks} diskte karantinaya taşınsın mı? Her biri hemen önce tutulan kopyayla bayt bayt karşılaştırılır.'
+	},
+	'cart.confirm_go': 'Evet, taşı',
+	'cart.clear': 'Sepeti boşalt',
+	'cart.checks': 'Denetimler',
+	'cart.check_keep': 'Her grup bir kopya tutar, asla kaldırılan bir klasörün içinde değil',
+	'cart.check_bytes': 'Her kopya taşınmadan hemen önce tutulan kopyayla bayt bayt karşılaştırılır',
+	'cart.check_offline': {
+		one: '{n} kopya şu anda erişilemeyen bir diskte: atlanacak',
+		other: '{n} kopya şu anda erişilemeyen disklerde: atlanacaklar'
+	},
+	'cart.check_removable': {
+		one: 'Tutulan {n} kopya çıkarılabilir bir diskte: tek kopya hâline gelebilir',
+		other: 'Tutulan {n} kopya çıkarılabilir disklerde: tek kopyalar hâline gelebilirler'
+	},
+	'cart.by_disk': 'Her diskte boşalan',
+	'cart.contents': 'İçerik',
+	'cart.kind.twin': 'Aynı klasörler',
+	'cart.kind.included': 'Başka bir klasörün içindeki klasör',
+	'cart.kind.dupe': 'Aynı dosyalar',
+	'cart.kept': 'Tutulan',
+	'cart.removed': 'Kaldırılan',
+	'cart.keep_this': 'Bunu tut',
+	'cart.remove': 'Sepetten çıkar',
+	'cart.more': { one: '{n} grup daha göster', other: '{n} grup daha göster' },
+	'cart.history': 'Geçmiş',
+	'cart.no_history': 'Henüz hiçbir şey çalıştırılmadı.',
+	'cart.purged_on': 'karantina {date} tarihinde temizlendi',
+	'cart.undo': 'Yerine geri koy',
+	'cart.purge': 'Karantinayı şimdi temizle',
+	'cart.undo_q': 'Her kopya yerine geri konsun mu?',
+	'cart.purge_q': 'Karantinadaki kopyalar kalıcı olarak silinsin mi?',
+	'cart.yes': 'Evet',
+	'cart.keep_for': 'Karantinaları tutma süresi',
+	'cart.days_hint': 'gün (0: elle temizlenene kadar)',
+	'cart.saved': 'Kaydedildi',
+	'cart.details': 'Ayrıntılar',
+	'cart.job.execute': 'Karantinaya taşınıyor',
+	'cart.job.undo': 'Yerine geri konuyor',
+	'cart.job.purge': 'Karantina temizleniyor',
+	'cart.job.result': 'Bitti: {done} taşındı, {skipped} atlandı, {failed} başarısız.'
 };
 export default messages;

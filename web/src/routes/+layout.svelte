@@ -5,6 +5,8 @@
 	import { api } from '#lib/api.ts';
 	import { LANGS, lang, setLang, t, th, type Key, type Lang } from '#lib/i18n.svelte.ts';
 	import CommandPalette from '#lib/components/CommandPalette.svelte';
+	import { cart } from '#lib/cart.svelte.ts';
+	import { bytes } from '#lib/format.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -31,8 +33,20 @@
 		{ href: '/plans', label: 'nav.plans' },
 		{ href: '/search', label: 'nav.search' }
 	];
-	const allPages: Link[] = [...nav.slice(0, 2), ...settings, ...advanced];
+	const allPages: Link[] = [
+		...nav.slice(0, 2),
+		{ href: '/cart', label: 'cart.title' },
+		...settings,
+		...advanced
+	];
 	let palette = $state<{ show: () => void } | null>(null);
+	// The cart in the header, kept current (other tabs may fill it too).
+	$effect(() => {
+		if (gate !== 'open') return;
+		cart.refresh();
+		const timer = setInterval(() => cart.refresh(), 20_000);
+		return () => clearInterval(timer);
+	});
 	let advOpen = $state(false);
 
 	// Hubs reachable from the network ask for their access key.
@@ -131,6 +145,11 @@
 			<button class="pal" onclick={() => palette?.show()}
 				>{t('palette.open')} <kbd>{mac ? '⌘' : 'Ctrl'} K</kbd></button
 			>
+			<a class={['cartbtn', cart.count > 0 && 'full', under('/cart') && 'active']} href="/cart"
+				>{t('cart.title')}{#if cart.count > 0}<span class="num"
+						>· {cart.count} · {bytes(cart.bytes)}</span
+					>{/if}</a
+			>
 		{/if}
 		<select
 			class="lang"
@@ -191,6 +210,11 @@
 			{/if}
 			{@render children()}
 			<CommandPalette bind:this={palette} pages={allPages} />
+			<div class="toasts" aria-live="polite">
+				{#each cart.toasts as m (m.id)}
+					<p class={['toast', m.error && 'err']}>{m.text}</p>
+				{/each}
+			</div>
 		{/if}
 	</main>
 </div>
@@ -314,6 +338,52 @@
 	}
 	.adv {
 		position: relative;
+	}
+	.cartbtn {
+		flex: none;
+		display: flex;
+		gap: 6px;
+		padding: 5px 12px;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		color: var(--muted);
+		font-size: 13px;
+		white-space: nowrap;
+	}
+	.cartbtn.full {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: #fff;
+		font-weight: 600;
+	}
+	.cartbtn.active:not(.full) {
+		color: var(--accent);
+		border-color: var(--accent);
+	}
+	.toasts {
+		position: fixed;
+		inset-inline: 0;
+		bottom: 20px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+		pointer-events: none;
+		z-index: 60;
+	}
+	.toast {
+		margin: 0;
+		padding: 9px 16px;
+		border-radius: 9px;
+		background: var(--text);
+		color: var(--surface);
+		font-size: 13.5px;
+		box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+		max-width: min(560px, calc(100vw - 32px));
+	}
+	.toast.err {
+		background: var(--dup);
+		color: #fff;
 	}
 	.advbtn {
 		background: none;

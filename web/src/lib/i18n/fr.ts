@@ -650,6 +650,82 @@ const messages: Messages = {
 	'home.next_clean_hint':
 		'Un plan à partir de tous les dossiers et fichiers identiques de plus de 1 Mio, relu avant que rien ne bouge.',
 	'home.soon':
-		'Les recommandations classées par gain, le panier et la file de tri au clavier arrivent dans les prochaines versions.'
+		'Les recommandations classées par gain, le panier et la file de tri au clavier arrivent dans les prochaines versions.',
+	'cart.title': 'Panier',
+	'cart.intro':
+		'Tout ce que vous avez décidé de retirer, depuis n’importe quelle page. Rien ne bouge avant l’exécution du panier ; ensuite, tout peut être remis en place depuis l’historique.',
+	'cart.add': 'Ajouter au panier',
+	'cart.in_cart': 'Dans le panier',
+	'cart.added': 'Ajouté au panier : {size} à libérer',
+	'cart.not_added': 'Pas ajouté : {reason}',
+	'cart.empty': 'Le panier est vide',
+	'cart.empty_hint':
+		'Ajoutez des dossiers identiques ou des fichiers en double depuis leurs pages avec « Ajouter au panier ». Vous relisez tout ici avant que rien ne bouge.',
+	'cart.groups': { one: '{n} groupe', many: '{n} groupes', other: '{n} groupes' },
+	'cart.removals': {
+		one: '{n} copie à retirer',
+		many: '{n} copies à retirer',
+		other: '{n} copies à retirer'
+	},
+	'cart.mode':
+		'Les copies vont dans un dossier de quarantaine sur leur propre disque, gardé {days} jours : jusque-là, tout peut être remis en place.',
+	'cart.mode_forever':
+		'Les copies vont dans un dossier de quarantaine sur leur propre disque, gardé jusqu’à ce que vous le vidiez : jusque-là, tout peut être remis en place.',
+	'cart.actions_off':
+		'Les actions sont désactivées sur ce hub : démarrez-le avec --allow-actions (le service le fait).',
+	'cart.execute': 'Mettre {size} en quarantaine',
+	'cart.confirm': {
+		one: 'Mettre {n} copie ({size}) en quarantaine, sur {disks} disque(s) ? Chacune est comparée octet par octet avec la copie gardée juste avant.',
+		many: 'Mettre {n} copies ({size}) en quarantaine, sur {disks} disque(s) ? Chacune est comparée octet par octet avec la copie gardée juste avant.',
+		other:
+			'Mettre {n} copies ({size}) en quarantaine, sur {disks} disque(s) ? Chacune est comparée octet par octet avec la copie gardée juste avant.'
+	},
+	'cart.confirm_go': 'Oui, les déplacer',
+	'cart.clear': 'Vider le panier',
+	'cart.checks': 'Vérifications',
+	'cart.check_keep': 'Chaque groupe garde une copie, jamais dans un dossier retiré',
+	'cart.check_bytes':
+		'Chaque copie est comparée octet par octet avec la copie gardée juste avant d’être déplacée',
+	'cart.check_offline': {
+		one: '{n} copie est sur un disque injoignable en ce moment : elle sera ignorée',
+		many: '{n} copies sont sur des disques injoignables en ce moment : elles seront ignorées',
+		other: '{n} copies sont sur des disques injoignables en ce moment : elles seront ignorées'
+	},
+	'cart.check_removable': {
+		one: '{n} copie gardée est sur un disque amovible : elle risque de devenir la seule copie',
+		many: '{n} copies gardées sont sur des disques amovibles : elles risquent de devenir les seules copies',
+		other:
+			'{n} copies gardées sont sur des disques amovibles : elles risquent de devenir les seules copies'
+	},
+	'cart.by_disk': 'Libéré sur chaque disque',
+	'cart.contents': 'Contenu',
+	'cart.kind.twin': 'Dossiers identiques',
+	'cart.kind.included': 'Dossier contenu dans un autre',
+	'cart.kind.dupe': 'Fichiers identiques',
+	'cart.kept': 'Gardé',
+	'cart.removed': 'Retiré',
+	'cart.keep_this': 'Garder celle-ci',
+	'cart.remove': 'Retirer du panier',
+	'cart.more': {
+		one: 'Afficher {n} groupe de plus',
+		many: 'Afficher {n} groupes de plus',
+		other: 'Afficher {n} groupes de plus'
+	},
+	'cart.history': 'Historique',
+	'cart.no_history': 'Rien n’a encore été exécuté.',
+	'cart.purged_on': 'quarantaine vidée le {date}',
+	'cart.undo': 'Remettre en place',
+	'cart.purge': 'Vider la quarantaine maintenant',
+	'cart.undo_q': 'Remettre chaque copie à sa place ?',
+	'cart.purge_q': 'Supprimer définitivement les copies en quarantaine ?',
+	'cart.yes': 'Oui',
+	'cart.keep_for': 'Garder les quarantaines',
+	'cart.days_hint': 'jours (0 : jusqu’à ce qu’on les vide à la main)',
+	'cart.saved': 'Enregistré',
+	'cart.details': 'Détails',
+	'cart.job.execute': 'Mise en quarantaine',
+	'cart.job.undo': 'Remise en place',
+	'cart.job.purge': 'Vidage de la quarantaine',
+	'cart.job.result': 'Terminé : {done} déplacés, {skipped} ignorés, {failed} en échec.'
 };
 export default messages;

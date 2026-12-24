@@ -544,6 +544,69 @@ const messages: Messages = {
 	'home.next_clean_hint':
 		'Rencana dari semua folder dan file identik di atas 1 MiB, ditinjau sebelum apa pun dipindahkan.',
 	'home.soon':
-		'Rekomendasi yang diurutkan menurut penghematan, keranjang, dan antrean tinjauan dengan keyboard hadir di versi berikutnya.'
+		'Rekomendasi yang diurutkan menurut penghematan, keranjang, dan antrean tinjauan dengan keyboard hadir di versi berikutnya.',
+	'cart.title': 'Keranjang',
+	'cart.intro':
+		'Semua yang Anda putuskan untuk dihapus, dari halaman mana pun. Tidak ada yang dipindahkan sampai Anda menjalankan keranjang; setelah itu, semuanya bisa dikembalikan dari riwayat.',
+	'cart.add': 'Tambah ke keranjang',
+	'cart.in_cart': 'Di keranjang',
+	'cart.added': 'Ditambahkan ke keranjang: {size} akan dikosongkan',
+	'cart.not_added': 'Tidak ditambahkan: {reason}',
+	'cart.empty': 'Keranjang kosong',
+	'cart.empty_hint':
+		'Tambahkan folder identik atau file duplikat dari halamannya dengan “Tambah ke keranjang”. Anda meninjau semuanya di sini sebelum ada yang dipindahkan.',
+	'cart.groups': { other: '{n} grup' },
+	'cart.removals': { other: '{n} salinan akan dihapus' },
+	'cart.mode':
+		'Salinan dipindahkan ke folder karantina di disknya sendiri, disimpan selama {days} hari: sampai saat itu, semuanya bisa dikembalikan.',
+	'cart.mode_forever':
+		'Salinan dipindahkan ke folder karantina di disknya sendiri, disimpan sampai Anda mengosongkannya: sampai saat itu, semuanya bisa dikembalikan.',
+	'cart.actions_off':
+		'Tindakan dinonaktifkan di hub ini: jalankan dengan --allow-actions (layanan melakukannya).',
+	'cart.execute': 'Pindahkan {size} ke karantina',
+	'cart.confirm': {
+		other:
+			'Pindahkan {n} salinan ({size}) ke karantina, di {disks} disk? Masing-masing dibandingkan byte demi byte dengan salinan yang disimpan tepat sebelumnya.'
+	},
+	'cart.confirm_go': 'Ya, pindahkan',
+	'cart.clear': 'Kosongkan keranjang',
+	'cart.checks': 'Pemeriksaan',
+	'cart.check_keep':
+		'Setiap grup menyimpan satu salinan, tidak pernah di dalam folder yang dihapus',
+	'cart.check_bytes':
+		'Setiap salinan dibandingkan byte demi byte dengan yang disimpan tepat sebelum dipindahkan',
+	'cart.check_offline': {
+		other: '{n} salinan ada di disk yang saat ini tidak terjangkau: akan dilewati'
+	},
+	'cart.check_removable': {
+		other:
+			'{n} salinan yang disimpan ada di disk yang dapat dilepas: bisa menjadi satu-satunya salinan'
+	},
+	'cart.by_disk': 'Dikosongkan di setiap disk',
+	'cart.contents': 'Isi',
+	'cart.kind.twin': 'Folder identik',
+	'cart.kind.included': 'Folder di dalam folder lain',
+	'cart.kind.dupe': 'File identik',
+	'cart.kept': 'Disimpan',
+	'cart.removed': 'Dihapus',
+	'cart.keep_this': 'Simpan yang ini',
+	'cart.remove': 'Keluarkan dari keranjang',
+	'cart.more': { other: 'Tampilkan {n} grup lagi' },
+	'cart.history': 'Riwayat',
+	'cart.no_history': 'Belum ada yang dijalankan.',
+	'cart.purged_on': 'karantina dikosongkan pada {date}',
+	'cart.undo': 'Kembalikan',
+	'cart.purge': 'Kosongkan karantina sekarang',
+	'cart.undo_q': 'Kembalikan setiap salinan ke tempatnya?',
+	'cart.purge_q': 'Hapus permanen salinan di karantina?',
+	'cart.yes': 'Ya',
+	'cart.keep_for': 'Simpan karantina selama',
+	'cart.days_hint': 'hari (0: sampai dikosongkan manual)',
+	'cart.saved': 'Tersimpan',
+	'cart.details': 'Detail',
+	'cart.job.execute': 'Memindahkan ke karantina',
+	'cart.job.undo': 'Mengembalikan',
+	'cart.job.purge': 'Mengosongkan karantina',
+	'cart.job.result': 'Selesai: {done} dipindahkan, {skipped} dilewati, {failed} gagal.'
 };
 export default messages;

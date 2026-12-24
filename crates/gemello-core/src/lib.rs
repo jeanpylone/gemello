@@ -5,6 +5,7 @@
 
 pub mod actions;
 pub mod autoscan;
+pub mod cart;
 pub mod dupes;
 pub mod folders;
 pub mod hash;
@@ -13,6 +14,7 @@ pub mod paths;
 pub mod plan;
 pub mod report;
 pub mod scan;
+pub mod settings;
 pub mod similar;
 pub mod sync;
 pub mod twins;

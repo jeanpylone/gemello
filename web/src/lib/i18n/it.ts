@@ -649,6 +649,81 @@ const messages: Messages = {
 	'home.next_clean_hint':
 		'Un piano con tutte le cartelle e i file identici oltre 1 MiB, da rivedere prima che qualcosa venga spostato.',
 	'home.soon':
-		'Raccomandazioni ordinate per guadagno, un carrello e una coda di revisione da tastiera arriveranno nelle prossime versioni.'
+		'Raccomandazioni ordinate per guadagno, un carrello e una coda di revisione da tastiera arriveranno nelle prossime versioni.',
+	'cart.title': 'Carrello',
+	'cart.intro':
+		'Tutto ciò che hai deciso di rimuovere, da qualsiasi pagina. Nulla si sposta finché non esegui il carrello; dopo, tutto si può rimettere a posto dalla cronologia.',
+	'cart.add': 'Aggiungi al carrello',
+	'cart.in_cart': 'Nel carrello',
+	'cart.added': 'Aggiunto al carrello: {size} da liberare',
+	'cart.not_added': 'Non aggiunto: {reason}',
+	'cart.empty': 'Il carrello è vuoto',
+	'cart.empty_hint':
+		'Aggiungi cartelle identiche o file duplicati dalle loro pagine con «Aggiungi al carrello». Qui rivedi tutto prima che qualcosa si sposti.',
+	'cart.groups': { one: '{n} gruppo', many: '{n} di gruppi', other: '{n} gruppi' },
+	'cart.removals': {
+		one: '{n} copia da rimuovere',
+		many: '{n} di copie da rimuovere',
+		other: '{n} copie da rimuovere'
+	},
+	'cart.mode':
+		'Le copie vanno in una cartella di quarantena sul loro disco, conservata per {days} giorni: fino ad allora, tutto si può rimettere a posto.',
+	'cart.mode_forever':
+		'Le copie vanno in una cartella di quarantena sul loro disco, conservata finché non la svuoti: fino ad allora, tutto si può rimettere a posto.',
+	'cart.actions_off':
+		'Le azioni sono disattivate su questo hub: avvialo con --allow-actions (il servizio lo fa).',
+	'cart.execute': 'Sposta {size} in quarantena',
+	'cart.confirm': {
+		one: 'Spostare {n} copia ({size}) in quarantena, su {disks} disco/i? Ognuna viene confrontata byte per byte con la copia conservata subito prima.',
+		many: 'Spostare {n} di copie ({size}) in quarantena, su {disks} disco/i? Ognuna viene confrontata byte per byte con la copia conservata subito prima.',
+		other:
+			'Spostare {n} copie ({size}) in quarantena, su {disks} disco/i? Ognuna viene confrontata byte per byte con la copia conservata subito prima.'
+	},
+	'cart.confirm_go': 'Sì, spostale',
+	'cart.clear': 'Svuota il carrello',
+	'cart.checks': 'Verifiche',
+	'cart.check_keep': 'Ogni gruppo conserva una copia, mai dentro una cartella rimossa',
+	'cart.check_bytes':
+		'Ogni copia viene confrontata byte per byte con quella conservata subito prima dello spostamento',
+	'cart.check_offline': {
+		one: '{n} copia è su un disco non raggiungibile ora: verrà saltata',
+		many: '{n} di copie sono su dischi non raggiungibili ora: verranno saltate',
+		other: '{n} copie sono su dischi non raggiungibili ora: verranno saltate'
+	},
+	'cart.check_removable': {
+		one: '{n} copia conservata è su un disco rimovibile: potrebbe diventare l’unica copia',
+		many: '{n} di copie conservate sono su dischi rimovibili: potrebbero diventare le uniche copie',
+		other: '{n} copie conservate sono su dischi rimovibili: potrebbero diventare le uniche copie'
+	},
+	'cart.by_disk': 'Liberato su ogni disco',
+	'cart.contents': 'Contenuto',
+	'cart.kind.twin': 'Cartelle identiche',
+	'cart.kind.included': 'Cartella dentro un’altra',
+	'cart.kind.dupe': 'File identici',
+	'cart.kept': 'Conservata',
+	'cart.removed': 'Rimossa',
+	'cart.keep_this': 'Conserva questa',
+	'cart.remove': 'Togli dal carrello',
+	'cart.more': {
+		one: 'Mostra {n} altro gruppo',
+		many: 'Mostra altri {n} di gruppi',
+		other: 'Mostra altri {n} gruppi'
+	},
+	'cart.history': 'Cronologia',
+	'cart.no_history': 'Ancora nulla eseguito.',
+	'cart.purged_on': 'quarantena svuotata il {date}',
+	'cart.undo': 'Rimetti a posto',
+	'cart.purge': 'Svuota ora la quarantena',
+	'cart.undo_q': 'Rimettere ogni copia al suo posto?',
+	'cart.purge_q': 'Eliminare definitivamente le copie in quarantena?',
+	'cart.yes': 'Sì',
+	'cart.keep_for': 'Conserva le quarantene per',
+	'cart.days_hint': 'giorni (0: finché non vengono svuotate a mano)',
+	'cart.saved': 'Salvato',
+	'cart.details': 'Dettagli',
+	'cart.job.execute': 'Spostamento in quarantena',
+	'cart.job.undo': 'Ripristino',
+	'cart.job.purge': 'Svuotamento della quarantena',
+	'cart.job.result': 'Fatto: {done} spostate, {skipped} saltate, {failed} non riuscite.'
 };
 export default messages;

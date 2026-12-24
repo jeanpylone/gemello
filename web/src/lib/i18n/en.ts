@@ -2,6 +2,7 @@
 // Sections are kept in separate files under en/ and merged here.
 
 import browse from './en/browse.ts';
+import cart from './en/cart.ts';
 import common from './en/common.ts';
 import folders from './en/folders.ts';
 import home from './en/home.ts';
@@ -12,6 +13,7 @@ import tools from './en/tools.ts';
 const en = {
 	...common,
 	...browse,
+	...cart,
 	...folders,
 	...home,
 	...plans,

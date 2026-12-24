@@ -116,6 +116,8 @@ Servie par le hub, front compilé et embarqué dans le binaire. Mise à jour en 
 
 - **Accueil (lot 1)** : un seul chiffre, le récupérable = Σ taille × (exemplaires physiques − 1) sur les groupes de fichiers identiques (les liens physiques comptent une fois), réparti par type de fichier (extension) et par classe de taille ; la place occupée par tous les exemplaires est donnée en explication ; disques avec la part de leur contenu qui existe aussi ailleurs.
 - **Palette** (Ctrl K / ⌘K) : pages, actions (réanalyser), recherche de fichiers et dossiers.
+- **Panier (lot 2)** : « Ajouter au panier » sur chaque groupe (fichiers identiques, dossiers jumeaux, dossier inclus dans un autre) ; le panier est un plan brouillon (`plans.cart = 1`) complété groupe par groupe avec les mêmes garde-fous que F6.4 : la copie gardée est choisie par les règles de conservation globales (réglage `keep_rules`), jamais dans un dossier que le panier retire ; un dossier retiré absorbe les fichiers déjà au panier qu'il contient ; un groupe dont toutes les copies sont déjà prises est refusé avec sa raison. La page montre le gain, la répartition par disque, les vérifications (copies sur un disque injoignable, ignorées ; copies gardées sur un disque amovible) et un bouton qui dit ce qu'il fait (« Mettre 12 Gio en quarantaine »). Une fois exécuté, le panier passe dans l'**historique** (remettre en place, vider la quarantaine) et le suivant repart de zéro.
+- **Rétention de la quarantaine** : réglage `quarantine_days` (30 par défaut, 0 = jamais automatiquement) ; le hub, s'il a `--allow-actions`, purge les plans exécutés depuis plus longtemps (`plans.executed`), un à la fois, quand aucun travail n'est en cours.
 
 1. **Tableau de bord** — espace récupérable total et par volume, nœuds/volumes et leur statut, scans en cours.
 2. **Carte de duplication** — treemap (et sunburst) d'un volume, couleur = taux de duplication de chaque dossier ; zoom, survol, clic vers le détail.
@@ -305,6 +307,10 @@ service Agent {
 | POST | `/api/scans` · GET `/api/scans/:id` | Lancer / suivre un scan |
 | GET | `/api/summary` | Chiffres du tableau de bord |
 | GET | `/api/overview` | Accueil : chiffres du tableau de bord et récupérable ventilé (type, taille) |
+| GET/POST/DELETE | `/api/cart` | Panier : contenu, vérifications et entrées présentes ; ajout d'un groupe (`{kind: files\|folders\|included, …}`) ; vidage |
+| DELETE | `/api/cart/{grp}` | Retire un groupe du panier |
+| POST | `/api/cart/execute` | Exécute le panier (même travail que `/api/plans/{id}/execute`) |
+| GET/PUT | `/api/settings` | Réglages globaux : `quarantine_days`, `keep_rules` |
 | GET | `/api/tree/:volume/:entry?depth=` | Sous-arbre agrégé pour treemap |
 | GET | `/api/dirs?node=&order=size\|duplicated\|name&limit=` | Un niveau de l'arborescence globale (sous-dossiers, totaux, jumeau) |
 | GET | `/api/twins?kind=&min_bytes=&page=` | Dossiers jumeaux |

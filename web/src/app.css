@@ -140,3 +140,11 @@ button:hover {
 .error {
 	color: var(--dup);
 }
+
+/* "Add to cart" at the end of a card's head line. */
+.cart-slot {
+	margin-inline-start: auto;
+}
+.meta + .cart-slot {
+	margin-inline-start: 4px;
+}

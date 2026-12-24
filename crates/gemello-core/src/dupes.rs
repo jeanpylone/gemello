@@ -774,6 +774,22 @@ pub fn groups_after(
     Ok((groups, cursor))
 }
 
+/// The group of identical files with this full digest (hex), if any.
+pub fn group(index: &Index, hash: &str) -> Result<Option<DupGroup>, IndexError> {
+    let Some(h) = crate::util::from_hex(hash) else {
+        return Ok(None);
+    };
+    let known: bool = index.conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM dup_groups WHERE full_h = ?1)",
+        [&h],
+        |r| r.get(0),
+    )?;
+    if !known {
+        return Ok(None);
+    }
+    Ok(materialize(index, vec![h], 1)?.pop())
+}
+
 /// All groups of identical files (see [`duplicates_page`] for large indexes).
 pub fn find_duplicates(index: &Index, min_size: u64) -> Result<Vec<DupGroup>, IndexError> {
     Ok(duplicates_page(index, min_size, 0, usize::MAX)?.items)

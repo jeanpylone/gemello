@@ -542,6 +542,67 @@ const messages: Messages = {
 	'home.next_clean_hint':
 		'1 MiB を超えるすべての同一フォルダーとファイルからプランを作成し、何かを移動する前に確認します。',
 	'home.soon':
-		'効果順のおすすめ、カート、キーボードでの確認キューは今後のバージョンで追加されます。'
+		'効果順のおすすめ、カート、キーボードでの確認キューは今後のバージョンで追加されます。',
+	'cart.title': 'カート',
+	'cart.intro':
+		'どのページからでも、削除すると決めたものすべて。カートを実行するまで何も移動しません。実行後も、履歴からすべて元に戻せます。',
+	'cart.add': 'カートに追加',
+	'cart.in_cart': 'カート内',
+	'cart.added': 'カートに追加しました：{size} を解放予定',
+	'cart.not_added': '追加されませんでした：{reason}',
+	'cart.empty': 'カートは空です',
+	'cart.empty_hint':
+		'同一フォルダーや重複ファイルを、それぞれのページの「カートに追加」で追加してください。何かが移動する前に、ここですべて確認できます。',
+	'cart.groups': { other: '{n} グループ' },
+	'cart.removals': { other: '削除するコピー {n} 個' },
+	'cart.mode':
+		'コピーはそれぞれのディスク上の隔離フォルダーに移され、{days} 日間保持されます。それまではすべて元に戻せます。',
+	'cart.mode_forever':
+		'コピーはそれぞれのディスク上の隔離フォルダーに移され、完全削除するまで保持されます。それまではすべて元に戻せます。',
+	'cart.actions_off':
+		'このハブでは操作が無効です。--allow-actions を付けて起動してください（サービスはそうしています）。',
+	'cart.execute': '{size} を隔離に移動',
+	'cart.confirm': {
+		other:
+			'{n} 個のコピー（{size}）を {disks} 台のディスク上で隔離に移動しますか？各コピーは直前に、残すコピーとバイト単位で比較されます。'
+	},
+	'cart.confirm_go': 'はい、移動します',
+	'cart.clear': 'カートを空にする',
+	'cart.checks': 'チェック',
+	'cart.check_keep': '各グループに必ずコピーが 1 つ残り、削除されるフォルダー内には残りません',
+	'cart.check_bytes': '各コピーは移動の直前に、残すコピーとバイト単位で比較されます',
+	'cart.check_offline': {
+		other: '{n} 個のコピーが現在アクセスできないディスク上にあります：スキップされます'
+	},
+	'cart.check_removable': {
+		other:
+			'残すコピーのうち {n} 個がリムーバブルディスク上にあります：唯一のコピーになる可能性があります'
+	},
+	'cart.by_disk': 'ディスクごとの解放量',
+	'cart.contents': '内容',
+	'cart.kind.twin': '同一フォルダー',
+	'cart.kind.included': '別のフォルダー内のフォルダー',
+	'cart.kind.dupe': '同一ファイル',
+	'cart.kept': '残す',
+	'cart.removed': '削除',
+	'cart.keep_this': 'これを残す',
+	'cart.remove': 'カートから外す',
+	'cart.more': { other: 'さらに {n} グループを表示' },
+	'cart.history': '履歴',
+	'cart.no_history': 'まだ何も実行されていません。',
+	'cart.purged_on': '{date} に隔離を完全削除',
+	'cart.undo': '元に戻す',
+	'cart.purge': '今すぐ隔離を完全削除',
+	'cart.undo_q': 'すべてのコピーを元の場所に戻しますか？',
+	'cart.purge_q': '隔離中のコピーを完全に削除しますか？',
+	'cart.yes': 'はい',
+	'cart.keep_for': '隔離の保持期間',
+	'cart.days_hint': '日（0：手動で完全削除するまで）',
+	'cart.saved': '保存しました',
+	'cart.details': '詳細',
+	'cart.job.execute': '隔離に移動中',
+	'cart.job.undo': '元に戻しています',
+	'cart.job.purge': '隔離を完全削除中',
+	'cart.job.result': '完了：移動 {done}、スキップ {skipped}、失敗 {failed}。'
 };
 export default messages;

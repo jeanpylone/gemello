@@ -592,6 +592,71 @@ const messages: Messages = {
 	'home.next_clean_hint':
 		'Ein Plan aus allen identischen Ordnern und Dateien über 1 MiB, geprüft, bevor sich etwas bewegt.',
 	'home.soon':
-		'Nach Gewinn sortierte Empfehlungen, ein Warenkorb und eine Prüfwarteschlange per Tastatur kommen in den nächsten Versionen.'
+		'Nach Gewinn sortierte Empfehlungen, ein Warenkorb und eine Prüfwarteschlange per Tastatur kommen in den nächsten Versionen.',
+	'cart.title': 'Warenkorb',
+	'cart.intro':
+		'Alles, was Sie entfernen wollen, von jeder Seite aus. Nichts wird verschoben, bevor Sie den Warenkorb ausführen; danach lässt sich alles aus dem Verlauf zurücklegen.',
+	'cart.add': 'In den Warenkorb',
+	'cart.in_cart': 'Im Warenkorb',
+	'cart.added': 'Zum Warenkorb hinzugefügt: {size} freizugeben',
+	'cart.not_added': 'Nicht hinzugefügt: {reason}',
+	'cart.empty': 'Der Warenkorb ist leer',
+	'cart.empty_hint':
+		'Fügen Sie identische Ordner oder doppelte Dateien auf ihren Seiten mit „In den Warenkorb“ hinzu. Hier prüfen Sie alles, bevor etwas verschoben wird.',
+	'cart.groups': { one: '{n} Gruppe', other: '{n} Gruppen' },
+	'cart.removals': { one: '{n} Kopie zu entfernen', other: '{n} Kopien zu entfernen' },
+	'cart.mode':
+		'Kopien kommen in einen Quarantäneordner auf ihrem eigenen Laufwerk und bleiben {days} Tage erhalten: Bis dahin lässt sich alles zurücklegen.',
+	'cart.mode_forever':
+		'Kopien kommen in einen Quarantäneordner auf ihrem eigenen Laufwerk und bleiben dort, bis Sie ihn leeren: Bis dahin lässt sich alles zurücklegen.',
+	'cart.actions_off':
+		'Aktionen sind auf diesem Hub deaktiviert: Starten Sie ihn mit --allow-actions (der Dienst tut das).',
+	'cart.execute': '{size} in Quarantäne verschieben',
+	'cart.confirm': {
+		one: '{n} Kopie ({size}) auf {disks} Laufwerk(en) in Quarantäne verschieben? Jede wird unmittelbar vorher Byte für Byte mit der behaltenen Kopie verglichen.',
+		other:
+			'{n} Kopien ({size}) auf {disks} Laufwerk(en) in Quarantäne verschieben? Jede wird unmittelbar vorher Byte für Byte mit der behaltenen Kopie verglichen.'
+	},
+	'cart.confirm_go': 'Ja, verschieben',
+	'cart.clear': 'Warenkorb leeren',
+	'cart.checks': 'Prüfungen',
+	'cart.check_keep': 'Jede Gruppe behält eine Kopie, nie in einem entfernten Ordner',
+	'cart.check_bytes':
+		'Jede Kopie wird direkt vor dem Verschieben Byte für Byte mit der behaltenen verglichen',
+	'cart.check_offline': {
+		one: '{n} Kopie liegt auf einem gerade nicht erreichbaren Laufwerk: Sie wird übersprungen',
+		other: '{n} Kopien liegen auf gerade nicht erreichbaren Laufwerken: Sie werden übersprungen'
+	},
+	'cart.check_removable': {
+		one: '{n} behaltene Kopie liegt auf einem Wechselmedium: Sie könnte zur einzigen Kopie werden',
+		other:
+			'{n} behaltene Kopien liegen auf Wechselmedien: Sie könnten zu den einzigen Kopien werden'
+	},
+	'cart.by_disk': 'Freigegeben pro Laufwerk',
+	'cart.contents': 'Inhalt',
+	'cart.kind.twin': 'Identische Ordner',
+	'cart.kind.included': 'Ordner in einem anderen',
+	'cart.kind.dupe': 'Identische Dateien',
+	'cart.kept': 'Behalten',
+	'cart.removed': 'Entfernt',
+	'cart.keep_this': 'Diese behalten',
+	'cart.remove': 'Aus dem Warenkorb nehmen',
+	'cart.more': { one: '{n} weitere Gruppe anzeigen', other: '{n} weitere Gruppen anzeigen' },
+	'cart.history': 'Verlauf',
+	'cart.no_history': 'Noch nichts ausgeführt.',
+	'cart.purged_on': 'Quarantäne geleert am {date}',
+	'cart.undo': 'Zurücklegen',
+	'cart.purge': 'Quarantäne jetzt leeren',
+	'cart.undo_q': 'Jede Kopie an ihren Platz zurücklegen?',
+	'cart.purge_q': 'Die Kopien in Quarantäne endgültig löschen?',
+	'cart.yes': 'Ja',
+	'cart.keep_for': 'Quarantänen behalten für',
+	'cart.days_hint': 'Tage (0: bis sie von Hand geleert werden)',
+	'cart.saved': 'Gespeichert',
+	'cart.details': 'Details',
+	'cart.job.execute': 'Verschieben in Quarantäne',
+	'cart.job.undo': 'Zurücklegen',
+	'cart.job.purge': 'Leeren der Quarantäne',
+	'cart.job.result': 'Fertig: {done} verschoben, {skipped} übersprungen, {failed} fehlgeschlagen.'
 };
 export default messages;

@@ -154,3 +154,14 @@ CREATE TABLE exclusions (
   path   BLOB PRIMARY KEY,          -- canonical, raw OS bytes
   added  INTEGER NOT NULL
 );
+
+-- v9: the cart (a draft plan filled from any page) and settings
+ALTER TABLE plans ADD COLUMN cart INTEGER NOT NULL DEFAULT 0;
+-- When the plan was executed (quarantine kept for a while after).
+ALTER TABLE plans ADD COLUMN executed INTEGER;
+CREATE TABLE settings (
+  scope  TEXT NOT NULL,             -- 'global' (more scopes later)
+  key    TEXT NOT NULL,
+  value  TEXT NOT NULL,             -- JSON
+  PRIMARY KEY (scope, key)
+) WITHOUT ROWID;

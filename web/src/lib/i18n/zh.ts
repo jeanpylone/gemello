@@ -523,6 +523,60 @@ const messages: Messages = {
 	'home.next_clean': '清理',
 	'home.next_clean_hint':
 		'根据所有大于 1 MiB 的相同文件夹和文件生成方案，在移动任何内容之前先审核。',
-	'home.soon': '按收益排序的建议、购物车和键盘审核队列将在后续版本中推出。'
+	'home.soon': '按收益排序的建议、购物车和键盘审核队列将在后续版本中推出。',
+	'cart.title': '购物车',
+	'cart.intro':
+		'你在任意页面决定移除的所有内容。执行购物车之前不会移动任何东西；执行之后，也可以从历史记录中全部放回原处。',
+	'cart.add': '加入购物车',
+	'cart.in_cart': '已在购物车中',
+	'cart.added': '已加入购物车：将释放 {size}',
+	'cart.not_added': '未加入：{reason}',
+	'cart.empty': '购物车是空的',
+	'cart.empty_hint':
+		'在相同文件夹或重复文件的页面上点击“加入购物车”即可添加。移动任何内容之前，都会先在这里检查一遍。',
+	'cart.groups': { other: '{n} 组' },
+	'cart.removals': { other: '待移除 {n} 个副本' },
+	'cart.mode': '副本会移到各自磁盘上的隔离文件夹，保留 {days} 天：在此之前，一切都可以放回原处。',
+	'cart.mode_forever':
+		'副本会移到各自磁盘上的隔离文件夹，保留到你清除为止：在此之前，一切都可以放回原处。',
+	'cart.actions_off': '此中心已禁用操作：请使用 --allow-actions 启动（服务会这样做）。',
+	'cart.execute': '将 {size} 移入隔离区',
+	'cart.confirm': {
+		other:
+			'将 {n} 个副本（{size}）移入隔离区，涉及 {disks} 个磁盘？每个副本在移动前都会与保留的副本逐字节比较。'
+	},
+	'cart.confirm_go': '是，移动',
+	'cart.clear': '清空购物车',
+	'cart.checks': '检查',
+	'cart.check_keep': '每组都会保留一个副本，且绝不位于被移除的文件夹中',
+	'cart.check_bytes': '每个副本在移动前都会与保留的副本逐字节比较',
+	'cart.check_offline': { other: '{n} 个副本位于当前无法访问的磁盘上：将被跳过' },
+	'cart.check_removable': { other: '{n} 个保留的副本位于可移动磁盘上：它们可能会成为唯一的副本' },
+	'cart.by_disk': '各磁盘释放的空间',
+	'cart.contents': '内容',
+	'cart.kind.twin': '相同的文件夹',
+	'cart.kind.included': '包含在另一个文件夹中的文件夹',
+	'cart.kind.dupe': '相同的文件',
+	'cart.kept': '保留',
+	'cart.removed': '移除',
+	'cart.keep_this': '保留这个',
+	'cart.remove': '从购物车移出',
+	'cart.more': { other: '再显示 {n} 组' },
+	'cart.history': '历史记录',
+	'cart.no_history': '尚未执行任何操作。',
+	'cart.purged_on': '隔离区已于 {date} 清除',
+	'cart.undo': '放回原处',
+	'cart.purge': '立即清除隔离区',
+	'cart.undo_q': '将每个副本放回原处？',
+	'cart.purge_q': '永久删除隔离区中的副本？',
+	'cart.yes': '是',
+	'cart.keep_for': '隔离区保留',
+	'cart.days_hint': '天（0：保留到手动清除）',
+	'cart.saved': '已保存',
+	'cart.details': '详情',
+	'cart.job.execute': '正在移入隔离区',
+	'cart.job.undo': '正在放回原处',
+	'cart.job.purge': '正在清除隔离区',
+	'cart.job.result': '完成：已移动 {done} 个，跳过 {skipped} 个，失败 {failed} 个。'
 };
 export default messages;

@@ -259,12 +259,15 @@ export type PlanOptions = {
 	twins_min_size: number | null;
 	dupes_min_size: number | null;
 	included_min_size?: number | null;
-	rules: {
-		prefer: string[];
-		avoid: string[];
-		avoid_copy_names: boolean;
-		tie: 'oldest' | 'newest' | 'shortest';
-	};
+	rules: Rules;
+};
+
+/** How to choose the copy to keep, criteria in order. */
+export type Rules = {
+	prefer: string[];
+	avoid: string[];
+	avoid_copy_names: boolean;
+	tie: 'oldest' | 'newest' | 'shortest';
 };
 
 export type PlanStatus =
@@ -281,7 +284,38 @@ export type PlanSummary = {
 	done: number;
 	failed: number;
 	skipped: number;
+	/** When it was executed (its quarantine is purged some days after). */
+	executed: number | null;
+	/** The cart being filled. */
+	cart: boolean;
 };
+
+/** What the pages can put in the cart. */
+export type Addition =
+	| { kind: 'files'; hash: string }
+	| { kind: 'folders'; entries: number[] }
+	| { kind: 'included'; dir: number; container: number };
+
+export type Added = { added: boolean; bytes: number; reason: string | null };
+
+export type CartView = {
+	plan: PlanSummary | null;
+	checks: {
+		disks: {
+			volume_id: number;
+			volume: string;
+			node: string;
+			items: number;
+			bytes: number;
+			online: boolean;
+		}[];
+		offline: number;
+		kept_on_removable: number;
+	};
+	entries: number[];
+};
+
+export type Settings = { quarantine_days: number; keep_rules: Rules };
 
 export type PlanItem = {
 	id: number;
@@ -509,6 +543,13 @@ export const api = {
 	setKeeper: (id: number, item_id: number) => post(`/api/plans/${id}/keep`, { item_id }),
 	startJob: (id: number, kind: JobKind) => post(`/api/plans/${id}/${kind}`),
 	job: () => get<JobView>('/api/job'),
+	cart: () => get<CartView>('/api/cart'),
+	cartAdd: async (a: Addition) => (await (await send('POST', '/api/cart', a)).json()) as Added,
+	cartRemove: (grp: number) => send('DELETE', `/api/cart/${grp}`),
+	cartClear: () => send('DELETE', '/api/cart'),
+	cartExecute: () => post('/api/cart/execute'),
+	settings: () => get<Settings>('/api/settings'),
+	saveSettings: (s: Settings) => send('PUT', '/api/settings', s),
 	nodes: () => get<NodesView>('/api/nodes'),
 	pairNode: async (line: string) =>
 		(await (await send('POST', '/api/nodes', { line })).json()) as {

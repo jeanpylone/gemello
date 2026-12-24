@@ -120,17 +120,21 @@ pub struct PlanSummary {
     pub done: u64,
     pub failed: u64,
     pub skipped: u64,
+    /// When it was executed (its quarantine is purged some days after).
+    pub executed: Option<i64>,
+    /// The cart being filled.
+    pub cart: bool,
 }
 
 // ---------------------------------------------------------------------------
 // Building
 
-struct Member {
-    entry_id: i64,
-    volume_id: i64,
-    path: String,
-    mtime: i64,
-    phys: Option<(i64, i64)>,
+pub(crate) struct Member {
+    pub(crate) entry_id: i64,
+    pub(crate) volume_id: i64,
+    pub(crate) path: String,
+    pub(crate) mtime: i64,
+    pub(crate) phys: Option<(i64, i64)>,
 }
 
 /// What the plan already decided about folders. Only twin folders are
@@ -138,26 +142,26 @@ struct Member {
 /// decisions never interact and need no memory (this keeps plans of
 /// millions of files cheap).
 #[derive(Default)]
-struct Guard {
-    removed_dirs: HashSet<String>,
+pub(crate) struct Guard {
+    pub(crate) removed_dirs: HashSet<String>,
     kept_dirs: HashSet<String>,
     kept_ancestors: HashSet<String>,
 }
 
 impl Guard {
     /// Inside (or equal to) a folder already removed by the plan.
-    fn is_removed(&self, path: &str) -> bool {
+    pub(crate) fn is_removed(&self, path: &str) -> bool {
         Path::new(path)
             .ancestors()
             .any(|a| self.removed_dirs.contains(a.to_string_lossy().as_ref()))
     }
 
     /// Removing `path` would take a kept folder with it.
-    fn holds_keeper(&self, path: &str) -> bool {
+    pub(crate) fn holds_keeper(&self, path: &str) -> bool {
         self.kept_dirs.contains(path) || self.kept_ancestors.contains(path)
     }
 
-    fn keep_dir(&mut self, path: &str) {
+    pub(crate) fn keep_dir(&mut self, path: &str) {
         self.kept_dirs.insert(path.to_string());
         for a in Path::new(path).ancestors().skip(1) {
             self.kept_ancestors.insert(a.to_string_lossy().into_owned());
@@ -210,11 +214,11 @@ pub fn looks_like_copy(path: &str) -> bool {
 }
 
 /// `(mtime, dev, inode)` of an entry.
-type EntryMeta = (i64, Option<i64>, Option<i64>);
+pub(crate) type EntryMeta = (i64, Option<i64>, Option<i64>);
 
-type RankKey = (usize, u8, u8, u8, i128, usize, usize, String);
+pub(crate) type RankKey = (usize, u8, u8, u8, i128, usize, usize, String);
 
-fn rank(m: &Member, rules: &Rules, guard: &Guard) -> RankKey {
+pub(crate) fn rank(m: &Member, rules: &Rules, guard: &Guard) -> RankKey {
     let prefer = rules
         .prefer
         .iter()
@@ -241,12 +245,26 @@ fn rank(m: &Member, rules: &Rules, guard: &Guard) -> RankKey {
     )
 }
 
-fn entry_meta(index: &Index, id: i64) -> Result<Option<EntryMeta>, IndexError> {
+pub(crate) fn entry_meta(index: &Index, id: i64) -> Result<Option<EntryMeta>, IndexError> {
     Ok(index
         .conn
         .prepare_cached("SELECT mtime, dev, inode FROM entries WHERE id = ?1")?
         .query_row([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
         .optional()?)
+}
+
+/// Unique suffix of a plan's quarantine folders.
+pub(crate) fn new_token() -> String {
+    let mut h = blake3::Hasher::new();
+    h.update(
+        &std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+            .to_le_bytes(),
+    );
+    h.update(&std::process::id().to_le_bytes());
+    h.finalize().to_hex()[..8].to_string()
 }
 
 /// Builds and stores a draft plan; returns its id. Rows are written as they
@@ -263,18 +281,7 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
         _ => Vec::new(),
     };
 
-    let token = {
-        let mut h = blake3::Hasher::new();
-        h.update(
-            &std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_nanos())
-                .unwrap_or(0)
-                .to_le_bytes(),
-        );
-        h.update(&std::process::id().to_le_bytes());
-        h.finalize().to_hex()[..8].to_string()
-    };
+    let token = new_token();
     let tx = index.conn.unchecked_transaction()?;
     tx.execute(
         "INSERT INTO plans (created, status, rules_json, token) VALUES (?1, 'draft', ?2, ?3)",
@@ -543,15 +550,15 @@ pub fn groups(index: &Index, plan_id: i64) -> Result<Vec<PlanGroup>, IndexError>
 }
 
 pub fn summary(index: &Index, plan_id: i64) -> Result<Option<PlanSummary>, IndexError> {
-    let head: Option<(i64, String, String)> = index
+    let head: Option<(i64, String, String, Option<i64>, bool)> = index
         .conn
         .query_row(
-            "SELECT created, status, rules_json FROM plans WHERE id = ?1",
+            "SELECT created, status, rules_json, executed, cart FROM plans WHERE id = ?1",
             [plan_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )
         .optional()?;
-    let Some((created, status, json)) = head else {
+    let Some((created, status, json, executed, cart)) = head else {
         return Ok(None);
     };
     let Ok(options) = serde_json::from_str::<PlanOptions>(&json) else {
@@ -585,6 +592,8 @@ pub fn summary(index: &Index, plan_id: i64) -> Result<Option<PlanSummary>, Index
         done: done as u64,
         failed: failed as u64,
         skipped: skipped as u64,
+        executed,
+        cart,
     }))
 }
 
@@ -601,6 +610,19 @@ pub fn list(index: &Index) -> Result<Vec<PlanSummary>, IndexError> {
         }
     }
     Ok(out)
+}
+
+/// The oldest plan executed before `before` whose quarantine is still there.
+pub fn quarantine_expired(index: &Index, before: i64) -> Result<Option<i64>, IndexError> {
+    Ok(index
+        .conn
+        .query_row(
+            "SELECT id FROM plans WHERE status IN ('done', 'partial')
+             AND executed IS NOT NULL AND executed < ?1 ORDER BY id LIMIT 1",
+            [before],
+            |r| r.get(0),
+        )
+        .optional()?)
 }
 
 pub fn status(index: &Index, plan_id: i64) -> Result<Option<String>, IndexError> {
@@ -638,7 +660,7 @@ impl From<rusqlite::Error> for EditError {
     }
 }
 
-fn require_draft(index: &Index, plan_id: i64) -> Result<(), EditError> {
+pub(crate) fn require_draft(index: &Index, plan_id: i64) -> Result<(), EditError> {
     match status(index, plan_id)? {
         None => Err(EditError::NotFound),
         Some(s) if s == "draft" => Ok(()),

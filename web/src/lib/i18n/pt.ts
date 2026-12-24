@@ -640,6 +640,80 @@ const messages: Messages = {
 	'home.next_clean_hint':
 		'Um plano com todas as pastas e arquivos idênticos acima de 1 MiB, revisado antes que algo seja movido.',
 	'home.soon':
-		'Recomendações ordenadas por ganho, um carrinho e uma fila de revisão pelo teclado chegam nas próximas versões.'
+		'Recomendações ordenadas por ganho, um carrinho e uma fila de revisão pelo teclado chegam nas próximas versões.',
+	'cart.title': 'Carrinho',
+	'cart.intro':
+		'Tudo o que você decidiu remover, de qualquer página. Nada se move até você executar o carrinho; depois, tudo pode ser devolvido ao lugar pelo histórico.',
+	'cart.add': 'Adicionar ao carrinho',
+	'cart.in_cart': 'No carrinho',
+	'cart.added': 'Adicionado ao carrinho: {size} a liberar',
+	'cart.not_added': 'Não adicionado: {reason}',
+	'cart.empty': 'O carrinho está vazio',
+	'cart.empty_hint':
+		'Adicione pastas idênticas ou arquivos duplicados nas páginas deles com “Adicionar ao carrinho”. Você revisa tudo aqui antes de qualquer coisa se mover.',
+	'cart.groups': { one: '{n} grupo', many: '{n} de grupos', other: '{n} grupos' },
+	'cart.removals': {
+		one: '{n} cópia a remover',
+		many: '{n} de cópias a remover',
+		other: '{n} cópias a remover'
+	},
+	'cart.mode':
+		'As cópias vão para uma pasta de quarentena no próprio disco, mantida por {days} dias: até lá, tudo pode ser devolvido ao lugar.',
+	'cart.mode_forever':
+		'As cópias vão para uma pasta de quarentena no próprio disco, mantida até você purgá-la: até lá, tudo pode ser devolvido ao lugar.',
+	'cart.actions_off':
+		'As ações estão desativadas neste hub: inicie-o com --allow-actions (o serviço faz isso).',
+	'cart.execute': 'Mover {size} para a quarentena',
+	'cart.confirm': {
+		one: 'Mover {n} cópia ({size}) para a quarentena, em {disks} disco(s)? Cada uma é comparada byte a byte com a cópia mantida logo antes.',
+		many: 'Mover {n} de cópias ({size}) para a quarentena, em {disks} disco(s)? Cada uma é comparada byte a byte com a cópia mantida logo antes.',
+		other:
+			'Mover {n} cópias ({size}) para a quarentena, em {disks} disco(s)? Cada uma é comparada byte a byte com a cópia mantida logo antes.'
+	},
+	'cart.confirm_go': 'Sim, mover',
+	'cart.clear': 'Esvaziar o carrinho',
+	'cart.checks': 'Verificações',
+	'cart.check_keep': 'Cada grupo mantém uma cópia, nunca dentro de uma pasta removida',
+	'cart.check_bytes': 'Cada cópia é comparada byte a byte com a mantida logo antes de ser movida',
+	'cart.check_offline': {
+		one: '{n} cópia está em um disco inacessível agora: será ignorada',
+		many: '{n} de cópias estão em discos inacessíveis agora: serão ignoradas',
+		other: '{n} cópias estão em discos inacessíveis agora: serão ignoradas'
+	},
+	'cart.check_removable': {
+		one: '{n} cópia mantida está em um disco removível: pode se tornar a única cópia',
+		many: '{n} de cópias mantidas estão em discos removíveis: podem se tornar as únicas cópias',
+		other: '{n} cópias mantidas estão em discos removíveis: podem se tornar as únicas cópias'
+	},
+	'cart.by_disk': 'Liberado em cada disco',
+	'cart.contents': 'Conteúdo',
+	'cart.kind.twin': 'Pastas idênticas',
+	'cart.kind.included': 'Pasta dentro de outra',
+	'cart.kind.dupe': 'Arquivos idênticos',
+	'cart.kept': 'Mantida',
+	'cart.removed': 'Removida',
+	'cart.keep_this': 'Manter esta',
+	'cart.remove': 'Tirar do carrinho',
+	'cart.more': {
+		one: 'Mostrar mais {n} grupo',
+		many: 'Mostrar mais {n} de grupos',
+		other: 'Mostrar mais {n} grupos'
+	},
+	'cart.history': 'Histórico',
+	'cart.no_history': 'Nada executado ainda.',
+	'cart.purged_on': 'quarentena esvaziada em {date}',
+	'cart.undo': 'Devolver ao lugar',
+	'cart.purge': 'Esvaziar a quarentena agora',
+	'cart.undo_q': 'Devolver cada cópia ao seu lugar?',
+	'cart.purge_q': 'Excluir para sempre as cópias em quarentena?',
+	'cart.yes': 'Sim',
+	'cart.keep_for': 'Manter as quarentenas por',
+	'cart.days_hint': 'dias (0: até esvaziar manualmente)',
+	'cart.saved': 'Salvo',
+	'cart.details': 'Detalhes',
+	'cart.job.execute': 'Movendo para a quarentena',
+	'cart.job.undo': 'Devolvendo ao lugar',
+	'cart.job.purge': 'Esvaziando a quarentena',
+	'cart.job.result': 'Concluído: {done} movidas, {skipped} ignoradas, {failed} com falha.'
 };
 export default messages;

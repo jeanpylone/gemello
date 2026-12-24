@@ -541,6 +541,66 @@ const messages: Messages = {
 	'home.next_clean_hint':
 		'Một kế hoạch từ mọi thư mục và tệp giống hệt nhau trên 1 MiB, được xem lại trước khi di chuyển bất cứ thứ gì.',
 	'home.soon':
-		'Đề xuất xếp theo lợi ích, giỏ hàng và hàng đợi xem xét bằng bàn phím sẽ có trong các phiên bản tới.'
+		'Đề xuất xếp theo lợi ích, giỏ hàng và hàng đợi xem xét bằng bàn phím sẽ có trong các phiên bản tới.',
+	'cart.title': 'Giỏ',
+	'cart.intro':
+		'Mọi thứ bạn đã quyết định gỡ bỏ, từ bất kỳ trang nào. Không có gì bị di chuyển cho đến khi bạn thực hiện giỏ; sau đó, mọi thứ đều có thể đặt lại chỗ cũ từ lịch sử.',
+	'cart.add': 'Thêm vào giỏ',
+	'cart.in_cart': 'Trong giỏ',
+	'cart.added': 'Đã thêm vào giỏ: giải phóng {size}',
+	'cart.not_added': 'Chưa thêm: {reason}',
+	'cart.empty': 'Giỏ đang trống',
+	'cart.empty_hint':
+		'Thêm thư mục giống hệt hoặc tệp trùng lặp từ trang của chúng bằng “Thêm vào giỏ”. Bạn xem lại mọi thứ ở đây trước khi có gì bị di chuyển.',
+	'cart.groups': { other: '{n} nhóm' },
+	'cart.removals': { other: '{n} bản sao cần gỡ' },
+	'cart.mode':
+		'Các bản sao được chuyển vào thư mục cách ly trên chính ổ đĩa của chúng, giữ trong {days} ngày: đến lúc đó, mọi thứ đều có thể đặt lại chỗ cũ.',
+	'cart.mode_forever':
+		'Các bản sao được chuyển vào thư mục cách ly trên chính ổ đĩa của chúng, giữ cho đến khi bạn dọn sạch: đến lúc đó, mọi thứ đều có thể đặt lại chỗ cũ.',
+	'cart.actions_off':
+		'Các thao tác bị tắt trên hub này: hãy khởi động nó với --allow-actions (dịch vụ làm vậy).',
+	'cart.execute': 'Chuyển {size} vào cách ly',
+	'cart.confirm': {
+		other:
+			'Chuyển {n} bản sao ({size}) vào cách ly, trên {disks} ổ đĩa? Mỗi bản được so sánh từng byte với bản giữ lại ngay trước đó.'
+	},
+	'cart.confirm_go': 'Có, chuyển',
+	'cart.clear': 'Làm trống giỏ',
+	'cart.checks': 'Kiểm tra',
+	'cart.check_keep': 'Mỗi nhóm giữ lại một bản sao, không bao giờ nằm trong thư mục bị gỡ',
+	'cart.check_bytes': 'Mỗi bản sao được so sánh từng byte với bản giữ lại ngay trước khi chuyển',
+	'cart.check_offline': {
+		other: '{n} bản sao nằm trên ổ đĩa hiện không truy cập được: sẽ bị bỏ qua'
+	},
+	'cart.check_removable': {
+		other: '{n} bản giữ lại nằm trên ổ đĩa di động: có thể trở thành bản duy nhất'
+	},
+	'cart.by_disk': 'Giải phóng trên mỗi ổ đĩa',
+	'cart.contents': 'Nội dung',
+	'cart.kind.twin': 'Thư mục giống hệt',
+	'cart.kind.included': 'Thư mục nằm trong thư mục khác',
+	'cart.kind.dupe': 'Tệp giống hệt',
+	'cart.kept': 'Giữ lại',
+	'cart.removed': 'Gỡ bỏ',
+	'cart.keep_this': 'Giữ bản này',
+	'cart.remove': 'Bỏ khỏi giỏ',
+	'cart.more': { other: 'Hiện thêm {n} nhóm' },
+	'cart.history': 'Lịch sử',
+	'cart.no_history': 'Chưa thực hiện gì.',
+	'cart.purged_on': 'đã dọn sạch cách ly ngày {date}',
+	'cart.undo': 'Đặt lại chỗ cũ',
+	'cart.purge': 'Dọn sạch cách ly ngay',
+	'cart.undo_q': 'Đặt mọi bản sao về lại chỗ cũ?',
+	'cart.purge_q': 'Xóa vĩnh viễn các bản sao đang cách ly?',
+	'cart.yes': 'Có',
+	'cart.keep_for': 'Giữ vùng cách ly trong',
+	'cart.days_hint': 'ngày (0: cho đến khi dọn thủ công)',
+	'cart.saved': 'Đã lưu',
+	'cart.details': 'Chi tiết',
+	'cart.job.execute': 'Đang chuyển vào cách ly',
+	'cart.job.undo': 'Đang đặt lại chỗ cũ',
+	'cart.job.purge': 'Đang dọn sạch cách ly',
+	'cart.job.result': 'Xong: {done} đã chuyển, {skipped} bỏ qua, {failed} thất bại.'
 };
 export default messages;

@@ -2,6 +2,7 @@
 	import type { Inclusion } from '#lib/api.ts';
 	import { bytes, percent } from '#lib/format.ts';
 	import PathLabel from './PathLabel.svelte';
+	import AddToCart from './AddToCart.svelte';
 	import { t } from '#lib/i18n.svelte.ts';
 
 	let { inc }: { inc: Inclusion } = $props();
@@ -14,6 +15,14 @@
 			{inc.kind === 'contained' ? t('card.contained') : t('card.scattered')}
 		</span>
 		<span class="meta num">{t('common.files', { n: inc.files })} · {bytes(inc.bytes)}</span>
+		{#if inc.container}
+			<span class="cart-slot"
+				><AddToCart
+					what={{ kind: 'included', dir: inc.dir.entry_id, container: inc.container.entry_id }}
+					ids={[inc.dir.entry_id]}
+				/></span
+			>
+		{/if}
 	</div>
 	<div class="row">
 		<span class="tag">{t('card.folder')}</span>

@@ -1,0 +1,414 @@
+//! The cart: a draft plan filled one group at a time from any page, then
+//! reviewed and executed in one place.
+//!
+//! It is an ordinary plan (`plans.cart = 1` while it is being filled): the
+//! executor, its checks (byte comparison just before acting), the journal,
+//! undo and purge apply unchanged. Executing it moves it to the history; the
+//! next addition starts a new cart.
+//!
+//! Every addition keeps the plan safe, like [`crate::plan::create`]: one copy
+//! of each group is kept, never inside something the cart removes, and no
+//! removal takes a kept copy with it.
+
+use std::collections::HashSet;
+
+use rusqlite::{OptionalExtension, params};
+use serde::{Deserialize, Serialize};
+
+use crate::dupes;
+use crate::index::{Index, IndexError};
+use crate::paths::{PathResolver, VolumeLocator};
+use crate::plan::{self, Action, EditError, Guard, Member, PlanOptions, entry_meta, rank, within};
+use crate::settings;
+use crate::util::now_secs;
+
+/// The cart being filled, if any.
+pub fn current(index: &Index) -> Result<Option<i64>, IndexError> {
+    Ok(index
+        .conn
+        .query_row(
+            "SELECT id FROM plans WHERE cart = 1 AND status = 'draft' ORDER BY id DESC LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .optional()?)
+}
+
+fn open(index: &Index) -> Result<i64, IndexError> {
+    if let Some(id) = current(index)? {
+        return Ok(id);
+    }
+    let opts = PlanOptions {
+        action: Action::Quarantine,
+        twins_min_size: None,
+        dupes_min_size: None,
+        included_min_size: None,
+        rules: settings::keep_rules(index)?,
+    };
+    index.conn.execute(
+        "INSERT INTO plans (created, status, rules_json, token, cart) VALUES (?1, 'draft', ?2, ?3, 1)",
+        params![
+            now_secs(),
+            serde_json::to_string(&opts).unwrap_or_default(),
+            plan::new_token()
+        ],
+    )?;
+    Ok(index.conn.last_insert_rowid())
+}
+
+/// What to add, as the pages show it.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Addition {
+    /// A group of identical files (full digest, hexadecimal).
+    Files { hash: String },
+    /// Folders with the same content.
+    Folders { entries: Vec<i64> },
+    /// A folder whose content is entirely inside another one (kept).
+    Included { dir: i64, container: i64 },
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Added {
+    pub added: bool,
+    /// Bytes the group frees.
+    pub bytes: u64,
+    /// Why nothing was added.
+    pub reason: Option<String>,
+}
+
+impl Added {
+    fn no(reason: &str) -> Self {
+        Self {
+            added: false,
+            bytes: 0,
+            reason: Some(reason.into()),
+        }
+    }
+}
+
+/// What the cart already decided.
+struct State {
+    guard: Guard,
+    entries: HashSet<i64>,
+    next_grp: i64,
+}
+
+fn state(index: &Index, plan_id: i64) -> Result<State, IndexError> {
+    let mut st = State {
+        guard: Guard::default(),
+        entries: HashSet::new(),
+        next_grp: 1,
+    };
+    for i in plan::items(index, plan_id)? {
+        st.next_grp = st.next_grp.max(i.grp + 1);
+        if i.excluded {
+            continue;
+        }
+        st.entries.insert(i.entry_id);
+        if i.op == "keep" {
+            st.guard.keep_dir(&i.path);
+        } else {
+            st.guard.removed_dirs.insert(i.path);
+        }
+    }
+    Ok(st)
+}
+
+/// A folder as a plan member, whether it can be reached now, its size and
+/// its content digest.
+type Folder = (Member, bool, u64, Option<Vec<u8>>);
+
+/// A folder, as a plan member.
+fn folder(
+    index: &Index,
+    resolver: &mut PathResolver,
+    locator: &VolumeLocator,
+    id: i64,
+) -> Result<Option<Folder>, IndexError> {
+    let row: Option<(i64, Option<i64>, Option<Vec<u8>>)> = index
+        .conn
+        .query_row(
+            "SELECT e.volume_id, d.total_bytes, d.content_h FROM entries e
+             LEFT JOIN dir_digests d ON d.entry_id = e.id WHERE e.id = ?1 AND e.kind = 1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?;
+    let Some((volume_id, bytes, content)) = row else {
+        return Ok(None);
+    };
+    let Some((mtime, dev, inode)) = entry_meta(index, id)? else {
+        return Ok(None);
+    };
+    let loc = locator.locate(volume_id, &resolver.dir(id)?);
+    Ok(Some((
+        Member {
+            entry_id: id,
+            volume_id,
+            path: loc.path,
+            mtime,
+            phys: dev.zip(inode),
+        },
+        loc.online || loc.remote,
+        bytes.unwrap_or(0).max(0) as u64,
+        content,
+    )))
+}
+
+/// Adds a group to the cart (created if needed).
+pub fn add(index: &Index, a: &Addition) -> Result<Added, EditError> {
+    let plan_id = open(index)?;
+    let rules = plan::summary(index, plan_id)?
+        .map(|s| s.options.rules)
+        .unwrap_or_default();
+    let st = state(index, plan_id)?;
+    let usable = |m: &Member| !st.entries.contains(&m.entry_id) && !st.guard.is_removed(&m.path);
+
+    // Candidates, and the copy that must be kept (inclusions).
+    let (kind, is_dir, bytes, mut members, forced): (&str, bool, u64, Vec<Member>, Option<i64>) =
+        match a {
+            Addition::Files { hash } => {
+                let Some(g) = dupes::group(index, hash)? else {
+                    return Err(EditError::Invalid("unknown group of files".into()));
+                };
+                let mut members = Vec::new();
+                for f in g.files.iter().filter(|f| f.online || f.remote) {
+                    if let Some((mtime, dev, inode)) = entry_meta(index, f.entry_id)? {
+                        members.push(Member {
+                            entry_id: f.entry_id,
+                            volume_id: f.volume_id,
+                            path: f.path.clone(),
+                            mtime,
+                            phys: dev.zip(inode),
+                        });
+                    }
+                }
+                ("dupe", false, g.size, members, None)
+            }
+            Addition::Folders { entries } => {
+                let locator = VolumeLocator::new(index)?;
+                let mut resolver = PathResolver::new(index);
+                let (mut members, mut content, mut bytes) = (Vec::new(), None, 0);
+                for &id in entries {
+                    let Some((m, reachable, b, c)) = folder(index, &mut resolver, &locator, id)?
+                    else {
+                        return Err(EditError::Invalid(format!("no folder {id}")));
+                    };
+                    // The pages say these are twins: make sure they are.
+                    if c.is_none() || content.get_or_insert_with(|| c.clone()) != &c {
+                        return Err(EditError::Invalid("these folders differ".into()));
+                    }
+                    bytes = b;
+                    if reachable {
+                        members.push(m);
+                    }
+                }
+                ("twin", true, bytes, members, None)
+            }
+            Addition::Included { dir, container } => {
+                let locator = VolumeLocator::new(index)?;
+                let mut resolver = PathResolver::new(index);
+                let (Some((d, dr, db, _)), Some((c, cr, _, _))) = (
+                    folder(index, &mut resolver, &locator, *dir)?,
+                    folder(index, &mut resolver, &locator, *container)?,
+                ) else {
+                    return Err(EditError::Invalid("no such folder".into()));
+                };
+                if within(&d.path, &c.path) || within(&c.path, &d.path) {
+                    return Err(EditError::Invalid("nested folders".into()));
+                }
+                let members = [(d, dr), (c, cr)]
+                    .into_iter()
+                    .filter(|(_, r)| *r)
+                    .map(|(m, _)| m)
+                    .collect();
+                ("included", true, db, members, Some(*container))
+            }
+        };
+
+    // In the cart, or inside a folder the cart removes.
+    let in_cart = members
+        .iter()
+        .any(|m| st.entries.contains(&m.entry_id) || st.guard.is_removed(&m.path));
+    members.retain(|m| usable(m));
+    if members.len() < 2 {
+        return Ok(Added::no(if in_cart {
+            "already in the cart"
+        } else {
+            "fewer than two copies available"
+        }));
+    }
+    members.sort_by_cached_key(|m| (Some(m.entry_id) != forced, rank(m, &rules, &st.guard)));
+    let mut it = members.into_iter();
+    let keeper = it.next().expect("len >= 2");
+    if forced.is_some_and(|f| f != keeper.entry_id) {
+        return Ok(Added::no("the containing folder is not available"));
+    }
+    let mut seen_phys: HashSet<(i64, i64, i64)> = HashSet::new();
+    if let Some(p) = keeper.phys {
+        seen_phys.insert((keeper.volume_id, p.0, p.1));
+    }
+    let removable: Vec<Member> = it
+        .filter(|m| !st.guard.holds_keeper(&m.path))
+        // Hard links of a copy already handled free nothing.
+        .filter(|m| {
+            is_dir
+                || m.phys
+                    .is_none_or(|p| seen_phys.insert((m.volume_id, p.0, p.1)))
+        })
+        .collect();
+    if removable.is_empty() {
+        return Ok(Added::no("nothing to remove without losing a kept copy"));
+    }
+
+    let tx = index.conn.unchecked_transaction()?;
+    if is_dir {
+        // Removals already in the cart inside a folder now removed: covered.
+        let removals: Vec<(i64, String)> = tx
+            .prepare("SELECT id, path FROM plan_items WHERE plan_id = ?1 AND op != 'keep'")?
+            .query_map([plan_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        for (id, _) in removals
+            .iter()
+            .filter(|(_, p)| removable.iter().any(|m| within(p, &m.path)))
+        {
+            tx.execute("DELETE FROM plan_items WHERE id = ?1", [id])?;
+        }
+        // Groups left with their kept copy only.
+        tx.execute(
+            "DELETE FROM plan_items WHERE plan_id = ?1 AND grp IN (
+               SELECT grp FROM plan_items WHERE plan_id = ?1
+               GROUP BY grp HAVING sum(op != 'keep') = 0)",
+            [plan_id],
+        )?;
+    }
+    {
+        let mut insert = tx.prepare(
+            "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        )?;
+        let keeper_bytes = if kind == "included" { 0 } else { bytes };
+        for (op, m, b) in std::iter::once(("keep", &keeper, keeper_bytes))
+            .chain(removable.iter().map(|m| ("quarantine", m, bytes)))
+        {
+            insert.execute(params![
+                plan_id,
+                st.next_grp,
+                kind,
+                op,
+                m.entry_id,
+                m.volume_id,
+                m.path,
+                is_dir,
+                b as i64,
+                m.mtime
+            ])?;
+        }
+    }
+    tx.commit()?;
+    Ok(Added {
+        added: true,
+        bytes: bytes * removable.len() as u64,
+        reason: None,
+    })
+}
+
+/// Takes a group out of the cart.
+pub fn remove(index: &Index, grp: i64) -> Result<(), EditError> {
+    let Some(plan_id) = current(index)? else {
+        return Err(EditError::NotFound);
+    };
+    index.conn.execute(
+        "DELETE FROM plan_items WHERE plan_id = ?1 AND grp = ?2",
+        params![plan_id, grp],
+    )?;
+    Ok(())
+}
+
+/// Empties the cart.
+pub fn clear(index: &Index) -> Result<(), EditError> {
+    match current(index)? {
+        Some(id) => plan::delete(index, id),
+        None => Ok(()),
+    }
+}
+
+/// Removals on one disk.
+#[derive(Debug, Clone, Serialize)]
+pub struct DiskShare {
+    pub volume_id: i64,
+    pub volume: String,
+    pub node: String,
+    pub items: u64,
+    pub bytes: u64,
+    pub online: bool,
+}
+
+/// What to know before executing the cart.
+#[derive(Debug, Clone, Serialize)]
+pub struct Checks {
+    pub disks: Vec<DiskShare>,
+    /// Removals on disks that are not reachable now (skipped if executed).
+    pub offline: u64,
+    /// Kept copies on removable disks: once the others are gone, they may be
+    /// the only copy, on a disk that is not always plugged in.
+    pub kept_on_removable: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CartView {
+    pub plan: Option<plan::PlanSummary>,
+    pub checks: Checks,
+    /// Entries in the cart (to mark them on the pages).
+    pub entries: Vec<i64>,
+}
+
+pub fn view(index: &Index) -> Result<CartView, IndexError> {
+    let mut checks = Checks {
+        disks: Vec::new(),
+        offline: 0,
+        kept_on_removable: 0,
+    };
+    let Some(plan_id) = current(index)? else {
+        return Ok(CartView {
+            plan: None,
+            checks,
+            entries: Vec::new(),
+        });
+    };
+    let locator = VolumeLocator::new(index)?;
+    let volumes = index.volumes()?;
+    let items = plan::items(index, plan_id)?;
+    for i in items.iter().filter(|i| !i.excluded) {
+        let Some(v) = volumes.iter().find(|v| v.id == i.volume_id) else {
+            continue;
+        };
+        let online = locator.is_online(v.id) || v.remote;
+        if i.op == "keep" {
+            checks.kept_on_removable += v.removable as u64;
+            continue;
+        }
+        checks.offline += !online as u64;
+        match checks.disks.iter_mut().find(|d| d.volume_id == v.id) {
+            Some(d) => {
+                d.items += 1;
+                d.bytes += i.bytes;
+            }
+            None => checks.disks.push(DiskShare {
+                volume_id: v.id,
+                volume: v.display_name(),
+                node: v.node.clone(),
+                items: 1,
+                bytes: i.bytes,
+                online,
+            }),
+        }
+    }
+    checks.disks.sort_by_key(|d| std::cmp::Reverse(d.bytes));
+    Ok(CartView {
+        plan: plan::summary(index, plan_id)?,
+        checks,
+        entries: items.iter().map(|i| i.entry_id).collect(),
+    })
+}

@@ -537,6 +537,64 @@ const messages: Messages = {
 	'home.next_clean': '정리하기',
 	'home.next_clean_hint':
 		'1 MiB가 넘는 모든 동일한 폴더와 파일로 계획을 만들고, 무엇이든 옮기기 전에 검토합니다.',
-	'home.soon': '효과순 추천, 장바구니, 키보드 검토 대기열은 다음 버전에서 제공됩니다.'
+	'home.soon': '효과순 추천, 장바구니, 키보드 검토 대기열은 다음 버전에서 제공됩니다.',
+	'cart.title': '장바구니',
+	'cart.intro':
+		'어느 페이지에서든 제거하기로 한 모든 항목입니다. 장바구니를 실행하기 전에는 아무것도 이동하지 않으며, 실행 후에도 기록에서 모두 되돌릴 수 있습니다.',
+	'cart.add': '장바구니에 담기',
+	'cart.in_cart': '장바구니에 있음',
+	'cart.added': '장바구니에 담았습니다: {size} 확보 예정',
+	'cart.not_added': '담지 못했습니다: {reason}',
+	'cart.empty': '장바구니가 비어 있습니다',
+	'cart.empty_hint':
+		'동일한 폴더나 중복 파일을 각 페이지에서 “장바구니에 담기”로 추가하세요. 무엇이든 이동하기 전에 여기서 모두 검토합니다.',
+	'cart.groups': { other: '그룹 {n}개' },
+	'cart.removals': { other: '제거할 사본 {n}개' },
+	'cart.mode':
+		'사본은 각자의 디스크에 있는 격리 폴더로 이동하며 {days}일 동안 보관됩니다. 그때까지는 모두 되돌릴 수 있습니다.',
+	'cart.mode_forever':
+		'사본은 각자의 디스크에 있는 격리 폴더로 이동하며 영구 삭제할 때까지 보관됩니다. 그때까지는 모두 되돌릴 수 있습니다.',
+	'cart.actions_off':
+		'이 허브에서는 작업이 비활성화되어 있습니다. --allow-actions 옵션으로 시작하세요(서비스는 그렇게 합니다).',
+	'cart.execute': '{size} 격리로 이동',
+	'cart.confirm': {
+		other:
+			'사본 {n}개({size})를 디스크 {disks}개에서 격리로 이동할까요? 각 사본은 이동 직전에 보관할 사본과 바이트 단위로 비교됩니다.'
+	},
+	'cart.confirm_go': '예, 이동합니다',
+	'cart.clear': '장바구니 비우기',
+	'cart.checks': '확인 사항',
+	'cart.check_keep': '모든 그룹은 사본 하나를 남기며, 제거되는 폴더 안에는 절대 남기지 않습니다',
+	'cart.check_bytes': '각 사본은 이동 직전에 보관할 사본과 바이트 단위로 비교됩니다',
+	'cart.check_offline': { other: '사본 {n}개가 지금 연결할 수 없는 디스크에 있습니다: 건너뜁니다' },
+	'cart.check_removable': {
+		other: '보관할 사본 {n}개가 이동식 디스크에 있습니다: 유일한 사본이 될 수 있습니다'
+	},
+	'cart.by_disk': '디스크별 확보 용량',
+	'cart.contents': '내용',
+	'cart.kind.twin': '동일한 폴더',
+	'cart.kind.included': '다른 폴더 안의 폴더',
+	'cart.kind.dupe': '동일한 파일',
+	'cart.kept': '보관',
+	'cart.removed': '제거',
+	'cart.keep_this': '이것을 보관',
+	'cart.remove': '장바구니에서 빼기',
+	'cart.more': { other: '그룹 {n}개 더 보기' },
+	'cart.history': '기록',
+	'cart.no_history': '아직 실행한 항목이 없습니다.',
+	'cart.purged_on': '{date}에 격리 영구 삭제됨',
+	'cart.undo': '되돌리기',
+	'cart.purge': '지금 격리 영구 삭제',
+	'cart.undo_q': '모든 사본을 원래 위치로 되돌릴까요?',
+	'cart.purge_q': '격리된 사본을 영구적으로 삭제할까요?',
+	'cart.yes': '예',
+	'cart.keep_for': '격리 보관 기간',
+	'cart.days_hint': '일 (0: 직접 비울 때까지)',
+	'cart.saved': '저장됨',
+	'cart.details': '세부 정보',
+	'cart.job.execute': '격리로 이동 중',
+	'cart.job.undo': '되돌리는 중',
+	'cart.job.purge': '격리 영구 삭제 중',
+	'cart.job.result': '완료: 이동 {done}개, 건너뜀 {skipped}개, 실패 {failed}개.'
 };
 export default messages;
