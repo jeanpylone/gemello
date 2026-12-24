@@ -62,7 +62,7 @@ pub fn default_node(index: &Index, volume_id: i64) -> Result<Option<i64>, IndexE
     let conn = &index.conn;
     let Some(mut id) = conn
         .query_row(
-            "SELECT id FROM entries WHERE volume_id = ?1 AND parent_id IS NULL",
+            "SELECT id FROM entries WHERE +volume_id = ?1 AND parent_id IS NULL",
             [volume_id],
             |r| r.get::<_, i64>(0),
         )

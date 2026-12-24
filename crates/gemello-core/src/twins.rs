@@ -15,7 +15,7 @@
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
 use crate::dupes::is_junk;
@@ -224,7 +224,12 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
             ])?;
         }
     }
-    conn.execute_batch("COMMIT")?;
+    // Tells readers caching results (the hub) that they changed.
+    conn.execute_batch(
+        "INSERT INTO counters (name, value) VALUES ('analysis', 1)
+           ON CONFLICT(name) DO UPDATE SET value = value + 1;
+         COMMIT",
+    )?;
 
     Ok(AnalyzeReport {
         dirs: dirs.len() as u64,
@@ -672,7 +677,8 @@ pub fn find_inclusions(index: &Index, opts: &TwinOptions) -> Result<Vec<Inclusio
             ancestors.insert(p);
             cur = parents.get(p)?;
         }
-        let mut best: Option<(usize, i64)> = None;
+        // The deepest holder, i.e. the smallest folder holding them all.
+        let mut holders = Vec::new();
         for c in common.unwrap_or_default() {
             if ancestors.contains(&c) {
                 continue;
@@ -683,8 +689,23 @@ pub fn find_inclusions(index: &Index, opts: &TwinOptions) -> Result<Vec<Inclusio
                 depth += 1;
                 cur = parents.get(p)?;
             }
-            if best.is_none_or(|(d, _)| depth > d) {
-                best = Some((depth, c));
+            holders.push((depth, c));
+        }
+        holders.sort_unstable_by(|a, b| b.cmp(a));
+        // Folders scanned since the last analysis have no totals yet.
+        let mut best = None;
+        for (_, c) in holders {
+            let row: Option<(i64, i64, i64)> = conn
+                .query_row(
+                    "SELECT e.volume_id, d.total_bytes, d.file_count FROM entries e
+                     JOIN dir_digests d ON d.entry_id = e.id WHERE e.id = ?1",
+                    [c],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )
+                .optional()?;
+            if let Some(row) = row {
+                best = Some((c, row));
+                break;
             }
         }
 
@@ -704,20 +725,12 @@ pub fn find_inclusions(index: &Index, opts: &TwinOptions) -> Result<Vec<Inclusio
             };
         let d = describe(dir, volume_id, &mut resolver)?;
         let (kind, container, cb, cf) = match best {
-            Some((_, c)) => {
-                let (cvol, cbytes, cfiles): (i64, i64, i64) = conn.query_row(
-                    "SELECT e.volume_id, d.total_bytes, d.file_count FROM entries e
-                     JOIN dir_digests d ON d.entry_id = e.id WHERE e.id = ?1",
-                    [c],
-                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-                )?;
-                (
-                    InclusionKind::Contained,
-                    Some(describe(c, cvol, &mut resolver)?),
-                    cbytes as u64,
-                    cfiles as u64,
-                )
-            }
+            Some((c, (cvol, cbytes, cfiles))) => (
+                InclusionKind::Contained,
+                Some(describe(c, cvol, &mut resolver)?),
+                cbytes as u64,
+                cfiles as u64,
+            ),
             None => (InclusionKind::Scattered, None, 0, 0),
         };
         if kind == InclusionKind::Scattered {

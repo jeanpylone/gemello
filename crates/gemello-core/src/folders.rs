@@ -160,7 +160,7 @@ fn entry_of(index: &Index, f: &Folder) -> Result<Option<i64>, IndexError> {
     let mut id: Option<i64> = index
         .conn
         .query_row(
-            "SELECT id FROM entries WHERE volume_id = ?1 AND parent_id IS NULL",
+            "SELECT id FROM entries WHERE +volume_id = ?1 AND parent_id IS NULL",
             [volume],
             |r| r.get(0),
         )

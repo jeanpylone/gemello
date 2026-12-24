@@ -1202,7 +1202,7 @@ fn entry_of(index: &Index, path: &Path) -> Option<(i64, i64)> {
     let (mut id, mut mtime): (i64, i64) = index
         .conn
         .query_row(
-            "SELECT id, mtime FROM entries WHERE volume_id = ?1 AND parent_id IS NULL",
+            "SELECT id, mtime FROM entries WHERE +volume_id = ?1 AND parent_id IS NULL",
             [vol],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )

@@ -218,14 +218,16 @@ impl Index {
     pub fn volumes(&self) -> Result<Vec<VolumeRecord>, IndexError> {
         let mut stmt = self.conn.prepare(
             // Totals come from the analysis of each volume's root folder
-            // (instant, instead of a full scan of `entries`).
+            // (instant, instead of a full scan of `entries`). Roots are found
+            // through `parent_id` (`+volume_id` keeps SQLite from walking a
+            // whole volume through `entries_volume`: seconds on large ones).
             "SELECT v.id, v.fs_uuid, v.label, v.fs_type, v.total_bytes, v.mount_hint,
                     v.removable, v.last_seen,
                     coalesce(d.file_count, 0), coalesce(d.total_bytes, 0),
                     n.name, n.device_id != 'local', v.fs_root, v.node_id
              FROM volumes v
              JOIN nodes n ON n.id = v.node_id
-             LEFT JOIN entries r ON r.volume_id = v.id AND r.parent_id IS NULL
+             LEFT JOIN entries r ON +r.volume_id = v.id AND r.parent_id IS NULL
              LEFT JOIN dir_digests d ON d.entry_id = r.id
              ORDER BY v.id",
         )?;
@@ -282,7 +284,7 @@ impl Index {
         let found = self
             .conn
             .query_row(
-                "SELECT id FROM entries WHERE volume_id = ?1 AND parent_id IS NULL",
+                "SELECT id FROM entries WHERE +volume_id = ?1 AND parent_id IS NULL",
                 [volume_id],
                 |r| r.get(0),
             )
@@ -364,6 +366,20 @@ impl Index {
              UPDATE counters SET value = max(value, 1) WHERE name = 'seq';",
         )?;
         Ok(())
+    }
+
+    /// Number of analyses run so far: results derived from the analysis
+    /// (twins, inclusions, duplicates) only change when it does.
+    pub fn analysis_generation(&self) -> Result<u64, IndexError> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT value FROM counters WHERE name = 'analysis'",
+                [],
+                |r| r.get::<_, i64>(0),
+            )
+            .optional()?
+            .unwrap_or(0) as u64)
     }
 
     /// Current change sequence (agent side).

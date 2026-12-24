@@ -135,10 +135,10 @@ pub fn nodes(index: &Index) -> Result<Vec<NodeRecord>, IndexError> {
         "SELECT n.id, n.device_id, n.name, n.address, n.last_seen, n.last_sync, n.last_error, n.sync_seq,
                 (SELECT count(*) FROM volumes v WHERE v.node_id = n.id),
                 (SELECT coalesce(sum(d.file_count), 0) FROM volumes v
-                   JOIN entries r ON r.volume_id = v.id AND r.parent_id IS NULL
+                   JOIN entries r ON +r.volume_id = v.id AND r.parent_id IS NULL
                    JOIN dir_digests d ON d.entry_id = r.id WHERE v.node_id = n.id),
                 (SELECT coalesce(sum(d.total_bytes), 0) FROM volumes v
-                   JOIN entries r ON r.volume_id = v.id AND r.parent_id IS NULL
+                   JOIN entries r ON +r.volume_id = v.id AND r.parent_id IS NULL
                    JOIN dir_digests d ON d.entry_id = r.id WHERE v.node_id = n.id)
          FROM nodes n WHERE n.device_id != 'local' ORDER BY n.id",
     )?;
@@ -190,7 +190,7 @@ pub fn remove_node(index: &Index, node_id: i64) -> Result<(), IndexError> {
         .collect::<Result<_, _>>()?;
     for v in vols {
         let roots: Vec<i64> = tx
-            .prepare("SELECT id FROM entries WHERE volume_id = ?1 AND parent_id IS NULL")?
+            .prepare("SELECT id FROM entries WHERE +volume_id = ?1 AND parent_id IS NULL")?
             .query_map([v], |r| r.get(0))?
             .collect::<Result<_, _>>()?;
         for r in roots {

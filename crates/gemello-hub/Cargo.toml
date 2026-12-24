@@ -22,3 +22,6 @@ tokio.workspace = true
 axum.workspace = true
 rust-embed.workspace = true
 mime_guess.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

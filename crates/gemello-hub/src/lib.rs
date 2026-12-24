@@ -19,6 +19,8 @@ mod auth;
 mod folders;
 mod nodes;
 mod plans;
+mod pool;
+mod results;
 mod similar;
 use serde::{Deserialize, Serialize};
 
@@ -34,7 +36,9 @@ struct WebAssets;
 
 #[derive(Clone)]
 struct AppState {
-    index: Arc<Mutex<Index>>,
+    index: pool::Pool,
+    /// Results derived from the analysis, kept until the next one.
+    results: results::Results,
     index_path: PathBuf,
     /// Plans may be executed from the web UI (`--allow-actions`).
     allow_actions: bool,
@@ -64,8 +68,9 @@ where
     T: Serialize + Send + 'static,
     F: FnOnce(&Index) -> Result<T, IndexError> + Send + 'static,
 {
+    LAST_USE.store(now_secs(), std::sync::atomic::Ordering::Relaxed);
     let res = tokio::task::spawn_blocking(move || {
-        let idx = state.index.lock().unwrap_or_else(|e| e.into_inner());
+        let idx = state.index.get()?;
         f(&idx)
     })
     .await;
@@ -226,24 +231,90 @@ struct Page<T> {
     items: Vec<T>,
 }
 
-fn page<T>(all: Vec<T>, reclaimable: impl Fn(&T) -> u64, offset: usize, limit: usize) -> Page<T> {
-    let total = all.len();
-    let sum = all.iter().map(&reclaimable).sum();
+fn page<T: Clone>(
+    all: &[T],
+    reclaimable: impl Fn(&T) -> u64,
+    offset: usize,
+    limit: usize,
+) -> Page<T> {
     Page {
-        total,
-        reclaimable: sum,
-        items: all.into_iter().skip(offset).take(limit.min(500)).collect(),
+        total: all.len(),
+        reclaimable: all.iter().map(&reclaimable).sum(),
+        items: all
+            .iter()
+            .skip(offset)
+            .take(limit.min(500))
+            .cloned()
+            .collect(),
     }
 }
 
+fn all_twins(
+    results: &results::Results,
+    idx: &Index,
+    opts: twins::TwinOptions,
+) -> Result<Arc<Vec<twins::TwinGroup>>, IndexError> {
+    let key = format!("twins/{}/{}", opts.min_bytes, opts.min_files);
+    results.get(idx, key, |idx| twins::find_twins(idx, &opts))
+}
+
+fn all_inclusions(
+    results: &results::Results,
+    idx: &Index,
+    opts: twins::TwinOptions,
+) -> Result<Arc<Vec<twins::Inclusion>>, IndexError> {
+    let key = format!("inclusions/{}/{}", opts.min_bytes, opts.min_files);
+    results.get(idx, key, |idx| twins::find_inclusions(idx, &opts))
+}
+
+type EmptyDirs = (u64, Vec<report::EmptyDir>);
+
+fn empty_dirs(results: &results::Results, idx: &Index) -> Result<Arc<EmptyDirs>, IndexError> {
+    results.get(idx, "empty".into(), |idx| report::empty_dirs(idx, 500))
+}
+
+/// When the web UI last asked for data (seconds since the epoch).
+static LAST_USE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+/// Computes what the web UI asks for as soon as an analysis completes (it
+/// takes up to a minute on millions of files), so that pages open at once.
+/// A no-op while the results are fresh, or when nobody used the UI lately
+/// (no CPU spent after every analysis of an unattended NAS).
+fn warm(state: &AppState) -> Result<(), IndexError> {
+    const IDLE_AFTER: u64 = 30 * 60;
+    if now_secs().saturating_sub(LAST_USE.load(std::sync::atomic::Ordering::Relaxed)) > IDLE_AFTER {
+        return Ok(());
+    }
+    let idx = state.index.get()?;
+    let r = &state.results;
+    // The UI's default filter, and the unfiltered count it shows next to it.
+    for min_bytes in [1 << 20, 1] {
+        let opts = twins::TwinOptions {
+            min_bytes,
+            min_files: 1,
+        };
+        all_twins(r, &idx, opts.clone())?;
+        all_inclusions(r, &idx, opts)?;
+    }
+    empty_dirs(r, &idx)?;
+    Ok(())
+}
+
 async fn twin_list(State(s): State<AppState>, Query(q): Query<ListQuery>) -> Response {
+    let results = s.results.clone();
     query(s, move |idx| {
         let opts = twins::TwinOptions {
             min_bytes: q.min_size.unwrap_or(1 << 20),
             min_files: q.min_files.unwrap_or(1),
         };
-        let all = twins::find_twins(idx, &opts)?;
-        Ok(page(all, |g| g.reclaimable, q.offset, q.limit))
+        let all = all_twins(&results, idx, opts)?;
+        Ok(page(&all, |g| g.reclaimable, q.offset, q.limit))
     })
     .await
 }
@@ -274,9 +345,13 @@ struct EmptyView {
 }
 
 async fn empty(State(s): State<AppState>) -> Response {
-    query(s, |idx| {
-        let (total, items) = report::empty_dirs(idx, 500)?;
-        Ok(EmptyView { total, items })
+    let results = s.results.clone();
+    query(s, move |idx| {
+        let r = empty_dirs(&results, idx)?;
+        Ok(EmptyView {
+            total: r.0,
+            items: r.1.clone(),
+        })
     })
     .await
 }
@@ -287,7 +362,7 @@ async fn preview(
     axum::extract::Path(id): axum::extract::Path<i64>,
 ) -> Response {
     let res = tokio::task::spawn_blocking(move || {
-        let idx = s.index.lock().unwrap_or_else(|e| e.into_inner());
+        let idx = s.index.get()?;
         report::image_path(&idx, id)
     })
     .await;
@@ -323,13 +398,14 @@ async fn preview(
 }
 
 async fn inclusion_list(State(s): State<AppState>, Query(q): Query<ListQuery>) -> Response {
+    let results = s.results.clone();
     query(s, move |idx| {
         let opts = twins::TwinOptions {
             min_bytes: q.min_size.unwrap_or(1 << 20),
             min_files: q.min_files.unwrap_or(1),
         };
-        let all = twins::find_inclusions(idx, &opts)?;
-        Ok(page(all, |i| i.reclaimable, q.offset, q.limit))
+        let all = all_inclusions(&results, idx, opts)?;
+        Ok(page(&all, |i| i.reclaimable, q.offset, q.limit))
     })
     .await
 }
@@ -432,7 +508,8 @@ pub async fn serve(
         }
     };
     let state = AppState {
-        index: Arc::new(Mutex::new(index)),
+        index: pool::Pool::new(index_path.clone(), index),
+        results: results::Results::default(),
         index_path: index_path.clone(),
         allow_actions,
         job: Arc::new(Mutex::new(None)),
@@ -458,6 +535,16 @@ pub async fn serve(
         listener.local_addr()?,
         index_path.display()
     );
+    let warmer = state.clone();
+    tokio::spawn(async move {
+        loop {
+            let s = warmer.clone();
+            if let Ok(Err(e)) = tokio::task::spawn_blocking(move || warm(&s)).await {
+                tracing::debug!("results not precomputed: {e}");
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+        }
+    });
     axum::serve(listener, router(state))
         .with_graceful_shutdown(shutdown_signal())
         .await?;

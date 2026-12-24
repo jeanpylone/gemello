@@ -55,7 +55,7 @@ where
     F: FnOnce(&Index) -> Result<(), EditError> + Send + 'static,
 {
     let res = tokio::task::spawn_blocking(move || {
-        let idx = s.index.lock().unwrap_or_else(|e| e.into_inner());
+        let idx = s.index.get()?;
         f(&idx)
     })
     .await;
@@ -80,7 +80,7 @@ pub async fn create(State(s): State<AppState>, Json(opts): Json<PlanOptions>) ->
         return (StatusCode::CONFLICT, "a job is running").into_response();
     }
     let res = tokio::task::spawn_blocking(move || {
-        let mut idx = s.index.lock().unwrap_or_else(|e| e.into_inner());
+        let mut idx = s.index.get()?;
         plan::create(&mut idx, &opts)
     })
     .await;
@@ -115,7 +115,7 @@ pub async fn show(
     Query(q): Query<ShowQuery>,
 ) -> Response {
     let res = tokio::task::spawn_blocking(move || {
-        let idx = s.index.lock().unwrap_or_else(|e| e.into_inner());
+        let idx = s.index.get()?;
         let Some(summary) = plan::summary(&idx, id)? else {
             return Ok(None);
         };
@@ -181,10 +181,7 @@ pub async fn start_job(
             .into_response();
     }
     // Check the plan's state now rather than failing in the background.
-    let status = {
-        let idx = s.index.lock().unwrap_or_else(|e| e.into_inner());
-        plan::status(&idx, id)
-    };
+    let status = s.index.get().and_then(|idx| plan::status(&idx, id));
     match status {
         Ok(Some(st)) if actions::job_allowed(&kind, &st) => {}
         Ok(Some(st)) => {

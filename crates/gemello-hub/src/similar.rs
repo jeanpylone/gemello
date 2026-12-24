@@ -42,7 +42,7 @@ pub(crate) async fn list(State(s): State<AppState>, Query(q): Query<SimilarQuery
         })
     });
     let res = tokio::task::spawn_blocking(move || {
-        let idx = s.index.lock().unwrap_or_else(|e| e.into_inner());
+        let idx = s.index.get()?;
         similar::groups(
             &idx,
             q.distance.unwrap_or(similar::DEFAULT_DISTANCE),
@@ -73,13 +73,13 @@ pub(crate) async fn scan(State(s): State<AppState>) -> Response {
         BUSY.store(true, Ordering::SeqCst);
         let res = (|| -> Result<usize, gemello_core::index::IndexError> {
             let jobs = {
-                let idx = state.index.lock().unwrap_or_else(|e| e.into_inner());
+                let idx = state.index.get()?;
                 similar::pending(&idx)?
             };
             progress.total.store(jobs.len() as u64, Ordering::Relaxed);
             for chunk in jobs.chunks(128) {
                 let results = similar::fingerprint_all(chunk, &progress);
-                let mut idx = state.index.lock().unwrap_or_else(|e| e.into_inner());
+                let mut idx = state.index.get()?;
                 similar::store(&mut idx, &results)?;
             }
             Ok(jobs.len())
@@ -103,7 +103,7 @@ pub(crate) async fn thumb(State(s): State<AppState>, Path(id): Path<i64>) -> Res
         .join("thumbs");
     let res = tokio::task::spawn_blocking(move || -> Option<Vec<u8>> {
         let path = {
-            let idx = s.index.lock().unwrap_or_else(|e| e.into_inner());
+            let idx = s.index.get().ok()?;
             report::image_path(&idx, id).ok().flatten()?
         };
         let mtime = std::fs::metadata(&path)
