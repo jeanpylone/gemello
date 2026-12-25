@@ -391,6 +391,46 @@ impl gemello_core::dupes::RemoteHasher for RemoteHashers {
     }
 }
 
+impl gemello_core::similar::RemotePictures for RemoteHashers {
+    fn pictures(
+        &self,
+        volume_id: i64,
+        remote_ids: &[i64],
+        thumbnail: u32,
+    ) -> std::result::Result<Vec<gemello_core::similar::RemotePicture>, String> {
+        let mut c = self.client_for(volume_id)?;
+        self.rt.block_on(async {
+            let resp = c
+                .pictures(v1::PicturesRequest {
+                    ids: remote_ids.to_vec(),
+                    thumbnail,
+                })
+                .await
+                .map_err(|s| s.message().to_string())?
+                .into_inner();
+            Ok(resp
+                .results
+                .into_iter()
+                .map(|r| {
+                    let ok = r.error.is_empty();
+                    gemello_core::similar::RemotePicture {
+                        remote_id: r.id,
+                        fingerprint: (ok && thumbnail == 0).then_some(
+                            gemello_core::similar::Fingerprint {
+                                phash: r.phash,
+                                width: r.width,
+                                height: r.height,
+                            },
+                        ),
+                        thumbnail: (ok && !r.thumbnail.is_empty()).then_some(r.thumbnail),
+                        error: (!ok).then_some(r.error),
+                    }
+                })
+                .collect())
+        })
+    }
+}
+
 /// Hashing funnel over local and remote volumes, then analysis: run after
 /// syncing nodes so duplicates across machines are found. Blocking.
 pub fn hash_and_analyze(index_path: &Path) -> Result<gemello_core::dupes::HashReport> {

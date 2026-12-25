@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use image::{DynamicImage, GenericImageView, ImageDecoder, ImageReader, imageops::FilterType};
 use rayon::prelude::*;
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
 use crate::index::{Index, IndexError};
@@ -22,6 +22,13 @@ use crate::paths::{PathResolver, VolumeLocator};
 
 /// Extensions of the pictures that get a fingerprint.
 pub const EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "gif", "bmp", "tif", "tiff"];
+/// Camera raw files: read through the JPEG preview they carry.
+pub const RAW: &[&str] = &[
+    "nef", "nrw", "cr2", "cr3", "arw", "srf", "sr2", "dng", "orf", "rw2", "raf", "pef", "srw",
+    "x3f", "3fr", "iiq", "erf", "kdc", "mrw",
+];
+/// HEIF pictures (iPhone): decoded by an external tool, when one is installed.
+pub const HEIF: &[&str] = &["heic", "heif"];
 /// Smaller files are icons and the like, not photos.
 pub const MIN_SIZE: i64 = 16 << 10;
 /// Larger files are not decoded (memory on a small NAS).
@@ -55,8 +62,11 @@ pub struct Fingerprint {
 }
 
 fn ext_filter() -> String {
+    let heif: &[&str] = if heif_tool().is_some() { HEIF } else { &[] };
     EXTENSIONS
         .iter()
+        .chain(RAW)
+        .chain(heif)
         .map(|e| format!("lower(CAST(e.name AS TEXT)) LIKE '%.{e}'"))
         .collect::<Vec<_>>()
         .join(" OR ")
@@ -108,6 +118,192 @@ pub fn pending(index: &Index) -> Result<Vec<Job>, IndexError> {
         }
     }
     Ok(jobs)
+}
+
+/// A picture on another machine, fingerprinted by its agent.
+#[derive(Debug, Clone)]
+pub struct RemoteJob {
+    pub entry_id: i64,
+    pub volume_id: i64,
+    pub remote_id: i64,
+    pub size: i64,
+    pub mtime: i64,
+}
+
+/// What an agent answers for one of its pictures.
+#[derive(Debug, Clone)]
+pub struct RemotePicture {
+    pub remote_id: i64,
+    /// `None` with an error; a fingerprint without `phash` when the
+    /// picture cannot be decoded.
+    pub fingerprint: Option<Fingerprint>,
+    /// Asked for: a JPEG of the picture.
+    pub thumbnail: Option<Vec<u8>>,
+    /// Missing, changed since indexed, or the volume is not mounted.
+    pub error: Option<String>,
+}
+
+/// Fingerprints and thumbnails made by the agents, on their machine.
+pub trait RemotePictures {
+    /// Fingerprints `remote_ids` (agent entry ids) of the node holding
+    /// `volume_id`; with `thumbnail > 0`, JPEGs of at most that size instead.
+    fn pictures(
+        &self,
+        volume_id: i64,
+        remote_ids: &[i64],
+        thumbnail: u32,
+    ) -> Result<Vec<RemotePicture>, String>;
+}
+
+/// Pictures of other machines without an up-to-date fingerprint.
+pub fn pending_remote(index: &Index) -> Result<Vec<RemoteJob>, IndexError> {
+    let sql = format!(
+        "SELECT e.id, e.volume_id, e.remote_id, e.size, e.mtime FROM entries e
+         JOIN volumes v ON v.id = e.volume_id
+         LEFT JOIN phashes p ON p.entry_id = e.id
+         WHERE v.remote_id IS NOT NULL AND e.remote_id IS NOT NULL AND e.kind = 0
+           AND p.entry_id IS NULL AND e.size BETWEEN ?1 AND ?2 AND ({})",
+        ext_filter()
+    );
+    let mut stmt = index.conn.prepare(&sql)?;
+    let rows = stmt
+        .query_map(params![MIN_SIZE, MAX_SIZE], |r| {
+            Ok(RemoteJob {
+                entry_id: r.get(0)?,
+                volume_id: r.get(1)?,
+                remote_id: r.get(2)?,
+                size: r.get(3)?,
+                mtime: r.get(4)?,
+            })
+        })?
+        .collect::<Result<_, _>>()?;
+    Ok(rows)
+}
+
+/// Asks the agents for the fingerprints of `jobs` (a batch), as rows for
+/// [`store`]. Pictures that changed or could not be reached are left out
+/// (asked again next time); the count of those is returned too.
+pub fn fingerprint_remote(
+    jobs: &[RemoteJob],
+    remote: &dyn RemotePictures,
+    progress: &Progress,
+) -> (Vec<(Job, Fingerprint)>, usize) {
+    let mut by_volume: HashMap<i64, Vec<&RemoteJob>> = HashMap::new();
+    for j in jobs {
+        by_volume.entry(j.volume_id).or_default().push(j);
+    }
+    let mut out = Vec::with_capacity(jobs.len());
+    let mut failed = 0;
+    for (volume, jobs) in by_volume {
+        let ids: Vec<i64> = jobs.iter().map(|j| j.remote_id).collect();
+        let answers = match remote.pictures(volume, &ids, 0) {
+            Ok(a) => a,
+            Err(_) => {
+                failed += jobs.len();
+                progress
+                    .done
+                    .fetch_add(jobs.len() as u64, Ordering::Relaxed);
+                continue;
+            }
+        };
+        let by_id: HashMap<i64, &RemotePicture> =
+            answers.iter().map(|a| (a.remote_id, a)).collect();
+        for j in jobs {
+            progress.done.fetch_add(1, Ordering::Relaxed);
+            match by_id.get(&j.remote_id).and_then(|a| a.fingerprint) {
+                Some(fp) => out.push((
+                    Job {
+                        entry_id: j.entry_id,
+                        path: PathBuf::new(),
+                        size: j.size,
+                        mtime: j.mtime,
+                    },
+                    fp,
+                )),
+                None => failed += 1,
+            }
+        }
+    }
+    (out, failed)
+}
+
+/// Agent side: fingerprints (or thumbnails, `thumbnail > 0`) of its own
+/// entries, checked against the index first (same size and date).
+pub fn pictures_of(
+    index: &Index,
+    ids: &[i64],
+    thumbnail: u32,
+) -> Result<Vec<RemotePicture>, IndexError> {
+    let locator = VolumeLocator::new(index)?;
+    let mut resolver = PathResolver::new(index);
+    let mut found = Vec::with_capacity(ids.len());
+    let mut out = Vec::with_capacity(ids.len());
+    let fail = |id: i64, e: &str| RemotePicture {
+        remote_id: id,
+        fingerprint: None,
+        thumbnail: None,
+        error: Some(e.into()),
+    };
+    for &id in ids {
+        let row: Option<(i64, i64, Vec<u8>, i64, i64)> = index
+            .conn
+            .prepare_cached(
+                "SELECT volume_id, parent_id, name, size, mtime FROM entries WHERE id = ?1 AND kind = 0",
+            )?
+            .query_row([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))
+            .optional()?;
+        let Some((volume, parent, name, size, mtime)) = row else {
+            out.push(fail(id, "not indexed"));
+            continue;
+        };
+        let rel = resolver.child(parent, &name)?;
+        match locator.resolve(volume, &rel) {
+            Some(path) => found.push((id, path, size, mtime)),
+            None => out.push(fail(id, "volume not mounted")),
+        }
+    }
+    let one = |(id, path, size, mtime): &(i64, PathBuf, i64, i64)| {
+        let unchanged = std::fs::metadata(path).is_ok_and(|m| {
+            m.len() == *size as u64 && crate::util::to_nanos(m.modified()) == *mtime
+        });
+        if !unchanged {
+            return fail(*id, "changed since indexed");
+        }
+        if thumbnail > 0 {
+            return RemotePicture {
+                remote_id: *id,
+                fingerprint: None,
+                thumbnail: self::thumbnail(path, thumbnail),
+                error: None,
+            };
+        }
+        RemotePicture {
+            remote_id: *id,
+            fingerprint: Some(fingerprint(path).unwrap_or(Fingerprint {
+                phash: None,
+                width: 0,
+                height: 0,
+            })),
+            thumbnail: None,
+            error: None,
+        }
+    };
+    out.extend(found.par_iter().map(one).collect::<Vec<_>>());
+    Ok(out)
+}
+
+/// Where a picture of another machine is: `(volume, agent entry id,
+/// modification time)`.
+pub fn remote_picture(index: &Index, entry_id: i64) -> Result<Option<(i64, i64, i64)>, IndexError> {
+    Ok(index
+        .conn
+        .query_row(
+            "SELECT e.volume_id, e.remote_id, e.mtime FROM entries e JOIN volumes v ON v.id = e.volume_id
+             WHERE e.id = ?1 AND e.remote_id IS NOT NULL AND v.remote_id IS NOT NULL",
+            [entry_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?)
 }
 
 /// Saves fingerprints computed for `jobs`.
@@ -205,6 +401,17 @@ impl Drop for Reservation {
 /// side when possible), upright according to its EXIF orientation.
 /// Returns the picture and its full dimensions.
 pub fn load_small(path: &Path, min: u16) -> Option<(DynamicImage, u32, u32)> {
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    if RAW.contains(&ext.as_str()) {
+        return load_raw(path, min);
+    }
+    if HEIF.contains(&ext.as_str()) {
+        return load_heif(path, min);
+    }
     let file = std::fs::File::open(path).ok()?;
     let mut reader = BufReader::new(file);
     let mut magic = [0u8; 3];
@@ -300,6 +507,134 @@ fn load_jpeg<R: Read>(reader: R, min: u16) -> Option<(DynamicImage, u32, u32)> {
     Some((img, w, h))
 }
 
+/// A camera raw file through the largest JPEG it carries (cameras embed a
+/// preview, usually full size: what the camera showed). The orientation
+/// comes from the raw file's own TIFF header when the preview has none.
+fn load_raw(path: &Path, min: u16) -> Option<(DynamicImage, u32, u32)> {
+    let len = std::fs::metadata(path).ok()?.len();
+    if len > MAX_SIZE as u64 {
+        return None;
+    }
+    let _room = reserve(len);
+    let data = std::fs::read(path).ok()?;
+    let mut best: Option<(u64, usize)> = None;
+    let mut at = 0;
+    while let Some(i) = memchr_soi(&data[at..]) {
+        let start = at + i;
+        let mut d = jpeg_decoder::Decoder::new(std::io::Cursor::new(&data[start..]));
+        if d.read_info().is_ok()
+            && let Some(info) = d.info()
+            && info.coding_process != jpeg_decoder::CodingProcess::Lossless
+        {
+            let px = u64::from(info.width) * u64::from(info.height);
+            if best.is_none_or(|(b, _)| px > b) {
+                best = Some((px, start));
+            }
+        }
+        at = start + 3;
+    }
+    let (_, start) = best?;
+    let (mut img, w, h) = load_jpeg(std::io::Cursor::new(&data[start..]), min)?;
+    // The preview of most raw files has no orientation of its own.
+    let o = tiff_orientation(&data);
+    if let Some(o) = o.filter(|_| (img.width() >= img.height()) == (w >= h)) {
+        img.apply_orientation(o);
+        let (w, h) = oriented(w, h, Some(o));
+        return Some((img, w, h));
+    }
+    Some((img, w, h))
+}
+
+/// Next JPEG start (FF D8 FF).
+fn memchr_soi(b: &[u8]) -> Option<usize> {
+    b.windows(3).position(|w| w == [0xFF, 0xD8, 0xFF])
+}
+
+/// The orientation tag (0x0112) of the first directory of a TIFF-based raw
+/// file (NEF, CR2, ARW, DNG, ORF, PEF…).
+fn tiff_orientation(d: &[u8]) -> Option<image::metadata::Orientation> {
+    let le = match d.get(0..2)? {
+        b"II" => true,
+        b"MM" => false,
+        _ => return None,
+    };
+    let u16_at = |i: usize| -> Option<u16> {
+        let b: [u8; 2] = d.get(i..i + 2)?.try_into().ok()?;
+        Some(if le {
+            u16::from_le_bytes(b)
+        } else {
+            u16::from_be_bytes(b)
+        })
+    };
+    let u32_at = |i: usize| -> Option<u32> {
+        let b: [u8; 4] = d.get(i..i + 4)?.try_into().ok()?;
+        Some(if le {
+            u32::from_le_bytes(b)
+        } else {
+            u32::from_be_bytes(b)
+        })
+    };
+    let ifd = u32_at(4)? as usize;
+    let n = u16_at(ifd)? as usize;
+    (0..n.min(512)).find_map(|k| {
+        let e = ifd + 2 + 12 * k;
+        (u16_at(e)? == 0x0112)
+            .then(|| u16_at(e + 8))
+            .flatten()
+            .and_then(|v| image::metadata::Orientation::from_exif(v as u8))
+            .filter(|o| *o != image::metadata::Orientation::NoTransforms)
+    })
+}
+
+/// An installed program that turns HEIF into JPEG: libheif's `heif-dec`
+/// (or the older `heif-convert`), or ImageMagick.
+pub fn heif_tool() -> Option<&'static str> {
+    static TOOL: std::sync::OnceLock<Option<&'static str>> = std::sync::OnceLock::new();
+    *TOOL.get_or_init(|| {
+        ["heif-dec", "heif-convert", "magick"]
+            .into_iter()
+            .find(|t| {
+                std::process::Command::new(t)
+                    .arg(if *t == "magick" {
+                        "-version"
+                    } else {
+                        "--version"
+                    })
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .status()
+                    .is_ok()
+            })
+    })
+}
+
+/// HEIF through the external tool (a temporary JPEG, deleted at once).
+fn load_heif(path: &Path, min: u16) -> Option<(DynamicImage, u32, u32)> {
+    let tool = heif_tool()?;
+    static N: AtomicU64 = AtomicU64::new(0);
+    let out = std::env::temp_dir().join(format!(
+        "gemello-heif-{}-{}.jpg",
+        std::process::id(),
+        N.fetch_add(1, Ordering::Relaxed)
+    ));
+    let mut cmd = std::process::Command::new(tool);
+    match tool {
+        "magick" => cmd.arg(path).arg(&out),
+        _ => cmd.arg("-q").arg("90").arg(path).arg(&out),
+    };
+    let ok = cmd
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success());
+    let res = ok
+        .then(|| std::fs::File::open(&out).ok())
+        .flatten()
+        .and_then(|f| load_jpeg(BufReader::new(f), min));
+    let _ = std::fs::remove_file(&out);
+    res
+}
+
 /// Perceptual fingerprint of the picture at `path`.
 pub fn fingerprint(path: &Path) -> Option<Fingerprint> {
     let (img, width, height) = load_small(path, 64)?;
@@ -382,6 +717,8 @@ pub struct SimilarPhoto {
     pub path: String,
     pub volume: String,
     pub online: bool,
+    /// On another machine (its agent acts on it).
+    pub remote: bool,
     pub size: u64,
     pub mtime: i64,
     pub width: u32,
@@ -514,6 +851,7 @@ pub fn groups(index: &Index, distance: u32, limit: usize) -> Result<SimilarRepor
                 path: loc.path,
                 volume: volumes.get(&p.volume_id).cloned().unwrap_or_default(),
                 online: loc.online,
+                remote: loc.remote,
                 size: p.size as u64,
                 mtime: p.mtime,
                 width: p.width,
@@ -610,6 +948,84 @@ mod tests {
                 image::Rgb([v, v / 2 + 40, 200 - v / 2])
             }
         }))
+    }
+
+    #[test]
+    fn agents_fingerprint_their_own_pictures() {
+        use crate::scan::{self, ScanOptions, ScanProgress};
+        let dir = tempfile::tempdir().unwrap();
+        let pic = dir.path().join("a.jpg");
+        photo(800, 600).save(&pic).unwrap();
+        let mut idx = Index::open_in_memory().unwrap();
+        scan::scan(
+            &mut idx,
+            dir.path(),
+            &ScanOptions::default(),
+            &ScanProgress::default(),
+        )
+        .unwrap();
+        let id: i64 = idx
+            .conn
+            .query_row("SELECT id FROM entries WHERE kind = 0", [], |r| r.get(0))
+            .unwrap();
+        let got = pictures_of(&idx, &[id, 999_999], 0).unwrap();
+        let mine = got.iter().find(|p| p.remote_id == id).unwrap();
+        let fp = mine.fingerprint.unwrap();
+        assert_eq!((fp.width, fp.height), (800, 600));
+        assert!(fp.phash.is_some());
+        assert!(
+            got.iter()
+                .any(|p| p.remote_id == 999_999 && p.error.is_some())
+        );
+        let thumb = pictures_of(&idx, &[id], 100).unwrap();
+        assert!(thumb[0].thumbnail.as_ref().is_some_and(|t| !t.is_empty()));
+        // Changed since indexed: refused.
+        photo(400, 300).save(&pic).unwrap();
+        let got = pictures_of(&idx, &[id], 0).unwrap();
+        assert!(got[0].error.is_some() && got[0].fingerprint.is_none());
+    }
+
+    #[test]
+    fn raw_files_through_their_preview() {
+        let dir = tempfile::tempdir().unwrap();
+        let big = photo(1600, 1200);
+        let jpg = dir.path().join("p.jpg");
+        big.save(&jpg).unwrap();
+        let preview = std::fs::read(&jpg).unwrap();
+        // A small thumbnail first, then the full preview, after a TIFF
+        // header whose first directory says "rotate 90° clockwise".
+        let mut thumb = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new(&mut thumb)
+            .encode_image(&big.resize(160, 120, FilterType::Triangle).to_rgb8())
+            .unwrap();
+        let mut raw = b"II*\0".to_vec();
+        raw.extend(8u32.to_le_bytes());
+        raw.extend(1u16.to_le_bytes());
+        raw.extend(0x0112u16.to_le_bytes());
+        raw.extend(3u16.to_le_bytes());
+        raw.extend(1u32.to_le_bytes());
+        raw.extend(6u16.to_le_bytes());
+        raw.extend([0, 0]);
+        raw.extend(0u32.to_le_bytes());
+        raw.extend(vec![0x55; 4096]); // raw sensor data
+        raw.extend(&thumb);
+        raw.extend(vec![0x55; 4096]);
+        raw.extend(&preview);
+        let nef = dir.path().join("p.NEF");
+        std::fs::write(&nef, &raw).unwrap();
+
+        let f = fingerprint(&nef).unwrap();
+        assert_eq!(
+            (f.width, f.height),
+            (1200, 1600),
+            "the camera's orientation"
+        );
+        // The same picture as the JPEG, turned.
+        let turned = dir.path().join("turned.jpg");
+        big.rotate90().save(&turned).unwrap();
+        let g = fingerprint(&turned).unwrap();
+        assert!((f.phash.unwrap() ^ g.phash.unwrap()).count_ones() <= DEFAULT_DISTANCE);
+        assert!(thumbnail(&nef, 200).is_some());
     }
 
     #[test]

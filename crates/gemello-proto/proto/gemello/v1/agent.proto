@@ -19,6 +19,9 @@ service Agent {
   // Computes digests of indexed files (by agent entry id), for duplicates
   // across machines. Digests are also stored in the agent's index.
   rpc Hash(HashRequest) returns (HashResponse);
+  // Perceptual fingerprints of pictures (similar photos), or small JPEGs of
+  // them, made on the agent's machine. Since 0.1.12.
+  rpc Pictures(PicturesRequest) returns (PicturesResponse);
   // Runs one plan operation on this machine (quarantine, hard link,
   // restore, unlink, purge, digests). JSON-encoded gemello_core
   // ActRequest / Outcome. Refused unless the agent runs --allow-actions.
@@ -119,6 +122,27 @@ message HashResult {
 
 message HashResponse {
   repeated HashResult results = 1;
+}
+
+message PicturesRequest {
+  repeated int64 ids = 1;
+  // 0: fingerprints; otherwise JPEGs of at most this many pixels (few ids).
+  uint32 thumbnail = 2;
+}
+
+message Picture {
+  int64 id = 1;
+  // Absent when the picture cannot be decoded (width and height 0 too).
+  optional fixed64 phash = 2;
+  uint32 width = 3;
+  uint32 height = 4;
+  bytes thumbnail = 5;
+  // Set when the file is missing, changed since indexed, or unreadable.
+  string error = 6;
+}
+
+message PicturesResponse {
+  repeated Picture results = 1;
 }
 
 message ActMessage {

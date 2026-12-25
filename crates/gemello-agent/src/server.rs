@@ -338,6 +338,41 @@ impl agent_server::Agent for Service {
         }))
     }
 
+    async fn pictures(
+        &self,
+        req: Request<v1::PicturesRequest>,
+    ) -> Result<Response<v1::PicturesResponse>, Status> {
+        self.authorize(&req)?;
+        let v1::PicturesRequest { ids, thumbnail } = req.into_inner();
+        let most = if thumbnail > 0 { 8 } else { 1000 };
+        if ids.len() > most {
+            return Err(Status::invalid_argument(format!(
+                "at most {most} ids per request"
+            )));
+        }
+        let path = self.cfg.index.clone();
+        let results = tokio::task::spawn_blocking(move || {
+            let idx = Index::open(&path)?;
+            gemello_core::similar::pictures_of(&idx, &ids, thumbnail.min(2048))
+        })
+        .await
+        .map_err(|e| Status::internal(e.to_string()))?
+        .map_err(|e| Status::internal(e.to_string()))?;
+        Ok(Response::new(v1::PicturesResponse {
+            results: results
+                .into_iter()
+                .map(|r| v1::Picture {
+                    id: r.remote_id,
+                    phash: r.fingerprint.and_then(|f| f.phash),
+                    width: r.fingerprint.map_or(0, |f| f.width),
+                    height: r.fingerprint.map_or(0, |f| f.height),
+                    thumbnail: r.thumbnail.unwrap_or_default(),
+                    error: r.error.unwrap_or_default(),
+                })
+                .collect(),
+        }))
+    }
+
     async fn act(&self, req: Request<v1::ActMessage>) -> Result<Response<v1::ActMessage>, Status> {
         let peer = self.authorize(&req)?;
         if !self.cfg.allow_actions {

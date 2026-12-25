@@ -456,7 +456,9 @@ Testé de bout en bout (M2+) : amorçage, mise à jour 0.1.0 → 0.1.1 depuis l'
 - Vignettes JPEG (320 px) mises en cache dans `<data>/thumbs/`, aussi utilisées par les cartes de doublons.
 - CLI `gemello similar [--distance 0-7]`, API `/api/similar`, `/api/similar/scan`, `/api/thumb/{id}`, page *Photos similaires* avec curseur de tolérance.
 - Testé : 12 fonds d'écran (2560×1600 à 9600×6000) et leurs variantes : réduits au tiers en qualité 55 (Δ 0-2), PNG éclairci (Δ 0), photo tournée avec orientation EXIF (Δ 0), copie exacte exclue ; aucun faux positif.
-- Limites : photos des agents distants pas encore analysées ; HEIC/RAW non décodés.
+- **RAW d'appareil** (NEF, NRW, CR2, CR3, ARW, SRF, SR2, DNG, ORF, RW2, RAF, PEF, SRW, X3F, 3FR, IIQ, ERF, KDC, MRW) : lus par le **plus grand JPEG d'aperçu** qu'ils contiennent (en général pleine taille : ce que l'appareil montrait), orientation prise dans l'en-tête TIFF du fichier quand l'aperçu n'en a pas. Un RAW et le JPEG tiré de la même prise se retrouvent ainsi dans le même groupe.
+- **HEIC/HEIF** (iPhone) : convertis par un outil installé sur la machine (`heif-dec` ou `heif-convert` de libheif, sinon `magick`) vers un JPEG temporaire ; sans outil, ces fichiers ne sont pas proposés à l'analyse.
+- **Photos des agents** : le hub demande les empreintes à l'agent qui possède les fichiers (RPC `Pictures`, par lots de 500 au plus, 1 000 côté agent ; l'agent vérifie taille et date avant de décoder), et les vignettes de même (8 au plus par appel, en cache côté hub avec la date du fichier). Un agent plus ancien que 0.1.12 ne répond pas : ses photos sont redemandées à l'analyse suivante. Trier › Photos propose les groupes situés sur un agent (l'agent agit sur ses fichiers).
 
 ## 16. Découverte sur le réseau local
 

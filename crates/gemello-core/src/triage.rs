@@ -174,7 +174,7 @@ pub fn queue(
             let Some(best) = g.photos.iter().find(|p| p.best).or(g.photos.first()) else {
                 continue;
             };
-            if !wanted(&id) || g.photos.iter().any(|p| !p.online) {
+            if !wanted(&id) || g.photos.iter().any(|p| !(p.online || p.remote)) {
                 continue;
             }
             scanned += 1;

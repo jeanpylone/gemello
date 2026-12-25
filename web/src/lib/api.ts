@@ -24,6 +24,8 @@ export type SimilarPhoto = {
 	path: string;
 	volume: string;
 	online: boolean;
+	/** On another machine (its agent acts on it). */
+	remote: boolean;
 	size: number;
 	mtime: number;
 	width: number;

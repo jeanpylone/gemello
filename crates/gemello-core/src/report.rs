@@ -935,6 +935,26 @@ pub fn image_path(index: &Index, entry_id: i64) -> Result<Option<std::path::Path
     const IMAGES: &[&str] = &[
         "jpg", "jpeg", "png", "gif", "webp", "avif", "bmp", "svg", "tif", "tiff",
     ];
+    path_of_kind(index, entry_id, &|ext| IMAGES.contains(&ext))
+}
+
+/// Local path of a picture a thumbnail can be made of (camera raw and HEIF
+/// included), if reachable.
+pub fn picture_path(
+    index: &Index,
+    entry_id: i64,
+) -> Result<Option<std::path::PathBuf>, IndexError> {
+    use crate::similar::{EXTENSIONS, HEIF, RAW};
+    path_of_kind(index, entry_id, &|ext| {
+        EXTENSIONS.contains(&ext) || RAW.contains(&ext) || HEIF.contains(&ext)
+    })
+}
+
+fn path_of_kind(
+    index: &Index,
+    entry_id: i64,
+    wanted: &dyn Fn(&str) -> bool,
+) -> Result<Option<std::path::PathBuf>, IndexError> {
     let row: Option<(i64, i64, Vec<u8>, i64)> = index
         .conn
         .query_row(
@@ -951,7 +971,7 @@ pub fn image_path(index: &Index, entry_id: i64) -> Result<Option<std::path::Path
         .next()
         .unwrap_or("")
         .to_lowercase();
-    if !IMAGES.contains(&ext.as_str()) || size > 200 << 20 {
+    if !wanted(&ext) || size > 200 << 20 {
         return Ok(None);
     }
     let rel = PathResolver::new(index).child(parent, &name)?;

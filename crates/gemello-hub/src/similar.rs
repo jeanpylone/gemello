@@ -72,17 +72,47 @@ pub(crate) async fn scan(State(s): State<AppState>) -> Response {
     std::thread::spawn(move || {
         BUSY.store(true, Ordering::SeqCst);
         let res = (|| -> Result<usize, gemello_core::index::IndexError> {
-            let jobs = {
+            let (jobs, remote_jobs) = {
                 let idx = state.index.get()?;
-                similar::pending(&idx)?
+                (similar::pending(&idx)?, similar::pending_remote(&idx)?)
             };
-            progress.total.store(jobs.len() as u64, Ordering::Relaxed);
+            // Pictures of other machines: fingerprinted by their agent.
+            let remote = if remote_jobs.is_empty() {
+                None
+            } else {
+                gemello_agent::client::RemoteHashers::new(&state.index_path)
+                    .map_err(|e| tracing::warn!("agents: {e:#}"))
+                    .ok()
+                    .flatten()
+            };
+            let remote_jobs = if remote.is_some() {
+                remote_jobs
+            } else {
+                Vec::new()
+            };
+            progress
+                .total
+                .store((jobs.len() + remote_jobs.len()) as u64, Ordering::Relaxed);
             for chunk in jobs.chunks(128) {
                 let results = similar::fingerprint_all(chunk, &progress);
                 let mut idx = state.index.get()?;
                 similar::store(&mut idx, &results)?;
             }
-            Ok(jobs.len())
+            let mut failed = 0;
+            if let Some(r) = &remote {
+                for chunk in remote_jobs.chunks(500) {
+                    let (results, f) = similar::fingerprint_remote(chunk, r, &progress);
+                    failed += f;
+                    let mut idx = state.index.get()?;
+                    similar::store(&mut idx, &results)?;
+                }
+            }
+            if failed > 0 {
+                tracing::info!(
+                    "{failed} pictures of other machines not fingerprinted (agent unreachable, older than 0.1.12, or files changed)"
+                );
+            }
+            Ok(jobs.len() + remote_jobs.len() - failed)
         })();
         match res {
             Ok(n) => tracing::info!("{n} pictures fingerprinted"),
@@ -114,9 +144,38 @@ pub(crate) async fn thumb(
         .unwrap_or(std::path::Path::new("."))
         .join("thumbs");
     let res = tokio::task::spawn_blocking(move || -> Option<Vec<u8>> {
-        let path = {
+        let (path, remote) = {
             let idx = s.index.get().ok()?;
-            report::image_path(&idx, id).ok().flatten()?
+            (
+                report::picture_path(&idx, id).ok().flatten(),
+                similar::remote_picture(&idx, id).ok().flatten(),
+            )
+        };
+        let Some(path) = path else {
+            // On another machine: made by its agent.
+            let (volume, remote_id, mtime) = remote?;
+            let cached = cache_dir.join(format!("{id}-r{mtime}.jpg"));
+            if !large && let Ok(bytes) = std::fs::read(&cached) {
+                return Some(bytes);
+            }
+            let agents = gemello_agent::client::RemoteHashers::new(&s.index_path).ok()??;
+            let bytes = std::thread::scope(|t| {
+                t.spawn(|| {
+                    use gemello_core::similar::RemotePictures;
+                    agents
+                        .pictures(volume, &[remote_id], if large { 1600 } else { 320 })
+                        .ok()?
+                        .pop()?
+                        .thumbnail
+                })
+                .join()
+                .ok()
+                .flatten()
+            })?;
+            if !large && std::fs::create_dir_all(&cache_dir).is_ok() {
+                let _ = std::fs::write(&cached, &bytes);
+            }
+            return Some(bytes);
         };
         let mtime = std::fs::metadata(&path)
             .and_then(|m| m.modified())
