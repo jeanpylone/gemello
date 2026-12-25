@@ -53,6 +53,47 @@
 	const marks = $derived(
 		rows.flatMap((r, i) => (!r.dir && r.status && r.status !== 'same' ? [i] : []))
 	);
+	/** The overview, as in Meld: one lane per side, runs of rows of the same
+	 * state merged; a side without the file shows a gap in its lane. */
+	type Run = { lane: 'l' | 'r'; cls: string; from: number; to: number };
+	const runs = $derived.by(() => {
+		const out: Run[] = [];
+		for (const lane of ['l', 'r'] as const) {
+			let run: Run | null = null;
+			rows.forEach((n, i) => {
+				let cls = '';
+				if (!n.dir && n.status && n.status !== 'same')
+					cls = (lane === 'l' ? n.left : n.right) ? n.status : 'missing';
+				if (run && run.cls === cls && run.to === i) run.to = i + 1;
+				else {
+					if (run && run.cls) out.push(run);
+					run = { lane, cls, from: i, to: i + 1 };
+				}
+			});
+			if (run && (run as Run).cls) out.push(run);
+		}
+		return out;
+	});
+	/** The part of the list in view, drawn on the overview. */
+	let view = $state({ top: 0, height: 1 });
+	function onScroll() {
+		if (!table || !table.scrollHeight) return;
+		view = {
+			top: table.scrollTop / table.scrollHeight,
+			height: Math.min(1, table.clientHeight / table.scrollHeight)
+		};
+	}
+	$effect(() => {
+		void rows.length;
+		tick().then(onScroll);
+	});
+	/** A click on the overview brings that part of the list into view. */
+	function onMap(e: MouseEvent) {
+		if (!table) return;
+		const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		const at = (e.clientY - box.top) / box.height;
+		table.scrollTop = at * table.scrollHeight - table.clientHeight / 2;
+	}
 	const differs = $derived(
 		cmp ? cmp.counts.only_a + cmp.counts.only_b + cmp.counts.changed + cmp.counts.moved : 0
 	);
@@ -281,7 +322,7 @@
 
 	<p class="hint tip">{t('compare.preview_hint')}</p>
 	<div class={['meld', shown && 'split']}>
-		<div class="card table" bind:this={table}>
+		<div class="card table" bind:this={table} onscroll={onScroll}>
 			{#each rows as n, i (n.path + (n.left ? 'l' : '') + (n.right ? 'r' : ''))}
 				<div class={['line', i === current && 'cur']} data-row={i} title={title(n)}>
 					{@render cell(n, n.left, n.right, 'l', i)}
@@ -305,16 +346,16 @@
 				<p class="hint pad">{t('compare.too_many', { n: count(MAX_ROWS) })}</p>
 			{/if}
 		</div>
-		<div class="map" aria-hidden="true">
-			{#each marks as m (m)}
-				<button
-					tabindex="-1"
-					class={['mark', rows[m].status]}
-					style:top="{(m / Math.max(rows.length, 1)) * 100}%"
-					aria-label={title(rows[m])}
-					onclick={() => jump(m)}
-				></button>
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div class="map" aria-hidden="true" onclick={onMap}>
+			{#each runs as m (m.lane + m.from)}
+				<span
+					class={['mark', m.lane, m.cls]}
+					style:top="{(m.from / Math.max(rows.length, 1)) * 100}%"
+					style:height="max(2px, {((m.to - m.from) / Math.max(rows.length, 1)) * 100}%)"
+				></span>
 			{/each}
+			<span class="view" style:top="{view.top * 100}%" style:height="{view.height * 100}%"></span>
 		</div>
 	</div>
 	{#if shown}
@@ -425,7 +466,7 @@
 	}
 	.meld {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 12px;
+		grid-template-columns: minmax(0, 1fr) 22px;
 		gap: 6px;
 	}
 	.table {
@@ -439,16 +480,34 @@
 		border-radius: 4px;
 		max-height: calc(100vh - 220px);
 	}
+	.map {
+		cursor: pointer;
+		overflow: hidden;
+	}
 	.mark {
+		position: absolute;
+		width: calc(50% - 3px);
+		background: var(--accent);
+		pointer-events: none;
+	}
+	.mark.l {
+		left: 2px;
+	}
+	.mark.r {
+		right: 2px;
+	}
+	.mark.missing {
+		background: none;
+	}
+	.view {
 		position: absolute;
 		left: 0;
 		right: 0;
-		height: 4px;
-		padding: 0;
-		border: 0;
-		border-radius: 0;
-		background: var(--accent);
-		cursor: pointer;
+		border: 1px solid var(--text);
+		border-radius: 3px;
+		background: color-mix(in srgb, var(--text) 8%, transparent);
+		opacity: 0.5;
+		pointer-events: none;
 	}
 	.mark.only_a,
 	.mark.only_b {
