@@ -133,6 +133,7 @@ pub struct PlanSummary {
 // ---------------------------------------------------------------------------
 // Building
 
+#[derive(Clone)]
 pub(crate) struct Member {
     pub(crate) entry_id: i64,
     pub(crate) volume_id: i64,

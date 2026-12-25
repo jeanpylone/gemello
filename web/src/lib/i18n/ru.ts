@@ -967,6 +967,56 @@ const messages: Messages = {
 	'local.saved': 'Сохранено: дубликаты анализируются заново.',
 	'local.summary_min': 'файлы меньше {size} исключены',
 	'local.summary_ignore': 'игнорируются: {names}',
-	'local.unit': 'Единица'
+	'local.unit': 'Единица',
+	'nav.triage': 'Разбор',
+	'triage.title': 'Разбор',
+	'triage.intro':
+		'По одному решению за раз, сначала самый большой выигрыш: папки, потом файлы. Gemello предлагает копию, которую стоит оставить, и объясняет почему; одна клавиша решает, и появляется следующая группа.',
+	'triage.all': 'Всё',
+	'triage.folders': 'Папки',
+	'triage.files': 'Файлы',
+	'triage.min': 'Не меньше {size}',
+	'triage.any_size': 'Любой размер',
+	'triage.system': 'Папки приложений и скрытые',
+	'triage.planned': 'решено: {done} · запланировано: {size}',
+	'triage.left': {
+		one: 'осталась примерно {n} группа',
+		few: 'осталось примерно {n} группы',
+		many: 'осталось примерно {n} групп',
+		other: 'осталось примерно {n} группы'
+	},
+	'triage.copies': { one: '{n} копия', few: '{n} копии', many: '{n} копий', other: '{n} копии' },
+	'triage.files_in': { one: '{n} файл', few: '{n} файла', many: '{n} файлов', other: '{n} файла' },
+	'triage.each': 'по {size}',
+	'triage.identical': 'идентичны',
+	'triage.reorganised': 'те же файлы, разложенные иначе',
+	'triage.gain': 'освободится {size}',
+	'triage.keep': 'Остаётся',
+	'triage.remove': 'К удалению',
+	'triage.left_alone': 'Оставлена как есть',
+	'triage.modified': 'Изменена',
+	'triage.disk': 'Диск',
+	'triage.rules': 'Изменить правила',
+	'triage.pick_hint': 'Щёлкните копию или нажмите её номер, чтобы оставить её вместо предложенной.',
+	'triage.accept': 'Принять',
+	'triage.keep_this': 'оставить эту',
+	'triage.later': 'Позже',
+	'triage.not_dup': 'Не дубликат',
+	'triage.undo': 'Отменить',
+	'triage.loading': 'Ищем следующие группы…',
+	'triage.empty': 'С этими фильтрами разбирать больше нечего.',
+	'triage.empty_hint':
+		'Отложенные группы вернутся в следующий раз. В корзине — то, что вы приняли.',
+	'triage.dismissed': {
+		one: '{n} группа отмечена как не дубликат',
+		few: '{n} группы отмечены как не дубликаты',
+		many: '{n} групп отмечены как не дубликаты',
+		other: '{n} группы отмечены как не дубликаты'
+	},
+	'triage.restore': 'Вернуть их в очередь',
+	'triage.marked':
+		'Отмечено как не дубликат: группа уходит из очереди и из объёма, который можно освободить.',
+	'triage.undone': 'Отменено.',
+	'triage.open_cart': 'Открыть корзину'
 };
 export default messages;

@@ -825,6 +825,50 @@ const messages: Messages = {
 	'local.saved': 'Gespeichert: Duplikate werden neu analysiert.',
 	'local.summary_min': 'Dateien unter {size} ausgelassen',
 	'local.summary_ignore': 'ignoriert: {names}',
-	'local.unit': 'Einheit'
+	'local.unit': 'Einheit',
+	'nav.triage': 'Sichten',
+	'triage.title': 'Sichten',
+	'triage.intro':
+		'Eine Entscheidung nach der anderen, der größte Gewinn zuerst: erst Ordner, dann Dateien. Gemello schlägt die zu behaltende Kopie vor und sagt, warum; eine Taste entscheidet, die nächste Gruppe kommt.',
+	'triage.all': 'Alles',
+	'triage.folders': 'Ordner',
+	'triage.files': 'Dateien',
+	'triage.min': 'Mindestens {size}',
+	'triage.any_size': 'Jede Größe',
+	'triage.system': 'Anwendungs- und versteckte Ordner',
+	'triage.planned': '{done} entschieden · {size} geplant',
+	'triage.left': { one: 'noch etwa {n} Gruppe', other: 'noch etwa {n} Gruppen' },
+	'triage.copies': { one: '{n} Kopie', other: '{n} Kopien' },
+	'triage.files_in': { one: '{n} Datei', other: '{n} Dateien' },
+	'triage.each': 'je {size}',
+	'triage.identical': 'identisch',
+	'triage.reorganised': 'dieselben Dateien, anders geordnet',
+	'triage.gain': '{size} freizugeben',
+	'triage.keep': 'Behalten',
+	'triage.remove': 'Zu entfernen',
+	'triage.left_alone': 'Unverändert gelassen',
+	'triage.modified': 'Geändert',
+	'triage.disk': 'Laufwerk',
+	'triage.rules': 'Regeln ändern',
+	'triage.pick_hint':
+		'Klicken Sie auf eine Kopie oder drücken Sie ihre Nummer, um stattdessen diese zu behalten.',
+	'triage.accept': 'Annehmen',
+	'triage.keep_this': 'diese behalten',
+	'triage.later': 'Später',
+	'triage.not_dup': 'Kein Duplikat',
+	'triage.undo': 'Rückgängig',
+	'triage.loading': 'Suche nach den nächsten Gruppen…',
+	'triage.empty': 'Mit diesen Filtern gibt es nichts mehr zu sichten.',
+	'triage.empty_hint':
+		'Zurückgestellte Gruppen kommen beim nächsten Mal wieder. Im Warenkorb liegt, was Sie angenommen haben.',
+	'triage.dismissed': {
+		one: '{n} Gruppe als kein Duplikat markiert',
+		other: '{n} Gruppen als keine Duplikate markiert'
+	},
+	'triage.restore': 'Wieder in die Warteschlange stellen',
+	'triage.marked':
+		'Als kein Duplikat markiert: Die Gruppe verlässt die Warteschlange und den freigebbaren Betrag.',
+	'triage.undone': 'Rückgängig gemacht.',
+	'triage.open_cart': 'Warenkorb öffnen'
 };
 export default messages;

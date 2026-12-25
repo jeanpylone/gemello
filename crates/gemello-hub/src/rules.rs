@@ -107,7 +107,7 @@ fn candidates(
 
 /// Twin folders proposed on the home page (the default filter of the
 /// twins page: shared cache).
-fn twins(
+pub(crate) fn twins(
     results: &crate::results::Results,
     idx: &gemello_core::Index,
 ) -> Result<std::sync::Arc<Vec<gemello_core::twins::TwinGroup>>, gemello_core::index::IndexError> {
@@ -185,12 +185,12 @@ pub async fn add_recommendation(
         let mut refused = REFUSED.lock().unwrap_or_else(|e| e.into_inner());
         for &i in &r.refused {
             match &all[i] {
-                cart::Addition::Files { hash } => {
+                cart::Addition::Files { hash, .. } => {
                     if let Some(h) = gemello_core::util::from_hex(hash) {
                         refused.hashes.insert(h);
                     }
                 }
-                cart::Addition::Folders { entries } => refused.entries.extend(entries),
+                cart::Addition::Folders { entries, .. } => refused.entries.extend(entries),
                 cart::Addition::Included { dir, .. } => {
                     refused.entries.insert(*dir);
                 }

@@ -1,0 +1,237 @@
+//! The triage queue: one decision at a time, biggest gain first, folders
+//! before files.
+//!
+//! Each item comes with what the cart would do (the copy kept and why, the
+//! copies removed); accepting it adds it to the cart as proposed or with
+//! another copy kept. "Not a duplicate" is remembered by content
+//! ([`dismiss`]): the group leaves the queue, the recommendations and the
+//! reclaimable figure (its copies count as wanted).
+
+use std::collections::HashSet;
+
+use rusqlite::{OptionalExtension, params};
+use serde::Serialize;
+
+use crate::cart::{Added, Addition, Proposer};
+use crate::dupes;
+use crate::index::{Index, IndexError};
+use crate::plan::EditError;
+use crate::twins::{TwinGroup, TwinKind};
+use crate::util::{hex, now_secs};
+
+/// Groups scanned per call at most (most are skipped when the cart already
+/// covers them).
+const MAX_SCANNED: usize = 5_000;
+
+/// The key of a group of identical files.
+pub fn files_key(hash: &str) -> String {
+    format!("files:{hash}")
+}
+
+/// The key of a group of twin folders: their content digest.
+pub fn folders_key(index: &Index, entry: i64) -> Result<Option<String>, IndexError> {
+    Ok(index
+        .conn
+        .query_row(
+            "SELECT content_h FROM dir_digests WHERE entry_id = ?1",
+            [entry],
+            |r| r.get::<_, Vec<u8>>(0),
+        )
+        .optional()?
+        .map(|h| format!("folders:{}", hex(&h))))
+}
+
+/// "Not a duplicate": the group leaves the queue, the recommendations and
+/// the reclaimable figure.
+pub fn dismiss(index: &Index, key: &str) -> Result<(), IndexError> {
+    index.conn.execute(
+        "INSERT OR REPLACE INTO dismissed (key, added) VALUES (?1, ?2)",
+        params![key, now_secs()],
+    )?;
+    index.rules_changed()?;
+    Ok(())
+}
+
+/// Undoes [`dismiss`] (`*`: for every group).
+pub fn undismiss(index: &Index, key: &str) -> Result<(), IndexError> {
+    if key == "*" {
+        index.conn.execute("DELETE FROM dismissed", [])?;
+    } else {
+        index
+            .conn
+            .execute("DELETE FROM dismissed WHERE key = ?1", [key])?;
+    }
+    index.rules_changed()?;
+    Ok(())
+}
+
+pub fn dismissed(index: &Index) -> Result<HashSet<String>, IndexError> {
+    Ok(index
+        .conn
+        .prepare("SELECT key FROM dismissed")?
+        .query_map([], |r| r.get(0))?
+        .collect::<Result<_, _>>()?)
+}
+
+/// What the queue holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Which {
+    All,
+    Folders,
+    Files,
+}
+
+#[derive(Debug, Clone)]
+pub struct QueueOptions {
+    pub which: Which,
+    /// Smallest copy considered (bytes).
+    pub min_size: u64,
+    pub limit: usize,
+    /// Items put off for later ("S"), by id.
+    pub skip: HashSet<String>,
+    /// Also groups whose copies are all inside applications or hidden
+    /// folders (game runtimes, caches: rarely worth a decision).
+    pub system: bool,
+}
+
+/// Every copy inside an application or a hidden folder.
+fn all_system(a: &Added) -> bool {
+    a.keep
+        .iter()
+        .chain(&a.remove)
+        .chain(&a.others)
+        .all(|c| crate::alerts::is_system_path(&c.path))
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Item {
+    /// [`files_key`] or [`folders_key`].
+    pub id: String,
+    /// `folders` or `files`.
+    pub kind: &'static str,
+    /// What to send to the cart (with `keep` to keep another copy).
+    pub addition: Addition,
+    /// Size of one copy.
+    pub size: u64,
+    /// Files in one copy (1 for a file).
+    pub files: u64,
+    /// Folders only: same names and layout (otherwise the same files,
+    /// organised differently).
+    pub identical: bool,
+    /// What the cart would do.
+    pub proposal: Added,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Queue {
+    pub items: Vec<Item>,
+    /// Groups still to look at, roughly (before the cart and skips).
+    pub total: usize,
+    /// Groups said not to be duplicates.
+    pub dismissed: usize,
+}
+
+/// The next items, biggest gain first: twin folders (`twins`, from the
+/// analysis), then identical files.
+pub fn queue(index: &Index, twins: &[TwinGroup], o: &QueueOptions) -> Result<Queue, EditError> {
+    let dismissed = dismissed(index)?;
+    let mut proposer = Proposer::new(index)?;
+    let mut items = Vec::new();
+    let mut total = 0;
+    let mut scanned = 0;
+    let wanted = |id: &str| !dismissed.contains(id) && !o.skip.contains(id);
+
+    if o.which != Which::Files {
+        let mut groups: Vec<&TwinGroup> = twins.iter().filter(|g| g.bytes >= o.min_size).collect();
+        groups.sort_by_key(|g| std::cmp::Reverse(g.reclaimable));
+        total += groups.len();
+        for g in groups {
+            if items.len() >= o.limit || scanned >= MAX_SCANNED {
+                break;
+            }
+            let Some(first) = g.dirs.first() else {
+                continue;
+            };
+            let Some(id) = folders_key(index, first.entry_id)? else {
+                continue;
+            };
+            if !wanted(&id) {
+                continue;
+            }
+            scanned += 1;
+            let addition = Addition::Folders {
+                entries: g.dirs.iter().map(|d| d.entry_id).collect(),
+                keep: None,
+            };
+            let proposal = proposer.propose(index, &addition)?;
+            if proposal.added && (o.system || !all_system(&proposal)) {
+                items.push(Item {
+                    id,
+                    kind: "folders",
+                    addition,
+                    size: g.bytes,
+                    files: g.files,
+                    identical: g.kind == TwinKind::Identical,
+                    proposal,
+                });
+            }
+        }
+    }
+
+    if o.which != Which::Folders {
+        let mut offset = 0;
+        loop {
+            let page = dupes::duplicates_page(index, o.min_size, offset, 200)?;
+            if offset == 0 {
+                total += page.total;
+            }
+            if page.items.is_empty() || items.len() >= o.limit || scanned >= MAX_SCANNED {
+                break;
+            }
+            offset += page.items.len();
+            for g in page.items {
+                if items.len() >= o.limit || scanned >= MAX_SCANNED {
+                    break;
+                }
+                let id = files_key(&g.hash);
+                if !wanted(&id) {
+                    continue;
+                }
+                scanned += 1;
+                let addition = Addition::Files {
+                    hash: g.hash.clone(),
+                    keep: None,
+                };
+                let proposal = proposer.propose(index, &addition)?;
+                if proposal.added && (o.system || !all_system(&proposal)) {
+                    items.push(Item {
+                        id,
+                        kind: "files",
+                        addition,
+                        size: g.size,
+                        files: 1,
+                        identical: true,
+                        proposal,
+                    });
+                }
+            }
+        }
+    }
+    // Disk names, for the comparison.
+    let names: std::collections::HashMap<i64, String> = index
+        .volumes()?
+        .into_iter()
+        .map(|v| (v.id, v.display_name()))
+        .collect();
+    for i in &mut items {
+        let p = &mut i.proposal;
+        for c in p.keep.iter_mut().chain(&mut p.remove).chain(&mut p.others) {
+            c.volume = names.get(&c.volume_id).cloned().unwrap_or_default();
+        }
+    }
+    Ok(Queue {
+        items,
+        total: total.saturating_sub(dismissed.len()),
+        dismissed: dismissed.len(),
+    })
+}

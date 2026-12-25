@@ -10,7 +10,7 @@ use crate::util::now_secs;
 use crate::volume::VolumeId;
 
 /// Current schema version, stored in `PRAGMA user_version`.
-pub const SCHEMA_VERSION: i32 = 11;
+pub const SCHEMA_VERSION: i32 = 12;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -160,7 +160,10 @@ impl Index {
                     conn.execute_batch(section("-- v10:", Some("-- v11:")))?;
                 }
                 if v < 11 {
-                    conn.execute_batch(section("-- v11:", None))?;
+                    conn.execute_batch(section("-- v11:", Some("-- v12:")))?;
+                }
+                if v < 12 {
+                    conn.execute_batch(section("-- v12:", None))?;
                 }
                 // Only when migrating: a write here would make every opening
                 // wait for (and time out behind) long writers such as hashing.
@@ -489,7 +492,7 @@ mod tests {
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(tables, 16);
+        assert_eq!(tables, 17);
     }
 
     #[test]

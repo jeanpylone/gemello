@@ -10,6 +10,7 @@ import home from './en/home.ts';
 import plans from './en/plans.ts';
 import similar from './en/similar.ts';
 import tools from './en/tools.ts';
+import triage from './en/triage.ts';
 
 const en = {
 	...common,
@@ -20,7 +21,8 @@ const en = {
 	...home,
 	...plans,
 	...similar,
-	...tools
+	...tools,
+	...triage
 };
 
 export type Key = keyof typeof en;

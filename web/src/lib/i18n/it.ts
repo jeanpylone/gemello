@@ -910,6 +910,54 @@ const messages: Messages = {
 	'local.saved': 'Salvato: i duplicati vengono rianalizzati.',
 	'local.summary_min': 'file sotto {size} esclusi',
 	'local.summary_ignore': 'ignorati: {names}',
-	'local.unit': 'Unità'
+	'local.unit': 'Unità',
+	'nav.triage': 'Revisione',
+	'triage.title': 'Revisione',
+	'triage.intro':
+		'Una decisione alla volta, prima il guadagno più grande: le cartelle, poi i file. Gemello propone la copia da conservare e dice perché; un tasto decide, arriva il gruppo successivo.',
+	'triage.all': 'Tutto',
+	'triage.folders': 'Cartelle',
+	'triage.files': 'File',
+	'triage.min': 'Almeno {size}',
+	'triage.any_size': 'Qualsiasi dimensione',
+	'triage.system': 'Cartelle di applicazioni e nascoste',
+	'triage.planned': '{done} decisi · {size} previsti',
+	'triage.left': {
+		one: 'circa {n} gruppo rimasto',
+		many: 'circa {n} di gruppi rimasti',
+		other: 'circa {n} gruppi rimasti'
+	},
+	'triage.copies': { one: '{n} copia', many: '{n} di copie', other: '{n} copie' },
+	'triage.files_in': { one: '{n} file', many: '{n} di file', other: '{n} file' },
+	'triage.each': '{size} ciascuna',
+	'triage.identical': 'contenuto identico',
+	'triage.reorganised': 'stessi file, ordinati diversamente',
+	'triage.gain': '{size} da liberare',
+	'triage.keep': 'Conservata',
+	'triage.remove': 'Da rimuovere',
+	'triage.left_alone': 'Lasciata così com’è',
+	'triage.modified': 'Modificata',
+	'triage.disk': 'Disco',
+	'triage.rules': 'Modifica le regole',
+	'triage.pick_hint':
+		'Fai clic su una copia, o premi il suo numero, per conservare quella al suo posto.',
+	'triage.accept': 'Accetta',
+	'triage.keep_this': 'conserva questa',
+	'triage.later': 'Più tardi',
+	'triage.not_dup': 'Non è un duplicato',
+	'triage.undo': 'Annulla',
+	'triage.loading': 'Ricerca dei gruppi successivi…',
+	'triage.empty': 'Non resta nulla da rivedere con questi filtri.',
+	'triage.empty_hint':
+		'I gruppi rimandati a più tardi torneranno la prossima volta. Il carrello contiene ciò che hai accettato.',
+	'triage.dismissed': {
+		one: '{n} gruppo segnato come non duplicato',
+		many: '{n} di gruppi segnati come non duplicati',
+		other: '{n} gruppi segnati come non duplicati'
+	},
+	'triage.restore': 'Rimettili in coda',
+	'triage.marked': 'Segnato come non duplicato: esce dalla coda e dallo spazio recuperabile.',
+	'triage.undone': 'Annullato.',
+	'triage.open_cart': 'Apri il carrello'
 };
 export default messages;

@@ -294,11 +294,49 @@ export type PlanSummary = {
 
 /** What the pages can put in the cart. */
 export type Addition =
-	| { kind: 'files'; hash: string }
-	| { kind: 'folders'; entries: number[] }
+	| { kind: 'files'; hash: string; keep?: number }
+	| { kind: 'folders'; entries: number[]; keep?: number }
 	| { kind: 'included'; dir: number; container: number };
 
-export type Added = { added: boolean; bytes: number; reason: string | null };
+/** A copy, as an addition keeps or removes it. */
+export type Copy = {
+	entry_id: number;
+	volume_id: number;
+	volume?: string;
+	path: string;
+	/** Nanoseconds. */
+	mtime: number;
+};
+
+export type Added = {
+	added: boolean;
+	bytes: number;
+	reason: string | null;
+	grp?: number;
+	keep?: Copy;
+	why?: KeepReason;
+	remove?: Copy[];
+	others?: Copy[];
+};
+
+/** One decision of the triage queue. */
+export type TriageItem = {
+	id: string;
+	kind: 'folders' | 'files';
+	addition: Addition;
+	size: number;
+	files: number;
+	identical: boolean;
+	proposal: Added;
+};
+export type TriageQueue = { items: TriageItem[]; total: number; dismissed: number };
+export type TriageRequest = {
+	which: 'all' | 'folders' | 'files';
+	min_size: number;
+	limit: number;
+	skip: string[];
+	system: boolean;
+};
 
 export type CartView = {
 	plan: PlanSummary | null;
@@ -642,6 +680,10 @@ export const api = {
 	cart: () => get<CartView>('/api/cart'),
 	cartAdd: async (a: Addition) => (await (await send('POST', '/api/cart', a)).json()) as Added,
 	cartRemove: (grp: number) => send('DELETE', `/api/cart/${grp}`),
+	triage: async (r: TriageRequest) =>
+		(await (await send('POST', '/api/triage', r)).json()) as TriageQueue,
+	notDuplicate: (id: string) => post('/api/triage/dismiss', { id }),
+	undoNotDuplicate: (id: string) => post('/api/triage/undismiss', { id }),
 	cartClear: () => send('DELETE', '/api/cart'),
 	cartExecute: () => post('/api/cart/execute'),
 	settings: () => get<Settings>('/api/settings'),

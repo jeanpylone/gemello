@@ -901,6 +901,54 @@ const messages: Messages = {
 	'local.saved': 'Salvo: os duplicados estão sendo analisados novamente.',
 	'local.summary_min': 'arquivos com menos de {size} excluídos',
 	'local.summary_ignore': 'ignorados: {names}',
-	'local.unit': 'Unidade'
+	'local.unit': 'Unidade',
+	'nav.triage': 'Revisar',
+	'triage.title': 'Revisar',
+	'triage.intro':
+		'Uma decisão por vez, o maior ganho primeiro: pastas, depois arquivos. Gemello propõe a cópia a manter e diz por quê; uma tecla decide, e vem o próximo grupo.',
+	'triage.all': 'Tudo',
+	'triage.folders': 'Pastas',
+	'triage.files': 'Arquivos',
+	'triage.min': 'Pelo menos {size}',
+	'triage.any_size': 'Qualquer tamanho',
+	'triage.system': 'Pastas de aplicativos e ocultas',
+	'triage.planned': '{done} decididos · {size} previstos',
+	'triage.left': {
+		one: 'resta cerca de {n} grupo',
+		many: 'restam cerca de {n} de grupos',
+		other: 'restam cerca de {n} grupos'
+	},
+	'triage.copies': { one: '{n} cópia', many: '{n} de cópias', other: '{n} cópias' },
+	'triage.files_in': { one: '{n} arquivo', many: '{n} de arquivos', other: '{n} arquivos' },
+	'triage.each': '{size} cada',
+	'triage.identical': 'conteúdo idêntico',
+	'triage.reorganised': 'mesmos arquivos, organizados de outro jeito',
+	'triage.gain': '{size} a liberar',
+	'triage.keep': 'Mantida',
+	'triage.remove': 'A remover',
+	'triage.left_alone': 'Deixada como está',
+	'triage.modified': 'Modificada',
+	'triage.disk': 'Disco',
+	'triage.rules': 'Alterar as regras',
+	'triage.pick_hint':
+		'Clique em uma cópia, ou pressione o número dela, para mantê-la em vez da proposta.',
+	'triage.accept': 'Aceitar',
+	'triage.keep_this': 'manter esta',
+	'triage.later': 'Mais tarde',
+	'triage.not_dup': 'Não é duplicata',
+	'triage.undo': 'Desfazer',
+	'triage.loading': 'Procurando os próximos grupos…',
+	'triage.empty': 'Nada mais a revisar com estes filtros.',
+	'triage.empty_hint':
+		'Os grupos adiados voltam na próxima vez. O carrinho guarda o que você aceitou.',
+	'triage.dismissed': {
+		one: '{n} grupo marcado como não duplicata',
+		many: '{n} de grupos marcados como não duplicatas',
+		other: '{n} grupos marcados como não duplicatas'
+	},
+	'triage.restore': 'Devolvê-los à fila',
+	'triage.marked': 'Marcado como não duplicata: sai da fila e do espaço recuperável.',
+	'triage.undone': 'Desfeito.',
+	'triage.open_cart': 'Abrir o carrinho'
 };
 export default messages;

@@ -1091,6 +1091,72 @@ const messages: Messages = {
 	'local.saved': 'تم الحفظ: يُعاد تحليل الملفات المكررة.',
 	'local.summary_min': 'استُبعدت الملفات الأصغر من {size}',
 	'local.summary_ignore': 'متجاهَلة: {names}',
-	'local.unit': 'الوحدة'
+	'local.unit': 'الوحدة',
+	'nav.triage': 'المراجعة',
+	'triage.title': 'المراجعة',
+	'triage.intro':
+		'قرار واحد في كل مرة، والمكسب الأكبر أولًا: المجلدات ثم الملفات. يقترح Gemello النسخة التي يُحتفظ بها ويوضح السبب؛ مفتاح واحد يحسم، وتأتي المجموعة التالية.',
+	'triage.all': 'الكل',
+	'triage.folders': 'المجلدات',
+	'triage.files': 'الملفات',
+	'triage.min': '{size} على الأقل',
+	'triage.any_size': 'أي حجم',
+	'triage.system': 'مجلدات التطبيقات والمجلدات المخفية',
+	'triage.planned': 'تقرر {done} · {size} مخطط له',
+	'triage.left': {
+		zero: 'لم تتبقَّ أي مجموعة',
+		one: 'تتبقى مجموعة واحدة تقريبًا',
+		two: 'تتبقى مجموعتان تقريبًا',
+		few: 'تتبقى نحو {n} مجموعات',
+		many: 'تتبقى نحو {n} مجموعة',
+		other: 'تتبقى نحو {n} مجموعة'
+	},
+	'triage.copies': {
+		zero: 'لا نسخ',
+		one: 'نسخة واحدة',
+		two: 'نسختان',
+		few: '{n} نسخ',
+		many: '{n} نسخة',
+		other: '{n} نسخة'
+	},
+	'triage.files_in': {
+		zero: 'لا ملفات',
+		one: 'ملف واحد',
+		two: 'ملفان',
+		few: '{n} ملفات',
+		many: '{n} ملفًا',
+		other: '{n} ملف'
+	},
+	'triage.each': '{size} لكل نسخة',
+	'triage.identical': 'متطابقة',
+	'triage.reorganised': 'الملفات نفسها، مرتبة بشكل مختلف',
+	'triage.gain': '{size} للتحرير',
+	'triage.keep': 'محتفظ بها',
+	'triage.remove': 'للإزالة',
+	'triage.left_alone': 'متروكة كما هي',
+	'triage.modified': 'معدَّلة',
+	'triage.disk': 'القرص',
+	'triage.rules': 'غيّر القواعد',
+	'triage.pick_hint': 'انقر على نسخة، أو اضغط رقمها، للاحتفاظ بها بدلًا من المقترحة.',
+	'triage.accept': 'قبول',
+	'triage.keep_this': 'احتفظ بهذه',
+	'triage.later': 'لاحقًا',
+	'triage.not_dup': 'ليست مكررة',
+	'triage.undo': 'تراجع',
+	'triage.loading': 'جارٍ البحث عن المجموعات التالية…',
+	'triage.empty': 'لم يتبقَّ شيء للمراجعة بهذه الفلاتر.',
+	'triage.empty_hint': 'المجموعات المؤجلة تعود في المرة القادمة. السلة تحوي ما قبلته.',
+	'triage.dismissed': {
+		zero: 'لا مجموعات معلَّمة كغير مكررة',
+		one: 'مجموعة واحدة معلَّمة كغير مكررة',
+		two: 'مجموعتان معلَّمتان كغير مكررتين',
+		few: '{n} مجموعات معلَّمة كغير مكررة',
+		many: '{n} مجموعة معلَّمة كغير مكررة',
+		other: '{n} مجموعة معلَّمة كغير مكررة'
+	},
+	'triage.restore': 'أعِدها إلى قائمة الانتظار',
+	'triage.marked': 'عُلِّمت كغير مكررة: تخرج من قائمة الانتظار ومن الرقم القابل للاستعادة.',
+	'triage.undone': 'تم التراجع.',
+	'triage.open_cart': 'افتح السلة'
 };
 export default messages;

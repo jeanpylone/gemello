@@ -124,6 +124,7 @@ Servie par le hub, front compilé et embarqué dans le binaire. Mise à jour en 
 - **Suggestions de rôles** : marqueurs de synchro (`.stfolder` Syncthing, `.sync` Resilio, `.owncloudsync.log` Nextcloud/ownCloud, `.dropbox`, `.qsync` QNAP) et noms parlants (Backup, Sauvegarde, Downloads, Téléchargements, Desktop, Bureau avec majuscule ; DCIM sur disque amovible), hors dossiers cachés, système ou d'application ; seule la plus haute d'une arborescence ; l'autre côté proposé quand un dossier de même contenu existe ailleurs ; « pas cette fois » mémorisé.
 - **Recommandations (accueil)** : lots ajoutables au panier en un clic, par gain : dossiers identiques regroupés par disques concernés, fichiers copiés de 1 Gio ou plus, fichiers nommés comme des copies (avec un original), copies dans les dossiers de transit ; ce qui est déjà au panier en sort ; jamais de dossiers cachés, système ou d'application (ni dans les groupes proposés, ni parmi les copies retirées par un ajout en lot).
 - **Règles de conservation** (Réglages › Règles) : ordre affiché — référence / transit, dossiers préférés, dossiers à éviter, noms de copies, puis plus ancienne, plus récente ou chemin le plus court ; réglage global `keep_rules` utilisé par le panier.
+- **Trier (file de décisions)** : un groupe à la fois, le plus gros gain d'abord, dossiers jumeaux puis fichiers identiques ; chaque groupe arrive avec ce que ferait le panier (copie gardée et sa raison, copies retirées, copies laissées en place), calculé à blanc ; les fichiers couverts par un dossier déjà décidé (ou proposé plus haut dans la file) n'y figurent pas. Touches : Entrée accepte (ajout au panier), 1 à 9 gardent une autre copie (raison « choisie par vous »), S remet à plus tard (pour la session), I « pas un doublon », Z annule la dernière décision. « Pas un doublon » est mémorisé par contenu (table `dismissed`, `files:<empreinte>` ou `folders:<empreinte de contenu>`) : le groupe sort de la file, des recommandations et du récupérable (ses copies comptent comme voulues). Par défaut, les groupes dont toutes les copies sont dans des dossiers d'applications ou cachés sont écartés (filtre activable).
 - **Réglages par endroit** : taille minimale des fichiers et noms ignorés (nom ou motif glob), réglables partout, par machine, par disque ou par dossier (table `settings`, portées `global`, `node:<id>`, `volume:<id>`, `dir:<id>`). La valeur la plus proche l'emporte ; les motifs s'additionnent. L'analyse marque les entrées écartées (`entries.ignored`, un dossier ignoré l'est avec tout son contenu) ; elles restent indexées mais sortent des doublons, des dossiers jumeaux et du récupérable. Enregistrer relance l'analyse en arrière-plan, puis recalcule les résultats.
 - **Rétention de la quarantaine** : réglage `quarantine_days` (30 par défaut, 0 = jamais automatiquement) ; le hub, s'il a `--allow-actions`, purge les plans exécutés depuis plus longtemps (`plans.executed`), un à la fois, quand aucun travail n'est en cours.
 
@@ -315,7 +316,7 @@ service Agent {
 | POST | `/api/scans` · GET `/api/scans/:id` | Lancer / suivre un scan |
 | GET | `/api/summary` | Chiffres du tableau de bord |
 | GET | `/api/overview` | Accueil : chiffres du tableau de bord et récupérable ventilé (type, taille) |
-| GET/POST/DELETE | `/api/cart` | Panier : contenu, vérifications et entrées présentes ; ajout d'un groupe (`{kind: files\|folders\|included, …}`) ; vidage |
+| GET/POST/DELETE | `/api/cart` | Panier : contenu, vérifications et entrées présentes ; ajout d'un groupe (`{kind: files\|folders\|included, …}`, `keep` pour imposer la copie gardée ; la réponse donne le groupe créé, la copie gardée et sa raison) ; vidage |
 | DELETE | `/api/cart/{grp}` | Retire un groupe du panier |
 | POST | `/api/cart/execute` | Exécute le panier (même travail que `/api/plans/{id}/execute`) |
 | GET/PUT | `/api/settings` | Réglages globaux : `quarantine_days`, `keep_rules` |
@@ -323,6 +324,8 @@ service Agent {
 | GET | `/api/watch` | Alertes et suggestions de rôles |
 | POST | `/api/suggestions/{entry}/dismiss` | Écarte une suggestion |
 | GET/POST | `/api/recommendations` | Recommandations ; `{id}` : ajoute tout le lot au panier |
+| POST | `/api/triage` | File Trier (`{which, min_size, limit, skip, system}`) |
+| POST | `/api/triage/dismiss`, `/api/triage/undismiss` | « Pas un doublon » (`{id}` ; `*` pour tout remettre) |
 | GET/PUT | `/api/settings/local` | Réglages par endroit ; `{scope, local}` les remplace et relance l'analyse (202) |
 | GET | `/api/tree/:volume/:entry?depth=` | Sous-arbre agrégé pour treemap |
 | GET | `/api/dirs?node=&order=size\|duplicated\|name&limit=` | Un niveau de l'arborescence globale (sous-dossiers, totaux, jumeau) |

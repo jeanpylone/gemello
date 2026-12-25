@@ -914,6 +914,61 @@ const messages: Messages = {
 	'local.saved': 'Enregistré : les doublons sont réanalysés.',
 	'local.summary_min': 'fichiers de moins de {size} écartés',
 	'local.summary_ignore': 'ignorés : {names}',
-	'local.unit': 'Unité'
+	'local.unit': 'Unité',
+	'nav.triage': 'Trier',
+	'triage.title': 'Trier',
+	'triage.intro':
+		'Une décision à la fois, le plus gros gain d’abord : les dossiers, puis les fichiers. Gemello propose la copie à garder et dit pourquoi ; une touche décide, le groupe suivant arrive.',
+	'triage.all': 'Tout',
+	'triage.folders': 'Dossiers',
+	'triage.files': 'Fichiers',
+	'triage.min': 'Au moins {size}',
+	'triage.any_size': 'Toutes tailles',
+	'triage.system': 'Dossiers d’applications et cachés',
+	'triage.planned': '{done} décidés · {size} prévus',
+	'triage.left': {
+		one: 'environ {n} groupe restant',
+		many: 'environ {n} de groupes restants',
+		other: 'environ {n} groupes restants'
+	},
+	'triage.copies': {
+		one: '{n} copie',
+		many: '{n} de copies',
+		other: '{n} copies'
+	},
+	'triage.files_in': {
+		one: '{n} fichier',
+		many: '{n} de fichiers',
+		other: '{n} fichiers'
+	},
+	'triage.each': '{size} chacune',
+	'triage.identical': 'identiques',
+	'triage.reorganised': 'mêmes fichiers, rangés autrement',
+	'triage.gain': '{size} à libérer',
+	'triage.keep': 'Gardée',
+	'triage.remove': 'À retirer',
+	'triage.left_alone': 'Laissée telle quelle',
+	'triage.modified': 'Modifiée',
+	'triage.disk': 'Disque',
+	'triage.rules': 'Modifier les règles',
+	'triage.pick_hint': 'Cliquez sur une copie, ou tapez son numéro, pour la garder à la place.',
+	'triage.accept': 'Accepter',
+	'triage.keep_this': 'garder celle-ci',
+	'triage.later': 'Plus tard',
+	'triage.not_dup': 'Pas un doublon',
+	'triage.undo': 'Annuler',
+	'triage.loading': 'Recherche des groupes suivants…',
+	'triage.empty': 'Plus rien à trier avec ces filtres.',
+	'triage.empty_hint':
+		'Les groupes remis à plus tard reviendront la prochaine fois. Le panier contient ce que vous avez accepté.',
+	'triage.dismissed': {
+		one: '{n} groupe marqué comme n’étant pas un doublon',
+		many: '{n} de groupes marqués comme n’étant pas des doublons',
+		other: '{n} groupes marqués comme n’étant pas des doublons'
+	},
+	'triage.restore': 'Les remettre dans la file',
+	'triage.marked': 'Marqué comme n’étant pas un doublon : il sort de la file et du récupérable.',
+	'triage.undone': 'Annulé.',
+	'triage.open_cart': 'Ouvrir le panier'
 };
 export default messages;

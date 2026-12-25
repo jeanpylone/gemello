@@ -179,3 +179,5 @@ ALTER TABLE dir_digests ADD COLUMN linked_bytes INTEGER NOT NULL DEFAULT 0;
 -- v11: entries left out by the settings (minimum size, ignored patterns), set by the analysis
 ALTER TABLE entries ADD COLUMN ignored INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX entries_ignored ON entries(id) WHERE ignored = 1;
+-- v12: groups the user said are not duplicates (triage), by content: files:<digest>, folders:<content digest>
+CREATE TABLE dismissed (key TEXT PRIMARY KEY, added INTEGER NOT NULL);

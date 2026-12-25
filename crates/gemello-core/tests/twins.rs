@@ -358,6 +358,7 @@ fn cart_fill_and_execute() {
     };
     let files = Addition::Files {
         hash: hash("x.bin"),
+        keep: None,
     };
     let added = cart::add(&idx, &files).unwrap();
     assert!(added.added);
@@ -372,7 +373,8 @@ fn cart_fill_and_execute() {
         cart::add(
             &idx,
             &Addition::Files {
-                hash: f1_hash.clone()
+                hash: f1_hash.clone(),
+                keep: None,
             }
         )
         .unwrap()
@@ -391,9 +393,15 @@ fn cart_fill_and_execute() {
     .unwrap();
     let entries: Vec<i64> = twin.dirs.iter().map(|d| d.entry_id).collect();
     assert!(
-        cart::add(&idx, &Addition::Folders { entries })
-            .unwrap()
-            .added
+        cart::add(
+            &idx,
+            &Addition::Folders {
+                entries,
+                keep: None
+            }
+        )
+        .unwrap()
+        .added
     );
     let v = cart::view(&idx).unwrap();
     let plan = v.plan.unwrap();
@@ -503,6 +511,7 @@ fn folder_roles() {
         &idx,
         &Addition::Folders {
             entries: photos.dirs.iter().map(|d| d.entry_id).collect(),
+            keep: None,
         },
     )
     .unwrap();
@@ -753,5 +762,112 @@ fn local_settings_leave_files_out() {
     assert_eq!(
         report::reclaim(&idx).unwrap().reclaimable,
         2_000 + 90_000 + 30_000 * 2
+    );
+}
+
+#[test]
+fn triage_queue() {
+    use gemello_core::cart::{self, Addition};
+    use gemello_core::triage::{self, QueueOptions, Which};
+
+    let tmp = tempfile::Builder::new()
+        .prefix("gemello")
+        .tempdir()
+        .unwrap();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, d: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, d).unwrap();
+    };
+    let (f1, f2, x) = (data(1, 50_000), data(2, 60_000), data(3, 40_000));
+    for d in ["A", "B"] {
+        w(&format!("{d}/f1.bin"), &f1);
+        w(&format!("{d}/f2.bin"), &f2);
+    }
+    w("a/x.bin", &x);
+    w("a/only.txt", &data(9, 100));
+    w("c/x.bin", &x);
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+    let twins = twins::find_twins(
+        &idx,
+        &TwinOptions {
+            min_bytes: 1,
+            min_files: 1,
+        },
+    )
+    .unwrap();
+    let opts = |skip: &[&str]| QueueOptions {
+        which: Which::All,
+        min_size: 1,
+        limit: 10,
+        skip: skip.iter().map(|s| s.to_string()).collect(),
+        system: false,
+    };
+    let names = |q: &triage::Queue| -> Vec<String> {
+        q.items
+            .iter()
+            .map(|i| {
+                let p = &i.proposal.keep.as_ref().unwrap().path;
+                format!("{}:{}", i.kind, tail(p, &root))
+            })
+            .collect()
+    };
+
+    // Folders first; their files are covered by the folder decision.
+    let q = triage::queue(&idx, &twins, &opts(&[])).unwrap();
+    assert_eq!(q.items.len(), 2, "{:?}", names(&q));
+    let folders = &q.items[0];
+    assert_eq!(folders.kind, "folders");
+    assert_eq!(folders.proposal.remove.len(), 1);
+    assert!(folders.proposal.why.is_some());
+    assert_eq!(q.items[1].kind, "files");
+    // Put off for later: the files inside come back (no folder decision).
+    let later = triage::queue(&idx, &twins, &opts(&[&folders.id])).unwrap();
+    assert_eq!(later.items.len(), 3, "{:?}", names(&later));
+
+    // Keep the other folder.
+    let other = folders.proposal.remove[0].entry_id;
+    let Addition::Folders { entries, .. } = &folders.addition else {
+        panic!()
+    };
+    let added = cart::add(
+        &idx,
+        &Addition::Folders {
+            entries: entries.clone(),
+            keep: Some(other),
+        },
+    )
+    .unwrap();
+    assert!(added.added && added.grp.is_some());
+    assert_eq!(added.keep.as_ref().unwrap().entry_id, other);
+    assert_eq!(added.why.as_deref(), Some("chosen"));
+
+    // Only x.bin is left; "not a duplicate" takes it out of the queue and
+    // of the reclaimable figure.
+    let q = triage::queue(&idx, &twins, &opts(&[])).unwrap();
+    assert_eq!(q.items.len(), 1);
+    let before = report::reclaim(&idx).unwrap();
+    triage::dismiss(&idx, &q.items[0].id).unwrap();
+    assert!(
+        triage::queue(&idx, &twins, &opts(&[]))
+            .unwrap()
+            .items
+            .is_empty()
+    );
+    let after = report::reclaim(&idx).unwrap();
+    assert_eq!(before.reclaimable - after.reclaimable, 40_000);
+    assert_eq!(after.expected, 40_000);
+    triage::undismiss(&idx, &q.items[0].id).unwrap();
+    assert_eq!(
+        report::reclaim(&idx).unwrap().reclaimable,
+        before.reclaimable
+    );
+
+    // Undo: the folders come back.
+    cart::remove(&idx, added.grp.unwrap()).unwrap();
+    assert_eq!(
+        triage::queue(&idx, &twins, &opts(&[])).unwrap().items.len(),
+        2
     );
 }

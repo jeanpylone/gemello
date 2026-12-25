@@ -812,6 +812,49 @@ const messages: Messages = {
 	'local.saved': 'Kaydedildi: yinelenenler yeniden analiz ediliyor.',
 	'local.summary_min': '{size} altındaki dosyalar dışarıda',
 	'local.summary_ignore': 'yok sayılan: {names}',
-	'local.unit': 'Birim'
+	'local.unit': 'Birim',
+	'nav.triage': 'Gözden geçir',
+	'triage.title': 'Gözden geçir',
+	'triage.intro':
+		'Her seferinde tek karar, önce en büyük kazanç: önce klasörler, sonra dosyalar. Gemello tutulacak kopyayı önerir ve nedenini söyler; tek tuş karar verir, sıradaki grup gelir.',
+	'triage.all': 'Tümü',
+	'triage.folders': 'Klasörler',
+	'triage.files': 'Dosyalar',
+	'triage.min': 'En az {size}',
+	'triage.any_size': 'Her boyut',
+	'triage.system': 'Uygulama ve gizli klasörler',
+	'triage.planned': '{done} karar · {size} planlandı',
+	'triage.left': { one: 'yaklaşık {n} grup kaldı', other: 'yaklaşık {n} grup kaldı' },
+	'triage.copies': { one: '{n} kopya', other: '{n} kopya' },
+	'triage.files_in': { one: '{n} dosya', other: '{n} dosya' },
+	'triage.each': 'her biri {size}',
+	'triage.identical': 'aynı',
+	'triage.reorganised': 'aynı dosyalar, farklı düzenlenmiş',
+	'triage.gain': '{size} boşaltılacak',
+	'triage.keep': 'Tutulan',
+	'triage.remove': 'Kaldırılacak',
+	'triage.left_alone': 'Olduğu gibi bırakılan',
+	'triage.modified': 'Değiştirilmiş',
+	'triage.disk': 'Disk',
+	'triage.rules': 'Kuralları değiştir',
+	'triage.pick_hint': 'Bunun yerine bir kopyayı tutmak için ona tıklayın veya numarasına basın.',
+	'triage.accept': 'Kabul et',
+	'triage.keep_this': 'bunu tut',
+	'triage.later': 'Sonra',
+	'triage.not_dup': 'Yinelenen değil',
+	'triage.undo': 'Geri al',
+	'triage.loading': 'Sonraki gruplar aranıyor…',
+	'triage.empty': 'Bu filtrelerle gözden geçirilecek bir şey kalmadı.',
+	'triage.empty_hint':
+		'Sonraya bırakılan gruplar bir dahaki sefere geri gelir. Kabul ettikleriniz sepette.',
+	'triage.dismissed': {
+		one: '{n} grup yinelenen değil olarak işaretlendi',
+		other: '{n} grup yinelenen değil olarak işaretlendi'
+	},
+	'triage.restore': 'Sıraya geri koy',
+	'triage.marked':
+		'Yinelenen değil olarak işaretlendi: sıradan ve geri kazanılabilir alandan çıkar.',
+	'triage.undone': 'Geri alındı.',
+	'triage.open_cart': 'Sepeti aç'
 };
 export default messages;

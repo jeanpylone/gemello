@@ -49,8 +49,8 @@
 	);
 
 	const next: { href: string; title: Key; hint: Key }[] = [
-		{ href: '/twins', title: 'home.next_twins', hint: 'home.next_twins_hint' },
-		{ href: '/dupes', title: 'home.next_dupes', hint: 'home.next_dupes_hint' },
+		{ href: '/triage?which=folders', title: 'home.next_twins', hint: 'home.next_twins_hint' },
+		{ href: '/triage?which=files', title: 'home.next_dupes', hint: 'home.next_dupes_hint' },
 		{ href: '/similar', title: 'home.next_similar', hint: 'home.next_similar_hint' }
 	];
 </script>

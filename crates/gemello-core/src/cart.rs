@@ -58,32 +58,79 @@ fn open(index: &Index) -> Result<i64, IndexError> {
 }
 
 /// What to add, as the pages show it.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Addition {
-    /// A group of identical files (full digest, hexadecimal).
-    Files { hash: String },
+    /// A group of identical files (full digest, hexadecimal); `keep`: the
+    /// copy to keep, chosen by the user (otherwise by the rules).
+    Files {
+        hash: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        keep: Option<i64>,
+    },
     /// Folders with the same content.
-    Folders { entries: Vec<i64> },
+    Folders {
+        entries: Vec<i64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        keep: Option<i64>,
+    },
     /// A folder whose content is entirely inside another one (kept).
     Included { dir: i64, container: i64 },
 }
 
+/// A copy, as an addition keeps or removes it.
 #[derive(Debug, Clone, Serialize)]
+pub struct Copy {
+    pub entry_id: i64,
+    pub volume_id: i64,
+    /// The disk's name (filled by the triage queue).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub volume: String,
+    pub path: String,
+    /// Modification time (nanoseconds).
+    pub mtime: i64,
+}
+
+impl From<&Member> for Copy {
+    fn from(m: &Member) -> Self {
+        Self {
+            entry_id: m.entry_id,
+            volume_id: m.volume_id,
+            volume: String::new(),
+            path: m.path.clone(),
+            mtime: m.mtime,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct Added {
     pub added: bool,
     /// Bytes the group frees.
     pub bytes: u64,
     /// Why nothing was added.
     pub reason: Option<String>,
+    /// The group in the cart (to take it out again).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grp: Option<i64>,
+    /// The copy kept, and why ([`plan::PlanItem::reason`] codes).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keep: Option<Copy>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub why: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub remove: Vec<Copy>,
+    /// Copies neither kept nor removed (protected by a role, or another copy
+    /// of the same data through a hard link).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub others: Vec<Copy>,
 }
 
 impl Added {
     fn no(reason: &str) -> Self {
         Self {
-            added: false,
-            bytes: 0,
             reason: Some(reason.into()),
+            ..Self::default()
         }
     }
 }
@@ -164,7 +211,59 @@ pub fn add(index: &Index, a: &Addition) -> Result<Added, EditError> {
         .map(|s| s.options.rules)
         .unwrap_or_default();
     let mut st = state(index, plan_id)?;
-    add_in(index, plan_id, &rules, &mut st, a, false)
+    add_in(index, plan_id, &rules, &mut st, a, Mode::default())
+}
+
+/// How an addition is made.
+#[derive(Debug, Clone, Copy, Default)]
+struct Mode {
+    /// Never remove copies in hidden, system or application folders.
+    cautious: bool,
+    /// Only say what would be added.
+    dry: bool,
+}
+
+/// Says what adding groups would do, without touching the cart (the
+/// triage queue). Each proposal sees the previous ones as decided: files
+/// inside a folder proposed for removal are not proposed again.
+pub struct Proposer {
+    plan_id: i64,
+    rules: plan::Rules,
+    st: State,
+}
+
+impl Proposer {
+    pub fn new(index: &Index) -> Result<Self, IndexError> {
+        Ok(match current(index)? {
+            Some(id) => Self {
+                plan_id: id,
+                rules: plan::summary(index, id)?
+                    .map(|s| s.options.rules)
+                    .unwrap_or_default(),
+                st: state(index, id)?,
+            },
+            None => Self {
+                plan_id: 0,
+                rules: settings::keep_rules(index)?,
+                st: State {
+                    guard: Guard::with_roles(Roles::load(index)?),
+                    entries: HashSet::new(),
+                    next_grp: 1,
+                },
+            },
+        })
+    }
+
+    pub fn propose(&mut self, index: &Index, a: &Addition) -> Result<Added, EditError> {
+        let dry = Mode {
+            cautious: false,
+            dry: true,
+        };
+        match add_in(index, self.plan_id, &self.rules, &mut self.st, a, dry) {
+            Err(EditError::Invalid(r)) => Ok(Added::no(&r)),
+            r => r,
+        }
+    }
 }
 
 /// Several groups at once (a recommendation).
@@ -189,7 +288,11 @@ pub fn add_all(index: &Index, all: &[Addition]) -> Result<AddedAll, EditError> {
     let mut st = state(index, plan_id)?;
     let mut out = AddedAll::default();
     for (i, a) in all.iter().enumerate() {
-        match add_in(index, plan_id, &rules, &mut st, a, true) {
+        let mode = Mode {
+            cautious: true,
+            dry: false,
+        };
+        match add_in(index, plan_id, &rules, &mut st, a, mode) {
             Ok(r) if r.added => {
                 out.added += 1;
                 out.bytes += r.bytes;
@@ -210,14 +313,15 @@ fn add_in(
     rules: &plan::Rules,
     st: &mut State,
     a: &Addition,
-    cautious: bool,
+    mode: Mode,
 ) -> Result<Added, EditError> {
+    let cautious = mode.cautious;
     let usable = |m: &Member| !st.entries.contains(&m.entry_id) && !st.guard.is_removed(&m.path);
 
     // Candidates, and the copy that must be kept (inclusions).
     let (kind, is_dir, bytes, mut members, forced): (&str, bool, u64, Vec<Member>, Option<i64>) =
         match a {
-            Addition::Files { hash } => {
+            Addition::Files { hash, keep } => {
                 let Some(g) = dupes::group(index, hash)? else {
                     return Err(EditError::Invalid("unknown group of files".into()));
                 };
@@ -233,9 +337,9 @@ fn add_in(
                         });
                     }
                 }
-                ("dupe", false, g.size, members, None)
+                ("dupe", false, g.size, members, *keep)
             }
-            Addition::Folders { entries } => {
+            Addition::Folders { entries, keep } => {
                 let locator = VolumeLocator::new(index)?;
                 let mut resolver = PathResolver::new(index);
                 let (mut members, mut content, mut bytes) = (Vec::new(), None, 0);
@@ -253,7 +357,7 @@ fn add_in(
                         members.push(m);
                     }
                 }
-                ("twin", true, bytes, members, None)
+                ("twin", true, bytes, members, *keep)
             }
             Addition::Included { dir, container } => {
                 let locator = VolumeLocator::new(index)?;
@@ -288,11 +392,17 @@ fn add_in(
             "fewer than two copies available"
         }));
     }
+    let all_members: Vec<Member> = members.clone();
     let chosen = match forced {
-        // A folder inside another: the container is the kept copy.
+        // A folder inside another: the container is the kept copy; or the
+        // copy the user chose.
         Some(f) => {
             let Some(at) = members.iter().position(|m| m.entry_id == f) else {
-                return Ok(Added::no("the containing folder is not available"));
+                return Ok(Added::no(if kind == "included" {
+                    "the containing folder is not available"
+                } else {
+                    "the chosen copy is not available"
+                }));
             };
             let keeper = members.remove(at);
             let rest: Vec<Member> = members
@@ -306,7 +416,12 @@ fn add_in(
                             .is_some_and(Role::expected)
                 })
                 .collect();
-            (!rest.is_empty()).then_some((keeper, "container", rest))
+            let why = if kind == "included" {
+                "container"
+            } else {
+                "chosen"
+            };
+            (!rest.is_empty()).then_some((keeper, why, rest))
         }
         None => plan::choose(members, rules, &st.guard),
     };
@@ -331,6 +446,33 @@ fn add_in(
         .collect();
     if removable.is_empty() {
         return Ok(Added::no("nothing to remove without losing a kept copy"));
+    }
+    let proposal = |grp| Added {
+        added: true,
+        bytes: bytes * removable.len() as u64,
+        reason: None,
+        grp,
+        keep: Some(Copy::from(&keeper)),
+        why: Some(why.to_string()),
+        remove: removable.iter().map(Copy::from).collect(),
+        others: all_members
+            .iter()
+            .filter(|m| {
+                m.entry_id != keeper.entry_id && !removable.iter().any(|r| r.entry_id == m.entry_id)
+            })
+            .map(Copy::from)
+            .collect(),
+    };
+    if mode.dry {
+        let out = proposal(None);
+        // Later groups of the same queue see this one as decided.
+        st.entries.insert(keeper.entry_id);
+        st.guard.keep_dir(&keeper.path);
+        for m in &removable {
+            st.entries.insert(m.entry_id);
+            st.guard.removed_dirs.insert(m.path.clone());
+        }
+        return Ok(out);
     }
 
     let tx = index.conn.unchecked_transaction()?;
@@ -379,6 +521,7 @@ fn add_in(
         }
     }
     tx.commit()?;
+    let out = proposal(Some(st.next_grp));
     st.next_grp += 1;
     st.entries.insert(keeper.entry_id);
     st.guard.keep_dir(&keeper.path);
@@ -386,11 +529,7 @@ fn add_in(
         st.entries.insert(m.entry_id);
         st.guard.removed_dirs.insert(m.path.clone());
     }
-    Ok(Added {
-        added: true,
-        bytes: bytes * removable.len() as u64,
-        reason: None,
-    })
+    Ok(out)
 }
 
 /// Takes a group out of the cart.

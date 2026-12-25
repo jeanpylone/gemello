@@ -254,7 +254,40 @@ impl Roles {
 /// Entries (files and folders) below folders whose copies are wanted, as a
 /// temporary table `expected(id)`, for the reclaimable figure.
 pub(crate) fn fill_expected(index: &Index) -> Result<usize, IndexError> {
-    fill_below(index, "expected", Role::expected)
+    fill_below(index, "expected", Role::expected)?;
+    // Groups the user said are not duplicates: every copy is wanted.
+    let conn = &index.conn;
+    let keys: Vec<String> = conn
+        .prepare("SELECT key FROM dismissed")?
+        .query_map([], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
+    for key in keys {
+        let Some((kind, h)) = key.split_once(':') else {
+            continue;
+        };
+        let Some(h) = crate::util::from_hex(h) else {
+            continue;
+        };
+        match kind {
+            "files" => {
+                conn.execute(
+                    "INSERT OR IGNORE INTO expected SELECT id FROM entries WHERE full_h = ?1",
+                    [&h],
+                )?;
+            }
+            "folders" => {
+                conn.execute(
+                    "WITH RECURSIVE t(id) AS (
+                       SELECT entry_id FROM dir_digests WHERE content_h = ?1
+                       UNION ALL SELECT e.id FROM entries e JOIN t ON e.parent_id = t.id)
+                     INSERT OR IGNORE INTO expected SELECT id FROM t",
+                    [&h],
+                )?;
+            }
+            _ => {}
+        }
+    }
+    Ok(conn.query_row("SELECT count(*) FROM expected", [], |r| r.get::<_, i64>(0))? as usize)
 }
 
 /// Entries below transit folders, as a temporary table `transit(id)`.

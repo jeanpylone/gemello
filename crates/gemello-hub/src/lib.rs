@@ -24,6 +24,7 @@ mod pool;
 mod results;
 mod rules;
 mod similar;
+mod triage;
 use serde::{Deserialize, Serialize};
 
 /// Default address of the hub: loopback only until authentication exists.
@@ -536,6 +537,9 @@ fn router(state: AppState) -> Router {
         )
         .route("/api/cart/execute", post(cart::execute))
         .route("/api/cart/{grp}", axum::routing::delete(cart::remove))
+        .route("/api/triage", post(triage::queue))
+        .route("/api/triage/dismiss", post(triage::dismiss))
+        .route("/api/triage/undismiss", post(triage::undismiss))
         .route("/api/roles", get(rules::list))
         .route("/api/watch", get(rules::watch))
         .route(

@@ -121,7 +121,8 @@ pub fn candidates(index: &Index) -> Result<Candidates, IndexError> {
     })
 }
 
-/// What the cart already holds.
+/// What the cart already holds, and the groups said not to be duplicates
+/// (triage).
 pub struct InCart {
     pub entries: HashSet<i64>,
     pub hashes: HashSet<Vec<u8>>,
@@ -132,6 +133,24 @@ pub fn in_cart(index: &Index) -> Result<InCart, IndexError> {
         entries: HashSet::new(),
         hashes: HashSet::new(),
     };
+    for key in crate::triage::dismissed(index)? {
+        let Some((kind, h)) = key.split_once(':') else {
+            continue;
+        };
+        let Some(h) = crate::util::from_hex(h) else {
+            continue;
+        };
+        if kind == "folders" {
+            let mut stmt = index
+                .conn
+                .prepare_cached("SELECT entry_id FROM dir_digests WHERE content_h = ?1")?;
+            for id in stmt.query_map([&h], |r| r.get(0))? {
+                out.entries.insert(id?);
+            }
+        } else {
+            out.hashes.insert(h);
+        }
+    }
     let Some(plan) = crate::cart::current(index)? else {
         return Ok(out);
     };
@@ -251,6 +270,7 @@ pub fn additions(
                     .take(MAX_GROUPS)
                     .map(|g| Addition::Folders {
                         entries: g.dirs.iter().map(|d| d.entry_id).collect(),
+                        keep: None,
                     })
                     .collect()
             })
@@ -264,6 +284,9 @@ pub fn additions(
     };
     list.iter()
         .filter(|g| !cart.hashes.contains(&g.hash))
-        .map(|g| Addition::Files { hash: hex(&g.hash) })
+        .map(|g| Addition::Files {
+            hash: hex(&g.hash),
+            keep: None,
+        })
         .collect()
 }
