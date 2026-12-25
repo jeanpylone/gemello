@@ -69,70 +69,6 @@ pub fn keep_rules(index: &Index) -> Result<Rules, IndexError> {
     })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn defaults_and_updates() {
-        let idx = Index::open_in_memory().unwrap();
-        assert_eq!(quarantine_days(&idx).unwrap(), 30);
-        assert!(keep_rules(&idx).unwrap().avoid_copy_names);
-        set(&idx, QUARANTINE_DAYS, &7u32).unwrap();
-        set(&idx, QUARANTINE_DAYS, &14u32).unwrap();
-        assert_eq!(quarantine_days(&idx).unwrap(), 14);
-    }
-
-    #[test]
-    fn local_settings_inherit() {
-        let idx = Index::open_in_memory().unwrap();
-        let ignore = |v: &[&str]| Some(v.iter().map(|s| s.to_string()).collect());
-        set_local(
-            &idx,
-            Scope::Global,
-            &Local {
-                min_file_size: Some(10),
-                ignore: ignore(&["*.tmp"]),
-            },
-        )
-        .unwrap();
-        set_local(
-            &idx,
-            Scope::Volume(2),
-            &Local {
-                min_file_size: Some(1000),
-                ignore: None,
-            },
-        )
-        .unwrap();
-        set_local(
-            &idx,
-            Scope::Dir(7),
-            &Local {
-                min_file_size: None,
-                ignore: ignore(&["node_modules"]),
-            },
-        )
-        .unwrap();
-        let r = Resolver::load(&idx).unwrap();
-        let other = r.volume(1, 1);
-        assert_eq!(other.min_file_size, 10);
-        let disk = r.volume(1, 2);
-        assert_eq!(disk.min_file_size, 1000, "the closest value wins");
-        assert!(disk.ignores(b"x.tmp") && !disk.ignores(b"node_modules"));
-        let dir = r.dir(&disk, 7).unwrap();
-        assert_eq!(dir.min_file_size, 1000);
-        assert!(
-            dir.ignores(b"x.tmp") && dir.ignores(b"node_modules"),
-            "patterns add up"
-        );
-        assert!(r.dir(&disk, 8).is_none());
-        // Back to inherited.
-        set_local(&idx, Scope::Dir(7), &Local::default()).unwrap();
-        assert!(Resolver::load(&idx).unwrap().dir(&disk, 7).is_none());
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Local settings
 
@@ -311,5 +247,69 @@ impl Resolver {
     /// Inside a folder, given the settings of its parent.
     pub fn dir(&self, parent: &Effective, dir: i64) -> Option<Effective> {
         self.locals.get(&Scope::Dir(dir)).map(|l| parent.with(l))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_and_updates() {
+        let idx = Index::open_in_memory().unwrap();
+        assert_eq!(quarantine_days(&idx).unwrap(), 30);
+        assert!(keep_rules(&idx).unwrap().avoid_copy_names);
+        set(&idx, QUARANTINE_DAYS, &7u32).unwrap();
+        set(&idx, QUARANTINE_DAYS, &14u32).unwrap();
+        assert_eq!(quarantine_days(&idx).unwrap(), 14);
+    }
+
+    #[test]
+    fn local_settings_inherit() {
+        let idx = Index::open_in_memory().unwrap();
+        let ignore = |v: &[&str]| Some(v.iter().map(|s| s.to_string()).collect());
+        set_local(
+            &idx,
+            Scope::Global,
+            &Local {
+                min_file_size: Some(10),
+                ignore: ignore(&["*.tmp"]),
+            },
+        )
+        .unwrap();
+        set_local(
+            &idx,
+            Scope::Volume(2),
+            &Local {
+                min_file_size: Some(1000),
+                ignore: None,
+            },
+        )
+        .unwrap();
+        set_local(
+            &idx,
+            Scope::Dir(7),
+            &Local {
+                min_file_size: None,
+                ignore: ignore(&["node_modules"]),
+            },
+        )
+        .unwrap();
+        let r = Resolver::load(&idx).unwrap();
+        let other = r.volume(1, 1);
+        assert_eq!(other.min_file_size, 10);
+        let disk = r.volume(1, 2);
+        assert_eq!(disk.min_file_size, 1000, "the closest value wins");
+        assert!(disk.ignores(b"x.tmp") && !disk.ignores(b"node_modules"));
+        let dir = r.dir(&disk, 7).unwrap();
+        assert_eq!(dir.min_file_size, 1000);
+        assert!(
+            dir.ignores(b"x.tmp") && dir.ignores(b"node_modules"),
+            "patterns add up"
+        );
+        assert!(r.dir(&disk, 8).is_none());
+        // Back to inherited.
+        set_local(&idx, Scope::Dir(7), &Local::default()).unwrap();
+        assert!(Resolver::load(&idx).unwrap().dir(&disk, 7).is_none());
     }
 }
