@@ -7,6 +7,16 @@ use gemello_core::report;
 use gemello_core::scan::{self, ScanOptions, ScanProgress};
 use gemello_core::twins::{self, TwinKind, TwinOptions};
 
+/// A scratch folder under `target/tmp`: the system temporary folder can sit
+/// in a folder Gemello treats as an application's (`AppData` on Windows),
+/// which would take every test file out of the results.
+fn scratch() -> tempfile::TempDir {
+    tempfile::Builder::new()
+        .prefix("gemello")
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+        .unwrap()
+}
+
 fn data(seed: u8, len: usize) -> Vec<u8> {
     (0..len)
         .map(|i| (i as u8).wrapping_mul(seed).wrapping_add(seed))
@@ -43,7 +53,7 @@ fn tail(path: &str, root: &Path) -> String {
 
 #[test]
 fn finds_maximal_twin_folders() {
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = scratch();
     let root = tmp.path().join("root");
     let w = |rel: &str, d: &[u8]| {
         let p = root.join(rel);
@@ -127,7 +137,7 @@ fn finds_maximal_twin_folders() {
 
 #[test]
 fn identical_copies_are_identical() {
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = scratch();
     let root = tmp.path().join("r");
     for top in ["A", "B"] {
         fs::create_dir_all(root.join(top).join("d")).unwrap();
@@ -150,7 +160,7 @@ fn identical_copies_are_identical() {
 
 #[test]
 fn finds_included_and_scattered_folders() {
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = scratch();
     let root = tmp.path().join("r");
     let w = |rel: &str, d: &[u8]| {
         let p = root.join(rel);
@@ -224,7 +234,7 @@ fn finds_included_and_scattered_folders() {
 
 #[test]
 fn global_tree_levels() {
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = scratch();
     let root = tmp.path().join("root");
     let w = |rel: &str, d: &[u8]| {
         let p = root.join(rel);
@@ -293,7 +303,7 @@ fn global_tree_levels() {
 
 #[test]
 fn reclaimable_breakdown() {
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = scratch();
     let root = tmp.path().join("root");
     let w = |rel: &str, d: &[u8]| {
         let p = root.join(rel);
@@ -332,7 +342,7 @@ fn cart_fill_and_execute() {
     use gemello_core::actions::{self, JobProgress};
     use gemello_core::cart::{self, Addition};
 
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = scratch();
     let root = tmp.path().join("root");
     let w = |rel: &str, d: &[u8]| {
         let p = root.join(rel);
@@ -440,7 +450,7 @@ fn folder_roles() {
     use gemello_core::plan::{self, Action, PlanOptions};
     use gemello_core::roles::{self, Role};
 
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = scratch();
     let root = tmp.path().join("root");
     let w = |rel: &str, d: &[u8]| {
         let p = root.join(rel);
@@ -557,10 +567,7 @@ fn role_alerts_and_suggestions() {
     use std::time::{Duration, SystemTime};
 
     // Suggestions skip hidden folders: not `.tmpXXXX`.
-    let tmp = tempfile::Builder::new()
-        .prefix("gemello")
-        .tempdir()
-        .unwrap();
+    let tmp = scratch();
     let root = tmp.path().join("root");
     let old = SystemTime::now() - Duration::from_secs(3 * 86_400);
     let w = |rel: &str, d: &[u8], aged: bool| {
@@ -643,7 +650,7 @@ fn role_alerts_and_suggestions() {
 
 #[test]
 fn twin_snapshots_share_their_space() {
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = scratch();
     let root = tmp.path().join("root");
     let (a, b) = (data(3, 40_000), data(5, 60_000));
     for d in ["snap1", "snap2", "copy"] {
@@ -686,7 +693,7 @@ fn twin_snapshots_share_their_space() {
 fn local_settings_leave_files_out() {
     use gemello_core::settings::{self, Local, Scope};
 
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = scratch();
     let root = tmp.path().join("root");
     let w = |rel: &str, d: &[u8]| {
         let p = root.join(rel);
@@ -770,10 +777,7 @@ fn triage_queue() {
     use gemello_core::cart::{self, Addition};
     use gemello_core::triage::{self, QueueOptions, Which};
 
-    let tmp = tempfile::Builder::new()
-        .prefix("gemello")
-        .tempdir()
-        .unwrap();
+    let tmp = scratch();
     let root = tmp.path().join("root");
     let w = |rel: &str, d: &[u8]| {
         let p = root.join(rel);
@@ -879,10 +883,7 @@ fn triage_queue() {
 fn clean_a_folder() {
     use gemello_core::cart;
 
-    let tmp = tempfile::Builder::new()
-        .prefix("gemello")
-        .tempdir()
-        .unwrap();
+    let tmp = scratch();
     let root = tmp.path().join("root");
     let w = |rel: &str, d: &[u8]| {
         let p = root.join(rel);
@@ -930,10 +931,7 @@ fn similar_pictures_through_the_cart() {
     use gemello_core::triage::{self, QueueOptions, Which};
     use image::{DynamicImage, imageops::FilterType};
 
-    let tmp = tempfile::Builder::new()
-        .prefix("gemello")
-        .tempdir()
-        .unwrap();
+    let tmp = scratch();
     let root = tmp.path().join("root");
     fs::create_dir_all(root.join("a")).unwrap();
     let big = DynamicImage::ImageRgb8(image::RgbImage::from_fn(800, 600, |x, y| {
