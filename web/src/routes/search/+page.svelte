@@ -29,13 +29,7 @@
 		{#each hits as h (h.entry_id)}
 			<div class="hit">
 				<span class="icon" aria-hidden="true">{h.is_dir ? '📁' : '📄'}</span>
-				{#if h.is_dir}
-					<a class="grow" href="/map?node={h.entry_id}"
-						><PathLabel path={h.path} online={h.online} /></a
-					>
-				{:else}
-					<span class="grow"><PathLabel path={h.path} online={h.online} /></span>
-				{/if}
+				<span class="grow"><PathLabel path={h.path} online={h.online} /></span>
 				{#if h.remote}<span class="badge acc">{t('search.remote')}</span>{/if}
 				{#if h.copies > 0}<span class="badge dup">{t('search.copies', { n: h.copies + 1 })}</span
 					>{/if}

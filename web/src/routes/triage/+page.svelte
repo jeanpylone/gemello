@@ -1,10 +1,16 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { api, type Copy, type TriageItem, type TriageRequest } from '#lib/api.ts';
+	import {
+		api,
+		type Copy,
+		type SimilarView,
+		type TriageItem,
+		type TriageRequest
+	} from '#lib/api.ts';
 	import { cart, toast } from '#lib/cart.svelte.ts';
 	import { bytes, count } from '#lib/format.ts';
-	import { isRtl, locale, t, type Key } from '#lib/i18n.svelte.ts';
+	import { isRtl, locale, t, th, type Key } from '#lib/i18n.svelte.ts';
 
 	type Which = TriageRequest['which'];
 	const SIZES = [1 << 20, 100 << 20, 1 << 30, 1];
@@ -66,6 +72,27 @@
 			toast((e as Error).message, true);
 		}
 		loading = false;
+	}
+
+	// Photos: fingerprints are computed on demand; follow a running analysis.
+	let sim = $state<SimilarView | null>(null);
+	let starting = $state(false);
+	async function simRefresh() {
+		const was = sim?.running;
+		sim = await api.similarStatus().catch(() => null);
+		if (was && !sim?.running) fetchMore(true);
+	}
+	$effect(() => {
+		if (which !== 'photos') return;
+		untrack(simRefresh);
+		const timer = setInterval(simRefresh, 1500);
+		return () => clearInterval(timer);
+	});
+	async function fingerprint() {
+		starting = true;
+		await api.scanSimilar().catch((e: Error) => toast(e.message, true));
+		await simRefresh();
+		starting = false;
 	}
 
 	// Filters changed: start again (only they are tracked).
@@ -258,6 +285,26 @@
 		· {t('triage.left', { n: Math.max(0, total - decided) })}
 	</span>
 </div>
+{#if which === 'photos' && sim}
+	<div class="simbar">
+		{#if sim.running}
+			<span class="num"
+				>{t('similar.running', { done: sim.running[0], total: sim.running[1] })}</span
+			>
+			<div class="meter">
+				<i style:width="{sim.running[1] ? (sim.running[0] / sim.running[1]) * 100 : 0}%"></i>
+			</div>
+		{:else}
+			<span class="num muted"
+				>{@html th('similar.stats', { n: sim.fingerprinted })}{#if sim.undecodable}
+					· {t('similar.undecodable', { n: sim.undecodable })}{/if}</span
+			>
+			<button disabled={starting} onclick={fingerprint}
+				>{sim.fingerprinted ? t('similar.analyse_new') : t('similar.analyse')}</button
+			>
+		{/if}
+	</div>
+{/if}
 <div class="prog" aria-hidden="true">
 	<i style:width="{total ? Math.min(100, (decided / Math.max(total, 1)) * 100) : 0}%"></i>
 </div>
@@ -270,8 +317,7 @@
 	<div class="card empty">
 		<p><b>{t('triage.empty')}</b></p>
 		<p class="muted">
-			{#if which === 'photos'}{t('triage.no_photos')}
-				<a href="/similar">{t('nav.similar')}</a>{:else}{t('triage.empty_hint')}{/if}
+			{#if which === 'photos'}{t('similar.intro')}{:else}{t('triage.empty_hint')}{/if}
 		</p>
 		{#if cart.count}<a class="button primary" href="/cart">{t('triage.open_cart')}</a>{/if}
 	</div>
@@ -519,6 +565,26 @@
 		object-fit: contain;
 		background: var(--surface-2, rgba(127, 127, 127, 0.1));
 		border-radius: 6px;
+	}
+	.simbar {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin: 0 0 8px;
+		font-size: 13px;
+	}
+	.simbar .meter {
+		flex: 1;
+		max-width: 300px;
+		height: 6px;
+		border-radius: 3px;
+		background: var(--border);
+		overflow: hidden;
+	}
+	.simbar .meter i {
+		display: block;
+		height: 100%;
+		background: var(--accent);
 	}
 	.zoomlink {
 		margin: 8px 0 0;

@@ -134,6 +134,7 @@
 		<span class="sw size"></span>{t('tree.legend_size')}
 		<span class="sw dup"></span>{t('tree.legend_dup')}
 		<span class="dots">⋯</span>{t('explore.legend_actions')}
+		· <a href="/empty">{t('nav.empty')}</a>
 	</p>
 {/if}
 

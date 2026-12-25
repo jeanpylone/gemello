@@ -149,7 +149,7 @@
 		<h2>{t('cart.empty')}</h2>
 		<p>{t('cart.empty_hint')}</p>
 		<p class="links">
-			<a href="/twins">{t('nav.twins')}</a> · <a href="/dupes">{t('nav.dupes')}</a>
+			<a href="/triage">{t('nav.triage')}</a> · <a href="/tree">{t('nav.explore')}</a>
 		</p>
 	</div>
 {:else}

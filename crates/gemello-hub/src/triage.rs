@@ -42,7 +42,10 @@ pub async fn queue(State(s): State<AppState>, Json(v): Json<QueueRequest>) -> Re
         };
         let twins = crate::rules::twins(&results, &idx)?;
         let photos = if which == Which::Photos {
-            results.get(&idx, "triage_photos".into(), |i| {
+            // Fingerprints are computed apart from the analysis: their state
+            // is part of the key, so new groups show up at once.
+            let state = similar::state(&idx)?;
+            results.get(&idx, format!("triage_photos:{state}"), |i| {
                 similar::groups(i, similar::DEFAULT_DISTANCE, 5000).map(|r| r.groups)
             })?
         } else {

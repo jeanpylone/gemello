@@ -424,6 +424,16 @@ struct Pic {
 }
 
 /// Groups of similar (not identical) pictures, largest savings first.
+/// Changes whenever fingerprints are added or dropped (for caches).
+pub fn state(index: &Index) -> Result<String, IndexError> {
+    let (n, sum): (i64, i64) = index.conn.query_row(
+        "SELECT count(*), coalesce(sum(entry_id), 0) FROM phashes",
+        [],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    Ok(format!("{n}:{sum}"))
+}
+
 pub fn groups(index: &Index, distance: u32, limit: usize) -> Result<SimilarReport, IndexError> {
     let distance = distance.min(MAX_DISTANCE);
     let (fingerprinted, undecodable): (u64, u64) = index.conn.query_row(

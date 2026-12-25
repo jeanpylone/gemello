@@ -25,21 +25,16 @@
 		{ href: '/nodes', label: 'nav.nodes' },
 		{ href: '/system', label: 'nav.system' }
 	];
-	/** The previous pages, until every lot of the redesign is done. */
-	const advanced: Link[] = [
-		{ href: '/twins', label: 'nav.twins' },
-		{ href: '/dupes', label: 'nav.dupes' },
-		{ href: '/similar', label: 'nav.similar' },
-		{ href: '/map', label: 'nav.map' },
+	/** Pages out of the menus, reached from the palette and from other pages. */
+	const tools: Link[] = [
 		{ href: '/empty', label: 'nav.empty' },
-		{ href: '/plans', label: 'nav.plans' },
 		{ href: '/search', label: 'nav.search' }
 	];
 	const allPages: Link[] = [
 		...nav.slice(0, 3),
 		{ href: '/cart', label: 'cart.title' },
 		...settings,
-		...advanced
+		...tools
 	];
 	let palette = $state<{ show: () => void } | null>(null);
 	// The cart in the header, kept current (other tabs may fill it too).
@@ -49,7 +44,6 @@
 		const timer = setInterval(() => cart.refresh(), 20_000);
 		return () => clearInterval(timer);
 	});
-	let advOpen = $state(false);
 
 	// Hubs reachable from the network ask for their access key.
 	let gate = $state<'checking' | 'open' | 'login'>('checking');
@@ -92,15 +86,8 @@
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
 	const active = (n: Link & { also?: string[] }) => [n.href, ...(n.also ?? [])].some(under);
 	const inSettings = $derived(settings.some((l) => under(l.href)));
-	const inAdvanced = $derived(advanced.some((l) => under(l.href)));
 	const mac = typeof navigator !== 'undefined' && /Mac|iP(hone|ad)/.test(navigator.platform);
 </script>
-
-<svelte:window
-	onclick={(e) => {
-		if (advOpen && !(e.target as Element).closest('.adv')) advOpen = false;
-	}}
-/>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
@@ -126,23 +113,6 @@
 							></span>{/if}</a
 					>
 				{/each}
-				<div class="adv">
-					<button
-						class={['advbtn', inAdvanced && 'active']}
-						aria-expanded={advOpen}
-						aria-haspopup="menu"
-						onclick={() => (advOpen = !advOpen)}>{t('nav.advanced')} ▾</button
-					>
-					{#if advOpen}
-						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-						<div class="advmenu" role="menu" tabindex="-1" onclick={() => (advOpen = false)}>
-							<p>{t('nav.advanced_hint')}</p>
-							{#each advanced as l (l.href)}
-								<a role="menuitem" href={l.href} class={{ active: under(l.href) }}>{t(l.label)}</a>
-							{/each}
-						</div>
-					{/if}
-				</div>
 			</nav>
 			<button class="pal" onclick={() => palette?.show()}
 				>{t('palette.open')} <kbd>{mac ? '⌘' : 'Ctrl'} K</kbd></button
@@ -338,9 +308,6 @@
 		padding: 0 5px;
 		background: var(--surface);
 	}
-	.adv {
-		position: relative;
-	}
 	.cartbtn {
 		flex: none;
 		display: flex;
@@ -386,45 +353,6 @@
 	.toast.err {
 		background: var(--dup);
 		color: #fff;
-	}
-	.advbtn {
-		background: none;
-		border: 0;
-		color: var(--muted);
-		padding: 6px 10px;
-		border-radius: 8px;
-		font: inherit;
-		cursor: pointer;
-		white-space: nowrap;
-	}
-	.advbtn:hover {
-		color: var(--text);
-		background: var(--surface-2);
-	}
-	.advbtn.active {
-		color: var(--accent);
-	}
-	.advmenu {
-		position: fixed;
-		margin-top: 6px;
-		min-width: 230px;
-		max-width: 300px;
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: 10px;
-		box-shadow: 0 12px 30px rgb(0 0 0 / 15%);
-		padding: 6px;
-		display: flex;
-		flex-direction: column;
-		z-index: 20;
-	}
-	.advmenu p {
-		margin: 4px 8px 6px;
-		font-size: 12px;
-		color: var(--muted);
-	}
-	.advmenu a {
-		padding: 7px 10px;
 	}
 	.sub-nav {
 		display: flex;

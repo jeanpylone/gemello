@@ -659,6 +659,8 @@ export const api = {
 	thumbUrl: (id: number) => `/api/thumb/${id}`,
 	similar: (distance: number) => get<SimilarView>('/api/similar', { distance }),
 	scanSimilar: () => post('/api/similar/scan'),
+	/** Fingerprint counts and a running analysis, without the groups. */
+	similarStatus: () => get<SimilarView>('/api/similar', { distance: 6, limit: 0 }),
 	config: () =>
 		get<{
 			version: string;
