@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { api, type SearchHit } from '#lib/api.ts';
-	import { bytes } from '#lib/format.ts';
+	import { ago, bytes } from '#lib/format.ts';
 	import { t } from '#lib/i18n.svelte.ts';
 	import PathLabel from '#lib/components/PathLabel.svelte';
 
@@ -31,6 +31,13 @@
 				<span class="icon" aria-hidden="true">{h.is_dir ? '📁' : '📄'}</span>
 				<span class="grow"><PathLabel path={h.path} online={h.online} /></span>
 				{#if h.remote}<span class="badge acc">{t('search.remote')}</span>{/if}
+				{#if !h.online && !h.remote}<span
+						class="badge"
+						title={h.seen ? t('sources.seen', { when: ago(h.seen) }) : ''}
+						>🔌 {h.seen
+							? t('search.unplugged_seen', { when: ago(h.seen) })
+							: t('search.unplugged')}</span
+					>{/if}
 				{#if h.copies > 0}<span class="badge dup">{t('search.copies', { n: h.copies + 1 })}</span
 					>{/if}
 				<span class="num size">{bytes(h.size)}</span>

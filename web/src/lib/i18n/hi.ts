@@ -895,6 +895,12 @@ const messages: Messages = {
 	'compare.keep_left': 'बाईं ओर वाली रखें, दाईं ओर वाली कार्ट में डालें',
 	'compare.keep_right': 'दाईं ओर वाली रखें, बाईं ओर वाली कार्ट में डालें',
 	'compare.too_many': 'सिर्फ़ पहली {n} पंक्तियाँ दिखाई गई हैं: फ़ोल्डर बंद करें या सिर्फ़ अंतर दिखाएँ।',
-	'triage.compare': 'साथ-साथ तुलना करें'
+	'triage.compare': 'साथ-साथ तुलना करें',
+	'sources.forget': 'यह डिस्क भूल जाएँ',
+	'sources.forget_confirm':
+		'{name} भूल जाएँ? इसकी {n} फ़ाइलें इंडेक्स से हट जाएँगी। दोबारा लगाने पर, इंडेक्स करने के लिए इसे फिर से जोड़ें।',
+	'sources.forgetting': 'भुलाई जा रही है…',
+	'search.unplugged': 'अनप्लग की गई डिस्क',
+	'search.unplugged_seen': 'अनप्लग की गई डिस्क, आख़िरी बार देखी गई {when}'
 };
 export default messages;

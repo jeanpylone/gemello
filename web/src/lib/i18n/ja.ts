@@ -841,6 +841,12 @@ const messages: Messages = {
 	'compare.keep_right': '右を残し、左をカートに入れる',
 	'compare.too_many':
 		'最初の {n} 行のみ表示しています。フォルダーを折りたたむか、差分のみを表示してください。',
-	'triage.compare': '並べて比較'
+	'triage.compare': '並べて比較',
+	'sources.forget': 'このディスクを登録解除',
+	'sources.forget_confirm':
+		'{name} を登録解除しますか？ {n} 個のファイルがインデックスから外れます。再び接続した場合は、インデックスするためにもう一度追加してください。',
+	'sources.forgetting': '登録解除中…',
+	'search.unplugged': '未接続のディスク',
+	'search.unplugged_seen': '未接続のディスク、最終確認：{when}'
 };
 export default messages;

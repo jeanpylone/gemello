@@ -33,6 +33,26 @@
 	let excl = $state<Exclusions | null>(null);
 	let suggestions = $state<ExclusionSuggestion[] | null>(null);
 	let locals = $state<LocalsView | null>(null);
+	/** Disks being forgotten: they leave the list once done. */
+	let forgetting = $state<number[]>([]);
+	async function forget(v: Volume) {
+		if (!confirm(t('sources.forget_confirm', { name: volName(v), n: v.files }))) return;
+		try {
+			await api.forgetVolume(v.id);
+			forgetting = [...forgetting, v.id];
+		} catch (e) {
+			error = (e as Error).message;
+		}
+	}
+	$effect(() => {
+		if (!forgetting.length) return;
+		const id = setInterval(async () => {
+			await refreshVolumes();
+			forgetting = forgetting.filter((f) => volumes?.some((v) => v.id === f));
+			if (!forgetting.length) refreshLocals();
+		}, 3000);
+		return () => clearInterval(id);
+	});
 	let settingsForm = $state<{ choose: (s: Scope, label: string) => void } | null>(null);
 	async function refreshLocals() {
 		locals = await api.locals().catch(() => null);
@@ -367,6 +387,11 @@
 				<button onclick={() => settingsForm?.choose({ kind: 'volume', id: v.id }, volName(v))}
 					>{t('sources.settings')}</button
 				>
+				{#if forgetting.includes(v.id)}
+					<span class="badge pending">{t('sources.forgetting')}</span>
+				{:else if !v.online && !v.remote}
+					<button class="danger" onclick={() => forget(v)}>{t('sources.forget')}</button>
+				{/if}
 			</div>
 		{/each}
 	</div>

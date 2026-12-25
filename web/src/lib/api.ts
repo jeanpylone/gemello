@@ -197,6 +197,8 @@ export type SearchHit = {
 	online: boolean;
 	remote: boolean;
 	copies: number;
+	/** Offline: when its disk was last seen (seconds). */
+	seen?: number;
 };
 
 export type EmptyDirs = {
@@ -709,6 +711,7 @@ export const api = {
 	cart: () => get<CartView>('/api/cart'),
 	cartAdd: async (a: Addition) => (await (await send('POST', '/api/cart', a)).json()) as Added,
 	cartRemove: (grp: number) => send('DELETE', `/api/cart/${grp}`),
+	forgetVolume: (id: number) => send('DELETE', `/api/volumes/${id}`),
 	cartClean: async (dir: number) =>
 		(await (await send('POST', '/api/cart/clean', { dir })).json()) as AddedAll,
 	triage: async (r: TriageRequest) =>

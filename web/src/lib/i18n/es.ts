@@ -1024,6 +1024,12 @@ const messages: Messages = {
 	'compare.keep_right': 'Conservar el de la derecha, poner el de la izquierda en el carrito',
 	'compare.too_many':
 		'Solo se muestran las primeras {n} filas: pliega carpetas o muestra solo las diferencias.',
-	'triage.compare': 'Comparar lado a lado'
+	'triage.compare': 'Comparar lado a lado',
+	'sources.forget': 'Olvidar este disco',
+	'sources.forget_confirm':
+		'¿Olvidar {name}? Sus {n} archivos salen del índice. Si vuelves a conectarlo, añádelo de nuevo para indexarlo.',
+	'sources.forgetting': 'Olvidando…',
+	'search.unplugged': 'disco desconectado',
+	'search.unplugged_seen': 'disco desconectado, visto por última vez {when}'
 };
 export default messages;

@@ -13,5 +13,11 @@ export default {
 	'sources.explore': 'Explore',
 	'sources.settings': 'Settings of this disk',
 	'sources.none': 'No disk indexed yet: add a disk or a folder below.',
-	'sources.add': 'Add a disk or folder of this computer'
+	'sources.add': 'Add a disk or folder of this computer',
+	'sources.forget': 'Forget this disk',
+	'sources.forget_confirm':
+		'Forget {name}? Its {n} files leave the index. If you plug it in again, add it again to index it.',
+	'sources.forgetting': 'Being forgotten…',
+	'search.unplugged': 'unplugged disk',
+	'search.unplugged_seen': 'unplugged disk, seen {when}'
 };

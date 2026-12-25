@@ -1044,6 +1044,12 @@ const messages: Messages = {
 	'compare.keep_right': 'Garder celui de droite, mettre celui de gauche au panier',
 	'compare.too_many':
 		'Seules les {n} premières lignes sont affichées : repliez des dossiers ou n’affichez que les différences.',
-	'triage.compare': 'Comparer côte à côte'
+	'triage.compare': 'Comparer côte à côte',
+	'sources.forget': 'Oublier ce disque',
+	'sources.forget_confirm':
+		'Oublier {name} ? Ses {n} fichiers sortent de l’index. Si vous le rebranchez, ajoutez-le de nouveau pour l’indexer.',
+	'sources.forgetting': 'Oubli en cours…',
+	'search.unplugged': 'disque débranché',
+	'search.unplugged_seen': 'disque débranché, vu {when}'
 };
 export default messages;

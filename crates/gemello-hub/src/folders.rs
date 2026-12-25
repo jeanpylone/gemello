@@ -596,3 +596,51 @@ pub async fn disks(State(s): State<AppState>) -> Response {
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }
+
+/// Disks being forgotten (their files leave the index in the background).
+pub(crate) static FORGETTING: std::sync::Mutex<Vec<i64>> = std::sync::Mutex::new(Vec::new());
+
+/// `DELETE /api/volumes/{id}`: forgets a disk of this machine that is not
+/// connected (retired or lost), then analyses again. 409 when it is
+/// connected or belongs to another machine.
+pub async fn forget_volume(
+    State(s): State<AppState>,
+    axum::extract::Path(id): axum::extract::Path<i64>,
+) -> Response {
+    let path = s.index_path.clone();
+    let ok = tokio::task::spawn_blocking(move || {
+        let idx = Index::open(&path)?;
+        folders::forgettable(&idx, id)
+    })
+    .await;
+    match ok {
+        Ok(Ok(true)) => {}
+        Ok(Ok(false)) => return StatusCode::CONFLICT.into_response(),
+        Ok(Err(e)) => return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+    FORGETTING
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .push(id);
+    std::thread::spawn(move || {
+        SYNCING.fetch_add(1, Ordering::SeqCst);
+        let r = {
+            let _g = HEAVY.lock().unwrap_or_else(|e| e.into_inner());
+            Index::open(&s.index_path).and_then(|mut idx| {
+                let n = folders::forget_volume(&idx, id)?;
+                tracing::info!("disk #{id} forgotten: {} entries removed", n.unwrap_or(0));
+                gemello_core::twins::analyze(&mut idx).map(|_| ())
+            })
+        };
+        SYNCING.fetch_sub(1, Ordering::SeqCst);
+        if let Err(e) = r.and_then(|()| crate::results::Results::up_to_date(|| crate::warm(&s))) {
+            tracing::warn!("forgetting disk #{id}: {e}");
+        }
+        FORGETTING
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .retain(|v| *v != id);
+    });
+    StatusCode::ACCEPTED.into_response()
+}

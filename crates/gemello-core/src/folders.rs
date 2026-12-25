@@ -205,6 +205,55 @@ pub fn forget_excluded(index: &Index, e: &Excluded) -> Result<usize, IndexError>
     }
 }
 
+/// A disk of this machine, not connected now: it can be forgotten.
+pub fn forgettable(index: &Index, volume: i64) -> Result<bool, IndexError> {
+    let local: Option<bool> = index
+        .conn
+        .query_row(
+            "SELECT n.device_id = ?2 FROM volumes v JOIN nodes n ON n.id = v.node_id WHERE v.id = ?1",
+            params![volume, LOCAL_DEVICE_ID],
+            |r| r.get(0),
+        )
+        .optional()?;
+    Ok(local == Some(true)
+        && !crate::paths::VolumeLocator::new(index)?
+            .locate(volume, Path::new(""))
+            .online)
+}
+
+/// Forgets a disk of this machine that is not connected (retired, lost):
+/// its files leave the index (run the analysis afterwards). `None` when
+/// the disk is connected, or belongs to another machine (forget that
+/// machine instead). Returns the number of entries removed.
+pub fn forget_volume(index: &Index, volume: i64) -> Result<Option<usize>, IndexError> {
+    if !forgettable(index, volume)? {
+        return Ok(None);
+    }
+    let roots: Vec<i64> = index
+        .conn
+        .prepare("SELECT id FROM entries WHERE +volume_id = ?1 AND parent_id IS NULL")?
+        .query_map([volume], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
+    let mut n = 0;
+    for r in roots {
+        n += crate::scan::delete_subtree_batched(&index.conn, r)?;
+    }
+    index
+        .conn
+        .execute("DELETE FROM entries WHERE volume_id = ?1", [volume])?;
+    index
+        .conn
+        .execute("DELETE FROM scans WHERE volume_id = ?1", [volume])?;
+    index.conn.execute(
+        "DELETE FROM settings WHERE scope = ?1",
+        [format!("volume:{volume}")],
+    )?;
+    index
+        .conn
+        .execute("DELETE FROM volumes WHERE id = ?1", [volume])?;
+    Ok(Some(n))
+}
+
 /// Follows an excluded folder again (it is indexed by the next full scan of
 /// the folder it is in). Returns whether it was excluded.
 pub fn include(index: &Index, path: &Path) -> Result<bool, IndexError> {
@@ -389,6 +438,47 @@ mod tests {
         assert!(c("/data/datax/photos", "/data/datax/photos/2024"));
         assert!(!c("/home", "/data"));
         assert!(!c("/home", "/homes"));
+    }
+
+    #[test]
+    fn forget_an_unplugged_disk() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("r");
+        fs::create_dir_all(root.join("a")).unwrap();
+        fs::write(root.join("a/f"), b"hello").unwrap();
+        let mut idx = Index::open_in_memory().unwrap();
+        scan::scan(
+            &mut idx,
+            &root,
+            &ScanOptions::default(),
+            &ScanProgress::default(),
+        )
+        .unwrap();
+        let vol: i64 = idx
+            .conn
+            .query_row("SELECT id FROM volumes", [], |r| r.get(0))
+            .unwrap();
+        // Connected: kept.
+        assert!(!forgettable(&idx, vol).unwrap());
+        assert_eq!(forget_volume(&idx, vol).unwrap(), None);
+        // Unplugged (no such disk mounted): forgotten with its files.
+        idx.conn
+            .execute(
+                "UPDATE volumes SET fs_uuid = 'unplugged' WHERE id = ?1",
+                [vol],
+            )
+            .unwrap();
+        assert!(forgettable(&idx, vol).unwrap());
+        assert!(forget_volume(&idx, vol).unwrap().unwrap() >= 2);
+        let left: (i64, i64) = idx
+            .conn
+            .query_row(
+                "SELECT (SELECT count(*) FROM entries), (SELECT count(*) FROM volumes)",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(left, (0, 0));
     }
 
     #[test]

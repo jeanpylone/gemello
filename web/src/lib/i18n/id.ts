@@ -842,6 +842,12 @@ const messages: Messages = {
 	'compare.keep_right': 'Simpan yang kanan, masukkan yang kiri ke keranjang',
 	'compare.too_many':
 		'Hanya {n} baris pertama yang ditampilkan: ciutkan folder atau tampilkan perbedaan saja.',
-	'triage.compare': 'Bandingkan berdampingan'
+	'triage.compare': 'Bandingkan berdampingan',
+	'sources.forget': 'Lupakan disk ini',
+	'sources.forget_confirm':
+		'Lupakan {name}? {n} file-nya keluar dari indeks. Jika Anda mencolokkannya lagi, tambahkan lagi untuk mengindeksnya.',
+	'sources.forgetting': 'Sedang dilupakan…',
+	'search.unplugged': 'disk tidak tercolok',
+	'search.unplugged_seen': 'disk tidak tercolok, terakhir terlihat {when}'
 };
 export default messages;

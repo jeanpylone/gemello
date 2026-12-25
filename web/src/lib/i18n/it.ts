@@ -1033,6 +1033,12 @@ const messages: Messages = {
 	'compare.keep_right': 'Conserva quello a destra, metti quello a sinistra nel carrello',
 	'compare.too_many':
 		'Sono mostrate solo le prime {n} righe: comprimi delle cartelle o mostra solo le differenze.',
-	'triage.compare': 'Confronta fianco a fianco'
+	'triage.compare': 'Confronta fianco a fianco',
+	'sources.forget': 'Dimentica questo disco',
+	'sources.forget_confirm':
+		'Dimenticare {name}? I suoi {n} file escono dall’indice. Se lo ricolleghi, aggiungilo di nuovo per indicizzarlo.',
+	'sources.forgetting': 'Rimozione in corso…',
+	'search.unplugged': 'disco scollegato',
+	'search.unplugged_seen': 'disco scollegato, visto l’ultima volta {when}'
 };
 export default messages;

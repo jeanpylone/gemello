@@ -92,7 +92,7 @@ Seuls les fichiers en collision à l'étape *n* passent à l'étape *n+1*.
 
 ### F5 — Catalogue hors ligne
 
-- **F5.1** L'index d'un volume reste consultable lorsqu'il est débranché/injoignable.
+- **F5.1** L'index d'un volume reste consultable lorsqu'il est débranché/injoignable. La recherche indique pour un fichier d'un disque débranché « [nom du disque] chemin » et depuis quand le disque n'a pas été vu ; Réglages › Sources montre chaque disque avec son état et sa dernière apparition, et permet d'**oublier** un disque de cette machine qui n'est pas branché (retiré, perdu) : ses entrées, ses analyses et ses réglages sortent de l'index, puis l'analyse est relancée (`DELETE /api/volumes/{id}`, 409 si le disque est branché ou appartient à une autre machine).
 - **F5.2** Statut par volume : en ligne / hors ligne / périmé (dernier scan > N jours, configurable).
 - **F5.3** Requêtes croisées : « ces fichiers existent déjà sur *Archives-2018* (hors ligne, vu le 3 nov.) ».
 - **F5.4** Les actions sur un volume hors ligne sont mises en attente et exécutées à sa prochaine connexion (avec rescan préalable de la zone concernée).

@@ -1238,6 +1238,12 @@ const messages: Messages = {
 	'compare.keep_left': 'الاحتفاظ بالذي في اليسار، ووضع الذي في اليمين في السلة',
 	'compare.keep_right': 'الاحتفاظ بالذي في اليمين، ووضع الذي في اليسار في السلة',
 	'compare.too_many': 'تُعرض أول {n} صف فقط: اطوِ بعض المجلدات أو اعرض الاختلافات فقط.',
-	'triage.compare': 'مقارنة جنبًا إلى جنب'
+	'triage.compare': 'مقارنة جنبًا إلى جنب',
+	'sources.forget': 'نسيان هذا القرص',
+	'sources.forget_confirm':
+		'نسيان {name}؟ ستخرج ملفاته ({n}) من الفهرس. إذا وصّلته مجددًا، فأضِفه من جديد لفهرسته.',
+	'sources.forgetting': 'جارٍ النسيان…',
+	'search.unplugged': 'قرص غير موصول',
+	'search.unplugged_seen': 'قرص غير موصول، آخر ظهور {when}'
 };
 export default messages;

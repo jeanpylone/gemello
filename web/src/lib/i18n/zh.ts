@@ -798,6 +798,12 @@ const messages: Messages = {
 	'compare.keep_left': '保留左侧的，将右侧的放入购物车',
 	'compare.keep_right': '保留右侧的，将左侧的放入购物车',
 	'compare.too_many': '仅显示前 {n} 行：请折叠文件夹或仅显示差异。',
-	'triage.compare': '并排比较'
+	'triage.compare': '并排比较',
+	'sources.forget': '忘记此磁盘',
+	'sources.forget_confirm':
+		'忘记 {name}？其 {n} 个文件将移出索引。如果重新接入，请再次添加以建立索引。',
+	'sources.forgetting': '正在忘记…',
+	'search.unplugged': '未连接的磁盘',
+	'search.unplugged_seen': '未连接的磁盘，上次在线：{when}'
 };
 export default messages;

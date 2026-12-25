@@ -936,6 +936,12 @@ const messages: Messages = {
 	'compare.keep_right': 'Rechten Ordner behalten, linken in den Warenkorb legen',
 	'compare.too_many':
 		'Nur die ersten {n} Zeilen werden angezeigt: Ordner zuklappen oder nur Unterschiede anzeigen.',
-	'triage.compare': 'Nebeneinander vergleichen'
+	'triage.compare': 'Nebeneinander vergleichen',
+	'sources.forget': 'Dieses Laufwerk vergessen',
+	'sources.forget_confirm':
+		'{name} vergessen? Seine {n} Dateien werden aus dem Index entfernt. Wenn Sie es wieder anschließen, fügen Sie es erneut hinzu, um es zu indexieren.',
+	'sources.forgetting': 'Wird vergessen…',
+	'search.unplugged': 'Laufwerk nicht angeschlossen',
+	'search.unplugged_seen': 'Laufwerk nicht angeschlossen, zuletzt gesehen {when}'
 };
 export default messages;

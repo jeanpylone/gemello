@@ -918,6 +918,12 @@ const messages: Messages = {
 	'compare.keep_right': 'Sağdakini tut, soldakini sepete koy',
 	'compare.too_many':
 		'Yalnızca ilk {n} satır gösteriliyor: klasörleri daraltın veya yalnızca farkları gösterin.',
-	'triage.compare': 'Yan yana karşılaştır'
+	'triage.compare': 'Yan yana karşılaştır',
+	'sources.forget': 'Bu diski unut',
+	'sources.forget_confirm':
+		'{name} unutulsun mu? {n} dosyası dizinden çıkar. Yeniden takarsanız dizinlemek için tekrar ekleyin.',
+	'sources.forgetting': 'Unutuluyor…',
+	'search.unplugged': 'takılı olmayan disk',
+	'search.unplugged_seen': 'takılı olmayan disk, son görülme {when}'
 };
 export default messages;

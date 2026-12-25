@@ -808,6 +808,9 @@ pub struct SearchHit {
     pub remote: bool,
     /// Other copies of this file (0 when unique or unknown).
     pub copies: u64,
+    /// Offline: when its disk was last seen (seconds).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seen: Option<i64>,
 }
 
 /// `(id, volume, parent, name, kind, size, phys, id)` of a search hit.
@@ -862,6 +865,11 @@ pub fn search(index: &Index, q: &str, limit: usize) -> Result<Vec<SearchHit>, In
         .collect::<Result<_, _>>()?;
     let locator = VolumeLocator::new(index)?;
     let mut resolver = PathResolver::new(index);
+    let seen: std::collections::HashMap<i64, Option<i64>> = index
+        .conn
+        .prepare("SELECT id, last_seen FROM volumes")?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<_, _>>()?;
     let mut out = Vec::with_capacity(rows.len());
     for (id, vol, parent, name, kind, size, phys, _) in rows {
         let rel = match parent {
@@ -878,6 +886,9 @@ pub fn search(index: &Index, q: &str, limit: usize) -> Result<Vec<SearchHit>, In
             online: loc.online,
             remote: loc.remote,
             copies: phys.map_or(0, |p| (p - 1).max(0) as u64),
+            seen: (!loc.online && !loc.remote)
+                .then(|| seen.get(&vol).copied().flatten())
+                .flatten(),
         });
     }
     Ok(out)

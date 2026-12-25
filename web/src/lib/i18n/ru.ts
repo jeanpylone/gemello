@@ -1095,6 +1095,12 @@ const messages: Messages = {
 	'compare.keep_right': 'Оставить правый, положить левый в корзину',
 	'compare.too_many':
 		'Показаны только первые {n} строк: сверните папки или покажите только различия.',
-	'triage.compare': 'Сравнить бок о бок'
+	'triage.compare': 'Сравнить бок о бок',
+	'sources.forget': 'Забыть этот диск',
+	'sources.forget_confirm':
+		'Забыть {name}? Его файлы ({n}) будут удалены из индекса. Если подключите его снова, добавьте его заново, чтобы проиндексировать.',
+	'sources.forgetting': 'Удаление из индекса…',
+	'search.unplugged': 'диск не подключён',
+	'search.unplugged_seen': 'диск не подключён, был в сети {when}'
 };
 export default messages;

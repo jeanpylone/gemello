@@ -833,6 +833,12 @@ const messages: Messages = {
 	'compare.keep_right': 'Giữ bản bên phải, cho bản bên trái vào giỏ',
 	'compare.too_many':
 		'Chỉ hiển thị {n} dòng đầu tiên: hãy thu gọn thư mục hoặc chỉ hiển thị khác biệt.',
-	'triage.compare': 'So sánh song song'
+	'triage.compare': 'So sánh song song',
+	'sources.forget': 'Quên ổ đĩa này',
+	'sources.forget_confirm':
+		'Quên {name}? {n} tệp của nó sẽ bị xóa khỏi chỉ mục. Nếu bạn cắm lại, hãy thêm lại để lập chỉ mục.',
+	'sources.forgetting': 'Đang quên…',
+	'search.unplugged': 'ổ đĩa đã rút',
+	'search.unplugged_seen': 'ổ đĩa đã rút, thấy lần cuối {when}'
 };
 export default messages;

@@ -825,6 +825,12 @@ const messages: Messages = {
 	'compare.keep_left': '왼쪽 것을 보관하고 오른쪽 것을 장바구니에 담기',
 	'compare.keep_right': '오른쪽 것을 보관하고 왼쪽 것을 장바구니에 담기',
 	'compare.too_many': '처음 {n}개 행만 표시됩니다: 폴더를 접거나 차이점만 표시하세요.',
-	'triage.compare': '나란히 비교'
+	'triage.compare': '나란히 비교',
+	'sources.forget': '이 디스크 잊기',
+	'sources.forget_confirm':
+		'{name}을(를) 잊으시겠습니까? 파일 {n}개가 인덱스에서 제외됩니다. 다시 연결하면 인덱싱하도록 다시 추가하세요.',
+	'sources.forgetting': '잊는 중…',
+	'search.unplugged': '연결되지 않은 디스크',
+	'search.unplugged_seen': '연결되지 않은 디스크, 마지막 확인: {when}'
 };
 export default messages;

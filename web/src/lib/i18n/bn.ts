@@ -901,6 +901,12 @@ const messages: Messages = {
 	'compare.keep_left': 'বাম দিকেরটি রাখুন, ডান দিকেরটি কার্টে দিন',
 	'compare.keep_right': 'ডান দিকেরটি রাখুন, বাম দিকেরটি কার্টে দিন',
 	'compare.too_many': 'শুধু প্রথম {n}টি সারি দেখানো হচ্ছে: ফোল্ডার বন্ধ করুন বা শুধু পার্থক্য দেখান।',
-	'triage.compare': 'পাশাপাশি তুলনা করুন'
+	'triage.compare': 'পাশাপাশি তুলনা করুন',
+	'sources.forget': 'এই ডিস্কটি ভুলে যান',
+	'sources.forget_confirm':
+		'{name} ভুলে যাবেন? এর {n}টি ফাইল ইনডেক্স থেকে বাদ যাবে। আবার লাগালে ইনডেক্স করতে এটি আবার যোগ করুন।',
+	'sources.forgetting': 'ভুলে যাওয়া হচ্ছে…',
+	'search.unplugged': 'সংযুক্ত নয় এমন ডিস্ক',
+	'search.unplugged_seen': 'সংযুক্ত নয় এমন ডিস্ক, শেষ দেখা {when}'
 };
 export default messages;
