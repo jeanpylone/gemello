@@ -301,6 +301,8 @@ fn global_tree_levels() {
     assert!(!l2019.dirs[0].has_subdirs);
 }
 
+// Hard links are recognised on Unix only (no file ids on Windows yet).
+#[cfg(unix)]
 #[test]
 fn reclaimable_breakdown() {
     let tmp = scratch();
@@ -399,7 +401,7 @@ fn cart_fill_and_execute() {
     )
     .unwrap()
     .into_iter()
-    .find(|g| g.dirs.iter().any(|d| d.path.ends_with("/A")))
+    .find(|g| g.dirs.iter().any(|d| Path::new(&d.path).ends_with("A")))
     .unwrap();
     let entries: Vec<i64> = twin.dirs.iter().map(|d| d.entry_id).collect();
     assert!(
@@ -648,6 +650,7 @@ fn role_alerts_and_suggestions() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn twin_snapshots_share_their_space() {
     let tmp = scratch();
@@ -820,7 +823,23 @@ fn triage_queue() {
 
     // Folders first; their files are covered by the folder decision.
     let q = triage::queue(&idx, &twins, &[], &opts(&[])).unwrap();
-    assert_eq!(q.items.len(), 2, "{:?}", names(&q));
+    let why = || {
+        twins
+            .iter()
+            .map(|g| {
+                let a = gemello_core::cart::Addition::Folders {
+                    entries: g.dirs.iter().map(|d| d.entry_id).collect(),
+                    keep: None,
+                };
+                let r = gemello_core::cart::Proposer::new(&idx)
+                    .unwrap()
+                    .propose(&idx, &a);
+                let paths: Vec<&str> = g.dirs.iter().map(|d| d.path.as_str()).collect();
+                format!("{paths:?} -> {:?}", r.map(|p| (p.added, p.reason)))
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(q.items.len(), 2, "{:?} / twins: {:?}", names(&q), why());
     let folders = &q.items[0];
     assert_eq!(folders.kind, "folders");
     assert_eq!(folders.proposal.remove.len(), 1);
