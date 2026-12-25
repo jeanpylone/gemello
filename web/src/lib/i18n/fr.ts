@@ -985,6 +985,22 @@ const messages: Messages = {
 	'explore.exclude_confirm':
 		'Exclure {path} ? Ses fichiers sortent de l’index ; il pourra être réintégré depuis Réglages › Sources.',
 	'explore.excluded': 'Exclu : {path}',
-	'reason.outside_cleaned': 'hors du dossier nettoyé'
+	'reason.outside_cleaned': 'hors du dossier nettoyé',
+	'triage.photos': 'Photos',
+	'triage.pictures': {
+		one: '{n} photo semblable',
+		many: '{n} photos semblables',
+		other: '{n} photos semblables'
+	},
+	'triage.photos_hint':
+		'Semblables, pas identiques : regardez avant d’accepter. ← → ou un chiffre change la photo gardée.',
+	'triage.resolution': 'Résolution',
+	'triage.size': 'Taille',
+	'triage.no_photos': 'Aucune photo semblable à trier. Leurs empreintes se calculent depuis',
+	'reason.best_picture': 'la meilleure photo (plus haute résolution, puis plus gros fichier)',
+	'triage.zoom': 'Comparer les détails',
+	'triage.zoom_hint':
+		'Pointez un détail : toutes les photos sont agrandies au même endroit. Un chiffre garde cette photo ; Espace ou Échap ferme.',
+	'triage.zoom_close': 'Fermer'
 };
 export default messages;

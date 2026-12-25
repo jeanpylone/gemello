@@ -974,6 +974,22 @@ const messages: Messages = {
 	'explore.exclude_confirm':
 		'Escludere {path}? I suoi file escono dall’indice; potrà essere incluso di nuovo da Impostazioni › Sorgenti.',
 	'explore.excluded': 'Esclusa: {path}',
-	'reason.outside_cleaned': 'fuori dalla cartella che si sta ripulendo'
+	'reason.outside_cleaned': 'fuori dalla cartella che si sta ripulendo',
+	'triage.photos': 'Foto',
+	'triage.pictures': {
+		one: '{n} foto simile',
+		many: '{n} di foto simili',
+		other: '{n} foto simili'
+	},
+	'triage.photos_hint':
+		'Simili, non identiche: guardale prima di accettare. ← → o un numero cambia la foto conservata.',
+	'triage.resolution': 'Risoluzione',
+	'triage.size': 'Dimensione',
+	'triage.no_photos': 'Nessuna foto simile da rivedere. Le loro impronte si calcolano in',
+	'reason.best_picture': 'la foto migliore (risoluzione più alta, poi file più grande)',
+	'triage.zoom': 'Confronta i dettagli',
+	'triage.zoom_hint':
+		'Punta un dettaglio: tutte le foto vengono ingrandite nello stesso punto. Un numero conserva quella foto; Spazio o Esc chiude.',
+	'triage.zoom_close': 'Chiudi'
 };
 export default messages;

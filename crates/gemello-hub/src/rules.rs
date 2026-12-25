@@ -194,6 +194,7 @@ pub async fn add_recommendation(
                 cart::Addition::Included { dir, .. } => {
                     refused.entries.insert(*dir);
                 }
+                cart::Addition::Photos { remove, .. } => refused.entries.extend(remove),
             }
         }
         Ok(r)

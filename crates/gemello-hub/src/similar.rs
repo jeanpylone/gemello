@@ -94,8 +94,20 @@ pub(crate) async fn scan(State(s): State<AppState>) -> Response {
     StatusCode::ACCEPTED.into_response()
 }
 
-/// A small JPEG of a picture, cached on disk next to the index.
-pub(crate) async fn thumb(State(s): State<AppState>, Path(id): Path<i64>) -> Response {
+#[derive(Deserialize)]
+pub(crate) struct ThumbQuery {
+    /// `large`: 1600 pixels, to compare details (not cached).
+    size: Option<String>,
+}
+
+/// A small JPEG of a picture, cached on disk next to the index; or a large
+/// one, made on demand.
+pub(crate) async fn thumb(
+    State(s): State<AppState>,
+    Path(id): Path<i64>,
+    Query(q): Query<ThumbQuery>,
+) -> Response {
+    let large = q.size.as_deref() == Some("large");
     let cache_dir = s
         .index_path
         .parent()
@@ -111,6 +123,9 @@ pub(crate) async fn thumb(State(s): State<AppState>, Path(id): Path<i64>) -> Res
             .ok()
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map_or(0, |d| d.as_secs());
+        if large {
+            return similar::thumbnail(&path, 1600);
+        }
         let cached = cache_dir.join(format!("{id}-{mtime}.jpg"));
         if let Ok(bytes) = std::fs::read(&cached) {
             return Some(bytes);

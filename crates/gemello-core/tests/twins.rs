@@ -815,7 +815,7 @@ fn triage_queue() {
     };
 
     // Folders first; their files are covered by the folder decision.
-    let q = triage::queue(&idx, &twins, &opts(&[])).unwrap();
+    let q = triage::queue(&idx, &twins, &[], &opts(&[])).unwrap();
     assert_eq!(q.items.len(), 2, "{:?}", names(&q));
     let folders = &q.items[0];
     assert_eq!(folders.kind, "folders");
@@ -823,7 +823,7 @@ fn triage_queue() {
     assert!(folders.proposal.why.is_some());
     assert_eq!(q.items[1].kind, "files");
     // Put off for later: the files inside come back (no folder decision).
-    let later = triage::queue(&idx, &twins, &opts(&[&folders.id])).unwrap();
+    let later = triage::queue(&idx, &twins, &[], &opts(&[&folders.id])).unwrap();
     assert_eq!(later.items.len(), 3, "{:?}", names(&later));
 
     // Keep the other folder.
@@ -845,12 +845,12 @@ fn triage_queue() {
 
     // Only x.bin is left; "not a duplicate" takes it out of the queue and
     // of the reclaimable figure.
-    let q = triage::queue(&idx, &twins, &opts(&[])).unwrap();
+    let q = triage::queue(&idx, &twins, &[], &opts(&[])).unwrap();
     assert_eq!(q.items.len(), 1);
     let before = report::reclaim(&idx).unwrap();
     triage::dismiss(&idx, &q.items[0].id).unwrap();
     assert!(
-        triage::queue(&idx, &twins, &opts(&[]))
+        triage::queue(&idx, &twins, &[], &opts(&[]))
             .unwrap()
             .items
             .is_empty()
@@ -867,7 +867,10 @@ fn triage_queue() {
     // Undo: the folders come back.
     cart::remove(&idx, added.grp.unwrap()).unwrap();
     assert_eq!(
-        triage::queue(&idx, &twins, &opts(&[])).unwrap().items.len(),
+        triage::queue(&idx, &twins, &[], &opts(&[]))
+            .unwrap()
+            .items
+            .len(),
         2
     );
 }
@@ -917,4 +920,94 @@ fn clean_a_folder() {
     let kept = items.iter().find(|i| i.op == "keep").unwrap();
     assert!(tail(&kept.path, &root).starts_with("keep/"));
     assert_eq!(kept.reason.as_deref(), Some("outside_cleaned"));
+}
+
+#[test]
+fn similar_pictures_through_the_cart() {
+    use gemello_core::actions::{self, JobProgress};
+    use gemello_core::cart::{self, Addition};
+    use gemello_core::similar;
+    use gemello_core::triage::{self, QueueOptions, Which};
+    use image::{DynamicImage, imageops::FilterType};
+
+    let tmp = tempfile::Builder::new()
+        .prefix("gemello")
+        .tempdir()
+        .unwrap();
+    let root = tmp.path().join("root");
+    fs::create_dir_all(root.join("a")).unwrap();
+    let big = DynamicImage::ImageRgb8(image::RgbImage::from_fn(800, 600, |x, y| {
+        let (fx, fy) = (x as f32 / 800.0, y as f32 / 600.0);
+        if ((fx - 0.3).powi(2) + (fy - 0.6).powi(2)) < 0.04 {
+            image::Rgb([230, 40, 40])
+        } else if (0.6..0.8).contains(&fx) && fy < 0.5 {
+            image::Rgb([20, 20, 120])
+        } else {
+            let v = (fx * 120.0 + fy * 60.0) as u8;
+            image::Rgb([v, v / 2 + 40, 200 - v / 2])
+        }
+    }));
+    big.save(root.join("a/full.png")).unwrap();
+    big.resize(400, 300, FilterType::Triangle)
+        .save(root.join("a/small.png"))
+        .unwrap();
+    let mut idx = index_of(&root, &tmp.path().join("i.db"));
+    similar::compute(&mut idx, &similar::Progress::default()).unwrap();
+    let groups = similar::groups(&idx, similar::DEFAULT_DISTANCE, 100)
+        .unwrap()
+        .groups;
+    assert_eq!(groups.len(), 1);
+
+    // The queue proposes to keep the largest picture.
+    let q = triage::queue(
+        &idx,
+        &[],
+        &groups,
+        &QueueOptions {
+            which: Which::Photos,
+            min_size: 1,
+            limit: 10,
+            skip: Default::default(),
+            system: false,
+        },
+    )
+    .unwrap();
+    assert_eq!(q.items.len(), 1);
+    let item = &q.items[0];
+    assert_eq!(item.proposal.why.as_deref(), Some("best_picture"));
+    assert!(
+        item.proposal
+            .keep
+            .as_ref()
+            .unwrap()
+            .path
+            .ends_with("full.png")
+    );
+
+    // Accepted, executed: the small one goes to quarantine without any
+    // byte comparison, and comes back.
+    let added = cart::add(&idx, &item.addition).unwrap();
+    assert!(added.added);
+    let plan = cart::view(&idx).unwrap().plan.unwrap();
+    let report = actions::execute(&mut idx, plan.id, &JobProgress::default()).unwrap();
+    assert_eq!(report.done, 1, "{report:?}");
+    assert!(root.join("a/full.png").exists());
+    assert!(!root.join("a/small.png").exists());
+    actions::undo(&mut idx, plan.id, &JobProgress::default()).unwrap();
+    assert!(root.join("a/small.png").exists());
+
+    // Not similar: refused.
+    fs::write(root.join("a/other.bin"), data(4, 1000)).unwrap();
+    let Addition::Photos { keep, .. } = &item.addition else {
+        panic!()
+    };
+    let far = cart::add(
+        &idx,
+        &Addition::Photos {
+            keep: *keep,
+            remove: vec![999_999],
+        },
+    )
+    .unwrap();
+    assert!(!far.added);
 }

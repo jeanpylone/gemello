@@ -871,6 +871,19 @@ const messages: Messages = {
 	'explore.exclude_confirm':
 		'{path} hariç tutulsun mu? Dosyaları dizinden çıkarılır; Ayarlar › Kaynaklar bölümünden yeniden dahil edilebilir.',
 	'explore.excluded': 'Hariç tutuldu: {path}',
-	'reason.outside_cleaned': 'temizlenen klasörün dışında'
+	'reason.outside_cleaned': 'temizlenen klasörün dışında',
+	'triage.photos': 'Fotoğraflar',
+	'triage.pictures': { one: '{n} benzer fotoğraf', other: '{n} benzer fotoğraf' },
+	'triage.photos_hint':
+		'Benzer, aynı değil: kabul etmeden önce bakın. ← → veya bir rakam tutulan fotoğrafı değiştirir.',
+	'triage.resolution': 'Çözünürlük',
+	'triage.size': 'Boyut',
+	'triage.no_photos':
+		'Gözden geçirilecek benzer fotoğraf yok. Parmak izleri şu sayfada hesaplanır:',
+	'reason.best_picture': 'en iyi fotoğraf (en yüksek çözünürlük, ardından en büyük dosya)',
+	'triage.zoom': 'Ayrıntıları karşılaştır',
+	'triage.zoom_hint':
+		'Bir ayrıntının üzerine gelin: tüm fotoğraflar aynı yerde büyütülür. Bir rakam o fotoğrafı tutar; Boşluk veya Esc kapatır.',
+	'triage.zoom_close': 'Kapat'
 };
 export default messages;

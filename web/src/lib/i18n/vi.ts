@@ -787,6 +787,18 @@ const messages: Messages = {
 	'explore.exclude_confirm':
 		'Loại trừ {path}? Các tệp của nó sẽ bị gỡ khỏi chỉ mục; có thể đưa nó trở lại từ Cài đặt › Nguồn.',
 	'explore.excluded': 'Đã loại trừ: {path}',
-	'reason.outside_cleaned': 'nằm ngoài thư mục đang được dọn'
+	'reason.outside_cleaned': 'nằm ngoài thư mục đang được dọn',
+	'triage.photos': 'Ảnh',
+	'triage.pictures': { other: '{n} ảnh tương tự' },
+	'triage.photos_hint':
+		'Tương tự, không giống hệt: hãy xem trước khi chấp nhận. ← → hoặc một chữ số đổi ảnh được giữ lại.',
+	'triage.resolution': 'Độ phân giải',
+	'triage.size': 'Kích thước',
+	'triage.no_photos': 'Không có ảnh tương tự nào để duyệt. Dấu vân tay của chúng được tính trong',
+	'reason.best_picture': 'ảnh đẹp nhất (độ phân giải cao nhất, sau đó là tệp lớn nhất)',
+	'triage.zoom': 'So sánh chi tiết',
+	'triage.zoom_hint':
+		'Trỏ vào một chi tiết: mọi ảnh đều được phóng to tại cùng vị trí. Một chữ số giữ lại ảnh đó; Space hoặc Esc để đóng.',
+	'triage.zoom_close': 'Đóng'
 };
 export default messages;

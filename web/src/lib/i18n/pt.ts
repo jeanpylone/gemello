@@ -965,6 +965,22 @@ const messages: Messages = {
 	'explore.exclude_confirm':
 		'Deixar {path} de fora? Os arquivos dela saem do índice; ela pode ser incluída de novo em Configurações › Fontes.',
 	'explore.excluded': 'Deixada de fora: {path}',
-	'reason.outside_cleaned': 'fora da pasta que está sendo limpa'
+	'reason.outside_cleaned': 'fora da pasta que está sendo limpa',
+	'triage.photos': 'Fotos',
+	'triage.pictures': {
+		one: '{n} foto semelhante',
+		many: '{n} de fotos semelhantes',
+		other: '{n} fotos semelhantes'
+	},
+	'triage.photos_hint':
+		'Semelhantes, não idênticas: olhe antes de aceitar. ← → ou um número muda a foto mantida.',
+	'triage.resolution': 'Resolução',
+	'triage.size': 'Tamanho',
+	'triage.no_photos': 'Nenhuma foto semelhante para revisar. As impressões delas são calculadas em',
+	'reason.best_picture': 'a melhor foto (maior resolução, depois maior arquivo)',
+	'triage.zoom': 'Comparar os detalhes',
+	'triage.zoom_hint':
+		'Aponte para um detalhe: todas as fotos são ampliadas no mesmo lugar. Um número mantém essa foto; Espaço ou Esc fecha.',
+	'triage.zoom_close': 'Fechar'
 };
 export default messages;

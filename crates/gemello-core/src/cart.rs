@@ -76,6 +76,8 @@ pub enum Addition {
     },
     /// A folder whose content is entirely inside another one (kept).
     Included { dir: i64, container: i64 },
+    /// Similar pictures (not identical): the user keeps one, the others go.
+    Photos { keep: i64, remove: Vec<i64> },
 }
 
 /// A copy, as an addition keeps or removes it.
@@ -420,6 +422,9 @@ fn add_in(
     a: &Addition,
     mode: Mode,
 ) -> Result<Added, EditError> {
+    if let Addition::Photos { keep, remove } = a {
+        return add_photos(index, plan_id, st, *keep, remove, mode.dry);
+    }
     let cautious = mode.cautious;
     let usable = |m: &Member| !st.entries.contains(&m.entry_id) && !st.guard.is_removed(&m.path);
 
@@ -464,6 +469,7 @@ fn add_in(
                 }
                 ("twin", true, bytes, members, *keep)
             }
+            Addition::Photos { .. } => unreachable!("handled above"),
             Addition::Included { dir, container } => {
                 let locator = VolumeLocator::new(index)?;
                 let mut resolver = PathResolver::new(index);
@@ -741,4 +747,149 @@ pub fn view(index: &Index) -> Result<CartView, IndexError> {
         checks,
         entries: items.iter().map(|i| i.entry_id).collect(),
     })
+}
+
+/// Two pictures this far apart (bits of their fingerprints) are not the
+/// same picture: never removed as similar.
+const PHOTO_DISTANCE: u32 = 2 * crate::similar::MAX_DISTANCE;
+
+/// volume, size, fingerprint, width, height, parent, name
+type PhotoRow = (i64, i64, Option<i64>, i64, i64, i64, Vec<u8>);
+
+/// A group of similar pictures: `keep` stays, `remove` go. They differ, so
+/// the executor only checks that the kept picture still exists.
+fn add_photos(
+    index: &Index,
+    plan_id: i64,
+    st: &mut State,
+    keep: i64,
+    remove: &[i64],
+    dry: bool,
+) -> Result<Added, EditError> {
+    let locator = VolumeLocator::new(index)?;
+    let mut resolver = PathResolver::new(index);
+    // (member, size, fingerprint, pixels)
+    let mut load = |id: i64| -> Result<Option<(Member, u64, u64, u64)>, EditError> {
+        let row: Option<PhotoRow> = index
+            .conn
+            .query_row(
+                "SELECT e.volume_id, e.size, p.phash, coalesce(p.width, 0), coalesce(p.height, 0),
+                        e.parent_id, e.name
+                 FROM entries e JOIN phashes p ON p.entry_id = e.id
+                 WHERE e.id = ?1 AND e.kind = 0",
+                [id],
+                |r| {
+                    Ok((
+                        r.get(0)?,
+                        r.get(1)?,
+                        r.get(2)?,
+                        r.get(3)?,
+                        r.get(4)?,
+                        r.get(5)?,
+                        r.get(6)?,
+                    ))
+                },
+            )
+            .optional()?;
+        let Some((volume_id, size, Some(phash), w, h, parent, name)) = row else {
+            return Ok(None);
+        };
+        let Some((mtime, dev, inode)) = entry_meta(index, id)? else {
+            return Ok(None);
+        };
+        let loc = locator.locate(volume_id, &resolver.child(parent, &name)?);
+        if !(loc.online || loc.remote) {
+            return Ok(None);
+        }
+        Ok(Some((
+            Member {
+                entry_id: id,
+                volume_id,
+                path: loc.path,
+                mtime,
+                phys: dev.zip(inode),
+            },
+            size.max(0) as u64,
+            phash as u64,
+            (w.max(0) * h.max(0)) as u64,
+        )))
+    };
+    let Some((keeper, keep_size, keep_hash, keep_px)) = load(keep)? else {
+        return Ok(Added::no("the kept picture is not available"));
+    };
+    let usable = |m: &Member| !st.entries.contains(&m.entry_id) && !st.guard.is_removed(&m.path);
+    if !usable(&keeper) {
+        return Ok(Added::no("already in the cart"));
+    }
+    let mut removable = Vec::new();
+    let mut others = Vec::new();
+    let mut best = true;
+    for &id in remove.iter().filter(|&&id| id != keep) {
+        let Some((m, size, hash, px)) = load(id)? else {
+            continue;
+        };
+        if (hash ^ keep_hash).count_ones() > PHOTO_DISTANCE {
+            return Err(EditError::Invalid("these pictures are not similar".into()));
+        }
+        best &= (keep_px, keep_size) >= (px, size);
+        let protected = st
+            .guard
+            .roles
+            .of(m.volume_id, &m.path)
+            .is_some_and(Role::expected);
+        let same_data =
+            m.phys.is_some() && m.phys == keeper.phys && m.volume_id == keeper.volume_id;
+        if usable(&m) && st.guard.can_remove(&m) && !protected && !same_data {
+            removable.push((m, size));
+        } else {
+            others.push(m);
+        }
+    }
+    if removable.is_empty() {
+        return Ok(Added::no("nothing to remove without losing a kept copy"));
+    }
+    let why = if best { "best_picture" } else { "chosen" };
+    let freed: u64 = removable.iter().map(|(_, s)| s).sum();
+    let out = |grp| Added {
+        added: true,
+        bytes: freed,
+        reason: None,
+        grp,
+        keep: Some(Copy::from(&keeper)),
+        why: Some(why.to_string()),
+        remove: removable.iter().map(|(m, _)| Copy::from(m)).collect(),
+        others: others.iter().map(Copy::from).collect(),
+    };
+    let result = out((!dry).then_some(st.next_grp));
+    if !dry {
+        let tx = index.conn.unchecked_transaction()?;
+        {
+            let mut insert = tx.prepare(
+                "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime, reason)
+                 VALUES (?1, ?2, 'similar', ?3, ?4, ?5, ?6, 0, ?7, ?8, ?9)",
+            )?;
+            for (op, m, b) in std::iter::once(("keep", &keeper, keep_size))
+                .chain(removable.iter().map(|(m, s)| ("quarantine", m, *s)))
+            {
+                insert.execute(params![
+                    plan_id,
+                    st.next_grp,
+                    op,
+                    m.entry_id,
+                    m.volume_id,
+                    m.path,
+                    b as i64,
+                    m.mtime,
+                    (op == "keep").then_some(why)
+                ])?;
+            }
+        }
+        tx.commit()?;
+        st.next_grp += 1;
+    }
+    st.entries.insert(keeper.entry_id);
+    for (m, _) in &removable {
+        st.entries.insert(m.entry_id);
+    }
+    Ok(result)
 }

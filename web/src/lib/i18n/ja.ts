@@ -793,6 +793,18 @@ const messages: Messages = {
 	'explore.exclude_confirm':
 		'{path} を除外しますか？ファイルはインデックスから削除されます。設定 › ソース から再び含めることができます。',
 	'explore.excluded': '除外しました：{path}',
-	'reason.outside_cleaned': '整理中のフォルダーの外にある'
+	'reason.outside_cleaned': '整理中のフォルダーの外にある',
+	'triage.photos': '写真',
+	'triage.pictures': { other: '類似写真 {n} 枚' },
+	'triage.photos_hint':
+		'似ていても同一ではありません。承認する前に確認してください。← → または数字で残す写真を変更できます。',
+	'triage.resolution': '解像度',
+	'triage.size': 'サイズ',
+	'triage.no_photos': '仕分けする類似写真はありません。フィンガープリントの計算はこちら：',
+	'reason.best_picture': '最良の写真（解像度が最も高く、次にファイルが最も大きい）',
+	'triage.zoom': '細部を比較',
+	'triage.zoom_hint':
+		'細部をポイントすると、すべての写真の同じ位置が拡大されます。数字でその写真を残し、Space または Esc で閉じます。',
+	'triage.zoom_close': '閉じる'
 };
 export default messages;

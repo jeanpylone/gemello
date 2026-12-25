@@ -1173,6 +1173,24 @@ const messages: Messages = {
 	'explore.exclude_confirm':
 		'هل تريد استبعاد {path}؟ ستُزال ملفاته من الفهرس؛ ويمكن إعادة تضمينه من الإعدادات › المصادر.',
 	'explore.excluded': 'مستبعَد: {path}',
-	'reason.outside_cleaned': 'خارج المجلد الذي يجري تنظيفه'
+	'reason.outside_cleaned': 'خارج المجلد الذي يجري تنظيفه',
+	'triage.photos': 'الصور',
+	'triage.pictures': {
+		zero: 'لا صور متشابهة',
+		one: 'صورة واحدة متشابهة',
+		two: 'صورتان متشابهتان',
+		few: '{n} صور متشابهة',
+		many: '{n} صورة متشابهة',
+		other: '{n} صورة متشابهة'
+	},
+	'triage.photos_hint': 'متشابهة، لا متطابقة: انظر قبل القبول. ← → أو رقم يغيّر الصورة المحتفظ بها.',
+	'triage.resolution': 'الدقة',
+	'triage.size': 'الحجم',
+	'triage.no_photos': 'لا صور متشابهة للمراجعة. تُحسب بصماتها في صفحة',
+	'reason.best_picture': 'أفضل صورة (أعلى دقة، ثم أكبر ملف)',
+	'triage.zoom': 'مقارنة التفاصيل',
+	'triage.zoom_hint':
+		'أشِر إلى تفصيل: تُكبَّر كل الصور في الموضع نفسه. رقمٌ يحتفظ بتلك الصورة؛ مفتاح المسافة أو Esc يغلق.',
+	'triage.zoom_close': 'إغلاق'
 };
 export default messages;

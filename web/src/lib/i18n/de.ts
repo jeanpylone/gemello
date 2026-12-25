@@ -885,6 +885,19 @@ const messages: Messages = {
 	'explore.exclude_confirm':
 		'{path} ausschließen? Seine Dateien werden aus dem Index entfernt; er kann unter Einstellungen › Quellen wieder eingeschlossen werden.',
 	'explore.excluded': 'Ausgeschlossen: {path}',
-	'reason.outside_cleaned': 'außerhalb des Ordners, der bereinigt wird'
+	'reason.outside_cleaned': 'außerhalb des Ordners, der bereinigt wird',
+	'triage.photos': 'Fotos',
+	'triage.pictures': { one: '{n} ähnliches Foto', other: '{n} ähnliche Fotos' },
+	'triage.photos_hint':
+		'Ähnlich, nicht identisch: vor dem Annehmen ansehen. ← → oder eine Ziffer ändert das behaltene Foto.',
+	'triage.resolution': 'Auflösung',
+	'triage.size': 'Größe',
+	'triage.no_photos':
+		'Keine ähnlichen Fotos zu sichten. Ihre Fingerabdrücke werden berechnet auf der Seite',
+	'reason.best_picture': 'das beste Foto (höchste Auflösung, dann größte Datei)',
+	'triage.zoom': 'Details vergleichen',
+	'triage.zoom_hint':
+		'Auf ein Detail zeigen: Alle Fotos werden an derselben Stelle vergrößert. Eine Ziffer behält dieses Foto; Leertaste oder Esc schließt.',
+	'triage.zoom_close': 'Schließen'
 };
 export default messages;

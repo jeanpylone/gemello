@@ -50,5 +50,20 @@ export default {
 	'triage.restore': 'Put them back in the queue',
 	'triage.marked': 'Marked as not a duplicate: it leaves the queue and the reclaimable figure.',
 	'triage.undone': 'Undone.',
-	'triage.open_cart': 'Open the cart'
+	'triage.open_cart': 'Open the cart',
+	'triage.photos': 'Photos',
+	'triage.pictures': {
+		one: '{n} similar picture',
+		other: '{n} similar pictures'
+	},
+	'triage.photos_hint':
+		'Similar, not identical: look before accepting. ← → or a number changes the picture kept.',
+	'triage.resolution': 'Resolution',
+	'triage.size': 'Size',
+	'triage.no_photos': 'No similar pictures to review. Their fingerprints are computed from',
+	'reason.best_picture': 'the best picture (highest resolution, then largest file)',
+	'triage.zoom': 'Compare the details',
+	'triage.zoom_hint':
+		'Point at a detail: every picture is magnified at the same place. A number keeps that picture; Space or Escape closes.',
+	'triage.zoom_close': 'Close'
 };

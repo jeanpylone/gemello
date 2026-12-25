@@ -4,13 +4,15 @@
 	import { api, type Copy, type TriageItem, type TriageRequest } from '#lib/api.ts';
 	import { cart, toast } from '#lib/cart.svelte.ts';
 	import { bytes, count } from '#lib/format.ts';
-	import { locale, t, type Key } from '#lib/i18n.svelte.ts';
+	import { isRtl, locale, t, type Key } from '#lib/i18n.svelte.ts';
 
 	type Which = TriageRequest['which'];
 	const SIZES = [1 << 20, 100 << 20, 1 << 30, 1];
 
 	const asked = page.url.searchParams.get('which');
-	let which = $state<Which>(asked === 'folders' || asked === 'files' ? asked : 'all');
+	let which = $state<Which>(
+		asked === 'folders' || asked === 'files' || asked === 'photos' ? asked : 'all'
+	);
 	let minSize = $state(1 << 20);
 	let system = $state(false);
 
@@ -29,6 +31,16 @@
 	let done = $state<Done[]>([]);
 	/** The copy the user picked instead of the proposal. */
 	let pick = $state<number | null>(null);
+	// Pictures compared large, magnified at the same point.
+	let zoom = $state(false);
+	let focus = $state<{ x: number; y: number } | null>(null);
+	function lens(e: PointerEvent) {
+		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		focus = {
+			x: Math.round(((e.clientX - r.left) / r.width) * 100),
+			y: Math.round(((e.clientY - r.top) / r.height) * 100)
+		};
+	}
 	let busy = $state(false);
 
 	const item = $derived(queue[0] ?? null);
@@ -68,6 +80,7 @@
 	});
 
 	function next() {
+		zoom = false;
 		queue = queue.slice(1);
 		pick = null;
 		if (queue.length < 5 && !exhausted) fetchMore();
@@ -92,10 +105,17 @@
 		if (!item || busy || item.addition.kind === 'included') return;
 		busy = true;
 		const it = item;
+		const chosen = pick !== null && pick !== it.proposal.keep?.entry_id ? pick : null;
 		const addition =
-			pick !== null && pick !== it.proposal.keep?.entry_id
-				? { ...it.addition, keep: pick }
-				: it.addition;
+			chosen === null
+				? it.addition
+				: it.addition.kind === 'photos'
+					? {
+							kind: 'photos' as const,
+							keep: chosen,
+							remove: it.photos!.map((p) => p.entry_id).filter((id) => id !== chosen)
+						}
+					: { ...it.addition, keep: chosen };
 		try {
 			const r = await api.cartAdd(addition);
 			if (r.added && r.grp !== undefined) {
@@ -164,6 +184,8 @@
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
 		if (el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return;
 		const k = e.key.toLowerCase();
+		if (k === 'escape' && zoom) return (zoom = false);
+		if (k === ' ' && item?.kind === 'photos') return (e.preventDefault(), (zoom = !zoom));
 		if (k === 'z') return (e.preventDefault(), void undo());
 		if (!item) return;
 		if (k === 'enter') {
@@ -175,6 +197,12 @@
 			const all = copies(item);
 			const n = Number(k) - 1;
 			if (n < all.length && all[n].role !== 'other') pick = all[n].c.entry_id;
+		} else if (k === 'arrowleft' || k === 'arrowright') {
+			e.preventDefault();
+			const all = copies(item).filter((x) => x.role !== 'other');
+			const cur = all.findIndex((x) => x.c.entry_id === (pick ?? item!.proposal.keep?.entry_id));
+			const step = (k === 'arrowright') !== isRtl() ? 1 : -1;
+			pick = all[(cur + step + all.length) % all.length].c.entry_id;
 		}
 	}
 
@@ -192,6 +220,11 @@
 		return [path.slice(0, cut), path.slice(cut)];
 	}
 	const name = (p: string) => p.slice(p.lastIndexOf('/') + 1) || p;
+	const photo = (i: TriageItem, c: Copy) => i.photos?.find((p) => p.entry_id === c.entry_id);
+	const px = (i: TriageItem, c: Copy) => {
+		const p = photo(i, c);
+		return p ? `${p.width} × ${p.height}` : '';
+	};
 	const sizeLabel = (s: number) =>
 		s <= 1 ? t('triage.any_size') : t('triage.min', { size: bytes(s) });
 </script>
@@ -203,17 +236,19 @@
 <p class="sub">{t('triage.intro')}</p>
 
 <div class="filters">
-	{#each ['all', 'folders', 'files'] as const as w (w)}
+	{#each ['all', 'folders', 'files', 'photos'] as const as w (w)}
 		<button class={['chip', which === w && 'on']} onclick={() => (which = w)}
 			>{t(`triage.${w}` as Key)}</button
 		>
 	{/each}
-	<span class="sep"></span>
-	{#each SIZES as s (s)}
-		<button class={['chip', minSize === s && 'on']} onclick={() => (minSize = s)}
-			>{sizeLabel(s)}</button
-		>
-	{/each}
+	{#if which !== 'photos'}
+		<span class="sep"></span>
+		{#each SIZES as s (s)}
+			<button class={['chip', minSize === s && 'on']} onclick={() => (minSize = s)}
+				>{sizeLabel(s)}</button
+			>
+		{/each}
+	{/if}
 	<span class="sep"></span>
 	<button class={['chip', system && 'on']} onclick={() => (system = !system)}
 		>{t('triage.system')}</button
@@ -234,7 +269,10 @@
 {:else}
 	<div class="card empty">
 		<p><b>{t('triage.empty')}</b></p>
-		<p class="muted">{t('triage.empty_hint')}</p>
+		<p class="muted">
+			{#if which === 'photos'}{t('triage.no_photos')}
+				<a href="/similar">{t('nav.similar')}</a>{:else}{t('triage.empty_hint')}{/if}
+		</p>
 		{#if cart.count}<a class="button primary" href="/cart">{t('triage.open_cart')}</a>{/if}
 	</div>
 {/if}
@@ -246,20 +284,38 @@
 	</p>
 {/if}
 
+{#snippet photoRows(i: TriageItem, c: Copy)}
+	<span class="row">
+		<span>{t('triage.resolution')}</span>
+		<span class={[differs(i, (x) => px(i, x)) && 'diff']}>{px(i, c)}</span>
+	</span>
+	<span class="row">
+		<span>{t('triage.size')}</span>
+		<span class={[differs(i, (x) => bytes(photo(i, x)?.size ?? 0)) && 'diff']}
+			>{bytes(photo(i, c)?.size ?? 0)}</span
+		>
+	</span>
+{/snippet}
+
 {#snippet group(i: TriageItem)}
 	<div class="head">
 		<b class="title">{name(i.proposal.keep?.path ?? '')}</b>
 		<span class="facts">
-			{t('triage.copies', { n: copies(i).length })} ·
+			{#if i.kind === 'photos'}
+				{t('triage.pictures', { n: copies(i).length })}
+			{:else}
+				{t('triage.copies', { n: copies(i).length })} ·
+			{/if}
 			{#if i.kind === 'folders'}
 				{t('triage.files_in', { n: i.files })} ·
 				{t(i.identical ? 'triage.identical' : 'triage.reorganised')} ·
 			{/if}
-			{t('triage.each', { size: bytes(i.size) })}
+			{#if i.kind !== 'photos'}{t('triage.each', { size: bytes(i.size) })}{/if}
 		</span>
 		<span class="gain">{t('triage.gain', { size: bytes(i.proposal.bytes) })}</span>
 	</div>
-	<div class="panes">
+	{#if i.kind === 'photos'}<p class="muted note">{t('triage.photos_hint')}</p>{/if}
+	<div class={['panes', i.kind === 'photos' && 'photos']}>
 		{#each copies(i) as x, n (x.c.entry_id)}
 			<button
 				class={['pane', roleOf(i, x.c, x.role)]}
@@ -278,9 +334,15 @@
 						)}</span
 					>
 				</span>
+				{#if i.kind === 'photos'}
+					<img src="/api/thumb/{x.c.entry_id}" alt={name(x.c.path)} loading="lazy" />
+				{/if}
 				<span class="path"
 					><span class="same">{parts(i, x.c.path)[0]}</span><b>{parts(i, x.c.path)[1]}</b></span
 				>
+				{#if i.kind === 'photos'}
+					{@render photoRows(i, x.c)}
+				{/if}
 				<span class="row">
 					<span>{t('triage.modified')}</span>
 					<span class={[differs(i, (c) => date(c.mtime)) && 'diff']}>{date(x.c.mtime)}</span>
@@ -292,6 +354,51 @@
 			</button>
 		{/each}
 	</div>
+	{#if i.kind === 'photos'}
+		<button class="link zoomlink" onclick={() => (zoom = true)}
+			><span class="k">␣</span> {t('triage.zoom')}</button
+		>
+	{/if}
+	{#if zoom && i.kind === 'photos'}
+		<div class="zoom" role="dialog" aria-label={t('triage.zoom')}>
+			<div class="zhead">
+				<span>{t('triage.zoom_hint')}</span>
+				<button onclick={() => (zoom = false)}>{t('triage.zoom_close')}</button>
+			</div>
+			<div class="zgrid" style:--n={copies(i).length}>
+				{#each copies(i) as x, n (x.c.entry_id)}
+					<figure class={roleOf(i, x.c, x.role)}>
+						<div
+							class="frame"
+							role="presentation"
+							onpointermove={lens}
+							onpointerleave={() => (focus = null)}
+						>
+							<img
+								src="/api/thumb/{x.c.entry_id}?size=large"
+								alt={name(x.c.path)}
+								style:transform={focus ? 'scale(3)' : 'none'}
+								style:transform-origin={focus ? `${focus.x}% ${focus.y}%` : 'center'}
+							/>
+						</div>
+						<figcaption>
+							<button onclick={() => (pick = x.c.entry_id)} disabled={x.role === 'other'}
+								><span class="k">{n + 1}</span>
+								{t(
+									roleOf(i, x.c, x.role) === 'keep'
+										? 'triage.keep'
+										: roleOf(i, x.c, x.role) === 'remove'
+											? 'triage.remove'
+											: 'triage.left_alone'
+								)}</button
+							>
+							<span>{px(i, x.c)} · {bytes(photo(i, x.c)?.size ?? 0)}</span>
+						</figcaption>
+					</figure>
+				{/each}
+			</div>
+		</div>
+	{/if}
 	<div class="why">
 		{#if pick !== null && pick !== i.proposal.keep?.entry_id}
 			{t('reason.why', { why: t('reason.chosen') })}
@@ -402,6 +509,95 @@
 		padding: 11px 13px;
 		cursor: pointer;
 		min-width: 0;
+	}
+	.panes.photos {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+	}
+	.pane img {
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		object-fit: contain;
+		background: var(--surface-2, rgba(127, 127, 127, 0.1));
+		border-radius: 6px;
+	}
+	.zoomlink {
+		margin: 8px 0 0;
+	}
+	.zoom {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+		background: rgba(10, 12, 16, 0.94);
+		color: #eee;
+		display: flex;
+		flex-direction: column;
+		padding: 14px;
+		gap: 10px;
+	}
+	.zoom button {
+		background: transparent;
+		color: inherit;
+		border: 1px solid rgba(255, 255, 255, 0.35);
+	}
+	.zoom button:disabled {
+		opacity: 0.5;
+	}
+	.zoom .k {
+		color: #222;
+	}
+	.zhead {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		font-size: 14px;
+	}
+	.zgrid {
+		flex: 1;
+		min-height: 0;
+		display: grid;
+		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+		gap: 10px;
+	}
+	.zgrid figure {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		min-height: 0;
+		border: 2px solid transparent;
+		border-radius: 8px;
+		padding: 4px;
+	}
+	.zgrid figure.keep {
+		border-color: var(--ok, #2e9d6a);
+	}
+	.zgrid figure.remove {
+		border-color: var(--danger, #d4572a);
+	}
+	.frame {
+		flex: 1;
+		min-height: 0;
+		overflow: hidden;
+		cursor: zoom-in;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.frame img {
+		max-width: 100%;
+		max-height: 100%;
+		object-fit: contain;
+		transition: transform 0.05s;
+	}
+	.zgrid figcaption {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		font-size: 13px;
+	}
+	.note {
+		font-size: 13px;
+		margin: 0 0 10px;
 	}
 	.pane.keep {
 		border-color: var(--ok, #178a4c);

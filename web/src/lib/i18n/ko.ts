@@ -780,6 +780,18 @@ const messages: Messages = {
 	'explore.exclude_confirm':
 		'{path}을(를) 제외할까요? 파일이 색인에서 제거됩니다. 설정 › 소스에서 다시 포함할 수 있습니다.',
 	'explore.excluded': '제외됨: {path}',
-	'reason.outside_cleaned': '정리 중인 폴더 밖에 있음'
+	'reason.outside_cleaned': '정리 중인 폴더 밖에 있음',
+	'triage.photos': '사진',
+	'triage.pictures': { other: '유사한 사진 {n}장' },
+	'triage.photos_hint':
+		'비슷하지만 동일하지 않음: 수락하기 전에 확인하세요. ← → 또는 숫자로 보관할 사진을 바꿉니다.',
+	'triage.resolution': '해상도',
+	'triage.size': '크기',
+	'triage.no_photos': '검토할 유사한 사진이 없습니다. 지문 계산 위치:',
+	'reason.best_picture': '가장 좋은 사진(가장 높은 해상도, 그다음 가장 큰 파일)',
+	'triage.zoom': '세부 비교',
+	'triage.zoom_hint':
+		'세부 부분을 가리키면 모든 사진의 같은 위치가 확대됩니다. 숫자로 그 사진을 보관하고, Space 또는 Esc로 닫습니다.',
+	'triage.zoom_close': '닫기'
 };
 export default messages;

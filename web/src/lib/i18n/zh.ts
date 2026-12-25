@@ -754,6 +754,17 @@ const messages: Messages = {
 	'explore.exclude': '从分析中排除',
 	'explore.exclude_confirm': '排除 {path}？其文件将移出索引；之后可在 设置 › 来源 中重新包含。',
 	'explore.excluded': '已排除：{path}',
-	'reason.outside_cleaned': '位于正在清理的文件夹之外'
+	'reason.outside_cleaned': '位于正在清理的文件夹之外',
+	'triage.photos': '照片',
+	'triage.pictures': { other: '{n} 张相似照片' },
+	'triage.photos_hint': '相似但不完全相同：接受前请先查看。← → 或数字键可更换保留的照片。',
+	'triage.resolution': '分辨率',
+	'triage.size': '大小',
+	'triage.no_photos': '没有需要审阅的相似照片。其指纹在此页面计算：',
+	'reason.best_picture': '最佳照片（分辨率最高，其次文件最大）',
+	'triage.zoom': '比较细节',
+	'triage.zoom_hint':
+		'指向某个细节：所有照片都会在同一位置放大。按数字键保留该照片；按空格键或 Esc 关闭。',
+	'triage.zoom_close': '关闭'
 };
 export default messages;

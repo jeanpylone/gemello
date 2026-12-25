@@ -296,7 +296,8 @@ export type PlanSummary = {
 export type Addition =
 	| { kind: 'files'; hash: string; keep?: number }
 	| { kind: 'folders'; entries: number[]; keep?: number }
-	| { kind: 'included'; dir: number; container: number };
+	| { kind: 'included'; dir: number; container: number }
+	| { kind: 'photos'; keep: number; remove: number[] };
 
 /** A copy, as an addition keeps or removes it. */
 export type Copy = {
@@ -322,16 +323,17 @@ export type Added = {
 /** One decision of the triage queue. */
 export type TriageItem = {
 	id: string;
-	kind: 'folders' | 'files';
+	kind: 'folders' | 'files' | 'photos';
 	addition: Addition;
 	size: number;
 	files: number;
 	identical: boolean;
 	proposal: Added;
+	photos?: SimilarPhoto[];
 };
 export type TriageQueue = { items: TriageItem[]; total: number; dismissed: number };
 export type TriageRequest = {
-	which: 'all' | 'folders' | 'files';
+	which: 'all' | 'folders' | 'files' | 'photos';
 	min_size: number;
 	limit: number;
 	skip: string[];
@@ -467,7 +469,8 @@ export type KeepReason =
 	| 'first'
 	| 'container'
 	| 'chosen'
-	| 'outside_cleaned';
+	| 'outside_cleaned'
+	| 'best_picture';
 
 export type PlanGroup = {
 	grp: number;

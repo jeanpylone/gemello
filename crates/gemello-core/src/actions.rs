@@ -119,6 +119,25 @@ fn Failed(reason: impl Into<String>) -> Outcome {
 pub enum Keeper {
     Path(PathBuf),
     Digests(Vec<[u8; 32]>),
+    /// A similar picture is kept, not an identical one (the user compared
+    /// them): it must still exist, at this path on the same machine, or as
+    /// checked by the hub (`None`). Nothing is compared.
+    Present(Option<PathBuf>),
+}
+
+impl Keeper {
+    /// The check for an item of a plan: similar pictures only need their
+    /// kept picture to exist (fetching its digests proved it does).
+    pub fn for_kind(self, kind: &str) -> Keeper {
+        if kind != "similar" {
+            return self;
+        }
+        match self {
+            Keeper::Path(p) => Keeper::Present(Some(p)),
+            Keeper::Digests(_) | Keeper::Present(None) => Keeper::Present(None),
+            k @ Keeper::Present(Some(_)) => k,
+        }
+    }
 }
 
 /// A file or folder to act on, as indexed.
@@ -171,7 +190,7 @@ impl ActRequest {
         match self {
             Self::Quarantine { target, keeper, .. } => {
                 let mut v = vec![target.path.as_path()];
-                if let Keeper::Path(k) = keeper {
+                if let Keeper::Path(k) | Keeper::Present(Some(k)) = keeper {
                     v.push(k);
                 }
                 v
@@ -181,7 +200,7 @@ impl ActRequest {
             Self::Unlink { path, keeper, .. } => vec![path, keeper],
             Self::Purge { dst, keeper, .. } => {
                 let mut v = vec![dst.as_path()];
-                if let Keeper::Path(k) = keeper {
+                if let Keeper::Path(k) | Keeper::Present(Some(k)) = keeper {
                     v.push(k);
                 }
                 v
@@ -499,7 +518,10 @@ pub fn execute_with(
                     size: item.bytes,
                     mtime: item.mtime,
                 };
-                match (item.op.as_str(), router.keeper_for(index, k, &place)) {
+                let keeper = router
+                    .keeper_for(index, k, &place)
+                    .map(|k| k.for_kind(&item.kind));
+                match (item.op.as_str(), keeper) {
                     (_, Err(o)) => o,
                     ("quarantine", Ok(keeper)) => router.run(
                         &place,
@@ -703,7 +725,7 @@ pub fn purge_with(
                         qname: qname.clone(),
                         dst: PathBuf::from(dst),
                         is_dir: item.is_dir,
-                        keeper,
+                        keeper: keeper.for_kind(&item.kind),
                     },
                 ),
             },
@@ -833,6 +855,18 @@ fn check_file(t: &Target, keeper: &Keeper) -> Result<fs::Metadata, Outcome> {
             Ok(_) => Err(Skipped("content differs from the kept copy")),
             Err(e) => Err(Failed(format!("reading: {e}"))),
         },
+        Keeper::Present(k) => {
+            if let Some(k) = k {
+                let km = fs::metadata(k).map_err(|_| Skipped("kept picture is missing"))?;
+                if !km.is_file() {
+                    return Err(Skipped("kept picture is missing"));
+                }
+                if same_file(&m, &km) {
+                    return Err(Skipped("already the same file as the kept picture"));
+                }
+            }
+            Ok(m)
+        }
     }
 }
 
@@ -916,6 +950,7 @@ fn check_dir(dir: &Path, keeper: &Keeper) -> Result<(), Outcome> {
         ))
     };
     match keeper {
+        Keeper::Present(_) => Err(Failed("similar pictures are files, not folders")),
         Keeper::Digests(d) => {
             let set: HashSet<&[u8; 32]> = d.iter().collect();
             for (p, size) in src.iter().filter(|(p, s)| counts(p, *s)) {
@@ -1131,6 +1166,8 @@ fn purge_one(qname: &str, dst: &Path, is_dir: bool, keeper: &Keeper) -> Outcome 
                 }
                 Err(e) => Err(Failed(format!("reading: {e}"))),
             },
+            Keeper::Present(Some(k)) if !k.is_file() => Err(Skipped("kept picture is missing")),
+            Keeper::Present(_) => Ok(()),
         }
     };
     if let Err(o) = verified {

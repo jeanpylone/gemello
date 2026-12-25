@@ -7,6 +7,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use gemello_core::plan::EditError;
+use gemello_core::similar;
 use gemello_core::triage::{self, QueueOptions, Which};
 use serde::Deserialize;
 
@@ -33,19 +34,28 @@ pub async fn queue(State(s): State<AppState>, Json(v): Json<QueueRequest>) -> Re
     let results = s.results.clone();
     let res = tokio::task::spawn_blocking(move || {
         let idx = s.index.get().map_err(EditError::from)?;
+        let which = match v.which.as_deref() {
+            Some("folders") => Which::Folders,
+            Some("files") => Which::Files,
+            Some("photos") => Which::Photos,
+            _ => Which::All,
+        };
         let twins = crate::rules::twins(&results, &idx)?;
+        let photos = if which == Which::Photos {
+            results.get(&idx, "triage_photos".into(), |i| {
+                similar::groups(i, similar::DEFAULT_DISTANCE, 5000).map(|r| r.groups)
+            })?
+        } else {
+            Default::default()
+        };
         let opts = QueueOptions {
-            which: match v.which.as_deref() {
-                Some("folders") => Which::Folders,
-                Some("files") => Which::Files,
-                _ => Which::All,
-            },
+            which,
             min_size: v.min_size.unwrap_or(1 << 20),
             limit: v.limit.unwrap_or(20).clamp(1, 100),
             skip: v.skip.into_iter().collect(),
             system: v.system,
         };
-        triage::queue(&idx, &twins, &opts)
+        triage::queue(&idx, &twins, &photos, &opts)
     })
     .await;
     match res {

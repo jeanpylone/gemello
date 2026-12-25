@@ -795,6 +795,18 @@ const messages: Messages = {
 	'explore.exclude_confirm':
 		'Kecualikan {path}? File-nya keluar dari indeks; folder ini dapat disertakan kembali dari Pengaturan › Sumber.',
 	'explore.excluded': 'Dikecualikan: {path}',
-	'reason.outside_cleaned': 'di luar folder yang sedang dibersihkan'
+	'reason.outside_cleaned': 'di luar folder yang sedang dibersihkan',
+	'triage.photos': 'Foto',
+	'triage.pictures': { other: '{n} foto mirip' },
+	'triage.photos_hint':
+		'Mirip, tidak identik: lihat dulu sebelum menerima. ← → atau angka mengganti foto yang disimpan.',
+	'triage.resolution': 'Resolusi',
+	'triage.size': 'Ukuran',
+	'triage.no_photos': 'Tidak ada foto mirip untuk ditinjau. Sidik jarinya dihitung di',
+	'reason.best_picture': 'foto terbaik (resolusi tertinggi, lalu file terbesar)',
+	'triage.zoom': 'Bandingkan detail',
+	'triage.zoom_hint':
+		'Arahkan ke sebuah detail: semua foto diperbesar di tempat yang sama. Angka menyimpan foto itu; Spasi atau Esc menutup.',
+	'triage.zoom_close': 'Tutup'
 };
 export default messages;

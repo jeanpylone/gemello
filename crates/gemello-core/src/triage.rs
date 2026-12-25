@@ -16,6 +16,7 @@ use crate::cart::{Added, Addition, Proposer};
 use crate::dupes;
 use crate::index::{Index, IndexError};
 use crate::plan::EditError;
+use crate::similar::{SimilarGroup, SimilarPhoto};
 use crate::twins::{TwinGroup, TwinKind};
 use crate::util::{hex, now_secs};
 
@@ -76,9 +77,21 @@ pub fn dismissed(index: &Index) -> Result<HashSet<String>, IndexError> {
 /// What the queue holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Which {
+    /// Folders, then files.
     All,
     Folders,
     Files,
+    /// Similar pictures (asked for on their own: they are compared by eye).
+    Photos,
+}
+
+/// The key of a group of similar pictures: its first picture.
+pub fn photos_key(g: &SimilarGroup) -> Option<String> {
+    g.photos
+        .iter()
+        .map(|p| p.entry_id)
+        .min()
+        .map(|id| format!("photos:{id}"))
 }
 
 #[derive(Debug, Clone)]
@@ -120,6 +133,9 @@ pub struct Item {
     pub identical: bool,
     /// What the cart would do.
     pub proposal: Added,
+    /// Pictures: resolution, size and how far each is from the best one.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub photos: Vec<SimilarPhoto>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -132,8 +148,13 @@ pub struct Queue {
 }
 
 /// The next items, biggest gain first: twin folders (`twins`, from the
-/// analysis), then identical files.
-pub fn queue(index: &Index, twins: &[TwinGroup], o: &QueueOptions) -> Result<Queue, EditError> {
+/// analysis), then identical files; or similar pictures (`photos`).
+pub fn queue(
+    index: &Index,
+    twins: &[TwinGroup],
+    photos: &[SimilarGroup],
+    o: &QueueOptions,
+) -> Result<Queue, EditError> {
     let dismissed = dismissed(index)?;
     let mut proposer = Proposer::new(index)?;
     let mut items = Vec::new();
@@ -141,7 +162,48 @@ pub fn queue(index: &Index, twins: &[TwinGroup], o: &QueueOptions) -> Result<Que
     let mut scanned = 0;
     let wanted = |id: &str| !dismissed.contains(id) && !o.skip.contains(id);
 
-    if o.which != Which::Files {
+    if o.which == Which::Photos {
+        let mut groups: Vec<&SimilarGroup> = photos.iter().collect();
+        groups.sort_by_key(|g| std::cmp::Reverse(g.reclaimable));
+        total += groups.len();
+        for g in groups {
+            if items.len() >= o.limit || scanned >= MAX_SCANNED {
+                break;
+            }
+            let Some(id) = photos_key(g) else { continue };
+            let Some(best) = g.photos.iter().find(|p| p.best).or(g.photos.first()) else {
+                continue;
+            };
+            if !wanted(&id) || g.photos.iter().any(|p| !p.online) {
+                continue;
+            }
+            scanned += 1;
+            let addition = Addition::Photos {
+                keep: best.entry_id,
+                remove: g
+                    .photos
+                    .iter()
+                    .map(|p| p.entry_id)
+                    .filter(|&e| e != best.entry_id)
+                    .collect(),
+            };
+            let proposal = proposer.propose(index, &addition)?;
+            if proposal.added && (o.system || !all_system(&proposal)) {
+                items.push(Item {
+                    id,
+                    kind: "photos",
+                    addition,
+                    size: best.size,
+                    files: g.photos.len() as u64,
+                    identical: false,
+                    proposal,
+                    photos: g.photos.clone(),
+                });
+            }
+        }
+    }
+
+    if matches!(o.which, Which::All | Which::Folders) {
         let mut groups: Vec<&TwinGroup> = twins.iter().filter(|g| g.bytes >= o.min_size).collect();
         groups.sort_by_key(|g| std::cmp::Reverse(g.reclaimable));
         total += groups.len();
@@ -173,12 +235,13 @@ pub fn queue(index: &Index, twins: &[TwinGroup], o: &QueueOptions) -> Result<Que
                     files: g.files,
                     identical: g.kind == TwinKind::Identical,
                     proposal,
+                    photos: Vec::new(),
                 });
             }
         }
     }
 
-    if o.which != Which::Folders {
+    if matches!(o.which, Which::All | Which::Files) {
         let mut offset = 0;
         loop {
             let page = dupes::duplicates_page(index, o.min_size, offset, 200)?;
@@ -212,6 +275,7 @@ pub fn queue(index: &Index, twins: &[TwinGroup], o: &QueueOptions) -> Result<Que
                         files: 1,
                         identical: true,
                         proposal,
+                        photos: Vec::new(),
                     });
                 }
             }
