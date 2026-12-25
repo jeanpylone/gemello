@@ -969,6 +969,22 @@ const messages: Messages = {
 	'triage.restore': 'Les remettre dans la file',
 	'triage.marked': 'Marqué comme n’étant pas un doublon : il sort de la file et du récupérable.',
 	'triage.undone': 'Annulé.',
-	'triage.open_cart': 'Ouvrir le panier'
+	'triage.open_cart': 'Ouvrir le panier',
+	'explore.pct_title': '{share} du dossier parent',
+	'explore.legend_actions': 'actions sur un dossier',
+	'explore.actions': 'Actions',
+	'explore.clean': 'Nettoyer ce qui existe ailleurs',
+	'explore.clean_hint':
+		'Met au panier les copies de ce dossier qui existent aussi en dehors ; les copies extérieures sont gardées.',
+	'explore.clean_none': 'Rien dans ce dossier n’existe ailleurs.',
+	'explore.compare': 'Comparer avec son jumeau',
+	'explore.role': 'Lui donner un rôle…',
+	'explore.settings_dir': 'Réglages de ce dossier',
+	'explore.settings_disk': 'Réglages de ce disque',
+	'explore.exclude': 'Exclure de l’analyse',
+	'explore.exclude_confirm':
+		'Exclure {path} ? Ses fichiers sortent de l’index ; il pourra être réintégré depuis Réglages › Sources.',
+	'explore.excluded': 'Exclu : {path}',
+	'reason.outside_cleaned': 'hors du dossier nettoyé'
 };
 export default messages;

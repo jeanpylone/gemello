@@ -949,6 +949,22 @@ const messages: Messages = {
 	'triage.restore': 'Devolvê-los à fila',
 	'triage.marked': 'Marcado como não duplicata: sai da fila e do espaço recuperável.',
 	'triage.undone': 'Desfeito.',
-	'triage.open_cart': 'Abrir o carrinho'
+	'triage.open_cart': 'Abrir o carrinho',
+	'explore.pct_title': '{share} da pasta superior',
+	'explore.legend_actions': 'ações em uma pasta',
+	'explore.actions': 'Ações',
+	'explore.clean': 'Limpar o que existe em outro lugar',
+	'explore.clean_hint':
+		'Coloca no carrinho as cópias desta pasta que também existem fora dela; as cópias de fora são mantidas.',
+	'explore.clean_none': 'Nada nesta pasta existe em outro lugar.',
+	'explore.compare': 'Comparar com sua gêmea',
+	'explore.role': 'Atribuir um papel…',
+	'explore.settings_dir': 'Configurações desta pasta',
+	'explore.settings_disk': 'Configurações deste disco',
+	'explore.exclude': 'Deixar fora da análise',
+	'explore.exclude_confirm':
+		'Deixar {path} de fora? Os arquivos dela saem do índice; ela pode ser incluída de novo em Configurações › Fontes.',
+	'explore.excluded': 'Deixada de fora: {path}',
+	'reason.outside_cleaned': 'fora da pasta que está sendo limpa'
 };
 export default messages;

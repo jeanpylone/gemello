@@ -779,6 +779,22 @@ const messages: Messages = {
 	'triage.marked':
 		'Ditandai bukan duplikat: keluar dari antrean dan dari angka yang dapat dikosongkan.',
 	'triage.undone': 'Dibatalkan.',
-	'triage.open_cart': 'Buka keranjang'
+	'triage.open_cart': 'Buka keranjang',
+	'explore.pct_title': '{share} dari folder induk',
+	'explore.legend_actions': 'tindakan pada folder',
+	'explore.actions': 'Tindakan',
+	'explore.clean': 'Bersihkan yang ada di tempat lain',
+	'explore.clean_hint':
+		'Memasukkan ke keranjang salinan di folder ini yang juga ada di luarnya; salinan di luar tetap disimpan.',
+	'explore.clean_none': 'Tidak ada isi folder ini yang ada di tempat lain.',
+	'explore.compare': 'Bandingkan dengan kembarannya',
+	'explore.role': 'Beri peran…',
+	'explore.settings_dir': 'Pengaturan folder ini',
+	'explore.settings_disk': 'Pengaturan disk ini',
+	'explore.exclude': 'Kecualikan dari analisis',
+	'explore.exclude_confirm':
+		'Kecualikan {path}? File-nya keluar dari indeks; folder ini dapat disertakan kembali dari Pengaturan › Sumber.',
+	'explore.excluded': 'Dikecualikan: {path}',
+	'reason.outside_cleaned': 'di luar folder yang sedang dibersihkan'
 };
 export default messages;

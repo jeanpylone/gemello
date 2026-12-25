@@ -11,6 +11,7 @@ import plans from './en/plans.ts';
 import similar from './en/similar.ts';
 import tools from './en/tools.ts';
 import triage from './en/triage.ts';
+import explore from './en/explore.ts';
 
 const en = {
 	...common,
@@ -22,7 +23,8 @@ const en = {
 	...plans,
 	...similar,
 	...tools,
-	...triage
+	...triage,
+	...explore
 };
 
 export type Key = keyof typeof en;

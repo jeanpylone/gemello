@@ -764,6 +764,22 @@ const messages: Messages = {
 	'triage.restore': '대기열로 되돌리기',
 	'triage.marked': '중복 아님으로 표시했습니다. 대기열과 확보 가능 용량에서 빠집니다.',
 	'triage.undone': '되돌렸습니다.',
-	'triage.open_cart': '장바구니 열기'
+	'triage.open_cart': '장바구니 열기',
+	'explore.pct_title': '상위 폴더의 {share}',
+	'explore.legend_actions': '폴더 작업',
+	'explore.actions': '작업',
+	'explore.clean': '다른 곳에도 있는 것 정리',
+	'explore.clean_hint':
+		'이 폴더의 사본 중 바깥에도 있는 것을 장바구니에 담습니다. 바깥의 사본은 보관합니다.',
+	'explore.clean_none': '이 폴더에는 다른 곳에도 있는 것이 없습니다.',
+	'explore.compare': '쌍둥이와 비교',
+	'explore.role': '역할 지정…',
+	'explore.settings_dir': '이 폴더의 설정',
+	'explore.settings_disk': '이 디스크의 설정',
+	'explore.exclude': '분석에서 제외',
+	'explore.exclude_confirm':
+		'{path}을(를) 제외할까요? 파일이 색인에서 제거됩니다. 설정 › 소스에서 다시 포함할 수 있습니다.',
+	'explore.excluded': '제외됨: {path}',
+	'reason.outside_cleaned': '정리 중인 폴더 밖에 있음'
 };
 export default messages;

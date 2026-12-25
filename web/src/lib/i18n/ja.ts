@@ -777,6 +777,22 @@ const messages: Messages = {
 	'triage.restore': 'キューに戻す',
 	'triage.marked': '重複ではないとしてマークしました。キューと解放可能な容量から外れます。',
 	'triage.undone': '元に戻しました。',
-	'triage.open_cart': 'カートを開く'
+	'triage.open_cart': 'カートを開く',
+	'explore.pct_title': '親フォルダーの {share}',
+	'explore.legend_actions': 'フォルダーの操作',
+	'explore.actions': '操作',
+	'explore.clean': '他の場所にもあるものを整理',
+	'explore.clean_hint':
+		'このフォルダー内のコピーのうち、外にも存在するものをカートに入れます。外のコピーは残します。',
+	'explore.clean_none': 'このフォルダー内に他の場所にも存在するものはありません。',
+	'explore.compare': '双子と比較',
+	'explore.role': '役割を割り当てる…',
+	'explore.settings_dir': 'このフォルダーの設定',
+	'explore.settings_disk': 'このディスクの設定',
+	'explore.exclude': '分析から除外',
+	'explore.exclude_confirm':
+		'{path} を除外しますか？ファイルはインデックスから削除されます。設定 › ソース から再び含めることができます。',
+	'explore.excluded': '除外しました：{path}',
+	'reason.outside_cleaned': '整理中のフォルダーの外にある'
 };
 export default messages;

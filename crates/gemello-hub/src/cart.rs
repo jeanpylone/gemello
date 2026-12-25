@@ -29,6 +29,25 @@ pub async fn add(State(s): State<AppState>, Json(a): Json<Addition>) -> Response
     }
 }
 
+#[derive(serde::Deserialize)]
+pub struct Clean {
+    dir: i64,
+}
+
+/// The copies inside a folder that exist elsewhere.
+pub async fn clean(State(s): State<AppState>, Json(v): Json<Clean>) -> Response {
+    let res = tokio::task::spawn_blocking(move || {
+        let idx = s.index.get().map_err(gemello_core::plan::EditError::from)?;
+        cart::clean_folder(&idx, v.dir)
+    })
+    .await;
+    match res {
+        Ok(Ok(added)) => Json(added).into_response(),
+        Ok(Err(e)) => plans::edit_error(e),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
 pub async fn remove(State(s): State<AppState>, Path(grp): Path<i64>) -> Response {
     plans::edit(s, move |idx| cart::remove(idx, grp)).await
 }

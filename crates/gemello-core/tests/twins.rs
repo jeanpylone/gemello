@@ -871,3 +871,50 @@ fn triage_queue() {
         2
     );
 }
+
+#[test]
+fn clean_a_folder() {
+    use gemello_core::cart;
+
+    let tmp = tempfile::Builder::new()
+        .prefix("gemello")
+        .tempdir()
+        .unwrap();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, d: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, d).unwrap();
+    };
+    let (x, z) = (data(1, 30_000), data(2, 20_000));
+    w("old/x.bin", &x);
+    w("old/sub/x2.bin", &x);
+    w("old/z1.bin", &z);
+    w("old/z2.bin", &z);
+    w("old/unique.bin", &data(3, 10_000));
+    w("keep/x.bin", &x);
+    w("keep/x-again.bin", &x);
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+    let old = report::search(&idx, "old", 10)
+        .unwrap()
+        .into_iter()
+        .find(|h| h.is_dir && h.path.ends_with("old"))
+        .unwrap();
+    let r = cart::clean_folder(&idx, old.entry_id).unwrap();
+    // x: both copies inside `old` go, both outside stay; z has no copy
+    // elsewhere.
+    assert_eq!((r.added, r.skipped), (1, 1));
+    assert_eq!(r.bytes, 60_000);
+    let v = cart::view(&idx).unwrap();
+    let items = gemello_core::plan::items(&idx, v.plan.unwrap().id).unwrap();
+    let removed: Vec<String> = items
+        .iter()
+        .filter(|i| i.op != "keep")
+        .map(|i| tail(&i.path, &root))
+        .collect();
+    assert_eq!(removed.len(), 2, "{removed:?}");
+    assert!(removed.iter().all(|p| p.starts_with("old/")));
+    let kept = items.iter().find(|i| i.op == "keep").unwrap();
+    assert!(tail(&kept.path, &root).starts_with("keep/"));
+    assert_eq!(kept.reason.as_deref(), Some("outside_cleaned"));
+}

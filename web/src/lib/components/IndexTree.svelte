@@ -1,9 +1,13 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import { api, type DirChildren, type DirOrder } from '#lib/api.ts';
+	import { getContext, type Snippet } from 'svelte';
+	import { api, type DirChildren, type DirOrder, type RoleName } from '#lib/api.ts';
+	import { cart, toast } from '#lib/cart.svelte.ts';
 	import { bytes, count, percent } from '#lib/format.ts';
-	import { t } from '#lib/i18n.svelte.ts';
+	import { t, type Key } from '#lib/i18n.svelte.ts';
 	import IndexTree from './IndexTree.svelte';
+
+	/** Folder roles, by folder (set by the Explore page). */
+	const roles = getContext<{ get: (id: number) => RoleName | undefined } | undefined>('roles');
 
 	/**
 	 * One row of the global tree (a machine, a disk, a folder…) and, once
@@ -25,6 +29,8 @@
 		twin = null,
 		offline = false,
 		title = undefined,
+		path = null,
+		volume = null,
 		children = undefined
 	}: {
 		name: string;
@@ -43,6 +49,10 @@
 		twin?: number | null;
 		offline?: boolean;
 		title?: string;
+		/** Where the folder is (actions). */
+		path?: string | null;
+		/** The disk, for a disk row (its settings). */
+		volume?: number | null;
 		children?: Snippet<[number]>;
 	} = $props();
 
@@ -67,6 +77,35 @@
 	const dupShare = $derived(size ? Math.min(1, dup / size) : 0);
 	const full = $derived(size > 0 && dup >= size);
 	const pad = $derived(`${depth * 18}px`);
+	const role = $derived(kind === 'dir' && node !== null ? roles?.get(node) : undefined);
+	const childPath = (name: string) =>
+		level ? `${level.path.replace(/[/\\]$/, '')}/${name}` : null;
+
+	let menu = $state(false);
+	const q = (o: Record<string, string | number>) =>
+		new URLSearchParams(Object.entries(o).map(([k, v]) => [k, String(v)])).toString();
+	async function clean() {
+		menu = false;
+		if (node === null) return;
+		try {
+			const r = await api.cartClean(node);
+			cart.refresh();
+			if (r.added) toast(t('rec.added', { n: r.added, size: bytes(r.bytes) }));
+			else toast(t('explore.clean_none'), true);
+		} catch (e) {
+			toast((e as Error).message, true);
+		}
+	}
+	async function exclude() {
+		menu = false;
+		if (!path || !confirm(t('explore.exclude_confirm', { path }))) return;
+		try {
+			await api.exclude(path);
+			toast(t('explore.excluded', { path }));
+		} catch (e) {
+			toast((e as Error).message, true);
+		}
+	}
 </script>
 
 <li>
@@ -83,7 +122,13 @@
 			{:else}
 				<span class="twisty" aria-hidden="true"></span>
 			{/if}
+			{#if parentBytes && (kind === 'dir' || kind === 'volume' || kind === 'files')}
+				<span class="pc" title={t('explore.pct_title', { share: percent(size, parentBytes) })}
+					><i style:width="{share * 100}%"></i><em>{percent(size, parentBytes)}</em></span
+				>
+			{/if}
 			<span class={['label', { mono: kind === 'dir' }]} {title}>{name}</span>
+			{#if role}<a class="badge role" href="/rules">{t(`role.${role}` as Key)}</a>{/if}
 			{#if offline}<span class="badge">{t('card.offline')}</span>{/if}
 			{#if twin !== null && node !== null}
 				<a class="badge twin" href="/compare?a={node}&b={twin}" title={t('tree.twin_title')}
@@ -92,22 +137,63 @@
 			{:else if full && kind === 'dir'}
 				<span class="badge dupb" title={t('tree.all_dup_title')}>{t('tree.all_dup')}</span>
 			{/if}
-			{#if node !== null && (kind === 'dir' || kind === 'volume')}
-				<a class="map" href="/map?node={node}" title={t('tree.map')} aria-label={t('tree.map')}>▦</a
+			{#if (kind === 'dir' && node !== null) || (kind === 'volume' && volume !== null)}
+				<span
+					class="actions"
+					onfocusout={(e) => {
+						if (!e.currentTarget.contains(e.relatedTarget as Node | null)) menu = false;
+					}}
 				>
+					<button
+						type="button"
+						class="more"
+						aria-haspopup="menu"
+						aria-expanded={menu}
+						title={t('explore.actions')}
+						onclick={() => (menu = !menu)}>⋯</button
+					>
+					{#if menu}
+						<span
+							class="menu"
+							role="menu"
+							tabindex="-1"
+							onkeydown={(e) => e.key === 'Escape' && (menu = false)}
+						>
+							{#if kind === 'volume'}
+								<a role="menuitem" href="/rules?{q({ scope: 'volume', id: volume! })}#local"
+									>{t('explore.settings_disk')}</a
+								>
+							{:else}
+								{#if dup > 0 && !(role && ['sync', 'backup', 'archive', 'reference'].includes(role))}
+									<button role="menuitem" onclick={clean} title={t('explore.clean_hint')}
+										>{t('explore.clean')}</button
+									>
+								{/if}
+								{#if twin !== null}
+									<a role="menuitem" href="/compare?a={node}&b={twin}">{t('explore.compare')}</a>
+								{/if}
+								<a role="menuitem" href="/rules?{q({ entry: node!, path: path ?? name })}"
+									>{t('explore.role')}</a
+								>
+								<a
+									role="menuitem"
+									href="/rules?{q({ scope: 'dir', id: node!, path: path ?? name })}#local"
+									>{t('explore.settings_dir')}</a
+								>
+								{#if path}
+									<button role="menuitem" onclick={exclude}>{t('explore.exclude')}</button>
+								{/if}
+							{/if}
+						</span>
+					{/if}
+				</span>
 			{/if}
 		</div>
 		<div class="num size">{bytes(size)}</div>
 		<div class="num files">{count(files)}</div>
 		<div class="dupcol">
-			<span
-				class="bar"
-				title={t('tree.bar_title', { share: percent(size, parentBytes ?? size) })}
-				aria-hidden="true"
-			>
-				<span class="fill" style:width="{share * 100}%">
-					<span class="dupfill" style:width="{dupShare * 100}%"></span>
-				</span>
+			<span class="bar" title={t('tree.legend_dup')} aria-hidden="true">
+				<span class="dupfill" style:width="{dupShare * 100}%"></span>
 			</span>
 			<span class={['num', 'duptext', { zero: dup === 0 }]}
 				>{dup ? `${bytes(dup)} · ${percent(dup, size)}` : '—'}</span
@@ -137,6 +223,7 @@
 						node={d.entry_id}
 						expandable={d.has_subdirs}
 						twin={d.twin}
+						path={childPath(d.name)}
 						{offline}
 					/>
 				{/each}
@@ -242,16 +329,83 @@
 		background: var(--dup-soft);
 		color: var(--dup);
 	}
-	.map {
+	.pc {
 		flex: none;
-		color: var(--muted);
-		text-decoration: none;
-		opacity: 0;
-		padding: 0 4px;
+		position: relative;
+		width: 52px;
+		height: 18px;
+		border-radius: 4px;
+		overflow: hidden;
+		background: var(--surface-2);
 	}
-	.row:hover .map,
-	.map:focus-visible {
+	.pc i {
+		position: absolute;
+		inset: 0 auto 0 0;
+		background: color-mix(in srgb, var(--ok, #178a4c) 35%, transparent);
+	}
+	.pc em {
+		position: relative;
+		font-style: normal;
+		font-size: 11.5px;
+		font-weight: 600;
+		padding-inline-start: 5px;
+		line-height: 18px;
+	}
+	.badge.role {
+		background: var(--accent-soft);
+		color: var(--accent);
+		text-decoration: none;
+	}
+	.actions {
+		position: relative;
+		flex: none;
+		margin-inline-start: auto;
+	}
+	.more {
+		border: none;
+		background: none;
+		color: var(--muted);
+		padding: 0 6px;
+		opacity: 0;
+		font-size: 16px;
+		line-height: 1;
+	}
+	.row:hover .more,
+	.more:focus-visible,
+	.more[aria-expanded='true'] {
 		opacity: 1;
+	}
+	.menu {
+		position: absolute;
+		inset-inline-end: 0;
+		top: 100%;
+		z-index: 20;
+		display: flex;
+		flex-direction: column;
+		min-width: 250px;
+		padding: 4px;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+	}
+	.menu a,
+	.menu button {
+		text-align: start;
+		border: none;
+		background: none;
+		padding: 7px 10px;
+		border-radius: 6px;
+		color: inherit;
+		text-decoration: none;
+		font: inherit;
+		font-size: 13px;
+		font-weight: 400;
+		cursor: pointer;
+	}
+	.menu a:hover,
+	.menu button:hover {
+		background: var(--surface-2);
 	}
 	.size,
 	.files {
@@ -274,11 +428,6 @@
 		border-radius: 4px;
 		background: var(--surface-2);
 		overflow: hidden;
-	}
-	.fill {
-		display: block;
-		height: 100%;
-		background: var(--tile);
 	}
 	.dupfill {
 		display: block;

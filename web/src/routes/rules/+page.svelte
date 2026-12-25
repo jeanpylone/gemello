@@ -44,9 +44,9 @@
 		// From a suggestion: the folder and role are known, the other side is not.
 		const entry = Number(page.url.searchParams.get('entry'));
 		const r = page.url.searchParams.get('role') as RoleName | null;
-		if (entry && r && ROLES.includes(r)) {
+		if (entry) {
 			folder = { entry_id: entry, path: page.url.searchParams.get('path') ?? `#${entry}` };
-			role = r;
+			if (r && ROLES.includes(r)) role = r;
 		}
 	});
 

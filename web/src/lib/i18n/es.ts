@@ -949,6 +949,22 @@ const messages: Messages = {
 	'triage.restore': 'Devolverlos a la cola',
 	'triage.marked': 'Marcado como no duplicado: sale de la cola y del espacio recuperable.',
 	'triage.undone': 'Deshecho.',
-	'triage.open_cart': 'Abrir el carrito'
+	'triage.open_cart': 'Abrir el carrito',
+	'explore.pct_title': '{share} de la carpeta superior',
+	'explore.legend_actions': 'acciones sobre una carpeta',
+	'explore.actions': 'Acciones',
+	'explore.clean': 'Limpiar lo que existe en otro lugar',
+	'explore.clean_hint':
+		'Añade al carrito las copias de esta carpeta que también existen fuera de ella; las copias de fuera se conservan.',
+	'explore.clean_none': 'Nada de esta carpeta existe en otro lugar.',
+	'explore.compare': 'Comparar con su gemela',
+	'explore.role': 'Asignarle un rol…',
+	'explore.settings_dir': 'Ajustes de esta carpeta',
+	'explore.settings_disk': 'Ajustes de este disco',
+	'explore.exclude': 'Excluir del análisis',
+	'explore.exclude_confirm':
+		'¿Excluir {path}? Sus archivos salen del índice; puede volver a incluirse desde Ajustes › Fuentes.',
+	'explore.excluded': 'Excluida: {path}',
+	'reason.outside_cleaned': 'fuera de la carpeta que se limpia'
 };
 export default messages;

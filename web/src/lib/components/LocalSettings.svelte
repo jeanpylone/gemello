@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { api, type Local, type LocalsView, type Scope } from '#lib/api.ts';
 	import { toast } from '#lib/cart.svelte.ts';
 	import { bytes } from '#lib/format.ts';
@@ -25,6 +26,19 @@
 
 	async function load() {
 		view = await api.locals();
+	}
+	// From Explore: settings of a disk or a folder.
+	{
+		const u = page.url;
+		const id = Number(u.searchParams.get('id'));
+		const sc = u.searchParams.get('scope');
+		if (id && sc === 'volume') {
+			kind = 'volume';
+			volume = id;
+		} else if (id && sc === 'dir') {
+			kind = 'dir';
+			folder = { entry_id: id, path: u.searchParams.get('path') ?? `#${id}` };
+		}
 	}
 	$effect(() => {
 		load();
@@ -111,7 +125,7 @@
 	}
 </script>
 
-<section>
+<section id="local">
 	<h2>{t('local.title')}</h2>
 	<p class="sub">{t('local.intro')}</p>
 	{#if view?.applying}<p class="applying">{t('local.applying')}</p>{/if}

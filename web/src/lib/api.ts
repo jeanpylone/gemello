@@ -466,7 +466,8 @@ export type KeepReason =
 	| 'shortest'
 	| 'first'
 	| 'container'
-	| 'chosen';
+	| 'chosen'
+	| 'outside_cleaned';
 
 export type PlanGroup = {
 	grp: number;
@@ -680,6 +681,8 @@ export const api = {
 	cart: () => get<CartView>('/api/cart'),
 	cartAdd: async (a: Addition) => (await (await send('POST', '/api/cart', a)).json()) as Added,
 	cartRemove: (grp: number) => send('DELETE', `/api/cart/${grp}`),
+	cartClean: async (dir: number) =>
+		(await (await send('POST', '/api/cart/clean', { dir })).json()) as AddedAll,
 	triage: async (r: TriageRequest) =>
 		(await (await send('POST', '/api/triage', r)).json()) as TriageQueue,
 	notDuplicate: (id: string) => post('/api/triage/dismiss', { id }),

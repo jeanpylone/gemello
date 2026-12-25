@@ -840,6 +840,22 @@ const messages: Messages = {
 	'triage.restore': 'সেগুলো আবার সারিতে রাখুন',
 	'triage.marked': 'ডুপ্লিকেট নয় বলে চিহ্নিত: এটি সারি এবং খালি করা যাবে এমন হিসাব থেকে বাদ যায়।',
 	'triage.undone': 'আগের অবস্থায় ফেরানো হয়েছে।',
-	'triage.open_cart': 'কার্ট খুলুন'
+	'triage.open_cart': 'কার্ট খুলুন',
+	'explore.pct_title': 'প্যারেন্ট ফোল্ডারের {share}',
+	'explore.legend_actions': 'একটি ফোল্ডারে কাজ',
+	'explore.actions': 'কাজ',
+	'explore.clean': 'যা অন্য জায়গাতেও আছে তা পরিষ্কার করুন',
+	'explore.clean_hint':
+		'এই ফোল্ডারের যে কপিগুলো এর বাইরেও আছে সেগুলো কার্টে রাখে; বাইরের কপিগুলো রাখা হয়।',
+	'explore.clean_none': 'এই ফোল্ডারের কিছুই অন্য জায়গায় নেই।',
+	'explore.compare': 'এর যমজের সঙ্গে তুলনা করুন',
+	'explore.role': 'একটি ভূমিকা দিন…',
+	'explore.settings_dir': 'এই ফোল্ডারের সেটিংস',
+	'explore.settings_disk': 'এই ডিস্কের সেটিংস',
+	'explore.exclude': 'বিশ্লেষণ থেকে বাদ দিন',
+	'explore.exclude_confirm':
+		'{path} বাদ দেবেন? এর ফাইলগুলো ইনডেক্স থেকে সরে যাবে; সেটিংস › উৎস থেকে আবার অন্তর্ভুক্ত করা যাবে।',
+	'explore.excluded': 'বাদ দেওয়া হয়েছে: {path}',
+	'reason.outside_cleaned': 'পরিষ্কার করা হচ্ছে এমন ফোল্ডারের বাইরে'
 };
 export default messages;

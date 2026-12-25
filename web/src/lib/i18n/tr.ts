@@ -855,6 +855,22 @@ const messages: Messages = {
 	'triage.marked':
 		'Yinelenen değil olarak işaretlendi: sıradan ve geri kazanılabilir alandan çıkar.',
 	'triage.undone': 'Geri alındı.',
-	'triage.open_cart': 'Sepeti aç'
+	'triage.open_cart': 'Sepeti aç',
+	'explore.pct_title': 'üst klasörün {share} kadarı',
+	'explore.legend_actions': 'bir klasördeki eylemler',
+	'explore.actions': 'Eylemler',
+	'explore.clean': 'Başka yerde de olanları temizle',
+	'explore.clean_hint':
+		'Bu klasördeki, dışarıda da bulunan kopyaları sepete koyar; dışarıdaki kopyalar tutulur.',
+	'explore.clean_none': 'Bu klasördeki hiçbir şey başka yerde yok.',
+	'explore.compare': 'İkiziyle karşılaştır',
+	'explore.role': 'Bir rol ver…',
+	'explore.settings_dir': 'Bu klasörün ayarları',
+	'explore.settings_disk': 'Bu diskin ayarları',
+	'explore.exclude': 'Analizden hariç tut',
+	'explore.exclude_confirm':
+		'{path} hariç tutulsun mu? Dosyaları dizinden çıkarılır; Ayarlar › Kaynaklar bölümünden yeniden dahil edilebilir.',
+	'explore.excluded': 'Hariç tutuldu: {path}',
+	'reason.outside_cleaned': 'temizlenen klasörün dışında'
 };
 export default messages;

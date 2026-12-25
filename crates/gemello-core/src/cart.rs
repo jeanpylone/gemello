@@ -215,12 +215,117 @@ pub fn add(index: &Index, a: &Addition) -> Result<Added, EditError> {
 }
 
 /// How an addition is made.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 struct Mode {
+    /// Only remove copies inside this folder.
+    only_within: Option<String>,
     /// Never remove copies in hidden, system or application folders.
     cautious: bool,
     /// Only say what would be added.
     dry: bool,
+}
+
+impl Mode {
+    fn within(&self, path: &str) -> Mode {
+        Mode {
+            only_within: Some(path.to_string()),
+            ..self.clone()
+        }
+    }
+}
+
+/// Copies inside a folder that also exist elsewhere: each group keeps a
+/// copy outside the folder and removes the ones inside ("clean what
+/// exists elsewhere"). Copies elsewhere are never removed this way.
+pub fn clean_folder(index: &Index, dir: i64) -> Result<AddedAll, EditError> {
+    /// Groups added at most at once.
+    const MAX: usize = 20_000;
+    let locator = VolumeLocator::new(index)?;
+    let mut resolver = PathResolver::new(index);
+    let Some((folder, _, _, _)) = folder(index, &mut resolver, &locator, dir)? else {
+        return Err(EditError::Invalid(format!("no folder {dir}")));
+    };
+    let hashes: Vec<Vec<u8>> = index
+        .conn
+        .prepare(
+            "WITH RECURSIVE t(id) AS (
+               SELECT ?1 UNION ALL SELECT e.id FROM entries e JOIN t ON e.parent_id = t.id)
+             SELECT DISTINCT e.full_h FROM entries e JOIN t ON t.id = e.id
+             JOIN dup_groups g ON g.full_h = e.full_h
+             WHERE e.kind = 0 AND e.ignored = 0
+             ORDER BY g.reclaim DESC LIMIT ?2",
+        )?
+        .query_map(params![dir, MAX as i64], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
+    let plan_id = open(index)?;
+    let rules = plan::summary(index, plan_id)?
+        .map(|s| s.options.rules)
+        .unwrap_or_default();
+    let mut st = state(index, plan_id)?;
+    let mut out = AddedAll::default();
+    let mode = Mode {
+        cautious: true,
+        ..Mode::default()
+    };
+    for h in hashes {
+        let hash = crate::util::hex(&h);
+        let Some(g) = dupes::group(index, &hash)? else {
+            continue;
+        };
+        // The copy kept: one outside the folder, chosen by the rules.
+        let mut outside = Vec::new();
+        for f in g.files.iter().filter(|f| f.online || f.remote) {
+            if within(&f.path, &folder.path) {
+                continue;
+            }
+            if let Some((mtime, dev, inode)) = entry_meta(index, f.entry_id)? {
+                outside.push(Member {
+                    entry_id: f.entry_id,
+                    volume_id: f.volume_id,
+                    path: f.path.clone(),
+                    mtime,
+                    phys: dev.zip(inode),
+                });
+            }
+        }
+        // A copy in a sync, backup, archive or reference folder is the
+        // safest to keep; otherwise the rules decide.
+        let protected = outside.iter().find(|m| {
+            st.guard
+                .roles
+                .of(m.volume_id, &m.path)
+                .is_some_and(Role::protected)
+        });
+        let keep = match protected.map(|m| m.entry_id).or_else(|| {
+            plan::choose(outside, &rules, &Guard::default()).map(|(k, _, _)| k.entry_id)
+        }) {
+            Some(k) => k,
+            None => {
+                out.skipped += 1;
+                continue;
+            }
+        };
+        let a = Addition::Files {
+            hash,
+            keep: Some(keep),
+        };
+        match add_in(
+            index,
+            plan_id,
+            &rules,
+            &mut st,
+            &a,
+            mode.within(&folder.path),
+        ) {
+            Ok(r) if r.added => {
+                out.added += 1;
+                out.bytes += r.bytes;
+            }
+            Ok(_) | Err(EditError::Invalid(_)) => out.skipped += 1,
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(out)
 }
 
 /// Says what adding groups would do, without touching the cart (the
@@ -256,8 +361,8 @@ impl Proposer {
 
     pub fn propose(&mut self, index: &Index, a: &Addition) -> Result<Added, EditError> {
         let dry = Mode {
-            cautious: false,
             dry: true,
+            ..Mode::default()
         };
         match add_in(index, self.plan_id, &self.rules, &mut self.st, a, dry) {
             Err(EditError::Invalid(r)) => Ok(Added::no(&r)),
@@ -290,7 +395,7 @@ pub fn add_all(index: &Index, all: &[Addition]) -> Result<AddedAll, EditError> {
     for (i, a) in all.iter().enumerate() {
         let mode = Mode {
             cautious: true,
-            dry: false,
+            ..Mode::default()
         };
         match add_in(index, plan_id, &rules, &mut st, a, mode) {
             Ok(r) if r.added => {
@@ -418,6 +523,8 @@ fn add_in(
                 .collect();
             let why = if kind == "included" {
                 "container"
+            } else if mode.only_within.is_some() {
+                "outside_cleaned"
             } else {
                 "chosen"
             };
@@ -437,6 +544,11 @@ fn add_in(
     let removable: Vec<Member> = rest
         .into_iter()
         .filter(|m| !cautious || !crate::alerts::is_system_path(&m.path))
+        .filter(|m| {
+            mode.only_within
+                .as_deref()
+                .is_none_or(|p| within(&m.path, p))
+        })
         // Hard links of a copy already handled free nothing.
         .filter(|m| {
             is_dir

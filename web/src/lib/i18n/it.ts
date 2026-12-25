@@ -958,6 +958,22 @@ const messages: Messages = {
 	'triage.restore': 'Rimettili in coda',
 	'triage.marked': 'Segnato come non duplicato: esce dalla coda e dallo spazio recuperabile.',
 	'triage.undone': 'Annullato.',
-	'triage.open_cart': 'Apri il carrello'
+	'triage.open_cart': 'Apri il carrello',
+	'explore.pct_title': '{share} della cartella superiore',
+	'explore.legend_actions': 'azioni su una cartella',
+	'explore.actions': 'Azioni',
+	'explore.clean': 'Ripulisci ciò che esiste altrove',
+	'explore.clean_hint':
+		'Mette nel carrello le copie di questa cartella che esistono anche fuori; le copie esterne vengono conservate.',
+	'explore.clean_none': 'Niente in questa cartella esiste altrove.',
+	'explore.compare': 'Confronta con la sua gemella',
+	'explore.role': 'Assegnale un ruolo…',
+	'explore.settings_dir': 'Impostazioni di questa cartella',
+	'explore.settings_disk': 'Impostazioni di questo disco',
+	'explore.exclude': 'Escludi dall’analisi',
+	'explore.exclude_confirm':
+		'Escludere {path}? I suoi file escono dall’indice; potrà essere incluso di nuovo da Impostazioni › Sorgenti.',
+	'explore.excluded': 'Esclusa: {path}',
+	'reason.outside_cleaned': 'fuori dalla cartella che si sta ripulendo'
 };
 export default messages;

@@ -1017,6 +1017,22 @@ const messages: Messages = {
 	'triage.marked':
 		'Отмечено как не дубликат: группа уходит из очереди и из объёма, который можно освободить.',
 	'triage.undone': 'Отменено.',
-	'triage.open_cart': 'Открыть корзину'
+	'triage.open_cart': 'Открыть корзину',
+	'explore.pct_title': '{share} родительской папки',
+	'explore.legend_actions': 'действия с папкой',
+	'explore.actions': 'Действия',
+	'explore.clean': 'Очистить то, что есть в других местах',
+	'explore.clean_hint':
+		'Добавляет в корзину копии из этой папки, которые есть и за её пределами; копии снаружи остаются.',
+	'explore.clean_none': 'Ничего из этой папки нет в других местах.',
+	'explore.compare': 'Сравнить с близнецом',
+	'explore.role': 'Назначить роль…',
+	'explore.settings_dir': 'Настройки этой папки',
+	'explore.settings_disk': 'Настройки этого диска',
+	'explore.exclude': 'Исключить из анализа',
+	'explore.exclude_confirm':
+		'Исключить {path}? Её файлы будут удалены из индекса; её можно снова включить в разделе Настройки › Источники.',
+	'explore.excluded': 'Исключено: {path}',
+	'reason.outside_cleaned': 'вне очищаемой папки'
 };
 export default messages;

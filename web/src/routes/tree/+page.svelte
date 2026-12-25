@@ -1,11 +1,19 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { api, type DirOrder, type Summary, type Volume } from '#lib/api.ts';
+	import { setContext } from 'svelte';
+	import { SvelteMap } from 'svelte/reactivity';
+	import { api, type DirOrder, type RoleName, type Summary, type Volume } from '#lib/api.ts';
 	import { t } from '#lib/i18n.svelte.ts';
 	import IndexTree from '#lib/components/IndexTree.svelte';
 
 	let summary = $state<Summary | null>(null);
+	// Folder roles, shown on their rows.
+	const roles = new SvelteMap<number, RoleName>();
+	setContext('roles', { get: (id: number) => roles.get(id) });
+	$effect(() => {
+		api.roles().then((rs) => rs.forEach((r) => roles.set(r.entry_id, r.role)));
+	});
 	let error = $state<string | null>(null);
 	$effect(() => {
 		api
@@ -113,6 +121,7 @@
 								{depth}
 								{order}
 								node={v.root_entry}
+								volume={v.id}
 								offline={!v.online}
 							/>
 						{/each}
@@ -124,6 +133,7 @@
 	<p class="legend sub">
 		<span class="sw size"></span>{t('tree.legend_size')}
 		<span class="sw dup"></span>{t('tree.legend_dup')}
+		<span class="dots">⋯</span>{t('explore.legend_actions')}
 	</p>
 {/if}
 
@@ -198,7 +208,11 @@
 		border-radius: 3px;
 	}
 	.sw.size {
-		background: var(--tile);
+		background: color-mix(in srgb, var(--ok, #178a4c) 35%, transparent);
+	}
+	.dots {
+		margin-inline-start: 10px;
+		font-weight: 700;
 	}
 	.sw.dup {
 		background: var(--dup);

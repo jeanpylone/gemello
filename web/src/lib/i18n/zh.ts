@@ -740,6 +740,20 @@ const messages: Messages = {
 	'triage.restore': '放回队列',
 	'triage.marked': '已标记为非重复：它将离开队列，也不再计入可释放空间。',
 	'triage.undone': '已撤销。',
-	'triage.open_cart': '打开购物车'
+	'triage.open_cart': '打开购物车',
+	'explore.pct_title': '占上级文件夹的 {share}',
+	'explore.legend_actions': '文件夹操作',
+	'explore.actions': '操作',
+	'explore.clean': '清理在别处也存在的内容',
+	'explore.clean_hint': '将此文件夹中在别处也存在的副本加入购物车；别处的副本会保留。',
+	'explore.clean_none': '此文件夹中没有在别处也存在的内容。',
+	'explore.compare': '与其孪生文件夹比较',
+	'explore.role': '为它指定角色…',
+	'explore.settings_dir': '此文件夹的设置',
+	'explore.settings_disk': '此磁盘的设置',
+	'explore.exclude': '从分析中排除',
+	'explore.exclude_confirm': '排除 {path}？其文件将移出索引；之后可在 设置 › 来源 中重新包含。',
+	'explore.excluded': '已排除：{path}',
+	'reason.outside_cleaned': '位于正在清理的文件夹之外'
 };
 export default messages;

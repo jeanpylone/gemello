@@ -1157,6 +1157,22 @@ const messages: Messages = {
 	'triage.restore': 'أعِدها إلى قائمة الانتظار',
 	'triage.marked': 'عُلِّمت كغير مكررة: تخرج من قائمة الانتظار ومن الرقم القابل للاستعادة.',
 	'triage.undone': 'تم التراجع.',
-	'triage.open_cart': 'افتح السلة'
+	'triage.open_cart': 'افتح السلة',
+	'explore.pct_title': '{share} من المجلد الأب',
+	'explore.legend_actions': 'إجراءات على مجلد',
+	'explore.actions': 'الإجراءات',
+	'explore.clean': 'تنظيف ما يوجد في مكان آخر',
+	'explore.clean_hint':
+		'يضع في السلة النسخ الموجودة في هذا المجلد والموجودة أيضًا خارجه؛ ويُحتفَظ بالنسخ الموجودة خارجه.',
+	'explore.clean_none': 'لا شيء في هذا المجلد موجود في مكان آخر.',
+	'explore.compare': 'قارن بتوأمه',
+	'explore.role': 'عيّن له دورًا…',
+	'explore.settings_dir': 'إعدادات هذا المجلد',
+	'explore.settings_disk': 'إعدادات هذا القرص',
+	'explore.exclude': 'استبعاد من التحليل',
+	'explore.exclude_confirm':
+		'هل تريد استبعاد {path}؟ ستُزال ملفاته من الفهرس؛ ويمكن إعادة تضمينه من الإعدادات › المصادر.',
+	'explore.excluded': 'مستبعَد: {path}',
+	'reason.outside_cleaned': 'خارج المجلد الذي يجري تنظيفه'
 };
 export default messages;

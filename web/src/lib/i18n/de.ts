@@ -869,6 +869,22 @@ const messages: Messages = {
 	'triage.marked':
 		'Als kein Duplikat markiert: Die Gruppe verlässt die Warteschlange und den freigebbaren Betrag.',
 	'triage.undone': 'Rückgängig gemacht.',
-	'triage.open_cart': 'Warenkorb öffnen'
+	'triage.open_cart': 'Warenkorb öffnen',
+	'explore.pct_title': '{share} des übergeordneten Ordners',
+	'explore.legend_actions': 'Aktionen für einen Ordner',
+	'explore.actions': 'Aktionen',
+	'explore.clean': 'Bereinigen, was es anderswo gibt',
+	'explore.clean_hint':
+		'Legt die Kopien in diesem Ordner, die es auch außerhalb gibt, in den Warenkorb; die Kopien außerhalb werden behalten.',
+	'explore.clean_none': 'Nichts in diesem Ordner gibt es anderswo.',
+	'explore.compare': 'Mit seinem Zwilling vergleichen',
+	'explore.role': 'Eine Rolle zuweisen…',
+	'explore.settings_dir': 'Einstellungen dieses Ordners',
+	'explore.settings_disk': 'Einstellungen dieses Laufwerks',
+	'explore.exclude': 'Von der Analyse ausschließen',
+	'explore.exclude_confirm':
+		'{path} ausschließen? Seine Dateien werden aus dem Index entfernt; er kann unter Einstellungen › Quellen wieder eingeschlossen werden.',
+	'explore.excluded': 'Ausgeschlossen: {path}',
+	'reason.outside_cleaned': 'außerhalb des Ordners, der bereinigt wird'
 };
 export default messages;

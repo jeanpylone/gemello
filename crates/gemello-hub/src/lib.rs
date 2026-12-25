@@ -536,6 +536,7 @@ fn router(state: AppState) -> Router {
             get(cart::show).post(cart::add).delete(cart::clear),
         )
         .route("/api/cart/execute", post(cart::execute))
+        .route("/api/cart/clean", post(cart::clean))
         .route("/api/cart/{grp}", axum::routing::delete(cart::remove))
         .route("/api/triage", post(triage::queue))
         .route("/api/triage/dismiss", post(triage::dismiss))

@@ -771,6 +771,22 @@ const messages: Messages = {
 	'triage.marked':
 		'Đã đánh dấu không phải bản trùng: nhóm rời khỏi hàng chờ và con số có thể giải phóng.',
 	'triage.undone': 'Đã hoàn tác.',
-	'triage.open_cart': 'Mở giỏ'
+	'triage.open_cart': 'Mở giỏ',
+	'explore.pct_title': '{share} của thư mục cha',
+	'explore.legend_actions': 'thao tác trên một thư mục',
+	'explore.actions': 'Thao tác',
+	'explore.clean': 'Dọn những gì đã có ở nơi khác',
+	'explore.clean_hint':
+		'Đưa vào giỏ các bản sao trong thư mục này mà cũng có ở bên ngoài; các bản sao bên ngoài được giữ lại.',
+	'explore.clean_none': 'Không có gì trong thư mục này có ở nơi khác.',
+	'explore.compare': 'So sánh với thư mục song sinh',
+	'explore.role': 'Gán vai trò…',
+	'explore.settings_dir': 'Cài đặt của thư mục này',
+	'explore.settings_disk': 'Cài đặt của ổ đĩa này',
+	'explore.exclude': 'Loại trừ khỏi phân tích',
+	'explore.exclude_confirm':
+		'Loại trừ {path}? Các tệp của nó sẽ bị gỡ khỏi chỉ mục; có thể đưa nó trở lại từ Cài đặt › Nguồn.',
+	'explore.excluded': 'Đã loại trừ: {path}',
+	'reason.outside_cleaned': 'nằm ngoài thư mục đang được dọn'
 };
 export default messages;

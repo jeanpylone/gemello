@@ -834,6 +834,22 @@ const messages: Messages = {
 	'triage.restore': 'उन्हें कतार में वापस रखें',
 	'triage.marked': 'डुप्लिकेट नहीं के रूप में चिह्नित: यह कतार से और वापस पाने योग्य आँकड़े से निकल जाता है।',
 	'triage.undone': 'पूर्ववत किया गया।',
-	'triage.open_cart': 'कार्ट खोलें'
+	'triage.open_cart': 'कार्ट खोलें',
+	'explore.pct_title': 'पैरेंट फ़ोल्डर का {share}',
+	'explore.legend_actions': 'किसी फ़ोल्डर पर कार्रवाइयाँ',
+	'explore.actions': 'कार्रवाइयाँ',
+	'explore.clean': 'जो कहीं और भी है उसे साफ़ करें',
+	'explore.clean_hint':
+		'इस फ़ोल्डर की वे कॉपियाँ कार्ट में डालता है जो इसके बाहर भी मौजूद हैं; बाहर की कॉपियाँ रखी जाती हैं।',
+	'explore.clean_none': 'इस फ़ोल्डर में ऐसा कुछ नहीं जो कहीं और भी हो।',
+	'explore.compare': 'इसके जुड़वां से तुलना करें',
+	'explore.role': 'इसे भूमिका दें…',
+	'explore.settings_dir': 'इस फ़ोल्डर की सेटिंग्स',
+	'explore.settings_disk': 'इस डिस्क की सेटिंग्स',
+	'explore.exclude': 'विश्लेषण से बाहर रखें',
+	'explore.exclude_confirm':
+		'{path} को बाहर रखें? इसकी फ़ाइलें इंडेक्स से हट जाएँगी; इसे सेटिंग्स › स्रोत से फिर से शामिल किया जा सकता है।',
+	'explore.excluded': 'बाहर रखा गया: {path}',
+	'reason.outside_cleaned': 'साफ़ किए जा रहे फ़ोल्डर के बाहर है'
 };
 export default messages;
