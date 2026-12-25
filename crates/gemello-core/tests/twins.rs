@@ -743,6 +743,24 @@ fn local_settings_leave_files_out() {
     twins::analyze(&mut idx).unwrap();
     // Small files everywhere, *.tmp everywhere, p1's node_modules: out.
     assert_eq!(report::reclaim(&idx).unwrap().reclaimable, 90_000);
+    // Counted by disk and under the folder with settings of its own.
+    let stats = settings::ignored_stats(&idx).unwrap();
+    let vol: Vec<_> = stats.volumes.values().copied().collect();
+    assert_eq!(vol.len(), 1);
+    assert_eq!(
+        (
+            vol[0].small_files,
+            vol[0].small_bytes,
+            vol[0].named_files,
+            vol[0].named_bytes
+        ),
+        (2, 4_000, 2, 60_000)
+    );
+    let d = stats.dirs[&p1.entry_id];
+    assert_eq!(
+        (d.small_files, d.named_files, d.named_bytes),
+        (0, 2, 60_000)
+    );
     let g = dupes::find_duplicates(&idx, 1).unwrap();
     assert!(
         g.iter().all(|g| g
@@ -773,6 +791,10 @@ fn local_settings_leave_files_out() {
         report::reclaim(&idx).unwrap().reclaimable,
         2_000 + 90_000 + 30_000 * 2
     );
+    assert_eq!(
+        settings::ignored_stats(&idx).unwrap(),
+        settings::IgnoredStats::default()
+    );
 }
 
 #[test]
@@ -792,9 +814,10 @@ fn triage_queue() {
         w(&format!("{d}/f1.bin"), &f1);
         w(&format!("{d}/f2.bin"), &f2);
     }
-    w("a/x.bin", &x);
-    w("a/only.txt", &data(9, 100));
-    w("c/x.bin", &x);
+    // Distinct from A and B on case-insensitive disks (macOS, Windows).
+    w("k/x.bin", &x);
+    w("k/only.txt", &data(9, 100));
+    w("m/x.bin", &x);
     let idx = index_of(&root, &tmp.path().join("i.db"));
     let twins = twins::find_twins(
         &idx,
