@@ -5,6 +5,7 @@
 	import { bytes, count, percent } from '#lib/format.ts';
 	import { t, type Key } from '#lib/i18n.svelte.ts';
 	import IndexTree from './IndexTree.svelte';
+	import Elsewhere from './Elsewhere.svelte';
 
 	/** Folder roles, by folder (set by the Explore page). */
 	const roles = getContext<{ get: (id: number) => RoleName | undefined } | undefined>('roles');
@@ -82,6 +83,8 @@
 		level ? `${level.path.replace(/[/\\]$/, '')}/${name}` : null;
 
 	let menu = $state(false);
+	/** Where the duplicates of this folder are (dialog). */
+	let where = $state(false);
 	const q = (o: Record<string, string | number>) =>
 		new URLSearchParams(Object.entries(o).map(([k, v]) => [k, String(v)])).toString();
 	async function clean() {
@@ -169,6 +172,11 @@
 										>{t('explore.clean')}</button
 									>
 								{/if}
+								{#if dup > 0}
+									<button role="menuitem" onclick={() => ((menu = false), (where = true))}
+										>{t('explore.where')}</button
+									>
+								{/if}
 								{#if twin !== null}
 									<a role="menuitem" href="/compare?a={node}&b={twin}">{t('explore.compare')}</a>
 								{/if}
@@ -195,9 +203,18 @@
 			<span class="bar" title={t('tree.legend_dup')} aria-hidden="true">
 				<span class="dupfill" style:width="{dupShare * 100}%"></span>
 			</span>
-			<span class={['num', 'duptext', { zero: dup === 0 }]}
-				>{dup ? `${bytes(dup)} · ${percent(dup, size)}` : '—'}</span
-			>
+			{#if dup > 0 && kind === 'dir' && node !== null}
+				<button class="num duptext link" title={t('explore.where')} onclick={() => (where = true)}
+					>{bytes(dup)} · {percent(dup, size)}</button
+				>
+			{:else}
+				<span class={['num', 'duptext', { zero: dup === 0 }]}
+					>{dup ? `${bytes(dup)} · ${percent(dup, size)}` : '—'}</span
+				>
+			{/if}
+			{#if where && node !== null}
+				<Elsewhere id={node} {name} onclose={() => (where = false)} />
+			{/if}
 		</div>
 	</div>
 	{#if open}
@@ -440,6 +457,18 @@
 		text-overflow: ellipsis;
 		font-size: 12.5px;
 		color: var(--dup);
+	}
+	button.duptext {
+		border: 0;
+		background: none;
+		padding: 0;
+		font: inherit;
+		font-size: 12.5px;
+		cursor: pointer;
+		text-align: start;
+	}
+	button.duptext:hover {
+		text-decoration: underline;
 	}
 	.duptext.zero {
 		color: var(--muted);

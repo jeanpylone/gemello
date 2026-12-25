@@ -1040,6 +1040,42 @@ const messages: Messages = {
 		'¿Olvidar {name}? Sus {n} archivos salen del índice. Si vuelves a conectarlo, añádelo de nuevo para indexarlo.',
 	'sources.forgetting': 'Olvidando…',
 	'search.unplugged': 'disco desconectado',
-	'search.unplugged_seen': 'disco desconectado, visto por última vez {when}'
+	'search.unplugged_seen': 'disco desconectado, visto por última vez {when}',
+	'explore.where': '¿Dónde están los duplicados?',
+	'compare.thumbs': 'Miniaturas',
+	'compare.preview_hint':
+		'Haz clic en un archivo para ver ambos lados; ← → de un archivo a otro, Esc para cerrar.',
+	'compare.preview': 'Vista previa',
+	'compare.prev_file': 'Archivo anterior (←)',
+	'compare.next_file': 'Archivo siguiente (→)',
+	'compare.close': 'Cerrar (Esc)',
+	'compare.absent': 'No está en este lado',
+	'preview.none': 'No hay vista previa para este tipo de archivo.',
+	'preview.remote': 'En otra máquina: solo las imágenes tienen vista previa.',
+	'preview.failed': 'Este archivo no se puede mostrar aquí.',
+	'preview.truncated': 'Solo se muestra el principio del archivo.',
+	'preview.open': 'Abrir en una pestaña nueva',
+	'elsewhere.title': '¿Dónde están los duplicados de {name}?',
+	'elsewhere.summary': {
+		one: '<strong>{n}</strong> archivo de esta carpeta ({size}) tiene una copia.',
+		many: '<strong>{n}</strong> de archivos de esta carpeta ({size}) tienen una copia.',
+		other: '<strong>{n}</strong> archivos de esta carpeta ({size}) tienen una copia.'
+	},
+	'elsewhere.inside': 'De ellos, {size} dentro de la propia carpeta.',
+	'elsewhere.share': '{pct} de esta carpeta',
+	'elsewhere.found': {
+		one: '{n} archivo · {size}',
+		many: '{n} de archivos · {size}',
+		other: '{n} archivos · {size}'
+	},
+	'elsewhere.compare': 'Comparar',
+	'elsewhere.none': 'Ninguna copia fuera de esta carpeta.',
+	'elsewhere.more': {
+		one: 'y {n} carpeta más',
+		many: 'y {n} de carpetas más',
+		other: 'y {n} carpetas más'
+	},
+	'elsewhere.hint':
+		'Cada copia cuenta para la carpeta situada al mismo nivel que esta: un árbol copiado aparece como una sola carpeta.'
 };
 export default messages;

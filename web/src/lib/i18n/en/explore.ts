@@ -8,6 +8,7 @@ export default {
 		'Puts in the cart the copies in this folder that also exist outside it; the copies outside are kept.',
 	'explore.clean_none': 'Nothing in this folder exists elsewhere.',
 	'explore.compare': 'Compare with its twin',
+	'explore.where': 'Where are the duplicates?',
 	'explore.role': 'Give it a role…',
 	'explore.settings_dir': 'Settings of this folder',
 	'explore.settings_disk': 'Settings of this disk',

@@ -841,6 +841,31 @@ const messages: Messages = {
 		'{name}을(를) 잊으시겠습니까? 파일 {n}개가 인덱스에서 제외됩니다. 다시 연결하면 인덱싱하도록 다시 추가하세요.',
 	'sources.forgetting': '잊는 중…',
 	'search.unplugged': '연결되지 않은 디스크',
-	'search.unplugged_seen': '연결되지 않은 디스크, 마지막 확인: {when}'
+	'search.unplugged_seen': '연결되지 않은 디스크, 마지막 확인: {when}',
+	'explore.where': '중복 파일은 어디에 있나요?',
+	'compare.thumbs': '미리보기 이미지',
+	'compare.preview_hint': '파일을 클릭하면 양쪽을 미리 봅니다. ← →로 파일 간 이동, Esc로 닫기.',
+	'compare.preview': '미리보기',
+	'compare.prev_file': '이전 파일 (←)',
+	'compare.next_file': '다음 파일 (→)',
+	'compare.close': '닫기 (Esc)',
+	'compare.absent': '이쪽에는 없음',
+	'preview.none': '이 종류의 파일은 미리보기가 없습니다.',
+	'preview.remote': '다른 기기에 있음: 이미지만 미리 볼 수 있습니다.',
+	'preview.failed': '이 파일은 여기에서 표시할 수 없습니다.',
+	'preview.truncated': '파일의 앞부분만 표시됩니다.',
+	'preview.open': '새 탭에서 열기',
+	'elsewhere.title': '{name}의 중복 파일은 어디에 있나요?',
+	'elsewhere.summary': {
+		other: '이 폴더의 파일 <strong>{n}</strong>개({size})에 사본이 있습니다.'
+	},
+	'elsewhere.inside': '그중 {size}는 폴더 자체 안에 있습니다.',
+	'elsewhere.share': '이 폴더의 {pct}',
+	'elsewhere.found': { other: '파일 {n}개 · {size}' },
+	'elsewhere.compare': '비교',
+	'elsewhere.none': '이 폴더 밖에는 사본이 없습니다.',
+	'elsewhere.more': { other: '외 폴더 {n}개' },
+	'elsewhere.hint':
+		'각 사본은 이 폴더와 같은 수준에 있는 폴더로 집계됩니다. 복사된 트리는 하나의 폴더로 표시됩니다.'
 };
 export default messages;

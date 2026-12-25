@@ -812,6 +812,29 @@ const messages: Messages = {
 		'忘记 {name}？其 {n} 个文件将移出索引。如果重新接入，请再次添加以建立索引。',
 	'sources.forgetting': '正在忘记…',
 	'search.unplugged': '未连接的磁盘',
-	'search.unplugged_seen': '未连接的磁盘，上次在线：{when}'
+	'search.unplugged_seen': '未连接的磁盘，上次在线：{when}',
+	'explore.where': '重复文件在哪里？',
+	'compare.thumbs': '缩略图',
+	'compare.preview_hint': '点击文件即可预览两侧；← → 切换文件，Esc 关闭。',
+	'compare.preview': '预览',
+	'compare.prev_file': '上一个文件 (←)',
+	'compare.next_file': '下一个文件 (→)',
+	'compare.close': '关闭 (Esc)',
+	'compare.absent': '此侧不存在',
+	'preview.none': '此类文件无法预览。',
+	'preview.remote': '位于另一台机器上：只有图片可以预览。',
+	'preview.failed': '此文件无法在这里显示。',
+	'preview.truncated': '仅显示文件的开头部分。',
+	'preview.open': '在新标签页中打开',
+	'elsewhere.title': '{name} 的重复文件在哪里？',
+	'elsewhere.summary': { other: '此文件夹中有 <strong>{n}</strong> 个文件（{size}）存在副本。' },
+	'elsewhere.inside': '其中 {size} 位于该文件夹内部。',
+	'elsewhere.share': '占此文件夹的 {pct}',
+	'elsewhere.found': { other: '{n} 个文件 · {size}' },
+	'elsewhere.compare': '比较',
+	'elsewhere.none': '此文件夹之外没有副本。',
+	'elsewhere.more': { other: '以及另外 {n} 个文件夹' },
+	'elsewhere.hint':
+		'每个副本都计入与此文件夹处于同一层级的文件夹：复制的整棵目录树显示为一个文件夹。'
 };
 export default messages;

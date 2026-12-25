@@ -1117,3 +1117,53 @@ fn compare_two_folders() {
     assert_eq!((changed.size, changed.size_b), (1_000, Some(1_200)));
     assert!(changed.mtime_a.is_some() && changed.mtime_b.is_some());
 }
+
+#[test]
+fn where_the_copies_of_a_folder_are() {
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, d: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, d).unwrap();
+    };
+    // `photos/2024` is copied whole in `backup/2024`, half in `old`, and
+    // one of its files twice in itself.
+    w("photos/2024/a.nef", &data(1, 9_000));
+    w("photos/2024/b.nef", &data(2, 8_000));
+    w("photos/2024/sub/c.nef", &data(3, 7_000));
+    w("photos/2024/sub/c-copy.nef", &data(3, 7_000));
+    w("photos/2024/unique.nef", &data(4, 6_000));
+    w("backup/2024/a.nef", &data(1, 9_000));
+    w("backup/2024/b.nef", &data(2, 8_000));
+    w("backup/2024/sub/c.nef", &data(3, 7_000));
+    w("old/a.nef", &data(1, 9_000));
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+    let dir = |name: &str| {
+        report::search(&idx, "2024", 10)
+            .unwrap()
+            .into_iter()
+            .find(|h| h.is_dir && slashes(&h.path).ends_with(name))
+            .unwrap()
+            .entry_id
+    };
+    let e = report::elsewhere(&idx, dir("photos/2024"), 10)
+        .unwrap()
+        .unwrap();
+    assert_eq!(e.dup_files, 4);
+    assert_eq!(e.dup_bytes, 9_000 + 8_000 + 7_000 * 2);
+    assert_eq!(e.inside_bytes, 7_000 * 2);
+    let places: Vec<(String, u64, u64)> = e
+        .places
+        .iter()
+        .map(|p| (tail(&p.path, &root), p.files, p.bytes))
+        .collect();
+    assert_eq!(
+        places,
+        vec![
+            ("backup/2024".to_string(), 4, 9_000 + 8_000 + 7_000 * 2),
+            ("old".to_string(), 1, 9_000),
+        ]
+    );
+    assert_eq!(e.more, 0);
+}

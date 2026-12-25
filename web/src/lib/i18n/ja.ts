@@ -857,6 +857,32 @@ const messages: Messages = {
 		'{name} を登録解除しますか？ {n} 個のファイルがインデックスから外れます。再び接続した場合は、インデックスするためにもう一度追加してください。',
 	'sources.forgetting': '登録解除中…',
 	'search.unplugged': '未接続のディスク',
-	'search.unplugged_seen': '未接続のディスク、最終確認：{when}'
+	'search.unplugged_seen': '未接続のディスク、最終確認：{when}',
+	'explore.where': '重複はどこにある？',
+	'compare.thumbs': 'サムネイル',
+	'compare.preview_hint':
+		'ファイルをクリックすると両側をプレビューします。← → でファイルを移動、Esc で閉じます。',
+	'compare.preview': 'プレビュー',
+	'compare.prev_file': '前のファイル (←)',
+	'compare.next_file': '次のファイル (→)',
+	'compare.close': '閉じる (Esc)',
+	'compare.absent': 'この側にはありません',
+	'preview.none': 'この種類のファイルにはプレビューがありません。',
+	'preview.remote': '別のマシン上にあります：プレビューできるのは画像のみです。',
+	'preview.failed': 'このファイルはここでは表示できません。',
+	'preview.truncated': 'ファイルの先頭部分のみ表示しています。',
+	'preview.open': '新しいタブで開く',
+	'elsewhere.title': '{name} の重複はどこにある？',
+	'elsewhere.summary': {
+		other: 'このフォルダーのファイル <strong>{n}</strong> 件（{size}）にコピーがあります。'
+	},
+	'elsewhere.inside': 'うち {size} はフォルダー自体の中にあります。',
+	'elsewhere.share': 'このフォルダーの {pct}',
+	'elsewhere.found': { other: '{n} ファイル · {size}' },
+	'elsewhere.compare': '比較',
+	'elsewhere.none': 'このフォルダーの外にコピーはありません。',
+	'elsewhere.more': { other: 'ほか {n} フォルダー' },
+	'elsewhere.hint':
+		'各コピーは、このフォルダーと同じ階層にあるフォルダーに数えられます。コピーされたツリーは 1 つのフォルダーとして表示されます。'
 };
 export default messages;

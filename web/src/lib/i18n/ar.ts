@@ -1253,6 +1253,50 @@ const messages: Messages = {
 		'نسيان {name}؟ ستخرج ملفاته ({n}) من الفهرس. إذا وصّلته مجددًا، فأضِفه من جديد لفهرسته.',
 	'sources.forgetting': 'جارٍ النسيان…',
 	'search.unplugged': 'قرص غير موصول',
-	'search.unplugged_seen': 'قرص غير موصول، آخر ظهور {when}'
+	'search.unplugged_seen': 'قرص غير موصول، آخر ظهور {when}',
+	'explore.where': 'أين توجد النسخ المكررة؟',
+	'compare.thumbs': 'صور مصغّرة',
+	'compare.preview_hint': 'انقر ملفًا لمعاينة الجانبين؛ ← → للتنقل بين الملفات، Esc للإغلاق.',
+	'compare.preview': 'معاينة',
+	'compare.prev_file': 'الملف السابق (←)',
+	'compare.next_file': 'الملف التالي (→)',
+	'compare.close': 'إغلاق (Esc)',
+	'compare.absent': 'غير موجود في هذا الجانب',
+	'preview.none': 'لا معاينة لهذا النوع من الملفات.',
+	'preview.remote': 'على جهاز آخر: المعاينة متاحة للصور فقط.',
+	'preview.failed': 'لا يمكن عرض هذا الملف هنا.',
+	'preview.truncated': 'يُعرض بداية الملف فقط.',
+	'preview.open': 'فتح في علامة تبويب جديدة',
+	'elsewhere.title': 'أين توجد النسخ المكررة من {name}؟',
+	'elsewhere.summary': {
+		zero: '<strong>{n}</strong> ملف من هذا المجلد ({size}) له نسخة.',
+		one: '<strong>ملف واحد</strong> من هذا المجلد ({size}) له نسخة.',
+		two: '<strong>ملفان</strong> من هذا المجلد ({size}) لهما نسخة.',
+		few: '<strong>{n}</strong> ملفات من هذا المجلد ({size}) لها نسخة.',
+		many: '<strong>{n}</strong> ملفًا من هذا المجلد ({size}) لها نسخة.',
+		other: '<strong>{n}</strong> ملف من هذا المجلد ({size}) لها نسخة.'
+	},
+	'elsewhere.inside': 'منها {size} داخل المجلد نفسه.',
+	'elsewhere.share': '{pct} من هذا المجلد',
+	'elsewhere.found': {
+		zero: '{n} ملف · {size}',
+		one: 'ملف واحد · {size}',
+		two: 'ملفان · {size}',
+		few: '{n} ملفات · {size}',
+		many: '{n} ملفًا · {size}',
+		other: '{n} ملف · {size}'
+	},
+	'elsewhere.compare': 'مقارنة',
+	'elsewhere.none': 'لا توجد نسخة خارج هذا المجلد.',
+	'elsewhere.more': {
+		zero: 'و{n} مجلد آخر',
+		one: 'ومجلد آخر',
+		two: 'ومجلدان آخران',
+		few: 'و{n} مجلدات أخرى',
+		many: 'و{n} مجلدًا آخر',
+		other: 'و{n} مجلد آخر'
+	},
+	'elsewhere.hint':
+		'تُحسب كل نسخة للمجلد الواقع في المستوى نفسه لهذا المجلد: تظهر الشجرة المنسوخة كمجلد واحد.'
 };
 export default messages;

@@ -934,6 +934,33 @@ const messages: Messages = {
 		'{name} unutulsun mu? {n} dosyası dizinden çıkar. Yeniden takarsanız dizinlemek için tekrar ekleyin.',
 	'sources.forgetting': 'Unutuluyor…',
 	'search.unplugged': 'takılı olmayan disk',
-	'search.unplugged_seen': 'takılı olmayan disk, son görülme {when}'
+	'search.unplugged_seen': 'takılı olmayan disk, son görülme {when}',
+	'explore.where': 'Kopyalar nerede?',
+	'compare.thumbs': 'Küçük resimler',
+	'compare.preview_hint':
+		'İki tarafı da görmek için bir dosyaya tıklayın; ← → dosyalar arasında geçiş, Esc kapatır.',
+	'compare.preview': 'Önizleme',
+	'compare.prev_file': 'Önceki dosya (←)',
+	'compare.next_file': 'Sonraki dosya (→)',
+	'compare.close': 'Kapat (Esc)',
+	'compare.absent': 'Bu tarafta yok',
+	'preview.none': 'Bu tür dosyalar için önizleme yok.',
+	'preview.remote': 'Başka bir makinede: yalnızca resimlerin önizlemesi var.',
+	'preview.failed': 'Bu dosya burada gösterilemiyor.',
+	'preview.truncated': 'Dosyanın yalnızca başı gösteriliyor.',
+	'preview.open': 'Yeni sekmede aç',
+	'elsewhere.title': '{name} klasörünün kopyaları nerede?',
+	'elsewhere.summary': {
+		one: 'Bu klasördeki <strong>{n}</strong> dosyanın ({size}) bir kopyası var.',
+		other: 'Bu klasördeki <strong>{n}</strong> dosyanın ({size}) bir kopyası var.'
+	},
+	'elsewhere.inside': 'Bunun {size} kadarı klasörün kendi içinde.',
+	'elsewhere.share': 'bu klasörün {pct} kadarı',
+	'elsewhere.found': { one: '{n} dosya · {size}', other: '{n} dosya · {size}' },
+	'elsewhere.compare': 'Karşılaştır',
+	'elsewhere.none': 'Bu klasörün dışında kopya yok.',
+	'elsewhere.more': { one: 've {n} klasör daha', other: 've {n} klasör daha' },
+	'elsewhere.hint':
+		'Her kopya, bununla aynı düzeydeki klasöre sayılır: kopyalanmış bir ağaç tek bir klasör olarak görünür.'
 };
 export default messages;

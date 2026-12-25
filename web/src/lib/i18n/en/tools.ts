@@ -155,5 +155,30 @@ export default {
 	'compare.keep_right': 'Keep the right one, put the left one in the cart',
 	'compare.too_many':
 		'Only the first {n} rows are shown: collapse folders or show differences only.',
-	'triage.compare': 'Compare side by side'
+	'triage.compare': 'Compare side by side',
+	'compare.thumbs': 'Thumbnails',
+	'compare.preview_hint': 'Click a file to preview both sides; ← → between files, Esc to close.',
+	'compare.preview': 'Preview',
+	'compare.prev_file': 'Previous file (←)',
+	'compare.next_file': 'Next file (→)',
+	'compare.close': 'Close (Esc)',
+	'compare.absent': 'Not on this side',
+	'preview.none': 'No preview for this kind of file.',
+	'preview.remote': 'On another machine: only pictures can be previewed.',
+	'preview.failed': 'This file cannot be shown here.',
+	'preview.truncated': 'Only the beginning of the file is shown.',
+	'preview.open': 'Open in a new tab',
+	'elsewhere.title': 'Where are the duplicates of {name}?',
+	'elsewhere.summary': {
+		one: '<strong>{n}</strong> file of this folder ({size}) has a copy.',
+		other: '<strong>{n}</strong> files of this folder ({size}) have a copy.'
+	},
+	'elsewhere.inside': '{size} of it within the folder itself.',
+	'elsewhere.share': '{pct} of this folder',
+	'elsewhere.found': { one: '{n} file · {size}', other: '{n} files · {size}' },
+	'elsewhere.compare': 'Compare',
+	'elsewhere.none': 'No copy outside this folder.',
+	'elsewhere.more': { one: 'and {n} other folder', other: 'and {n} other folders' },
+	'elsewhere.hint':
+		'Each copy counts for the folder at the same place as this one: a copied tree shows as one folder.'
 };

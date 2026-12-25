@@ -1111,6 +1111,45 @@ const messages: Messages = {
 		'Забыть {name}? Его файлы ({n}) будут удалены из индекса. Если подключите его снова, добавьте его заново, чтобы проиндексировать.',
 	'sources.forgetting': 'Удаление из индекса…',
 	'search.unplugged': 'диск не подключён',
-	'search.unplugged_seen': 'диск не подключён, был в сети {when}'
+	'search.unplugged_seen': 'диск не подключён, был в сети {when}',
+	'explore.where': 'Где дубликаты?',
+	'compare.thumbs': 'Миниатюры',
+	'compare.preview_hint':
+		'Нажмите на файл, чтобы увидеть обе стороны; ← → — от файла к файлу, Esc — закрыть.',
+	'compare.preview': 'Предпросмотр',
+	'compare.prev_file': 'Предыдущий файл (←)',
+	'compare.next_file': 'Следующий файл (→)',
+	'compare.close': 'Закрыть (Esc)',
+	'compare.absent': 'Нет на этой стороне',
+	'preview.none': 'Для файлов этого типа предпросмотра нет.',
+	'preview.remote': 'На другой машине: предпросмотр есть только у изображений.',
+	'preview.failed': 'Этот файл нельзя показать здесь.',
+	'preview.truncated': 'Показано только начало файла.',
+	'preview.open': 'Открыть в новой вкладке',
+	'elsewhere.title': 'Где дубликаты из «{name}»?',
+	'elsewhere.summary': {
+		one: 'У <strong>{n}</strong> файла этой папки ({size}) есть копия.',
+		few: 'У <strong>{n}</strong> файлов этой папки ({size}) есть копия.',
+		many: 'У <strong>{n}</strong> файлов этой папки ({size}) есть копия.',
+		other: 'У <strong>{n}</strong> файла этой папки ({size}) есть копия.'
+	},
+	'elsewhere.inside': 'Из них {size} внутри самой папки.',
+	'elsewhere.share': '{pct} этой папки',
+	'elsewhere.found': {
+		one: '{n} файл · {size}',
+		few: '{n} файла · {size}',
+		many: '{n} файлов · {size}',
+		other: '{n} файла · {size}'
+	},
+	'elsewhere.compare': 'Сравнить',
+	'elsewhere.none': 'Копий вне этой папки нет.',
+	'elsewhere.more': {
+		one: 'и ещё {n} папка',
+		few: 'и ещё {n} папки',
+		many: 'и ещё {n} папок',
+		other: 'и ещё {n} папки'
+	},
+	'elsewhere.hint':
+		'Каждая копия засчитывается папке, которая находится на том же уровне, что и эта: скопированное дерево видно как одна папка.'
 };
 export default messages;

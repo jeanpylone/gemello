@@ -858,6 +858,32 @@ const messages: Messages = {
 		'Lupakan {name}? {n} file-nya keluar dari indeks. Jika Anda mencolokkannya lagi, tambahkan lagi untuk mengindeksnya.',
 	'sources.forgetting': 'Sedang dilupakan…',
 	'search.unplugged': 'disk tidak tercolok',
-	'search.unplugged_seen': 'disk tidak tercolok, terakhir terlihat {when}'
+	'search.unplugged_seen': 'disk tidak tercolok, terakhir terlihat {when}',
+	'explore.where': 'Di mana duplikatnya?',
+	'compare.thumbs': 'Gambar mini',
+	'compare.preview_hint':
+		'Klik sebuah file untuk melihat kedua sisi; ← → untuk berpindah file, Esc untuk menutup.',
+	'compare.preview': 'Pratinjau',
+	'compare.prev_file': 'File sebelumnya (←)',
+	'compare.next_file': 'File berikutnya (→)',
+	'compare.close': 'Tutup (Esc)',
+	'compare.absent': 'Tidak ada di sisi ini',
+	'preview.none': 'Tidak ada pratinjau untuk jenis file ini.',
+	'preview.remote': 'Di mesin lain: hanya gambar yang punya pratinjau.',
+	'preview.failed': 'File ini tidak dapat ditampilkan di sini.',
+	'preview.truncated': 'Hanya bagian awal file yang ditampilkan.',
+	'preview.open': 'Buka di tab baru',
+	'elsewhere.title': 'Di mana duplikat {name}?',
+	'elsewhere.summary': {
+		other: '<strong>{n}</strong> file dari folder ini ({size}) punya salinan.'
+	},
+	'elsewhere.inside': 'Termasuk {size} di dalam folder itu sendiri.',
+	'elsewhere.share': '{pct} dari folder ini',
+	'elsewhere.found': { other: '{n} file · {size}' },
+	'elsewhere.compare': 'Bandingkan',
+	'elsewhere.none': 'Tidak ada salinan di luar folder ini.',
+	'elsewhere.more': { other: 'dan {n} folder lainnya' },
+	'elsewhere.hint':
+		'Setiap salinan dihitung untuk folder yang berada di tingkat yang sama dengan folder ini: pohon yang disalin tampil sebagai satu folder.'
 };
 export default messages;

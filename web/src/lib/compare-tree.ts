@@ -2,7 +2,8 @@
 // side, with what each side has there.
 import type { CompareRow, CompareStatus } from '#lib/api.ts';
 
-export type Side = { size: number; mtime?: number };
+/** A side of a row: the file's entry (previews), size and date. */
+export type Side = { size: number; mtime?: number; id?: number };
 
 export type CNode = {
 	name: string;
@@ -14,8 +15,9 @@ export type CNode = {
 	right: Side | null;
 	/** Files: how the two sides relate. Moved files appear twice. */
 	status: CompareStatus | null;
-	/** Moved files: where the other side has it. */
+	/** Moved files: where the other side has it, and that side. */
 	other: string | null;
+	otherSide: Side | null;
 	/** Differences below (files: 0 or 1). */
 	diffs: number;
 	files: number;
@@ -34,6 +36,7 @@ function node(name: string, path: string, dir: boolean, depth: number): CNode {
 		right: null,
 		status: null,
 		other: null,
+		otherSide: null,
 		diffs: 0,
 		files: 0
 	};
@@ -57,22 +60,31 @@ export function buildTree(rows: CompareRow[]): CNode {
 		status: CompareStatus,
 		left: Side | null,
 		right: Side | null,
-		other: string | null
+		other: string | null,
+		otherSide: Side | null = null
 	) => {
 		const cut = path.lastIndexOf('/');
 		const parent = dirOf(cut < 0 ? '' : path.slice(0, cut));
 		const f = node(path.slice(cut + 1), path, false, parent.depth + 1);
-		Object.assign(f, { status, left, right, other, files: 1, diffs: isDiff(status) ? 1 : 0 });
+		Object.assign(f, {
+			status,
+			left,
+			right,
+			other,
+			otherSide,
+			files: 1,
+			diffs: isDiff(status) ? 1 : 0
+		});
 		parent.children.push(f);
 	};
 	for (const r of rows) {
-		const sa: Side = { size: r.size, mtime: r.mtime_a };
-		const sb: Side = { size: r.size_b ?? r.size, mtime: r.mtime_b };
+		const sa: Side = { size: r.size, mtime: r.mtime_a, id: r.a_id };
+		const sb: Side = { size: r.size_b ?? r.size, mtime: r.mtime_b, id: r.b_id };
 		if (r.status === 'moved' && r.a && r.b) {
-			put(r.a, 'moved', sa, null, r.b);
-			put(r.b, 'moved', null, sb, r.a);
+			put(r.a, 'moved', sa, null, r.b, sb);
+			put(r.b, 'moved', null, sb, r.a, sa);
 		} else if (r.status === 'only_b' && r.b) {
-			put(r.b, 'only_b', null, { size: r.size, mtime: r.mtime_b }, null);
+			put(r.b, 'only_b', null, { size: r.size, mtime: r.mtime_b, id: r.b_id }, null);
 		} else if (r.a) {
 			put(r.a, r.status, sa, r.status === 'only_a' ? null : sb, null);
 		}

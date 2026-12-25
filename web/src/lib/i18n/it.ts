@@ -1049,6 +1049,42 @@ const messages: Messages = {
 		'Dimenticare {name}? I suoi {n} file escono dall’indice. Se lo ricolleghi, aggiungilo di nuovo per indicizzarlo.',
 	'sources.forgetting': 'Rimozione in corso…',
 	'search.unplugged': 'disco scollegato',
-	'search.unplugged_seen': 'disco scollegato, visto l’ultima volta {when}'
+	'search.unplugged_seen': 'disco scollegato, visto l’ultima volta {when}',
+	'explore.where': 'Dove sono i duplicati?',
+	'compare.thumbs': 'Miniature',
+	'compare.preview_hint':
+		'Fai clic su un file per vedere entrambi i lati; ← → da un file all’altro, Esc per chiudere.',
+	'compare.preview': 'Anteprima',
+	'compare.prev_file': 'File precedente (←)',
+	'compare.next_file': 'File successivo (→)',
+	'compare.close': 'Chiudi (Esc)',
+	'compare.absent': 'Assente su questo lato',
+	'preview.none': 'Nessuna anteprima per questo tipo di file.',
+	'preview.remote': 'Su un’altra macchina: solo le immagini hanno un’anteprima.',
+	'preview.failed': 'Questo file non può essere mostrato qui.',
+	'preview.truncated': 'Viene mostrato solo l’inizio del file.',
+	'preview.open': 'Apri in una nuova scheda',
+	'elsewhere.title': 'Dove sono i duplicati di {name}?',
+	'elsewhere.summary': {
+		one: '<strong>{n}</strong> file di questa cartella ({size}) ha una copia.',
+		many: '<strong>{n}</strong> di file di questa cartella ({size}) hanno una copia.',
+		other: '<strong>{n}</strong> file di questa cartella ({size}) hanno una copia.'
+	},
+	'elsewhere.inside': 'Di cui {size} all’interno della cartella stessa.',
+	'elsewhere.share': '{pct} di questa cartella',
+	'elsewhere.found': {
+		one: '{n} file · {size}',
+		many: '{n} di file · {size}',
+		other: '{n} file · {size}'
+	},
+	'elsewhere.compare': 'Confronta',
+	'elsewhere.none': 'Nessuna copia fuori da questa cartella.',
+	'elsewhere.more': {
+		one: 'e {n} altra cartella',
+		many: 'e {n} di altre cartelle',
+		other: 'e altre {n} cartelle'
+	},
+	'elsewhere.hint':
+		'Ogni copia conta per la cartella che si trova allo stesso livello di questa: un albero copiato appare come una sola cartella.'
 };
 export default messages;

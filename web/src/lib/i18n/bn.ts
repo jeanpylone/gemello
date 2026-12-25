@@ -917,6 +917,33 @@ const messages: Messages = {
 		'{name} ভুলে যাবেন? এর {n}টি ফাইল ইনডেক্স থেকে বাদ যাবে। আবার লাগালে ইনডেক্স করতে এটি আবার যোগ করুন।',
 	'sources.forgetting': 'ভুলে যাওয়া হচ্ছে…',
 	'search.unplugged': 'সংযুক্ত নয় এমন ডিস্ক',
-	'search.unplugged_seen': 'সংযুক্ত নয় এমন ডিস্ক, শেষ দেখা {when}'
+	'search.unplugged_seen': 'সংযুক্ত নয় এমন ডিস্ক, শেষ দেখা {when}',
+	'explore.where': 'ডুপ্লিকেটগুলো কোথায়?',
+	'compare.thumbs': 'থাম্বনেইল',
+	'compare.preview_hint':
+		'দুই দিকের প্রিভিউ দেখতে একটি ফাইলে ক্লিক করুন; ← → এক ফাইল থেকে আরেক ফাইলে, Esc বন্ধ করতে।',
+	'compare.preview': 'প্রিভিউ',
+	'compare.prev_file': 'আগের ফাইল (←)',
+	'compare.next_file': 'পরের ফাইল (→)',
+	'compare.close': 'বন্ধ করুন (Esc)',
+	'compare.absent': 'এই দিকে নেই',
+	'preview.none': 'এই ধরনের ফাইলের কোনো প্রিভিউ নেই।',
+	'preview.remote': 'অন্য একটি মেশিনে: শুধু ছবির প্রিভিউ দেখা যায়।',
+	'preview.failed': 'এই ফাইলটি এখানে দেখানো যাচ্ছে না।',
+	'preview.truncated': 'ফাইলের শুধু শুরুর অংশ দেখানো হয়েছে।',
+	'preview.open': 'নতুন ট্যাবে খুলুন',
+	'elsewhere.title': '{name}-এর ডুপ্লিকেটগুলো কোথায়?',
+	'elsewhere.summary': {
+		one: 'এই ফোল্ডারের <strong>{n}</strong>টি ফাইলের ({size}) একটি কপি আছে।',
+		other: 'এই ফোল্ডারের <strong>{n}</strong>টি ফাইলের ({size}) একটি কপি আছে।'
+	},
+	'elsewhere.inside': 'এর মধ্যে {size} ফোল্ডারের ভেতরেই।',
+	'elsewhere.share': 'এই ফোল্ডারের {pct}',
+	'elsewhere.found': { one: '{n}টি ফাইল · {size}', other: '{n}টি ফাইল · {size}' },
+	'elsewhere.compare': 'তুলনা করুন',
+	'elsewhere.none': 'এই ফোল্ডারের বাইরে কোনো কপি নেই।',
+	'elsewhere.more': { one: 'এবং আরও {n}টি ফোল্ডার', other: 'এবং আরও {n}টি ফোল্ডার' },
+	'elsewhere.hint':
+		'প্রতিটি কপি এই ফোল্ডারের সমান স্তরে থাকা ফোল্ডারের হিসেবে গোনা হয়: কপি করা একটি পুরো ট্রি একটিমাত্র ফোল্ডার হিসেবে দেখায়।'
 };
 export default messages;

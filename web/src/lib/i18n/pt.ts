@@ -1040,6 +1040,42 @@ const messages: Messages = {
 		'Esquecer {name}? Seus {n} arquivos saem do índice. Se você conectá-lo de novo, adicione-o novamente para indexá-lo.',
 	'sources.forgetting': 'Esquecendo…',
 	'search.unplugged': 'disco desconectado',
-	'search.unplugged_seen': 'disco desconectado, visto pela última vez {when}'
+	'search.unplugged_seen': 'disco desconectado, visto pela última vez {when}',
+	'explore.where': 'Onde estão os duplicados?',
+	'compare.thumbs': 'Miniaturas',
+	'compare.preview_hint':
+		'Clique em um arquivo para ver os dois lados; ← → de um arquivo a outro, Esc para fechar.',
+	'compare.preview': 'Pré-visualização',
+	'compare.prev_file': 'Arquivo anterior (←)',
+	'compare.next_file': 'Próximo arquivo (→)',
+	'compare.close': 'Fechar (Esc)',
+	'compare.absent': 'Ausente deste lado',
+	'preview.none': 'Sem pré-visualização para este tipo de arquivo.',
+	'preview.remote': 'Em outra máquina: só as imagens têm pré-visualização.',
+	'preview.failed': 'Este arquivo não pode ser exibido aqui.',
+	'preview.truncated': 'Só o início do arquivo é exibido.',
+	'preview.open': 'Abrir em uma nova aba',
+	'elsewhere.title': 'Onde estão os duplicados de {name}?',
+	'elsewhere.summary': {
+		one: '<strong>{n}</strong> arquivo desta pasta ({size}) tem uma cópia.',
+		many: '<strong>{n}</strong> de arquivos desta pasta ({size}) têm uma cópia.',
+		other: '<strong>{n}</strong> arquivos desta pasta ({size}) têm uma cópia.'
+	},
+	'elsewhere.inside': 'Dos quais {size} dentro da própria pasta.',
+	'elsewhere.share': '{pct} desta pasta',
+	'elsewhere.found': {
+		one: '{n} arquivo · {size}',
+		many: '{n} de arquivos · {size}',
+		other: '{n} arquivos · {size}'
+	},
+	'elsewhere.compare': 'Comparar',
+	'elsewhere.none': 'Nenhuma cópia fora desta pasta.',
+	'elsewhere.more': {
+		one: 'e mais {n} pasta',
+		many: 'e mais {n} de pastas',
+		other: 'e mais {n} pastas'
+	},
+	'elsewhere.hint':
+		'Cada cópia conta para a pasta situada no mesmo nível que esta: uma árvore copiada aparece como uma única pasta.'
 };
 export default messages;

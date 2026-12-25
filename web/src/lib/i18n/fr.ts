@@ -1060,6 +1060,33 @@ const messages: Messages = {
 		'Oublier {name} ? Ses {n} fichiers sortent de l’index. Si vous le rebranchez, ajoutez-le de nouveau pour l’indexer.',
 	'sources.forgetting': 'Oubli en cours…',
 	'search.unplugged': 'disque débranché',
-	'search.unplugged_seen': 'disque débranché, vu {when}'
+	'search.unplugged_seen': 'disque débranché, vu {when}',
+	'explore.where': 'Où sont les doublons ?',
+	'compare.thumbs': 'Miniatures',
+	'compare.preview_hint':
+		'Cliquez un fichier pour voir les deux côtés ; ← → d’un fichier à l’autre, Échap pour fermer.',
+	'compare.preview': 'Aperçu',
+	'compare.prev_file': 'Fichier précédent (←)',
+	'compare.next_file': 'Fichier suivant (→)',
+	'compare.close': 'Fermer (Échap)',
+	'compare.absent': 'Absent de ce côté',
+	'preview.none': 'Pas d’aperçu pour ce type de fichier.',
+	'preview.remote': 'Sur une autre machine : seules les images ont un aperçu.',
+	'preview.failed': 'Ce fichier ne peut pas être affiché ici.',
+	'preview.truncated': 'Seul le début du fichier est affiché.',
+	'preview.open': 'Ouvrir dans un nouvel onglet',
+	'elsewhere.title': 'Où sont les doublons de {name} ?',
+	'elsewhere.summary': {
+		one: '<strong>{n}</strong> fichier de ce dossier ({size}) a une copie.',
+		other: '<strong>{n}</strong> fichiers de ce dossier ({size}) ont une copie.'
+	},
+	'elsewhere.inside': 'Dont {size} à l’intérieur même du dossier.',
+	'elsewhere.share': '{pct} de ce dossier',
+	'elsewhere.found': { one: '{n} fichier · {size}', other: '{n} fichiers · {size}' },
+	'elsewhere.compare': 'Comparer',
+	'elsewhere.none': 'Aucune copie hors de ce dossier.',
+	'elsewhere.more': { one: 'et {n} autre dossier', other: 'et {n} autres dossiers' },
+	'elsewhere.hint':
+		'Chaque copie compte pour le dossier situé au même niveau que celui-ci : une arborescence copiée apparaît comme un seul dossier.'
 };
 export default messages;

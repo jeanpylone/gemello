@@ -5,6 +5,7 @@
 	import { bytes, count, percent } from '#lib/format.ts';
 	import { locale, t, th } from '#lib/i18n.svelte.ts';
 	import PathLabel from '#lib/components/PathLabel.svelte';
+	import FilePreview, { hasThumb } from '#lib/components/FilePreview.svelte';
 	import {
 		allDirs,
 		buildTree,
@@ -14,6 +15,7 @@
 		type Side
 	} from '#lib/compare-tree.ts';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { tick } from 'svelte';
 
 	const a = $derived(Number(page.url.searchParams.get('a')));
 	const b = $derived(Number(page.url.searchParams.get('b')));
@@ -25,6 +27,10 @@
 	const open = new SvelteSet<string>();
 	let current = $state(-1);
 	let table = $state<HTMLElement | null>(null);
+	/** The preview of the current file, both sides. */
+	let previewing = $state(false);
+	let thumbs = $state(localStorage.getItem('compare.thumbs') === '1');
+	$effect(() => localStorage.setItem('compare.thumbs', thumbs ? '1' : '0'));
 
 	$effect(() => {
 		cmp = null;
@@ -71,13 +77,42 @@
 	}
 	function jump(i: number) {
 		current = i;
-		table?.querySelector(`[data-row="${i}"]`)?.scrollIntoView({ block: 'center' });
+		table?.querySelector(`[data-row="${i}"]`)?.scrollIntoView({ block: 'nearest' });
 	}
+	function show(i: number) {
+		const first = !previewing;
+		previewing = true;
+		jump(i);
+		// The files above the preview, under the page header (once the page
+		// has room below for it).
+		if (first)
+			tick().then(() => {
+				if (table)
+					window.scrollTo({ top: table.getBoundingClientRect().top + window.scrollY - 70 });
+			});
+	}
+	/** Next or previous file, for the preview. */
+	function step(dir: 1 | -1) {
+		for (let i = current + dir; i >= 0 && i < rows.length; i += dir)
+			if (!rows[i].dir) return jump(i);
+	}
+	const shown = $derived(previewing && rows[current] && !rows[current].dir ? rows[current] : null);
+	/** A side of the file previewed, moved files included. */
+	const sideOf = (n: CNode, s: 'l' | 'r'): Side | null =>
+		(s === 'l' ? n.left : n.right) ??
+		(n.status === 'moved' && (s === 'l' ? !n.left : !n.right) ? n.otherSide : null);
+	const nameOf = (n: CNode, s: 'l' | 'r') =>
+		n.status === 'moved' && n.other && (s === 'l' ? !n.left : !n.right) ? n.other : n.path;
 	function onKey(e: KeyboardEvent) {
 		const el = e.target as HTMLElement | null;
 		if (el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return;
 		if (e.ctrlKey || e.metaKey) return;
 		const k = e.key.toLowerCase();
+		if (previewing) {
+			if (k === 'escape') return (e.preventDefault(), (previewing = false));
+			if (k === 'arrowright' || k === 'arrowdown') return (e.preventDefault(), step(1));
+			if (k === 'arrowleft' || k === 'arrowup') return (e.preventDefault(), step(-1));
+		}
 		if (k === 'n' || (e.altKey && k === 'arrowdown')) (e.preventDefault(), go(1));
 		else if (k === 'p' || (e.altKey && k === 'arrowup')) (e.preventDefault(), go(-1));
 	}
@@ -131,15 +166,25 @@
 	}
 </script>
 
-{#snippet cell(n: CNode, here: Side | null, there: Side | null, side: 'l' | 'r')}
+{#snippet cell(n: CNode, here: Side | null, there: Side | null, side: 'l' | 'r', i: number)}
 	<span class={['cell', ...cls(n, here, there)]} style:padding-inline-start="{n.depth * 18 + 8}px">
 		{#if n.dir}
 			<button class="tw" onclick={() => toggle(n)} aria-expanded={open.has(n.path)}
 				>{open.has(n.path) ? '▾' : '▸'}</button
 			>
 		{:else}<span class="tw"></span>{/if}
-		<span class="icon" aria-hidden="true">{n.dir ? '📁' : '📄'}</span>
-		<span class="name">{n.name}</span>
+		{#if thumbs && !n.dir && here?.id !== undefined && hasThumb(n.name)}
+			<img class="mini" loading="lazy" src={api.thumbUrl(here.id)} alt="" />
+		{:else}
+			<span class="icon" aria-hidden="true">{n.dir ? '📁' : '📄'}</span>
+		{/if}
+		{#if n.dir}
+			<span class="name">{n.name}</span>
+		{:else}
+			<button class="name file" onclick={() => show(i)} title={t('compare.preview')}
+				>{n.name}</button
+			>
+		{/if}
 		{#if here}
 			<span class="meta num">
 				{#if n.dir && n.diffs && there}<span class="dcount">{n.diffs}</span>{/if}
@@ -148,6 +193,24 @@
 			</span>
 		{/if}
 	</span>
+{/snippet}
+
+{#snippet paneSide(shown: CNode, s: 'l' | 'r', x: Side | null)}
+	<div class="one">
+		<div class="what">
+			<span class="mono fname" title={nameOf(shown, s)}>{nameOf(shown, s)}</span>
+			{#if x}<span class="muted num">{bytes(x.size)} · {date(x.mtime)}</span>{/if}
+		</div>
+		{#if x?.id !== undefined}
+			<FilePreview
+				id={x.id}
+				name={nameOf(shown, s)}
+				remote={!!cmp?.[s === 'l' ? 'a' : 'b'].remote}
+			/>
+		{:else}
+			<p class="muted absent">{t('compare.absent')}</p>
+		{/if}
+	</div>
 {/snippet}
 
 <svelte:window onkeydown={onKey} />
@@ -197,6 +260,9 @@
 		>
 		<button onclick={() => expandAll(true)}>{t('compare.expand_all')}</button>
 		<button onclick={() => expandAll(false)}>{t('compare.collapse_all')}</button>
+		<label class="check"
+			><input type="checkbox" bind:checked={thumbs} /> {t('compare.thumbs')}</label
+		>
 		<span class="grow"></span>
 		<span class="muted num">{t('compare.differences', { n: differs })}</span>
 		<button disabled={!marks.length} onclick={() => go(-1)} title={t('compare.prev')}
@@ -213,11 +279,12 @@
 		</div>
 	{/if}
 
-	<div class="meld">
+	<p class="hint tip">{t('compare.preview_hint')}</p>
+	<div class={['meld', shown && 'split']}>
 		<div class="card table" bind:this={table}>
 			{#each rows as n, i (n.path + (n.left ? 'l' : '') + (n.right ? 'r' : ''))}
 				<div class={['line', i === current && 'cur']} data-row={i} title={title(n)}>
-					{@render cell(n, n.left, n.right, 'l')}
+					{@render cell(n, n.left, n.right, 'l', i)}
 					<span class={['mid', !n.dir && n.status]}
 						>{#if !n.dir && n.status && n.status !== 'same'}{n.status === 'moved'
 								? '↷'
@@ -229,7 +296,7 @@
 											? '◀'
 											: '▶'}{/if}</span
 					>
-					{@render cell(n, n.right, n.left, 'r')}
+					{@render cell(n, n.right, n.left, 'r', i)}
 				</div>
 			{:else}
 				<p class="empty">{t('compare.nothing')}</p>
@@ -250,6 +317,23 @@
 			{/each}
 		</div>
 	</div>
+	{#if shown}
+		<div class="room" aria-hidden="true"></div>
+		<section class="card pane" aria-label={t('compare.preview')}>
+			<header>
+				<span class={['status', shown.status]}>{title(shown)}</span>
+				<span class="grow"></span>
+				<button onclick={() => step(-1)} title={t('compare.prev_file')}>←</button>
+				<button onclick={() => step(1)} title={t('compare.next_file')}>→</button>
+				<button onclick={() => (previewing = false)} title={t('compare.close')}>✕</button>
+			</header>
+			<div class="both">
+				{#each ['l', 'r'] as const as s (s)}
+					{@render paneSide(shown, s, sideOf(shown, s))}
+				{/each}
+			</div>
+		</section>
+	{/if}
 {:else if !error}
 	<p class="sub">{t('compare.comparing')}</p>
 {/if}
@@ -460,6 +544,109 @@
 	}
 	.cell.differs .name {
 		font-weight: 600;
+	}
+	.mini {
+		width: 28px;
+		height: 22px;
+		object-fit: cover;
+		border-radius: 3px;
+		flex: none;
+		background: var(--surface-2);
+	}
+	.line {
+		min-height: 26px;
+	}
+	button.file {
+		border: 0;
+		background: none;
+		padding: 0;
+		text-align: start;
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+	}
+	button.file:hover {
+		text-decoration: underline;
+	}
+	.tip {
+		margin: 0 0 6px;
+	}
+	/* The preview takes the bottom of the screen, the files stay above. */
+	.meld.split .table,
+	.meld.split .map {
+		max-height: calc(50vh - 30px);
+	}
+	/* Room to scroll the files up above the preview. */
+	.room {
+		height: 100vh;
+	}
+	.pane {
+		position: fixed;
+		inset-inline: 16px;
+		bottom: 12px;
+		max-width: 1400px;
+		margin-inline: auto;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		height: calc(48vh - 12px);
+		z-index: 30;
+		box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.12);
+	}
+	.pane header {
+		display: flex;
+		gap: 6px;
+		align-items: center;
+	}
+	.pane .status {
+		font-weight: 600;
+		font-size: 13px;
+	}
+	.pane .status.changed {
+		color: var(--accent);
+	}
+	.pane .status.moved {
+		color: #8a5cd0;
+	}
+	.pane .status.only_a,
+	.pane .status.only_b {
+		color: #2e9d4a;
+	}
+	.both {
+		flex: 1;
+		min-height: 0;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 14px;
+	}
+	.one {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		min-width: 0;
+		min-height: 0;
+	}
+	.one > :global(.preview) {
+		flex: 1;
+		min-height: 0;
+	}
+	.what {
+		display: flex;
+		gap: 10px;
+		align-items: baseline;
+		font-size: 12.5px;
+		min-width: 0;
+	}
+	.fname {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		min-width: 0;
+		flex: 1;
+	}
+	.absent {
+		text-align: center;
+		margin-top: 24px;
 	}
 	.mid {
 		text-align: center;

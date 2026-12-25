@@ -911,6 +911,33 @@ const messages: Messages = {
 		'{name} भूल जाएँ? इसकी {n} फ़ाइलें इंडेक्स से हट जाएँगी। दोबारा लगाने पर, इंडेक्स करने के लिए इसे फिर से जोड़ें।',
 	'sources.forgetting': 'भुलाई जा रही है…',
 	'search.unplugged': 'अनप्लग की गई डिस्क',
-	'search.unplugged_seen': 'अनप्लग की गई डिस्क, आख़िरी बार देखी गई {when}'
+	'search.unplugged_seen': 'अनप्लग की गई डिस्क, आख़िरी बार देखी गई {when}',
+	'explore.where': 'डुप्लिकेट कहाँ हैं?',
+	'compare.thumbs': 'थंबनेल',
+	'compare.preview_hint':
+		'दोनों तरफ़ का पूर्वावलोकन देखने के लिए किसी फ़ाइल पर क्लिक करें; ← → से एक फ़ाइल से दूसरी पर, Esc बंद करने के लिए।',
+	'compare.preview': 'पूर्वावलोकन',
+	'compare.prev_file': 'पिछली फ़ाइल (←)',
+	'compare.next_file': 'अगली फ़ाइल (→)',
+	'compare.close': 'बंद करें (Esc)',
+	'compare.absent': 'इस तरफ़ मौजूद नहीं',
+	'preview.none': 'इस प्रकार की फ़ाइल का पूर्वावलोकन नहीं है।',
+	'preview.remote': 'किसी दूसरी मशीन पर: केवल तस्वीरों का पूर्वावलोकन होता है।',
+	'preview.failed': 'यह फ़ाइल यहाँ नहीं दिखाई जा सकती।',
+	'preview.truncated': 'फ़ाइल का केवल शुरुआती हिस्सा दिखाया गया है।',
+	'preview.open': 'नए टैब में खोलें',
+	'elsewhere.title': '{name} के डुप्लिकेट कहाँ हैं?',
+	'elsewhere.summary': {
+		one: 'इस फ़ोल्डर की <strong>{n}</strong> फ़ाइल ({size}) की एक प्रति है।',
+		other: 'इस फ़ोल्डर की <strong>{n}</strong> फ़ाइलों ({size}) की एक प्रति है।'
+	},
+	'elsewhere.inside': 'इनमें से {size} फ़ोल्डर के भीतर ही।',
+	'elsewhere.share': 'इस फ़ोल्डर का {pct}',
+	'elsewhere.found': { one: '{n} फ़ाइल · {size}', other: '{n} फ़ाइलें · {size}' },
+	'elsewhere.compare': 'तुलना करें',
+	'elsewhere.none': 'इस फ़ोल्डर के बाहर कोई प्रति नहीं।',
+	'elsewhere.more': { one: 'और {n} अन्य फ़ोल्डर', other: 'और {n} अन्य फ़ोल्डर' },
+	'elsewhere.hint':
+		'हर प्रति उस फ़ोल्डर में गिनी जाती है जो इसी फ़ोल्डर के स्तर पर है: कॉपी किया गया पूरा ट्री एक ही फ़ोल्डर के रूप में दिखता है।'
 };
 export default messages;

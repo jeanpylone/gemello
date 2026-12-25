@@ -17,6 +17,7 @@ use rust_embed::RustEmbed;
 
 mod auth;
 mod cart;
+mod files;
 mod folders;
 mod nodes;
 mod plans;
@@ -525,6 +526,8 @@ fn router(state: AppState) -> Router {
         .route("/api/search", get(search))
         .route("/api/empty", get(empty))
         .route("/api/preview/{id}", get(preview))
+        .route("/api/file/{id}", get(files::file))
+        .route("/api/elsewhere/{id}", get(files::elsewhere))
         .route("/api/thumb/{id}", get(similar::thumb))
         .route("/api/similar", get(similar::list))
         .route("/api/similar/scan", post(similar::scan))

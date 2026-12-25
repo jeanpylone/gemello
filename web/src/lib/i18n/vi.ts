@@ -849,6 +849,29 @@ const messages: Messages = {
 		'Quên {name}? {n} tệp của nó sẽ bị xóa khỏi chỉ mục. Nếu bạn cắm lại, hãy thêm lại để lập chỉ mục.',
 	'sources.forgetting': 'Đang quên…',
 	'search.unplugged': 'ổ đĩa đã rút',
-	'search.unplugged_seen': 'ổ đĩa đã rút, thấy lần cuối {when}'
+	'search.unplugged_seen': 'ổ đĩa đã rút, thấy lần cuối {when}',
+	'explore.where': 'Các bản trùng lặp ở đâu?',
+	'compare.thumbs': 'Hình thu nhỏ',
+	'compare.preview_hint': 'Nhấp vào một tệp để xem cả hai bên; ← → để chuyển tệp, Esc để đóng.',
+	'compare.preview': 'Xem trước',
+	'compare.prev_file': 'Tệp trước (←)',
+	'compare.next_file': 'Tệp tiếp theo (→)',
+	'compare.close': 'Đóng (Esc)',
+	'compare.absent': 'Không có ở bên này',
+	'preview.none': 'Không có bản xem trước cho loại tệp này.',
+	'preview.remote': 'Trên máy khác: chỉ ảnh mới có bản xem trước.',
+	'preview.failed': 'Không thể hiển thị tệp này ở đây.',
+	'preview.truncated': 'Chỉ hiển thị phần đầu của tệp.',
+	'preview.open': 'Mở trong thẻ mới',
+	'elsewhere.title': 'Các bản trùng lặp của {name} ở đâu?',
+	'elsewhere.summary': { other: '<strong>{n}</strong> tệp của thư mục này ({size}) có bản sao.' },
+	'elsewhere.inside': 'Trong đó {size} nằm ngay trong thư mục.',
+	'elsewhere.share': '{pct} của thư mục này',
+	'elsewhere.found': { other: '{n} tệp · {size}' },
+	'elsewhere.compare': 'So sánh',
+	'elsewhere.none': 'Không có bản sao nào ngoài thư mục này.',
+	'elsewhere.more': { other: 'và {n} thư mục khác' },
+	'elsewhere.hint':
+		'Mỗi bản sao được tính cho thư mục nằm cùng cấp với thư mục này: một cây được sao chép hiện ra như một thư mục duy nhất.'
 };
 export default messages;

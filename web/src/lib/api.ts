@@ -168,15 +168,49 @@ export type CompareRow = {
 	status: CompareStatus;
 	a: string | null;
 	b: string | null;
+	/** Entries of the files, for previews. */
+	a_id?: number;
+	b_id?: number;
 	size: number;
 	size_b?: number;
 	mtime_a?: number;
 	mtime_b?: number;
 };
 
+export type CompareSide = {
+	entry_id: number;
+	path: string;
+	/** Reachable from this machine, or on an agent. */
+	online: boolean;
+	remote: boolean;
+	files: number;
+	bytes: number;
+};
+
+/** Where the copies of a folder's files are. */
+export type Elsewhere = {
+	dir: CompareSide;
+	dup_files: number;
+	dup_bytes: number;
+	/** Size with a copy inside the folder itself. */
+	inside_bytes: number;
+	places: {
+		entry_id: number;
+		path: string;
+		online: boolean;
+		remote: boolean;
+		/** Files of the folder found there, and their size. */
+		files: number;
+		bytes: number;
+		total_bytes: number;
+		total_files: number;
+	}[];
+	more: number;
+};
+
 export type Comparison = {
-	a: { entry_id: number; path: string; files: number; bytes: number };
-	b: { entry_id: number; path: string; files: number; bytes: number };
+	a: CompareSide;
+	b: CompareSide;
 	counts: {
 		same: number;
 		moved: number;
@@ -699,7 +733,10 @@ export const api = {
 	search: (q: string) => get<SearchHit[]>('/api/search', { q }),
 	emptyDirs: () => get<EmptyDirs>('/api/empty'),
 	previewUrl: (id: number) => `/api/preview/${id}`,
-	thumbUrl: (id: number) => `/api/thumb/${id}`,
+	thumbUrl: (id: number, large = false) => `/api/thumb/${id}${large ? '?size=large' : ''}`,
+	/** A file's contents (in parts, for players). */
+	fileUrl: (id: number) => `/api/file/${id}`,
+	elsewhere: (id: number) => get<Elsewhere | null>(`/api/elsewhere/${id}`),
 	similar: (distance: number) => get<SimilarView>('/api/similar', { distance }),
 	scanSimilar: () => post('/api/similar/scan'),
 	/** Fingerprint counts and a running analysis, without the groups. */

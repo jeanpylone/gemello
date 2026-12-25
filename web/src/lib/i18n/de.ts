@@ -952,6 +952,33 @@ const messages: Messages = {
 		'{name} vergessen? Seine {n} Dateien werden aus dem Index entfernt. Wenn Sie es wieder anschließen, fügen Sie es erneut hinzu, um es zu indexieren.',
 	'sources.forgetting': 'Wird vergessen…',
 	'search.unplugged': 'Laufwerk nicht angeschlossen',
-	'search.unplugged_seen': 'Laufwerk nicht angeschlossen, zuletzt gesehen {when}'
+	'search.unplugged_seen': 'Laufwerk nicht angeschlossen, zuletzt gesehen {when}',
+	'explore.where': 'Wo sind die Duplikate?',
+	'compare.thumbs': 'Miniaturansichten',
+	'compare.preview_hint':
+		'Auf eine Datei klicken, um beide Seiten anzusehen; ← → von Datei zu Datei, Esc zum Schließen.',
+	'compare.preview': 'Vorschau',
+	'compare.prev_file': 'Vorherige Datei (←)',
+	'compare.next_file': 'Nächste Datei (→)',
+	'compare.close': 'Schließen (Esc)',
+	'compare.absent': 'Auf dieser Seite nicht vorhanden',
+	'preview.none': 'Keine Vorschau für diese Art von Datei.',
+	'preview.remote': 'Auf einem anderen Rechner: Nur Bilder haben eine Vorschau.',
+	'preview.failed': 'Diese Datei kann hier nicht angezeigt werden.',
+	'preview.truncated': 'Nur der Anfang der Datei wird angezeigt.',
+	'preview.open': 'In neuem Tab öffnen',
+	'elsewhere.title': 'Wo sind die Duplikate von {name}?',
+	'elsewhere.summary': {
+		one: '<strong>{n}</strong> Datei dieses Ordners ({size}) hat eine Kopie.',
+		other: '<strong>{n}</strong> Dateien dieses Ordners ({size}) haben eine Kopie.'
+	},
+	'elsewhere.inside': 'Davon {size} innerhalb des Ordners selbst.',
+	'elsewhere.share': '{pct} dieses Ordners',
+	'elsewhere.found': { one: '{n} Datei · {size}', other: '{n} Dateien · {size}' },
+	'elsewhere.compare': 'Vergleichen',
+	'elsewhere.none': 'Keine Kopie außerhalb dieses Ordners.',
+	'elsewhere.more': { one: 'und {n} weiterer Ordner', other: 'und {n} weitere Ordner' },
+	'elsewhere.hint':
+		'Jede Kopie zählt für den Ordner auf derselben Ebene wie dieser: Ein kopierter Baum erscheint als ein einziger Ordner.'
 };
 export default messages;
