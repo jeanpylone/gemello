@@ -785,6 +785,19 @@ const messages: Messages = {
 	'local.ignored_detail': '过小：{small} （{small_size}） · 按名称：{named} （{named_size}）',
 	'local.ignored_total': '总计：',
 	'local.moved': '最小文件和忽略的名称现在在此设置：',
-	'sources.min': '最小大小 {size}'
+	'sources.min': '最小大小 {size}',
+	'compare.status.unverified': '大小相同，内容未验证',
+	'compare.diff_only': '仅显示差异',
+	'compare.expand_all': '全部展开',
+	'compare.collapse_all': '全部折叠',
+	'compare.differences': { other: '{n} 处差异' },
+	'compare.next': '下一处差异 (N)',
+	'compare.prev': '上一处差异 (P)',
+	'compare.moved_to': '已移动或重命名：位于右侧 {path}',
+	'compare.moved_from': '已移动或重命名：位于左侧 {path}',
+	'compare.keep_left': '保留左侧的，将右侧的放入购物车',
+	'compare.keep_right': '保留右侧的，将左侧的放入购物车',
+	'compare.too_many': '仅显示前 {n} 行：请折叠文件夹或仅显示差异。',
+	'triage.compare': '并排比较'
 };
 export default messages;

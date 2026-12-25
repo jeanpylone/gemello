@@ -570,11 +570,33 @@ pub struct CompareSide {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct CompareRow {
-    /// `same` | `moved` | `changed` | `only_a` | `only_b`
+    /// `same` | `moved` | `changed` | `unverified` (same path and size, not
+    /// hashed) | `only_a` | `only_b`
     pub status: &'static str,
     pub a: Option<String>,
     pub b: Option<String>,
+    /// Size on the left (or on the right, for `only_b`).
     pub size: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size_b: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mtime_a: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mtime_b: Option<i64>,
+}
+
+impl CompareRow {
+    fn of(status: &'static str, a: Option<&FileRow>, b: Option<&FileRow>) -> Self {
+        CompareRow {
+            status,
+            a: a.map(|f| f.rel.clone()),
+            b: b.map(|g| g.rel.clone()),
+            size: a.or(b).map_or(0, |f| f.size),
+            size_b: b.filter(|_| a.is_some()).map(|g| g.size),
+            mtime_a: a.map(|f| f.mtime),
+            mtime_b: b.map(|g| g.mtime),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -584,6 +606,7 @@ pub struct CompareCounts {
     pub changed: u64,
     pub only_a: u64,
     pub only_b: u64,
+    pub unverified: u64,
     /// Bytes of A also present (anywhere) in B.
     pub a_bytes_in_b: u64,
 }
@@ -601,7 +624,9 @@ pub struct Comparison {
 struct FileRow {
     rel: String,
     size: u64,
+    mtime: i64,
     hash: Option<Vec<u8>>,
+    partial: Option<Vec<u8>>,
 }
 
 fn files_below(index: &Index, dir: i64) -> Result<Vec<FileRow>, IndexError> {
@@ -613,7 +638,7 @@ fn files_below(index: &Index, dir: i64) -> Result<Vec<FileRow>, IndexError> {
                              ELSE sub.path || '/' || CAST(e.name AS TEXT) END
            FROM entries e JOIN sub ON e.parent_id = sub.id
          )
-         SELECT sub.path, e.size, e.full_h FROM sub JOIN entries e ON e.id = sub.id
+         SELECT sub.path, e.size, e.full_h, e.mtime, e.partial_h FROM sub JOIN entries e ON e.id = sub.id
          WHERE e.kind = 0",
     )?;
     let rows = stmt.query_map([dir], |r| {
@@ -621,6 +646,8 @@ fn files_below(index: &Index, dir: i64) -> Result<Vec<FileRow>, IndexError> {
             rel: r.get(0)?,
             size: r.get::<_, i64>(1)? as u64,
             hash: r.get(2)?,
+            mtime: r.get(3)?,
+            partial: r.get(4)?,
         })
     })?;
     Ok(rows
@@ -687,61 +714,50 @@ pub fn compare(
     let mut counts = CompareCounts::default();
     let mut rows = Vec::new();
     for f in &fa {
-        let same_path = b_by_path.get(f.rel.as_str());
-        let row = match same_path {
-            Some(g) if f.hash.is_some() && f.hash == g.hash => {
+        let same_path = b_by_path.get(f.rel.as_str()).copied();
+        if let Some(g) = same_path {
+            if f.hash.is_some() && f.hash == g.hash {
                 used_b.insert(g.rel.as_str());
                 counts.same += 1;
                 counts.a_bytes_in_b += f.size;
-                CompareRow {
-                    status: "same",
-                    a: Some(f.rel.clone()),
-                    b: Some(g.rel.clone()),
-                    size: f.size,
-                }
+                rows.push(CompareRow::of("same", Some(f), Some(g)));
+                continue;
             }
-            _ => {
-                let elsewhere = f
-                    .hash
-                    .as_deref()
-                    .and_then(|h| b_by_hash.get(h))
-                    .and_then(|v| {
-                        v.iter()
-                            .find(|g| !used_b.contains(g.rel.as_str()))
-                            .or(v.first())
-                    });
-                match (elsewhere, same_path) {
-                    (Some(g), _) => {
-                        used_b.insert(g.rel.as_str());
-                        counts.moved += 1;
-                        counts.a_bytes_in_b += f.size;
-                        CompareRow {
-                            status: "moved",
-                            a: Some(f.rel.clone()),
-                            b: Some(g.rel.clone()),
-                            size: f.size,
-                        }
-                    }
-                    (None, Some(g)) => {
-                        used_b.insert(g.rel.as_str());
-                        counts.changed += 1;
-                        CompareRow {
-                            status: "changed",
-                            a: Some(f.rel.clone()),
-                            b: Some(g.rel.clone()),
-                            size: f.size,
-                        }
-                    }
-                    (None, None) => {
-                        counts.only_a += 1;
-                        CompareRow {
-                            status: "only_a",
-                            a: Some(f.rel.clone()),
-                            b: None,
-                            size: f.size,
-                        }
-                    }
-                }
+            // Never hashed (no other file of that size): most likely the
+            // same file, but not proven.
+            let partials_differ = matches!((&f.partial, &g.partial), (Some(x), Some(y)) if x != y);
+            if f.size == g.size && (f.hash.is_none() || g.hash.is_none()) && !partials_differ {
+                used_b.insert(g.rel.as_str());
+                counts.unverified += 1;
+                rows.push(CompareRow::of("unverified", Some(f), Some(g)));
+                continue;
+            }
+        }
+        let elsewhere = f
+            .hash
+            .as_deref()
+            .and_then(|h| b_by_hash.get(h))
+            .and_then(|v| {
+                v.iter()
+                    .find(|g| !used_b.contains(g.rel.as_str()))
+                    .or(v.first())
+            })
+            .copied();
+        let row = match (elsewhere, same_path) {
+            (Some(g), _) => {
+                used_b.insert(g.rel.as_str());
+                counts.moved += 1;
+                counts.a_bytes_in_b += f.size;
+                CompareRow::of("moved", Some(f), Some(g))
+            }
+            (None, Some(g)) => {
+                used_b.insert(g.rel.as_str());
+                counts.changed += 1;
+                CompareRow::of("changed", Some(f), Some(g))
+            }
+            (None, None) => {
+                counts.only_a += 1;
+                CompareRow::of("only_a", Some(f), None)
             }
         };
         rows.push(row);
@@ -749,12 +765,7 @@ pub fn compare(
     for g in &fb {
         if !used_b.contains(g.rel.as_str()) {
             counts.only_b += 1;
-            rows.push(CompareRow {
-                status: "only_b",
-                a: None,
-                b: Some(g.rel.clone()),
-                size: g.size,
-            });
+            rows.push(CompareRow::of("only_b", None, Some(g)));
         }
     }
     let rank = |s: &str| match s {
@@ -762,7 +773,8 @@ pub fn compare(
         "changed" => 1,
         "only_b" => 2,
         "moved" => 3,
-        _ => 4,
+        "unverified" => 4,
+        _ => 5,
     };
     rows.sort_by(|x, y| {
         rank(x.status).cmp(&rank(y.status)).then(

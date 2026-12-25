@@ -828,6 +828,20 @@ const messages: Messages = {
 		'terlalu kecil: {small} ({small_size}) · menurut nama: {named} ({named_size})',
 	'local.ignored_total': 'Total:',
 	'local.moved': 'File terkecil dan nama yang diabaikan sekarang diatur di',
-	'sources.min': 'ukuran minimum {size}'
+	'sources.min': 'ukuran minimum {size}',
+	'compare.status.unverified': 'Ukuran sama, isi belum diverifikasi',
+	'compare.diff_only': 'Hanya perbedaan',
+	'compare.expand_all': 'Bentangkan semua',
+	'compare.collapse_all': 'Ciutkan semua',
+	'compare.differences': { other: '{n} perbedaan' },
+	'compare.next': 'Perbedaan berikutnya (N)',
+	'compare.prev': 'Perbedaan sebelumnya (P)',
+	'compare.moved_to': 'Dipindah atau diganti nama: di kanan pada {path}',
+	'compare.moved_from': 'Dipindah atau diganti nama: di kiri pada {path}',
+	'compare.keep_left': 'Simpan yang kiri, masukkan yang kanan ke keranjang',
+	'compare.keep_right': 'Simpan yang kanan, masukkan yang kiri ke keranjang',
+	'compare.too_many':
+		'Hanya {n} baris pertama yang ditampilkan: ciutkan folder atau tampilkan perbedaan saja.',
+	'triage.compare': 'Bandingkan berdampingan'
 };
 export default messages;

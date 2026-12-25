@@ -1218,6 +1218,26 @@ const messages: Messages = {
 	'local.ignored_detail': 'صغيرة جدًا: {small} ({small_size}) · بالاسم: {named} ({named_size})',
 	'local.ignored_total': 'الإجمالي:',
 	'local.moved': 'يُضبط أصغر ملف والأسماء المتجاهَلة الآن في صفحة',
-	'sources.min': 'الحد الأدنى للحجم {size}'
+	'sources.min': 'الحد الأدنى للحجم {size}',
+	'compare.status.unverified': 'الحجم نفسه، والمحتوى لم يُتحقَّق منه',
+	'compare.diff_only': 'الاختلافات فقط',
+	'compare.expand_all': 'توسيع الكل',
+	'compare.collapse_all': 'طي الكل',
+	'compare.differences': {
+		zero: 'لا اختلافات',
+		one: 'اختلاف واحد',
+		two: 'اختلافان',
+		few: '{n} اختلافات',
+		many: '{n} اختلافًا',
+		other: '{n} اختلاف'
+	},
+	'compare.next': 'الاختلاف التالي (N)',
+	'compare.prev': 'الاختلاف السابق (P)',
+	'compare.moved_to': 'منقول أو مُعاد تسميته: في اليمين في {path}',
+	'compare.moved_from': 'منقول أو مُعاد تسميته: في اليسار في {path}',
+	'compare.keep_left': 'الاحتفاظ بالذي في اليسار، ووضع الذي في اليمين في السلة',
+	'compare.keep_right': 'الاحتفاظ بالذي في اليمين، ووضع الذي في اليسار في السلة',
+	'compare.too_many': 'تُعرض أول {n} صف فقط: اطوِ بعض المجلدات أو اعرض الاختلافات فقط.',
+	'triage.compare': 'مقارنة جنبًا إلى جنب'
 };
 export default messages;

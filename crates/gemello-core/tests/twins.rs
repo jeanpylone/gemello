@@ -1051,3 +1051,69 @@ fn similar_pictures_through_the_cart() {
     .unwrap();
     assert!(!far.added);
 }
+
+#[test]
+fn compare_two_folders() {
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, d: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, d).unwrap();
+    };
+    w("lhs/same.bin", &data(1, 5_000));
+    w("rhs/same.bin", &data(1, 5_000));
+    w("lhs/sub/moved.bin", &data(2, 6_000));
+    w("rhs/other/moved.bin", &data(2, 6_000));
+    w("lhs/changed.txt", &data(3, 1_000));
+    w("rhs/changed.txt", &data(4, 1_200));
+    // Same size, different content: told apart by the partial digest.
+    w("lhs/edit.dat", &data(5, 7_000));
+    w("rhs/edit.dat", &data(6, 7_000));
+    w("lhs/left.txt", &data(7, 100));
+    w("rhs/right.txt", &data(8, 200));
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+    let dir = |name: &str| {
+        report::search(&idx, name, 10)
+            .unwrap()
+            .into_iter()
+            .find(|h| h.is_dir && Path::new(&h.path).ends_with(name))
+            .unwrap()
+            .entry_id
+    };
+    let c = report::compare(&idx, dir("lhs"), dir("rhs"), 100)
+        .unwrap()
+        .unwrap();
+    let mut got: Vec<(String, String)> = c
+        .rows
+        .iter()
+        .map(|r| {
+            (
+                r.status.to_string(),
+                r.a.clone().or(r.b.clone()).unwrap_or_default(),
+            )
+        })
+        .collect();
+    got.sort();
+    let want = [
+        ("changed", "changed.txt"),
+        ("changed", "edit.dat"),
+        ("moved", "sub/moved.bin"),
+        ("only_a", "left.txt"),
+        ("only_b", "right.txt"),
+        ("same", "same.bin"),
+    ];
+    assert_eq!(
+        got,
+        want.iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect::<Vec<_>>()
+    );
+    let changed = c
+        .rows
+        .iter()
+        .find(|r| r.a.as_deref() == Some("changed.txt"))
+        .unwrap();
+    assert_eq!((changed.size, changed.size_b), (1_000, Some(1_200)));
+    assert!(changed.mtime_a.is_some() && changed.mtime_b.is_some());
+}

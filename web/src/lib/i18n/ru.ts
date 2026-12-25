@@ -1076,6 +1076,25 @@ const messages: Messages = {
 		'слишком маленькие: {small} ({small_size}) · по имени: {named} ({named_size})',
 	'local.ignored_total': 'Всего:',
 	'local.moved': 'Минимальный размер файла и игнорируемые имена теперь задаются в разделе',
-	'sources.min': 'минимальный размер {size}'
+	'sources.min': 'минимальный размер {size}',
+	'compare.status.unverified': 'Тот же размер, содержимое не проверено',
+	'compare.diff_only': 'Только различия',
+	'compare.expand_all': 'Развернуть всё',
+	'compare.collapse_all': 'Свернуть всё',
+	'compare.differences': {
+		one: '{n} различие',
+		few: '{n} различия',
+		many: '{n} различий',
+		other: '{n} различия'
+	},
+	'compare.next': 'Следующее различие (N)',
+	'compare.prev': 'Предыдущее различие (P)',
+	'compare.moved_to': 'Перемещён или переименован: справа в {path}',
+	'compare.moved_from': 'Перемещён или переименован: слева в {path}',
+	'compare.keep_left': 'Оставить левый, положить правый в корзину',
+	'compare.keep_right': 'Оставить правый, положить левый в корзину',
+	'compare.too_many':
+		'Показаны только первые {n} строк: сверните папки или покажите только различия.',
+	'triage.compare': 'Сравнить бок о бок'
 };
 export default messages;

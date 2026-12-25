@@ -819,6 +819,20 @@ const messages: Messages = {
 	'local.ignored_detail': 'quá nhỏ: {small} ({small_size}) · theo tên: {named} ({named_size})',
 	'local.ignored_total': 'Tổng cộng:',
 	'local.moved': 'Tệp nhỏ nhất và tên bị bỏ qua giờ được đặt trong',
-	'sources.min': 'kích thước tối thiểu {size}'
+	'sources.min': 'kích thước tối thiểu {size}',
+	'compare.status.unverified': 'Cùng kích thước, chưa kiểm tra nội dung',
+	'compare.diff_only': 'Chỉ khác biệt',
+	'compare.expand_all': 'Mở rộng tất cả',
+	'compare.collapse_all': 'Thu gọn tất cả',
+	'compare.differences': { other: '{n} khác biệt' },
+	'compare.next': 'Khác biệt tiếp theo (N)',
+	'compare.prev': 'Khác biệt trước (P)',
+	'compare.moved_to': 'Đã di chuyển hoặc đổi tên: bên phải tại {path}',
+	'compare.moved_from': 'Đã di chuyển hoặc đổi tên: bên trái tại {path}',
+	'compare.keep_left': 'Giữ bản bên trái, cho bản bên phải vào giỏ',
+	'compare.keep_right': 'Giữ bản bên phải, cho bản bên trái vào giỏ',
+	'compare.too_many':
+		'Chỉ hiển thị {n} dòng đầu tiên: hãy thu gọn thư mục hoặc chỉ hiển thị khác biệt.',
+	'triage.compare': 'So sánh song song'
 };
 export default messages;

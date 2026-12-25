@@ -161,7 +161,16 @@ export type Inclusion = {
 	reclaimable: number;
 };
 
-export type CompareStatus = 'same' | 'moved' | 'changed' | 'only_a' | 'only_b';
+export type CompareStatus = 'same' | 'moved' | 'changed' | 'unverified' | 'only_a' | 'only_b';
+export type CompareRow = {
+	status: CompareStatus;
+	a: string | null;
+	b: string | null;
+	size: number;
+	size_b?: number;
+	mtime_a?: number;
+	mtime_b?: number;
+};
 
 export type Comparison = {
 	a: { entry_id: number; path: string; files: number; bytes: number };
@@ -172,9 +181,10 @@ export type Comparison = {
 		changed: number;
 		only_a: number;
 		only_b: number;
+		unverified: number;
 		a_bytes_in_b: number;
 	};
-	rows: { status: CompareStatus; a: string | null; b: string | null; size: number }[];
+	rows: CompareRow[];
 	truncated: boolean;
 };
 
@@ -664,7 +674,8 @@ export const api = {
 	system: () => get<SystemStatus>('/api/system'),
 	systemRequest: (action: SystemAction, version?: string) =>
 		post('/api/system/request', { action, version }),
-	compare: (a: number, b: number) => get<Comparison | null>('/api/compare', { a, b }),
+	compare: (a: number, b: number, limit = 5000) =>
+		get<Comparison | null>('/api/compare', { a, b, limit }),
 	search: (q: string) => get<SearchHit[]>('/api/search', { q }),
 	emptyDirs: () => get<EmptyDirs>('/api/empty'),
 	previewUrl: (id: number) => `/api/preview/${id}`,

@@ -247,6 +247,10 @@
 		return [path.slice(0, cut), path.slice(cut)];
 	}
 	const name = (p: string) => p.slice(p.lastIndexOf('/') + 1) || p;
+	/** The copy to compare the kept folder with: the chosen one, or the first removed. */
+	const compareWith = (i: TriageItem) =>
+		(pick !== null && pick !== i.proposal.keep?.entry_id ? pick : null) ??
+		i.proposal.remove?.[0]?.entry_id;
 	const photo = (i: TriageItem, c: Copy) => i.photos?.find((p) => p.entry_id === c.entry_id);
 	const px = (i: TriageItem, c: Copy) => {
 		const p = photo(i, c);
@@ -400,6 +404,11 @@
 			</button>
 		{/each}
 	</div>
+	{#if i.kind === 'folders' && compareWith(i)}
+		<a class="zoomlink" href="/compare?a={i.proposal.keep?.entry_id}&b={compareWith(i)}"
+			>⇆ {t('triage.compare')}</a
+		>
+	{/if}
 	{#if i.kind === 'photos'}
 		<button class="link zoomlink" onclick={() => (zoom = true)}
 			><span class="k">␣</span> {t('triage.zoom')}</button
@@ -587,7 +596,8 @@
 		background: var(--accent);
 	}
 	.zoomlink {
-		margin: 8px 0 0;
+		display: inline-block;
+		margin: 8px 12px 0 0;
 	}
 	.zoom {
 		position: fixed;

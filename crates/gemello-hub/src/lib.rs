@@ -389,10 +389,16 @@ async fn twin_list(State(s): State<AppState>, Query(q): Query<ListQuery>) -> Res
 struct CompareQuery {
     a: i64,
     b: i64,
+    /// Rows at most (differences first): 5000 by default, up to 200 000 for
+    /// the whole tree.
+    limit: Option<usize>,
 }
 
 async fn compare(State(s): State<AppState>, Query(q): Query<CompareQuery>) -> Response {
-    query(s, move |idx| report::compare(idx, q.a, q.b, 5000)).await
+    query(s, move |idx| {
+        report::compare(idx, q.a, q.b, q.limit.unwrap_or(5000).min(200_000))
+    })
+    .await
 }
 
 #[derive(Deserialize)]

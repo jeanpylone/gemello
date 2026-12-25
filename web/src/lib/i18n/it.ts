@@ -1015,6 +1015,24 @@ const messages: Messages = {
 		'troppo piccoli: {small} ({small_size}) · per nome: {named} ({named_size})',
 	'local.ignored_total': 'In tutto:',
 	'local.moved': 'Il file più piccolo e i nomi ignorati ora si impostano in',
-	'sources.min': 'dimensione minima {size}'
+	'sources.min': 'dimensione minima {size}',
+	'compare.status.unverified': 'Stessa dimensione, contenuto non verificato',
+	'compare.diff_only': 'Solo differenze',
+	'compare.expand_all': 'Espandi tutto',
+	'compare.collapse_all': 'Comprimi tutto',
+	'compare.differences': {
+		one: '{n} differenza',
+		many: '{n} di differenze',
+		other: '{n} differenze'
+	},
+	'compare.next': 'Differenza successiva (N)',
+	'compare.prev': 'Differenza precedente (P)',
+	'compare.moved_to': 'Spostato o rinominato: a destra in {path}',
+	'compare.moved_from': 'Spostato o rinominato: a sinistra in {path}',
+	'compare.keep_left': 'Conserva quello a sinistra, metti quello a destra nel carrello',
+	'compare.keep_right': 'Conserva quello a destra, metti quello a sinistra nel carrello',
+	'compare.too_many':
+		'Sono mostrate solo le prime {n} righe: comprimi delle cartelle o mostra solo le differenze.',
+	'triage.compare': 'Confronta fianco a fianco'
 };
 export default messages;

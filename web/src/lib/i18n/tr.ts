@@ -904,6 +904,20 @@ const messages: Messages = {
 	'local.ignored_detail': 'çok küçük: {small} ({small_size}) · ada göre: {named} ({named_size})',
 	'local.ignored_total': 'Toplam:',
 	'local.moved': 'En küçük dosya ve yok sayılan adlar artık şu sayfada ayarlanır:',
-	'sources.min': 'en küçük boyut {size}'
+	'sources.min': 'en küçük boyut {size}',
+	'compare.status.unverified': 'Aynı boyut, içerik doğrulanmadı',
+	'compare.diff_only': 'Yalnızca farklar',
+	'compare.expand_all': 'Tümünü genişlet',
+	'compare.collapse_all': 'Tümünü daralt',
+	'compare.differences': { one: '{n} fark', other: '{n} fark' },
+	'compare.next': 'Sonraki fark (N)',
+	'compare.prev': 'Önceki fark (P)',
+	'compare.moved_to': 'Taşınmış veya yeniden adlandırılmış: sağda {path} konumunda',
+	'compare.moved_from': 'Taşınmış veya yeniden adlandırılmış: solda {path} konumunda',
+	'compare.keep_left': 'Soldakini tut, sağdakini sepete koy',
+	'compare.keep_right': 'Sağdakini tut, soldakini sepete koy',
+	'compare.too_many':
+		'Yalnızca ilk {n} satır gösteriliyor: klasörleri daraltın veya yalnızca farkları gösterin.',
+	'triage.compare': 'Yan yana karşılaştır'
 };
 export default messages;

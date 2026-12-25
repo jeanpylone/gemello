@@ -882,6 +882,19 @@ const messages: Messages = {
 	'local.ignored_detail': 'बहुत छोटी: {small} ({small_size}) · नाम से: {named} ({named_size})',
 	'local.ignored_total': 'कुल:',
 	'local.moved': 'सबसे छोटी फ़ाइल और अनदेखे नाम अब इस पेज पर सेट होते हैं:',
-	'sources.min': 'न्यूनतम आकार {size}'
+	'sources.min': 'न्यूनतम आकार {size}',
+	'compare.status.unverified': 'एक ही आकार, सामग्री की जाँच नहीं हुई',
+	'compare.diff_only': 'सिर्फ़ अंतर',
+	'compare.expand_all': 'सब खोलें',
+	'compare.collapse_all': 'सब बंद करें',
+	'compare.differences': { one: '{n} अंतर', other: '{n} अंतर' },
+	'compare.next': 'अगला अंतर (N)',
+	'compare.prev': 'पिछला अंतर (P)',
+	'compare.moved_to': 'खिसकाई गई या नाम बदला: दाईं ओर {path} में',
+	'compare.moved_from': 'खिसकाई गई या नाम बदला: बाईं ओर {path} में',
+	'compare.keep_left': 'बाईं ओर वाली रखें, दाईं ओर वाली कार्ट में डालें',
+	'compare.keep_right': 'दाईं ओर वाली रखें, बाईं ओर वाली कार्ट में डालें',
+	'compare.too_many': 'सिर्फ़ पहली {n} पंक्तियाँ दिखाई गई हैं: फ़ोल्डर बंद करें या सिर्फ़ अंतर दिखाएँ।',
+	'triage.compare': 'साथ-साथ तुलना करें'
 };
 export default messages;

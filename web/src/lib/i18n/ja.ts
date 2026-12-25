@@ -827,6 +827,20 @@ const messages: Messages = {
 		'小さすぎる：{small} （{small_size}） · 名前による：{named} （{named_size}）',
 	'local.ignored_total': '合計：',
 	'local.moved': '最小ファイルサイズと無視する名前は、現在こちらで設定します：',
-	'sources.min': '最小サイズ {size}'
+	'sources.min': '最小サイズ {size}',
+	'compare.status.unverified': 'サイズは同じ、内容は未検証',
+	'compare.diff_only': '差分のみ',
+	'compare.expand_all': 'すべて展開',
+	'compare.collapse_all': 'すべて折りたたむ',
+	'compare.differences': { other: '差分 {n} 件' },
+	'compare.next': '次の差分 (N)',
+	'compare.prev': '前の差分 (P)',
+	'compare.moved_to': '移動または名前変更：右の {path}',
+	'compare.moved_from': '移動または名前変更：左の {path}',
+	'compare.keep_left': '左を残し、右をカートに入れる',
+	'compare.keep_right': '右を残し、左をカートに入れる',
+	'compare.too_many':
+		'最初の {n} 行のみ表示しています。フォルダーを折りたたむか、差分のみを表示してください。',
+	'triage.compare': '並べて比較'
 };
 export default messages;

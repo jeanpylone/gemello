@@ -888,6 +888,19 @@ const messages: Messages = {
 	'local.ignored_detail': 'খুব ছোট: {small} ({small_size}) · নাম অনুযায়ী: {named} ({named_size})',
 	'local.ignored_total': 'মোট:',
 	'local.moved': 'সবচেয়ে ছোট ফাইল ও উপেক্ষিত নাম এখন সেট করা হয় এই পাতায়:',
-	'sources.min': 'ন্যূনতম আকার {size}'
+	'sources.min': 'ন্যূনতম আকার {size}',
+	'compare.status.unverified': 'একই আকার, বিষয়বস্তু যাচাই করা হয়নি',
+	'compare.diff_only': 'শুধু পার্থক্য',
+	'compare.expand_all': 'সব খুলুন',
+	'compare.collapse_all': 'সব বন্ধ করুন',
+	'compare.differences': { one: '{n}টি পার্থক্য', other: '{n}টি পার্থক্য' },
+	'compare.next': 'পরের পার্থক্য (N)',
+	'compare.prev': 'আগের পার্থক্য (P)',
+	'compare.moved_to': 'সরানো বা নাম বদলানো: ডান দিকে {path}-এ',
+	'compare.moved_from': 'সরানো বা নাম বদলানো: বাম দিকে {path}-এ',
+	'compare.keep_left': 'বাম দিকেরটি রাখুন, ডান দিকেরটি কার্টে দিন',
+	'compare.keep_right': 'ডান দিকেরটি রাখুন, বাম দিকেরটি কার্টে দিন',
+	'compare.too_many': 'শুধু প্রথম {n}টি সারি দেখানো হচ্ছে: ফোল্ডার বন্ধ করুন বা শুধু পার্থক্য দেখান।',
+	'triage.compare': 'পাশাপাশি তুলনা করুন'
 };
 export default messages;

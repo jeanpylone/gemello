@@ -131,5 +131,19 @@ export default {
 		one: '<strong>{n}</strong> empty folder',
 		other: '<strong>{n}</strong> empty folders'
 	},
-	'empty.none': 'No empty folder.'
+	'empty.none': 'No empty folder.',
+	'compare.status.unverified': 'Same size, content not verified',
+	'compare.diff_only': 'Differences only',
+	'compare.expand_all': 'Expand all',
+	'compare.collapse_all': 'Collapse all',
+	'compare.differences': { one: '{n} difference', other: '{n} differences' },
+	'compare.next': 'Next difference (N)',
+	'compare.prev': 'Previous difference (P)',
+	'compare.moved_to': 'Moved or renamed: on the right at {path}',
+	'compare.moved_from': 'Moved or renamed: on the left at {path}',
+	'compare.keep_left': 'Keep the left one, put the right one in the cart',
+	'compare.keep_right': 'Keep the right one, put the left one in the cart',
+	'compare.too_many':
+		'Only the first {n} rows are shown: collapse folders or show differences only.',
+	'triage.compare': 'Compare side by side'
 };

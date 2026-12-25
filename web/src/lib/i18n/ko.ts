@@ -812,6 +812,19 @@ const messages: Messages = {
 	'local.ignored_detail': '너무 작음: {small} ({small_size}) · 이름으로: {named} ({named_size})',
 	'local.ignored_total': '전체:',
 	'local.moved': '최소 파일 크기와 무시할 이름은 이제 여기에서 설정합니다:',
-	'sources.min': '최소 크기 {size}'
+	'sources.min': '최소 크기 {size}',
+	'compare.status.unverified': '크기는 같지만 내용은 확인되지 않음',
+	'compare.diff_only': '차이점만',
+	'compare.expand_all': '모두 펼치기',
+	'compare.collapse_all': '모두 접기',
+	'compare.differences': { other: '차이점 {n}개' },
+	'compare.next': '다음 차이점 (N)',
+	'compare.prev': '이전 차이점 (P)',
+	'compare.moved_to': '이동되었거나 이름이 바뀜: 오른쪽의 {path}',
+	'compare.moved_from': '이동되었거나 이름이 바뀜: 왼쪽의 {path}',
+	'compare.keep_left': '왼쪽 것을 보관하고 오른쪽 것을 장바구니에 담기',
+	'compare.keep_right': '오른쪽 것을 보관하고 왼쪽 것을 장바구니에 담기',
+	'compare.too_many': '처음 {n}개 행만 표시됩니다: 폴더를 접거나 차이점만 표시하세요.',
+	'triage.compare': '나란히 비교'
 };
 export default messages;
