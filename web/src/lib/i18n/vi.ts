@@ -799,6 +799,20 @@ const messages: Messages = {
 	'triage.zoom': 'So sánh chi tiết',
 	'triage.zoom_hint':
 		'Trỏ vào một chi tiết: mọi ảnh đều được phóng to tại cùng vị trí. Một chữ số giữ lại ảnh đó; Space hoặc Esc để đóng.',
-	'triage.zoom_close': 'Đóng'
+	'triage.zoom_close': 'Đóng',
+	'sources.intro':
+		'Những gì Gemello lập chỉ mục, theo từng máy: các ổ đĩa đã biết, các thư mục đang theo dõi trên máy tính này và những gì bị loại ra.',
+	'sources.indexed': 'Ổ đĩa đã lập chỉ mục',
+	'sources.indexed_intro':
+		'Mọi ổ đĩa Gemello biết, trên máy tính này và trên các máy khác (agent). Ổ đĩa ngoại tuyến vẫn giữ các tệp của nó trong chỉ mục.',
+	'sources.manage_node': 'Quản lý máy này',
+	'sources.online': 'trực tuyến',
+	'sources.offline': 'ngoại tuyến',
+	'sources.dup': '{size} trùng lặp ({pct})',
+	'sources.seen': 'thấy lần cuối {when}',
+	'sources.explore': 'Khám phá',
+	'sources.settings': 'Cài đặt của ổ đĩa này',
+	'sources.none': 'Chưa có ổ đĩa nào được lập chỉ mục: hãy thêm ổ đĩa hoặc thư mục bên dưới.',
+	'sources.add': 'Thêm ổ đĩa hoặc thư mục của máy tính này'
 };
 export default messages;

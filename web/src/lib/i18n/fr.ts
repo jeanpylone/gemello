@@ -1001,6 +1001,21 @@ const messages: Messages = {
 	'triage.zoom': 'Comparer les détails',
 	'triage.zoom_hint':
 		'Pointez un détail : toutes les photos sont agrandies au même endroit. Un chiffre garde cette photo ; Espace ou Échap ferme.',
-	'triage.zoom_close': 'Fermer'
+	'triage.zoom_close': 'Fermer',
+	'sources.intro':
+		'Ce que Gemello indexe, machine par machine : les disques déjà connus, les dossiers suivis sur cet ordinateur et ce qui est laissé de côté.',
+	'sources.indexed': 'Disques indexés',
+	'sources.indexed_intro':
+		'Tous les disques connus de Gemello, sur cet ordinateur et sur les autres machines (agents). Un disque hors ligne garde ses fichiers dans l’index.',
+	'sources.manage_node': 'Gérer cette machine',
+	'sources.online': 'en ligne',
+	'sources.offline': 'hors ligne',
+	'sources.dup': '{size} en double ({pct})',
+	'sources.seen': 'vu {when}',
+	'sources.explore': 'Explorer',
+	'sources.settings': 'Réglages de ce disque',
+	'sources.none':
+		'Aucun disque indexé pour l’instant : ajoutez un disque ou un dossier ci-dessous.',
+	'sources.add': 'Ajouter un disque ou un dossier de cet ordinateur'
 };
 export default messages;

@@ -868,6 +868,20 @@ const messages: Messages = {
 	'triage.zoom': 'খুঁটিনাটি তুলনা করুন',
 	'triage.zoom_hint':
 		'কোনো খুঁটিনাটির দিকে পয়েন্টার রাখুন: প্রতিটি ছবি একই জায়গায় বড় হয়ে দেখায়। একটি সংখ্যা সেই ছবিটি রাখে; Space বা Esc বন্ধ করে।',
-	'triage.zoom_close': 'বন্ধ করুন'
+	'triage.zoom_close': 'বন্ধ করুন',
+	'sources.intro':
+		'Gemello কী ইনডেক্স করে, মেশিন ধরে ধরে: আগে থেকে জানা ডিস্ক, এই কম্পিউটারে ফলো করা ফোল্ডার, আর যা বাদ রাখা হয়েছে।',
+	'sources.indexed': 'ইনডেক্স করা ডিস্ক',
+	'sources.indexed_intro':
+		'Gemello যত ডিস্ক চেনে, এই কম্পিউটারে এবং অন্য মেশিনগুলোতে (এজেন্ট)। অফলাইন ডিস্কের ফাইলগুলো ইনডেক্সে থেকে যায়।',
+	'sources.manage_node': 'এই মেশিন পরিচালনা করুন',
+	'sources.online': 'অনলাইন',
+	'sources.offline': 'অফলাইন',
+	'sources.dup': 'ডুপ্লিকেটে {size} ({pct})',
+	'sources.seen': 'শেষ দেখা {when}',
+	'sources.explore': 'ঘুরে দেখুন',
+	'sources.settings': 'এই ডিস্কের সেটিংস',
+	'sources.none': 'এখনো কোনো ডিস্ক ইনডেক্স হয়নি: নিচে একটি ডিস্ক বা ফোল্ডার যোগ করুন।',
+	'sources.add': 'এই কম্পিউটারের একটি ডিস্ক বা ফোল্ডার যোগ করুন'
 };
 export default messages;

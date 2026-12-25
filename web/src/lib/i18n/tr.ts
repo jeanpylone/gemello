@@ -884,6 +884,20 @@ const messages: Messages = {
 	'triage.zoom': 'Ayrıntıları karşılaştır',
 	'triage.zoom_hint':
 		'Bir ayrıntının üzerine gelin: tüm fotoğraflar aynı yerde büyütülür. Bir rakam o fotoğrafı tutar; Boşluk veya Esc kapatır.',
-	'triage.zoom_close': 'Kapat'
+	'triage.zoom_close': 'Kapat',
+	'sources.intro':
+		'Gemello’nun dizinlediği şeyler, makine makine: zaten bilinen diskler, bu bilgisayarda takip edilen klasörler ve dışarıda bırakılanlar.',
+	'sources.indexed': 'Dizinlenmiş diskler',
+	'sources.indexed_intro':
+		'Gemello’nun bildiği tüm diskler, bu bilgisayarda ve diğer makinelerde (ajanlar). Çevrimdışı bir disk dosyalarını dizinde tutar.',
+	'sources.manage_node': 'Bu makineyi yönet',
+	'sources.online': 'çevrimiçi',
+	'sources.offline': 'çevrimdışı',
+	'sources.dup': '{size} yinelenen ({pct})',
+	'sources.seen': 'son görülme {when}',
+	'sources.explore': 'Keşfet',
+	'sources.settings': 'Bu diskin ayarları',
+	'sources.none': 'Henüz dizinlenmiş disk yok: aşağıdan bir disk veya klasör ekleyin.',
+	'sources.add': 'Bu bilgisayardan bir disk veya klasör ekle'
 };
 export default messages;

@@ -8,7 +8,8 @@
 		type ExclusionSuggestion,
 		type Exclusions,
 		type Folder,
-		type FoldersView
+		type FoldersView,
+		type Volume
 	} from '#lib/api.ts';
 	import { ago, bytes, count, percent } from '#lib/format.ts';
 	import { t, th } from '#lib/i18n.svelte.ts';
@@ -27,6 +28,29 @@
 	let version = $state(0);
 	let excl = $state<Exclusions | null>(null);
 	let suggestions = $state<ExclusionSuggestion[] | null>(null);
+	/** Every indexed disk, local or on a node. */
+	let volumes = $state<Volume[] | null>(null);
+	async function refreshVolumes() {
+		try {
+			volumes = (await api.overview()).volumes;
+		} catch {
+			volumes = [];
+		}
+	}
+	/** Disks grouped by machine, this one first. */
+	const machines = $derived.by(() => {
+		const m = new Map<string, Volume[]>();
+		for (const v of volumes ?? []) m.set(v.node, [...(m.get(v.node) ?? []), v]);
+		return [...m.entries()].sort(
+			(a, b) => Number(a[1][0].remote) - Number(b[1][0].remote) || a[0].localeCompare(b[0])
+		);
+	});
+	const volName = (v: Volume) =>
+		v.label ||
+		(v.mount_hint === '/' ? t('folders.disk.system') : v.mount_hint?.split('/').pop()) ||
+		v.fs_uuid.slice(0, 8);
+	const q = (o: Record<string, string | number>) =>
+		new URLSearchParams(Object.entries(o).map(([k, v]) => [k, String(v)])).toString();
 
 	async function refreshExclusions() {
 		try {
@@ -65,6 +89,7 @@
 		refreshDisks();
 		refreshExclusions();
 		refreshSuggestions();
+		refreshVolumes();
 	});
 
 	// Faster while something happens.
@@ -253,12 +278,12 @@
 		d.total_bytes && d.free_bytes !== null ? d.total_bytes - d.free_bytes : 0;
 </script>
 
-<svelte:head><title>{t('folders.title')} · Gemello</title></svelte:head>
+<svelte:head><title>{t('nav.sources')} · Gemello</title></svelte:head>
 
 <div class="title">
 	<div>
-		<h1>{t('folders.title')}</h1>
-		<p class="sub">{t('folders.intro')}</p>
+		<h1>{t('nav.sources')}</h1>
+		<p class="sub">{t('sources.intro')}</p>
 	</div>
 	{#if view?.folders.length}
 		<button onclick={rescanAll}>{t('folders.rescan_all')}</button>
@@ -284,7 +309,51 @@
 {#if message}<p class="ok-line">✓ {message}</p>{/if}
 {#if error}<p class="error">{error}</p>{/if}
 
-<h2 class="section">{t('folders.disks')}</h2>
+<h2 class="section">{t('sources.indexed')}</h2>
+<p class="hint lead">{t('sources.indexed_intro')}</p>
+{#each machines as [node, vols] (node)}
+	<h3 class="sub-section">
+		{vols[0].remote ? '🖧' : '💻'}
+		{node}
+		{#if vols[0].remote}<a class="hint" href="/nodes">{t('sources.manage_node')}</a>{/if}
+	</h3>
+	<div class="card excl">
+		{#each vols as v (v.id)}
+			<div class="xrow">
+				<span class="vicon" aria-hidden="true">{v.removable ? '🔌' : '💽'}</span>
+				<div class="what">
+					<span
+						><b>{volName(v)}</b>
+						<span class={['badge', v.online ? 'ok' : '']}
+							>{v.online ? t('sources.online') : t('sources.offline')}</span
+						></span
+					>
+					<span class="hint num">
+						{#if v.mount_hint}<span class="mono">{v.mount_hint}</span> ·{/if}
+						{t('common.files', { n: v.files })} · {bytes(v.bytes)}
+						{#if v.dup_bytes}
+							· <span class="dupt"
+								>{t('sources.dup', {
+									size: bytes(v.dup_bytes),
+									pct: percent(v.dup_bytes, v.bytes)
+								})}</span
+							>
+						{/if}
+						{#if !v.online && v.last_seen}· {t('sources.seen', { when: ago(v.last_seen) })}{/if}
+					</span>
+				</div>
+				<a class="button" href="/tree">{t('sources.explore')}</a>
+				<a class="button" href="/rules?{q({ scope: 'volume', id: v.id })}#local"
+					>{t('sources.settings')}</a
+				>
+			</div>
+		{/each}
+	</div>
+{:else}
+	{#if volumes}<p class="hint">{t('sources.none')}</p>{/if}
+{/each}
+
+<h2 class="section">{t('sources.add')}</h2>
 <p class="hint lead">{t('folders.disks_intro')}</p>
 {#if disks}
 	<div class="disks">
@@ -456,6 +525,14 @@
 {/if}
 
 <style>
+	.vicon {
+		font-size: 18px;
+	}
+	.sub-section a {
+		font-weight: normal;
+		font-size: 13px;
+		margin-inline-start: 8px;
+	}
 	.sub-section {
 		font-size: 14px;
 		margin: 20px 0 4px;

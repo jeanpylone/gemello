@@ -765,6 +765,20 @@ const messages: Messages = {
 	'triage.zoom': '比较细节',
 	'triage.zoom_hint':
 		'指向某个细节：所有照片都会在同一位置放大。按数字键保留该照片；按空格键或 Esc 关闭。',
-	'triage.zoom_close': '关闭'
+	'triage.zoom_close': '关闭',
+	'sources.intro':
+		'按机器列出 Gemello 索引的内容：已知的磁盘、在本电脑上跟踪的文件夹，以及被排除的内容。',
+	'sources.indexed': '已索引的磁盘',
+	'sources.indexed_intro':
+		'Gemello 所知的全部磁盘，包括本电脑和其他机器（代理）上的磁盘。离线的磁盘仍会在索引中保留其文件。',
+	'sources.manage_node': '管理此机器',
+	'sources.online': '在线',
+	'sources.offline': '离线',
+	'sources.dup': '重复 {size}（{pct}）',
+	'sources.seen': '上次在线：{when}',
+	'sources.explore': '浏览',
+	'sources.settings': '此磁盘的设置',
+	'sources.none': '尚未索引任何磁盘：请在下方添加磁盘或文件夹。',
+	'sources.add': '添加本电脑上的磁盘或文件夹'
 };
 export default messages;

@@ -1191,6 +1191,20 @@ const messages: Messages = {
 	'triage.zoom': 'مقارنة التفاصيل',
 	'triage.zoom_hint':
 		'أشِر إلى تفصيل: تُكبَّر كل الصور في الموضع نفسه. رقمٌ يحتفظ بتلك الصورة؛ مفتاح المسافة أو Esc يغلق.',
-	'triage.zoom_close': 'إغلاق'
+	'triage.zoom_close': 'إغلاق',
+	'sources.intro':
+		'ما يفهرسه Gemello، جهازًا جهازًا: الأقراص المعروفة مسبقًا، والمجلدات المتابَعة على هذا الحاسوب، وما يُستبعد.',
+	'sources.indexed': 'الأقراص المفهرسة',
+	'sources.indexed_intro':
+		'كل الأقراص التي يعرفها Gemello، على هذا الحاسوب وعلى الأجهزة الأخرى (الوكلاء). القرص غير المتصل يحتفظ بملفاته في الفهرس.',
+	'sources.manage_node': 'إدارة هذا الجهاز',
+	'sources.online': 'متصل',
+	'sources.offline': 'غير متصل',
+	'sources.dup': '{size} في الملفات المكررة ({pct})',
+	'sources.seen': 'آخر ظهور {when}',
+	'sources.explore': 'استكشاف',
+	'sources.settings': 'إعدادات هذا القرص',
+	'sources.none': 'لا أقراص مفهرسة بعد: أضف قرصًا أو مجلدًا أدناه.',
+	'sources.add': 'إضافة قرص أو مجلد من هذا الحاسوب'
 };
 export default messages;

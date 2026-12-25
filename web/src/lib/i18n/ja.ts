@@ -805,6 +805,21 @@ const messages: Messages = {
 	'triage.zoom': '細部を比較',
 	'triage.zoom_hint':
 		'細部をポイントすると、すべての写真の同じ位置が拡大されます。数字でその写真を残し、Space または Esc で閉じます。',
-	'triage.zoom_close': '閉じる'
+	'triage.zoom_close': '閉じる',
+	'sources.intro':
+		'Gemello がインデックスする対象をマシンごとに表示します：既知のディスク、このコンピューターで追跡中のフォルダー、除外されるもの。',
+	'sources.indexed': 'インデックス済みのディスク',
+	'sources.indexed_intro':
+		'Gemello が把握しているすべてのディスク（このコンピューターとほかのマシン（エージェント）上）。オフラインのディスクもファイルはインデックスに残ります。',
+	'sources.manage_node': 'このマシンを管理',
+	'sources.online': 'オンライン',
+	'sources.offline': 'オフライン',
+	'sources.dup': '重複 {size}（{pct}）',
+	'sources.seen': '最終確認：{when}',
+	'sources.explore': '探索',
+	'sources.settings': 'このディスクの設定',
+	'sources.none':
+		'インデックス済みのディスクはまだありません。下でディスクまたはフォルダーを追加してください。',
+	'sources.add': 'このコンピューターのディスクまたはフォルダーを追加'
 };
 export default messages;

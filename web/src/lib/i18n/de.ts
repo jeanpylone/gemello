@@ -898,6 +898,21 @@ const messages: Messages = {
 	'triage.zoom': 'Details vergleichen',
 	'triage.zoom_hint':
 		'Auf ein Detail zeigen: Alle Fotos werden an derselben Stelle vergrößert. Eine Ziffer behält dieses Foto; Leertaste oder Esc schließt.',
-	'triage.zoom_close': 'Schließen'
+	'triage.zoom_close': 'Schließen',
+	'sources.intro':
+		'Was Gemello indexiert, Rechner für Rechner: bereits bekannte Laufwerke, auf diesem Computer verfolgte Ordner und was ausgelassen wird.',
+	'sources.indexed': 'Indexierte Laufwerke',
+	'sources.indexed_intro':
+		'Alle Laufwerke, die Gemello kennt, auf diesem Computer und auf den anderen Rechnern (Agents). Ein Laufwerk, das offline ist, behält seine Dateien im Index.',
+	'sources.manage_node': 'Diesen Rechner verwalten',
+	'sources.online': 'online',
+	'sources.offline': 'offline',
+	'sources.dup': '{size} in Duplikaten ({pct})',
+	'sources.seen': 'zuletzt gesehen {when}',
+	'sources.explore': 'Erkunden',
+	'sources.settings': 'Einstellungen dieses Laufwerks',
+	'sources.none':
+		'Noch kein Laufwerk indexiert: Fügen Sie unten ein Laufwerk oder einen Ordner hinzu.',
+	'sources.add': 'Laufwerk oder Ordner dieses Computers hinzufügen'
 };
 export default messages;

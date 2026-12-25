@@ -792,6 +792,20 @@ const messages: Messages = {
 	'triage.zoom': '세부 비교',
 	'triage.zoom_hint':
 		'세부 부분을 가리키면 모든 사진의 같은 위치가 확대됩니다. 숫자로 그 사진을 보관하고, Space 또는 Esc로 닫습니다.',
-	'triage.zoom_close': '닫기'
+	'triage.zoom_close': '닫기',
+	'sources.intro':
+		'Gemello가 인덱싱하는 항목을 기기별로 보여 줍니다: 이미 알려진 디스크, 이 컴퓨터에서 추적 중인 폴더, 제외되는 항목.',
+	'sources.indexed': '인덱싱된 디스크',
+	'sources.indexed_intro':
+		'Gemello가 아는 모든 디스크(이 컴퓨터와 다른 기기(에이전트)). 오프라인 디스크도 파일은 인덱스에 남아 있습니다.',
+	'sources.manage_node': '이 기기 관리',
+	'sources.online': '온라인',
+	'sources.offline': '오프라인',
+	'sources.dup': '중복 {size} ({pct})',
+	'sources.seen': '마지막 확인: {when}',
+	'sources.explore': '탐색',
+	'sources.settings': '이 디스크의 설정',
+	'sources.none': '아직 인덱싱된 디스크가 없습니다: 아래에서 디스크나 폴더를 추가하세요.',
+	'sources.add': '이 컴퓨터의 디스크 또는 폴더 추가'
 };
 export default messages;

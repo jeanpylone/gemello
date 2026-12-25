@@ -807,6 +807,20 @@ const messages: Messages = {
 	'triage.zoom': 'Bandingkan detail',
 	'triage.zoom_hint':
 		'Arahkan ke sebuah detail: semua foto diperbesar di tempat yang sama. Angka menyimpan foto itu; Spasi atau Esc menutup.',
-	'triage.zoom_close': 'Tutup'
+	'triage.zoom_close': 'Tutup',
+	'sources.intro':
+		'Apa yang diindeks Gemello, mesin demi mesin: disk yang sudah dikenal, folder yang diikuti di komputer ini, dan apa yang dikecualikan.',
+	'sources.indexed': 'Disk terindeks',
+	'sources.indexed_intro':
+		'Semua disk yang dikenal Gemello, di komputer ini dan di mesin lain (agent). Disk yang offline tetap menyimpan filenya di indeks.',
+	'sources.manage_node': 'Kelola mesin ini',
+	'sources.online': 'online',
+	'sources.offline': 'offline',
+	'sources.dup': '{size} dalam duplikat ({pct})',
+	'sources.seen': 'terakhir terlihat {when}',
+	'sources.explore': 'Jelajahi',
+	'sources.settings': 'Pengaturan disk ini',
+	'sources.none': 'Belum ada disk yang diindeks: tambahkan disk atau folder di bawah.',
+	'sources.add': 'Tambahkan disk atau folder dari komputer ini'
 };
 export default messages;

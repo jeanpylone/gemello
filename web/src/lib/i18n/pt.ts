@@ -981,6 +981,20 @@ const messages: Messages = {
 	'triage.zoom': 'Comparar os detalhes',
 	'triage.zoom_hint':
 		'Aponte para um detalhe: todas as fotos são ampliadas no mesmo lugar. Um número mantém essa foto; Espaço ou Esc fecha.',
-	'triage.zoom_close': 'Fechar'
+	'triage.zoom_close': 'Fechar',
+	'sources.intro':
+		'O que o Gemello indexa, máquina por máquina: os discos já conhecidos, as pastas seguidas neste computador e o que fica de fora.',
+	'sources.indexed': 'Discos indexados',
+	'sources.indexed_intro':
+		'Todos os discos que o Gemello conhece, neste computador e nas outras máquinas (agentes). Um disco offline mantém seus arquivos no índice.',
+	'sources.manage_node': 'Gerenciar esta máquina',
+	'sources.online': 'online',
+	'sources.offline': 'offline',
+	'sources.dup': '{size} em duplicados ({pct})',
+	'sources.seen': 'visto pela última vez {when}',
+	'sources.explore': 'Explorar',
+	'sources.settings': 'Configurações deste disco',
+	'sources.none': 'Nenhum disco indexado ainda: adicione um disco ou uma pasta abaixo.',
+	'sources.add': 'Adicionar um disco ou uma pasta deste computador'
 };
 export default messages;
