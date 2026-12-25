@@ -892,6 +892,8 @@ const messages: Messages = {
 		'Gözden geçirilecek benzer fotoğraf yok. Parmak izleri şu sayfada hesaplanır:',
 	'reason.best_picture': 'en iyi fotoğraf (en yüksek çözünürlük, ardından en büyük dosya)',
 	'triage.zoom': 'Ayrıntıları karşılaştır',
+	'triage.preview': 'Dosyayı göster',
+	'triage.preview_hide': 'Dosyayı gizle',
 	'triage.zoom_hint':
 		'Bir ayrıntının üzerine gelin: tüm fotoğraflar aynı yerde büyütülür. Bir rakam o fotoğrafı tutar; Boşluk veya Esc kapatır.',
 	'triage.zoom_close': 'Kapat',
@@ -949,6 +951,11 @@ const messages: Messages = {
 	'preview.failed': 'Bu dosya burada gösterilemiyor.',
 	'preview.truncated': 'Dosyanın yalnızca başı gösteriliyor.',
 	'preview.open': 'Yeni sekmede aç',
+	'preview.unplayable':
+		'Tarayıcı bu videonun biçimini oynatamıyor: bunun yerine karelerinden biri.',
+	'preview.binary': 'Metin değil: ilk baytları.',
+	'preview.archive': '{n} dosya, açıldığında {size}:',
+	'preview.more': '… ve {n} tane daha.',
 	'elsewhere.title': '{name} klasörünün kopyaları nerede?',
 	'elsewhere.summary': {
 		one: 'Bu klasördeki <strong>{n}</strong> dosyanın ({size}) bir kopyası var.',

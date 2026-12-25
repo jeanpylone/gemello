@@ -144,13 +144,29 @@ pub(crate) async fn thumb(
         .unwrap_or(std::path::Path::new("."))
         .join("thumbs");
     let res = tokio::task::spawn_blocking(move || -> Option<Vec<u8>> {
-        let (path, remote) = {
+        let (path, media, remote) = {
             let idx = s.index.get().ok()?;
+            let picture = report::picture_path(&idx, id).ok().flatten();
+            let media = picture
+                .is_none()
+                .then(|| report::media_path(&idx, id).ok().flatten())
+                .flatten();
             (
-                report::picture_path(&idx, id).ok().flatten(),
+                picture,
+                media,
                 similar::remote_picture(&idx, id).ok().flatten(),
             )
         };
+        // A video's frame or a sound's cover, else a picture.
+        let make = |path: &std::path::Path, max: u32, media: bool| {
+            if media {
+                similar::media_frame(path, max)
+            } else {
+                similar::thumbnail(path, max)
+            }
+        };
+        let is_media = media.is_some();
+        let path = path.or(media);
         let Some(path) = path else {
             // On another machine: made by its agent.
             let (volume, remote_id, mtime) = remote?;
@@ -183,13 +199,13 @@ pub(crate) async fn thumb(
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map_or(0, |d| d.as_secs());
         if large {
-            return similar::thumbnail(&path, 1600);
+            return make(&path, 1600, is_media);
         }
         let cached = cache_dir.join(format!("{id}-{mtime}.jpg"));
         if let Ok(bytes) = std::fs::read(&cached) {
             return Some(bytes);
         }
-        let bytes = similar::thumbnail(&path, 320)?;
+        let bytes = make(&path, 320, is_media)?;
         if std::fs::create_dir_all(&cache_dir).is_ok() {
             let _ = std::fs::write(&cached, &bytes);
         }

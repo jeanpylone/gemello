@@ -29,6 +29,16 @@ pub const RAW: &[&str] = &[
 ];
 /// HEIF pictures (iPhone): decoded by an external tool, when one is installed.
 pub const HEIF: &[&str] = &["heic", "heif"];
+/// Videos: a frame is shown, taken by ffmpeg when it is installed.
+pub const VIDEO: &[&str] = &[
+    "mp4", "m4v", "mov", "qt", "mkv", "webm", "avi", "wmv", "mpg", "mpeg", "m2ts", "mts", "ts",
+    "3gp", "3g2", "flv", "ogv", "vob", "asf", "dv", "mxf",
+];
+/// Sounds: their cover, if they carry one.
+pub const AUDIO: &[&str] = &[
+    "mp3", "m4a", "m4b", "aac", "flac", "ogg", "oga", "opus", "wav", "wma", "aiff", "aif", "ape",
+    "wv", "alac", "mka",
+];
 /// Smaller files are icons and the like, not photos.
 pub const MIN_SIZE: i64 = 16 << 10;
 /// Larger files are not decoded (memory on a small NAS).
@@ -606,6 +616,97 @@ pub fn heif_tool() -> Option<&'static str> {
                     .is_ok()
             })
     })
+}
+
+/// An installed program, found once.
+fn installed(cache: &'static std::sync::OnceLock<bool>, tool: &str) -> bool {
+    *cache.get_or_init(|| {
+        std::process::Command::new(tool)
+            .arg("-version")
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok()
+    })
+}
+
+/// ffmpeg and ffprobe are installed (frames and facts of videos).
+pub fn ffmpeg() -> bool {
+    static F: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    installed(&F, "ffmpeg")
+}
+pub fn ffprobe() -> bool {
+    static F: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    installed(&F, "ffprobe")
+}
+
+/// Runs a command, stopped after `secs` seconds; true if it succeeded.
+pub fn run_for(cmd: &mut std::process::Command, secs: u64) -> bool {
+    let Ok(mut child) = cmd
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+    else {
+        return false;
+    };
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(secs);
+    loop {
+        match child.try_wait() {
+            Ok(Some(st)) => return st.success(),
+            Ok(None) if std::time::Instant::now() < end => {
+                std::thread::sleep(std::time::Duration::from_millis(50))
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return false;
+            }
+        }
+    }
+}
+
+/// A frame of a video (a few seconds in), or the cover of a sound file, as a
+/// JPEG at most `max` pixels wide, through ffmpeg.
+pub fn media_frame(path: &Path, max: u32) -> Option<Vec<u8>> {
+    if !ffmpeg() {
+        return None;
+    }
+    static N: AtomicU64 = AtomicU64::new(0);
+    let out = std::env::temp_dir().join(format!(
+        "gemello-frame-{}-{}.jpg",
+        std::process::id(),
+        N.fetch_add(1, Ordering::Relaxed)
+    ));
+    let video = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| VIDEO.contains(&e.to_lowercase().as_str()));
+    // Past a black first frame when the video is long enough, else its start
+    // (a sound's cover is lost when seeking).
+    let starts: &[Option<&str>] = if video { &[Some("3"), None] } else { &[None] };
+    let mut res = None;
+    for ss in starts {
+        let mut cmd = std::process::Command::new("ffmpeg");
+        cmd.args(["-v", "error", "-y"]);
+        if let Some(ss) = ss {
+            cmd.args(["-ss", ss]);
+        }
+        cmd.arg("-i")
+            .arg(path)
+            .args(["-an", "-sn", "-dn", "-frames:v", "1", "-vf"])
+            .arg(format!("scale='min({max},iw)':-2"))
+            .args(["-q:v", "4"])
+            .arg(&out);
+        if run_for(&mut cmd, 30) {
+            res = std::fs::read(&out).ok().filter(|b| !b.is_empty());
+        }
+        let _ = std::fs::remove_file(&out);
+        if res.is_some() {
+            break;
+        }
+    }
+    res
 }
 
 /// HEIF through the external tool (a temporary JPEG, deleted at once).

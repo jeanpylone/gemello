@@ -800,6 +800,8 @@ const messages: Messages = {
 	'triage.no_photos': '검토할 유사한 사진이 없습니다. 지문 계산 위치:',
 	'reason.best_picture': '가장 좋은 사진(가장 높은 해상도, 그다음 가장 큰 파일)',
 	'triage.zoom': '세부 비교',
+	'triage.preview': '파일 보기',
+	'triage.preview_hide': '파일 숨기기',
 	'triage.zoom_hint':
 		'세부 부분을 가리키면 모든 사진의 같은 위치가 확대됩니다. 숫자로 그 사진을 보관하고, Space 또는 Esc로 닫습니다.',
 	'triage.zoom_close': '닫기',
@@ -855,6 +857,11 @@ const messages: Messages = {
 	'preview.failed': '이 파일은 여기에서 표시할 수 없습니다.',
 	'preview.truncated': '파일의 앞부분만 표시됩니다.',
 	'preview.open': '새 탭에서 열기',
+	'preview.unplayable':
+		'브라우저가 이 동영상 형식을 재생할 수 없습니다. 대신 프레임 하나를 보여 줍니다.',
+	'preview.binary': '텍스트가 아님: 처음 바이트.',
+	'preview.archive': '파일 {n}개, 압축 해제 시 {size}:',
+	'preview.more': '… 외 {n}개.',
 	'elsewhere.title': '{name}의 중복 파일은 어디에 있나요?',
 	'elsewhere.summary': {
 		other: '이 폴더의 파일 <strong>{n}</strong>개({size})에 사본이 있습니다.'

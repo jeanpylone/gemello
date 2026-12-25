@@ -870,6 +870,8 @@ const messages: Messages = {
 	'triage.no_photos': 'समीक्षा के लिए कोई मिलती-जुलती फ़ोटो नहीं। उनके फ़िंगरप्रिंट इस पेज पर बनाए जाते हैं:',
 	'reason.best_picture': 'सबसे अच्छी फ़ोटो है (सबसे ऊँचा रिज़ॉल्यूशन, फिर सबसे बड़ी फ़ाइल)',
 	'triage.zoom': 'बारीकियों की तुलना करें',
+	'triage.preview': 'फ़ाइल दिखाएँ',
+	'triage.preview_hide': 'फ़ाइल छिपाएँ',
 	'triage.zoom_hint':
 		'किसी बारीकी पर पॉइंटर रखें: हर फ़ोटो उसी जगह पर बड़ी दिखती है। कोई अंक वह फ़ोटो रखता है; Space या Esc बंद करता है।',
 	'triage.zoom_close': 'बंद करें',
@@ -926,6 +928,10 @@ const messages: Messages = {
 	'preview.failed': 'यह फ़ाइल यहाँ नहीं दिखाई जा सकती।',
 	'preview.truncated': 'फ़ाइल का केवल शुरुआती हिस्सा दिखाया गया है।',
 	'preview.open': 'नए टैब में खोलें',
+	'preview.unplayable': 'ब्राउज़र इस वीडियो का फ़ॉर्मैट नहीं चला सकता: इसके बजाय इसका एक फ़्रेम।',
+	'preview.binary': 'टेक्स्ट नहीं: इसके पहले बाइट।',
+	'preview.archive': '{n} फ़ाइलें, निकालने पर {size}:',
+	'preview.more': '… और {n}।',
 	'elsewhere.title': '{name} के डुप्लिकेट कहाँ हैं?',
 	'elsewhere.summary': {
 		one: 'इस फ़ोल्डर की <strong>{n}</strong> फ़ाइल ({size}) की एक प्रति है।',

@@ -998,6 +998,8 @@ const messages: Messages = {
 	'triage.no_photos': 'Nessuna foto simile da rivedere. Le loro impronte si calcolano in',
 	'reason.best_picture': 'la foto migliore (risoluzione più alta, poi file più grande)',
 	'triage.zoom': 'Confronta i dettagli',
+	'triage.preview': 'Mostra il file',
+	'triage.preview_hide': 'Nascondi il file',
 	'triage.zoom_hint':
 		'Punta un dettaglio: tutte le foto vengono ingrandite nello stesso punto. Un numero conserva quella foto; Spazio o Esc chiude.',
 	'triage.zoom_close': 'Chiudi',
@@ -1064,6 +1066,11 @@ const messages: Messages = {
 	'preview.failed': 'Questo file non può essere mostrato qui.',
 	'preview.truncated': 'Viene mostrato solo l’inizio del file.',
 	'preview.open': 'Apri in una nuova scheda',
+	'preview.unplayable':
+		'Il browser non può riprodurre il formato di questo video: al suo posto, uno dei suoi fotogrammi.',
+	'preview.binary': 'Non è testo: i suoi primi byte.',
+	'preview.archive': '{n} file, {size} una volta estratti:',
+	'preview.more': '… e altri {n}.',
 	'elsewhere.title': 'Dove sono i duplicati di {name}?',
 	'elsewhere.summary': {
 		one: '<strong>{n}</strong> file di questa cartella ({size}) ha una copia.',

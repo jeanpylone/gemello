@@ -876,6 +876,8 @@ const messages: Messages = {
 	'triage.no_photos': 'পর্যালোচনার জন্য কোনো একই রকম ছবি নেই। এদের ফিঙ্গারপ্রিন্ট গণনা করা হয় এই পাতায়:',
 	'reason.best_picture': 'সবচেয়ে ভালো ছবি (সর্বোচ্চ রেজোলিউশন, তারপর সবচেয়ে বড় ফাইল)',
 	'triage.zoom': 'খুঁটিনাটি তুলনা করুন',
+	'triage.preview': 'ফাইল দেখান',
+	'triage.preview_hide': 'ফাইল লুকান',
 	'triage.zoom_hint':
 		'কোনো খুঁটিনাটির দিকে পয়েন্টার রাখুন: প্রতিটি ছবি একই জায়গায় বড় হয়ে দেখায়। একটি সংখ্যা সেই ছবিটি রাখে; Space বা Esc বন্ধ করে।',
 	'triage.zoom_close': 'বন্ধ করুন',
@@ -932,6 +934,10 @@ const messages: Messages = {
 	'preview.failed': 'এই ফাইলটি এখানে দেখানো যাচ্ছে না।',
 	'preview.truncated': 'ফাইলের শুধু শুরুর অংশ দেখানো হয়েছে।',
 	'preview.open': 'নতুন ট্যাবে খুলুন',
+	'preview.unplayable': 'ব্রাউজার এই ভিডিওর ফরম্যাট চালাতে পারে না: তার বদলে এর একটি ফ্রেম।',
+	'preview.binary': 'টেক্সট নয়: এর প্রথম বাইটগুলো।',
+	'preview.archive': '{n}টি ফাইল, এক্সট্র্যাক্ট করলে {size}:',
+	'preview.more': '… আরও {n}টি।',
 	'elsewhere.title': '{name}-এর ডুপ্লিকেটগুলো কোথায়?',
 	'elsewhere.summary': {
 		one: 'এই ফোল্ডারের <strong>{n}</strong>টি ফাইলের ({size}) একটি কপি আছে।',

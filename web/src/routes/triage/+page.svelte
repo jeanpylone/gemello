@@ -11,6 +11,7 @@
 	import { cart, toast } from '#lib/cart.svelte.ts';
 	import { bytes, count } from '#lib/format.ts';
 	import { isRtl, locale, t, th, type Key } from '#lib/i18n.svelte.ts';
+	import FilePreview from '#lib/components/FilePreview.svelte';
 
 	type Which = TriageRequest['which'];
 	const SIZES = [1 << 20, 100 << 20, 1 << 30, 1];
@@ -48,6 +49,9 @@
 		};
 	}
 	let busy = $state(false);
+	/** The contents of the file (all copies are the same), under them. */
+	let showPreview = $state(localStorage.getItem('triage.preview') !== '0');
+	$effect(() => localStorage.setItem('triage.preview', showPreview ? '1' : '0'));
 
 	const item = $derived(queue[0] ?? null);
 	const planned = $derived(done.reduce((n, d) => n + (d.kind === 'added' ? d.bytes : 0), 0));
@@ -209,9 +213,11 @@
 	function onKey(e: KeyboardEvent) {
 		const el = e.target as HTMLElement | null;
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
-		if (el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return;
+		if (el && ['INPUT', 'TEXTAREA', 'SELECT', 'VIDEO', 'AUDIO'].includes(el.tagName)) return;
 		const k = e.key.toLowerCase();
 		if (k === 'escape' && zoom) return (zoom = false);
+		if (k === ' ' && item?.kind === 'files')
+			return (e.preventDefault(), (showPreview = !showPreview));
 		if (k === ' ' && item?.kind === 'photos') return (e.preventDefault(), (zoom = !zoom));
 		if (k === 'z') return (e.preventDefault(), void undo());
 		if (!item) return;
@@ -478,6 +484,19 @@
 			><span class="k">1</span><span class="k">2</span>… {t('triage.keep_this')}</span
 		>
 	</div>
+	{#if i.kind === 'files' && i.proposal.keep}
+		<button class="link zoomlink" onclick={() => (showPreview = !showPreview)}
+			><span class="k">␣</span>
+			{t(showPreview ? 'triage.preview_hide' : 'triage.preview')}</button
+		>
+		{#if showPreview}
+			<div class="card filepeek">
+				{#key i.proposal.keep.entry_id}
+					<FilePreview id={i.proposal.keep.entry_id} name={name(i.proposal.keep.path)} />
+				{/key}
+			</div>
+		{/if}
+	{/if}
 {/snippet}
 
 <style>
@@ -598,6 +617,11 @@
 	.zoomlink {
 		display: inline-block;
 		margin: 8px 12px 0 0;
+	}
+	.filepeek {
+		height: 52vh;
+		margin-top: 10px;
+		padding: 10px;
 	}
 	.zoom {
 		position: fixed;

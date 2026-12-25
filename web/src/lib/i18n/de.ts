@@ -906,6 +906,8 @@ const messages: Messages = {
 		'Keine ähnlichen Fotos zu sichten. Ihre Fingerabdrücke werden berechnet auf der Seite',
 	'reason.best_picture': 'das beste Foto (höchste Auflösung, dann größte Datei)',
 	'triage.zoom': 'Details vergleichen',
+	'triage.preview': 'Datei anzeigen',
+	'triage.preview_hide': 'Datei ausblenden',
 	'triage.zoom_hint':
 		'Auf ein Detail zeigen: Alle Fotos werden an derselben Stelle vergrößert. Eine Ziffer behält dieses Foto; Leertaste oder Esc schließt.',
 	'triage.zoom_close': 'Schließen',
@@ -967,6 +969,11 @@ const messages: Messages = {
 	'preview.failed': 'Diese Datei kann hier nicht angezeigt werden.',
 	'preview.truncated': 'Nur der Anfang der Datei wird angezeigt.',
 	'preview.open': 'In neuem Tab öffnen',
+	'preview.unplayable':
+		'Der Browser kann das Format dieses Videos nicht abspielen: stattdessen ein Einzelbild daraus.',
+	'preview.binary': 'Kein Text: die ersten Bytes.',
+	'preview.archive': '{n} Dateien, {size} entpackt:',
+	'preview.more': '… und {n} weitere.',
 	'elsewhere.title': 'Wo sind die Duplikate von {name}?',
 	'elsewhere.summary': {
 		one: '<strong>{n}</strong> Datei dieses Ordners ({size}) hat eine Kopie.',

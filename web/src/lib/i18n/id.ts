@@ -815,6 +815,8 @@ const messages: Messages = {
 	'triage.no_photos': 'Tidak ada foto mirip untuk ditinjau. Sidik jarinya dihitung di',
 	'reason.best_picture': 'foto terbaik (resolusi tertinggi, lalu file terbesar)',
 	'triage.zoom': 'Bandingkan detail',
+	'triage.preview': 'Tampilkan berkas',
+	'triage.preview_hide': 'Sembunyikan berkas',
 	'triage.zoom_hint':
 		'Arahkan ke sebuah detail: semua foto diperbesar di tempat yang sama. Angka menyimpan foto itu; Spasi atau Esc menutup.',
 	'triage.zoom_close': 'Tutup',
@@ -873,6 +875,11 @@ const messages: Messages = {
 	'preview.failed': 'File ini tidak dapat ditampilkan di sini.',
 	'preview.truncated': 'Hanya bagian awal file yang ditampilkan.',
 	'preview.open': 'Buka di tab baru',
+	'preview.unplayable':
+		'Peramban tidak dapat memutar format video ini: sebagai gantinya, salah satu bingkainya.',
+	'preview.binary': 'Bukan teks: byte-byte pertamanya.',
+	'preview.archive': '{n} berkas, {size} setelah diekstrak:',
+	'preview.more': '… dan {n} lainnya.',
 	'elsewhere.title': 'Di mana duplikat {name}?',
 	'elsewhere.summary': {
 		other: '<strong>{n}</strong> file dari folder ini ({size}) punya salinan.'

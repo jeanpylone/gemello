@@ -807,6 +807,8 @@ const messages: Messages = {
 	'triage.no_photos': 'Không có ảnh tương tự nào để duyệt. Dấu vân tay của chúng được tính trong',
 	'reason.best_picture': 'ảnh đẹp nhất (độ phân giải cao nhất, sau đó là tệp lớn nhất)',
 	'triage.zoom': 'So sánh chi tiết',
+	'triage.preview': 'Hiện tệp',
+	'triage.preview_hide': 'Ẩn tệp',
 	'triage.zoom_hint':
 		'Trỏ vào một chi tiết: mọi ảnh đều được phóng to tại cùng vị trí. Một chữ số giữ lại ảnh đó; Space hoặc Esc để đóng.',
 	'triage.zoom_close': 'Đóng',
@@ -863,6 +865,11 @@ const messages: Messages = {
 	'preview.failed': 'Không thể hiển thị tệp này ở đây.',
 	'preview.truncated': 'Chỉ hiển thị phần đầu của tệp.',
 	'preview.open': 'Mở trong thẻ mới',
+	'preview.unplayable':
+		'Trình duyệt không phát được định dạng của video này: thay vào đó là một khung hình của nó.',
+	'preview.binary': 'Không phải văn bản: các byte đầu tiên.',
+	'preview.archive': '{n} tệp, {size} khi giải nén:',
+	'preview.more': '… và {n} tệp nữa.',
 	'elsewhere.title': 'Các bản trùng lặp của {name} ở đâu?',
 	'elsewhere.summary': { other: '<strong>{n}</strong> tệp của thư mục này ({size}) có bản sao.' },
 	'elsewhere.inside': 'Trong đó {size} nằm ngay trong thư mục.',

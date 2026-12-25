@@ -813,6 +813,8 @@ const messages: Messages = {
 	'triage.no_photos': '仕分けする類似写真はありません。フィンガープリントの計算はこちら：',
 	'reason.best_picture': '最良の写真（解像度が最も高く、次にファイルが最も大きい）',
 	'triage.zoom': '細部を比較',
+	'triage.preview': 'ファイルを表示',
+	'triage.preview_hide': 'ファイルを隠す',
 	'triage.zoom_hint':
 		'細部をポイントすると、すべての写真の同じ位置が拡大されます。数字でその写真を残し、Space または Esc で閉じます。',
 	'triage.zoom_close': '閉じる',
@@ -872,6 +874,11 @@ const messages: Messages = {
 	'preview.failed': 'このファイルはここでは表示できません。',
 	'preview.truncated': 'ファイルの先頭部分のみ表示しています。',
 	'preview.open': '新しいタブで開く',
+	'preview.unplayable':
+		'ブラウザーはこの動画の形式を再生できません。代わりにそのフレームの一つを表示します。',
+	'preview.binary': 'テキストではありません：先頭のバイト。',
+	'preview.archive': '{n} 個のファイル、展開後 {size}：',
+	'preview.more': '…ほか {n} 個。',
 	'elsewhere.title': '{name} の重複はどこにある？',
 	'elsewhere.summary': {
 		other: 'このフォルダーのファイル <strong>{n}</strong> 件（{size}）にコピーがあります。'

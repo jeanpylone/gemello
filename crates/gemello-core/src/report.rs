@@ -1175,15 +1175,17 @@ fn path_of_kind(
     max_size: i64,
     wanted: &dyn Fn(&str) -> bool,
 ) -> Result<Option<std::path::PathBuf>, IndexError> {
-    let row: Option<(i64, i64, Vec<u8>, i64)> = index
+    // Volume, parent, name, size, content hash.
+    type Row = (i64, i64, Vec<u8>, i64, Option<Vec<u8>>);
+    let row: Option<Row> = index
         .conn
         .query_row(
-            "SELECT volume_id, parent_id, name, size FROM entries WHERE id = ?1 AND kind = 0",
+            "SELECT volume_id, parent_id, name, size, full_h FROM entries WHERE id = ?1 AND kind = 0",
             [entry_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )
         .optional()?;
-    let Some((vol, parent, name, size)) = row else {
+    let Some((vol, parent, name, size, full_h)) = row else {
         return Ok(None);
     };
     let ext = display(&name)
@@ -1194,6 +1196,41 @@ fn path_of_kind(
     if !wanted(&ext) || size > max_size {
         return Ok(None);
     }
-    let rel = PathResolver::new(index).child(parent, &name)?;
-    Ok(VolumeLocator::new(index)?.resolve(vol, &rel))
+    let mut resolver = PathResolver::new(index);
+    let locator = VolumeLocator::new(index)?;
+    let rel = resolver.child(parent, &name)?;
+    if let Some(p) = locator.resolve(vol, &rel).filter(|p| p.exists()) {
+        return Ok(Some(p));
+    }
+    // Out of reach (unplugged disk, another machine): any identical copy
+    // here shows the same contents.
+    let Some(h) = full_h else { return Ok(None) };
+    let mut stmt = index.conn.prepare(
+        "SELECT volume_id, parent_id, name FROM entries
+         WHERE full_h = ?1 AND kind = 0 AND id <> ?2 LIMIT 50",
+    )?;
+    let others = stmt
+        .query_map(rusqlite::params![h, entry_id], |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, Vec<u8>>(2)?,
+            ))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    for (vol, parent, name) in others {
+        let rel = resolver.child(parent, &name)?;
+        if let Some(p) = locator.resolve(vol, &rel).filter(|p| p.exists()) {
+            return Ok(Some(p));
+        }
+    }
+    Ok(None)
+}
+
+/// Local path of a video or a sound file (a frame or its cover is shown).
+pub fn media_path(index: &Index, entry_id: i64) -> Result<Option<std::path::PathBuf>, IndexError> {
+    use crate::similar::{AUDIO, VIDEO};
+    path_of_kind(index, entry_id, i64::MAX, &|ext| {
+        VIDEO.contains(&ext) || AUDIO.contains(&ext)
+    })
 }

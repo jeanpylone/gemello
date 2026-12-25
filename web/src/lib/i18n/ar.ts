@@ -1198,6 +1198,8 @@ const messages: Messages = {
 	'triage.no_photos': 'لا صور متشابهة للمراجعة. تُحسب بصماتها في صفحة',
 	'reason.best_picture': 'أفضل صورة (أعلى دقة، ثم أكبر ملف)',
 	'triage.zoom': 'مقارنة التفاصيل',
+	'triage.preview': 'عرض الملف',
+	'triage.preview_hide': 'إخفاء الملف',
 	'triage.zoom_hint':
 		'أشِر إلى تفصيل: تُكبَّر كل الصور في الموضع نفسه. رقمٌ يحتفظ بتلك الصورة؛ مفتاح المسافة أو Esc يغلق.',
 	'triage.zoom_close': 'إغلاق',
@@ -1267,6 +1269,10 @@ const messages: Messages = {
 	'preview.failed': 'لا يمكن عرض هذا الملف هنا.',
 	'preview.truncated': 'يُعرض بداية الملف فقط.',
 	'preview.open': 'فتح في علامة تبويب جديدة',
+	'preview.unplayable': 'لا يستطيع المتصفح تشغيل صيغة هذا الفيديو: تُعرض إحدى لقطاته بدلًا منه.',
+	'preview.binary': 'ليس نصًا: أول بايتاته.',
+	'preview.archive': '{n} ملفات، {size} بعد الاستخراج:',
+	'preview.more': '… و{n} أخرى.',
 	'elsewhere.title': 'أين توجد النسخ المكررة من {name}؟',
 	'elsewhere.summary': {
 		zero: '<strong>{n}</strong> ملف من هذا المجلد ({size}) له نسخة.',

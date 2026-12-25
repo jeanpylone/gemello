@@ -1009,6 +1009,8 @@ const messages: Messages = {
 	'triage.no_photos': 'Aucune photo semblable à trier. Leurs empreintes se calculent depuis',
 	'reason.best_picture': 'la meilleure photo (plus haute résolution, puis plus gros fichier)',
 	'triage.zoom': 'Comparer les détails',
+	'triage.preview': 'Afficher le fichier',
+	'triage.preview_hide': 'Masquer le fichier',
 	'triage.zoom_hint':
 		'Pointez un détail : toutes les photos sont agrandies au même endroit. Un chiffre garde cette photo ; Espace ou Échap ferme.',
 	'triage.zoom_close': 'Fermer',
@@ -1075,6 +1077,11 @@ const messages: Messages = {
 	'preview.failed': 'Ce fichier ne peut pas être affiché ici.',
 	'preview.truncated': 'Seul le début du fichier est affiché.',
 	'preview.open': 'Ouvrir dans un nouvel onglet',
+	'preview.unplayable':
+		'Le navigateur ne lit pas le format de cette vidéo : une de ses images à la place.',
+	'preview.binary': 'Pas du texte : ses premiers octets.',
+	'preview.archive': '{n} fichiers, {size} une fois extraits :',
+	'preview.more': '… et {n} de plus.',
 	'elsewhere.title': 'Où sont les doublons de {name} ?',
 	'elsewhere.summary': {
 		one: '<strong>{n}</strong> fichier de ce dossier ({size}) a une copie.',

@@ -1058,6 +1058,8 @@ const messages: Messages = {
 	'triage.no_photos': 'Нет похожих фото для разбора. Их отпечатки вычисляются в разделе',
 	'reason.best_picture': 'лучшее фото (наибольшее разрешение, затем наибольший файл)',
 	'triage.zoom': 'Сравнить детали',
+	'triage.preview': 'Показать файл',
+	'triage.preview_hide': 'Скрыть файл',
 	'triage.zoom_hint':
 		'Наведите на деталь: все фото увеличиваются в одном и том же месте. Цифра оставляет это фото; Пробел или Esc закрывает.',
 	'triage.zoom_close': 'Закрыть',
@@ -1126,6 +1128,11 @@ const messages: Messages = {
 	'preview.failed': 'Этот файл нельзя показать здесь.',
 	'preview.truncated': 'Показано только начало файла.',
 	'preview.open': 'Открыть в новой вкладке',
+	'preview.unplayable':
+		'Браузер не может воспроизвести формат этого видео: вместо него показан один из кадров.',
+	'preview.binary': 'Не текст: первые байты файла.',
+	'preview.archive': 'Файлов: {n}, {size} после распаковки:',
+	'preview.more': '… и ещё {n}.',
 	'elsewhere.title': 'Где дубликаты из «{name}»?',
 	'elsewhere.summary': {
 		one: 'У <strong>{n}</strong> файла этой папки ({size}) есть копия.',

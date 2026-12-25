@@ -215,7 +215,13 @@
 			>
 		{:else}<span class="tw"></span>{/if}
 		{#if thumbs && !n.dir && here?.id !== undefined && hasThumb(n.name)}
-			<img class="mini" loading="lazy" src={api.thumbUrl(here.id)} alt="" />
+			<img
+				class="mini"
+				loading="lazy"
+				src={api.thumbUrl(here.id)}
+				alt=""
+				onerror={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')}
+			/>
 		{:else}
 			<span class="icon" aria-hidden="true">{n.dir ? '📁' : '📄'}</span>
 		{/if}

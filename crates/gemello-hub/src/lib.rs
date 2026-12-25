@@ -20,6 +20,7 @@ mod cart;
 mod files;
 mod folders;
 mod nodes;
+mod peek;
 mod plans;
 mod pool;
 mod results;
@@ -529,6 +530,7 @@ fn router(state: AppState) -> Router {
         .route("/api/file/{id}", get(files::file))
         .route("/api/elsewhere/{id}", get(files::elsewhere))
         .route("/api/thumb/{id}", get(similar::thumb))
+        .route("/api/peek/{id}", get(peek::peek))
         .route("/api/similar", get(similar::list))
         .route("/api/similar/scan", post(similar::scan))
         .route("/api/system", get(system))

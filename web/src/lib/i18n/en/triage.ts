@@ -63,6 +63,8 @@ export default {
 	'triage.no_photos': 'No similar pictures to review. Their fingerprints are computed from',
 	'reason.best_picture': 'the best picture (highest resolution, then largest file)',
 	'triage.zoom': 'Compare the details',
+	'triage.preview': 'Show the file',
+	'triage.preview_hide': 'Hide the file',
 	'triage.zoom_hint':
 		'Point at a detail: every picture is magnified at the same place. A number keeps that picture; Space or Escape closes.',
 	'triage.zoom_close': 'Close'

@@ -724,6 +724,18 @@ async function post(path: string, body?: unknown): Promise<void> {
 	await send('POST', path, body);
 }
 
+/** What is inside a file the browser cannot show by itself. */
+export type Peek =
+	| { kind: 'text'; text: string; truncated: boolean }
+	| {
+			kind: 'archive';
+			entries: { name: string; size: number; dir: boolean }[];
+			total: number;
+			bytes: number;
+	  }
+	| { kind: 'media'; duration: number | null; format: string | null; streams: string[] }
+	| { kind: 'none' };
+
 export const api = {
 	system: () => get<SystemStatus>('/api/system'),
 	systemRequest: (action: SystemAction, version?: string) =>
@@ -737,6 +749,8 @@ export const api = {
 	/** A file's contents (in parts, for players). */
 	fileUrl: (id: number) => `/api/file/${id}`,
 	elsewhere: (id: number) => get<Elsewhere | null>(`/api/elsewhere/${id}`),
+	/** Inside a file: a document's text, an archive's list, a video's facts. */
+	peek: (id: number) => get<Peek>(`/api/peek/${id}`),
 	similar: (distance: number) => get<SimilarView>('/api/similar', { distance }),
 	scanSimilar: () => post('/api/similar/scan'),
 	/** Fingerprint counts and a running analysis, without the groups. */

@@ -168,6 +168,10 @@ export default {
 	'preview.failed': 'This file cannot be shown here.',
 	'preview.truncated': 'Only the beginning of the file is shown.',
 	'preview.open': 'Open in a new tab',
+	'preview.unplayable': 'The browser cannot play this video’s format: one of its frames instead.',
+	'preview.binary': 'Not a text: its first bytes.',
+	'preview.archive': '{n} files, {size} once extracted:',
+	'preview.more': '… and {n} more.',
 	'elsewhere.title': 'Where are the duplicates of {name}?',
 	'elsewhere.summary': {
 		one: '<strong>{n}</strong> file of this folder ({size}) has a copy.',
