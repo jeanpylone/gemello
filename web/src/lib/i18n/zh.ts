@@ -288,6 +288,14 @@ const messages: Messages = {
 	'nodes.files': { other: '<strong>{n}</strong> 个文件' },
 	'nodes.state.syncing': '同步中',
 	'nodes.state.scanning': '扫描中',
+	'nodes.state.updating': '正在发送更新',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': '更新代理',
+	'nodes.update_sent': '已发送更新 {v}：代理将以此版本重启，失败时会回退到之前的版本。',
+	'nodes.update_failed': '更新未发送：{msg}',
+	'nodes.update_by_hand': '版本低于此中心节点（{hub}），且过旧，无法从这里更新：请手动更新一次。',
+	'nodes.update_unsupervised':
+		'版本低于此中心节点（{hub}）。它不是由 gemello daemon 运行的，因此需要手动更新。',
 	'nodes.last_sync': '上次同步：{ago}',
 	'nodes.none': '还没有节点。',
 

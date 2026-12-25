@@ -300,6 +300,16 @@ const messages: Messages = {
 	'nodes.files': { other: '<strong>{n}</strong> 個のファイル' },
 	'nodes.state.syncing': '同期中',
 	'nodes.state.scanning': 'スキャン中',
+	'nodes.state.updating': '更新を送信中',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': 'エージェントを更新',
+	'nodes.update_sent':
+		'更新 {v} を送信しました。エージェントはこの更新で再起動し、失敗した場合は以前のバージョンに戻ります。',
+	'nodes.update_failed': '更新を送信できませんでした：{msg}',
+	'nodes.update_by_hand':
+		'このハブ（{hub}）より古く、ここから更新するには古すぎます。一度手動で更新してください。',
+	'nodes.update_unsupervised':
+		'このハブ（{hub}）より古いバージョンです。gemello daemon で実行されていないため、手動で更新します。',
 	'nodes.last_sync': '最終同期：{ago}',
 	'nodes.none': 'ノードはまだありません。',
 

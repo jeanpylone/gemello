@@ -336,6 +336,16 @@ const messages: Messages = {
 	'nodes.files': { one: '<strong>{n}</strong> dosya', other: '<strong>{n}</strong> dosya' },
 	'nodes.state.syncing': 'eşitleniyor',
 	'nodes.state.scanning': 'taranıyor',
+	'nodes.state.updating': 'güncelleme gönderiliyor',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': 'Ajanı güncelle',
+	'nodes.update_sent':
+		'{v} güncellemesi gönderildi: ajan bununla yeniden başlar ve başarısız olursa önceki sürümüne döner.',
+	'nodes.update_failed': 'Güncelleme gönderilemedi: {msg}',
+	'nodes.update_by_hand':
+		'Bu merkezden ({hub}) eski ve buradan güncellenemeyecek kadar eski: bir kez elle güncelleyin.',
+	'nodes.update_unsupervised':
+		'Bu merkezden ({hub}) eski. gemello daemon tarafından çalıştırılmıyor, bu yüzden elle güncellenir.',
 	'nodes.last_sync': 'son eşitleme: {ago}',
 	'nodes.none': 'Henüz düğüm yok.',
 

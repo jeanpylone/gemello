@@ -108,6 +108,60 @@ fn same_secret(a: &str, b: &str) -> bool {
 }
 
 /// What a hub pastes to pair with this agent.
+/// Checks a release sent by a hub (signed by the release keys, for this
+/// machine, newer than this version), drops it in the daemon's inbox and
+/// asks the daemon to install it. Returns its version.
+fn receive_update(manifest: &[u8], signature: &str, archive: &[u8]) -> Result<String> {
+    use gemello_supervisor::{release, source};
+    let dir = std::env::var_os("GEMELLO_DAEMON_DIR")
+        .map(PathBuf::from)
+        .context("this agent is not run by `gemello daemon`: update it by hand")?;
+    let sig = (!signature.is_empty()).then_some(signature);
+    let m = release::verify(manifest, sig, false)?;
+    anyhow::ensure!(
+        m.target == release::TARGET,
+        "release for {}, this agent is {}",
+        m.target,
+        release::TARGET
+    );
+    anyhow::ensure!(
+        gemello_supervisor::store::cmp_versions(&m.version, gemello_core::VERSION).is_gt(),
+        "{} is not newer than {}",
+        m.version,
+        gemello_core::VERSION
+    );
+    release::check_archive(&m, archive)?;
+    anyhow::ensure!(
+        !m.archive.contains('/') && !m.archive.contains('\\') && !m.archive.contains(".."),
+        "invalid archive name"
+    );
+    let inbox = dir.join(source::INBOX);
+    // One release at a time: older ones are not needed any more.
+    if let Ok(rd) = std::fs::read_dir(&inbox) {
+        for e in rd.flatten() {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+    std::fs::create_dir_all(&inbox)?;
+    let stem = release::Manifest::stem(&m.version, &m.target);
+    gemello_supervisor::store::write_atomic(&inbox.join(&m.archive), archive)?;
+    if let Some(s) = sig {
+        gemello_supervisor::store::write_atomic(
+            &inbox.join(format!("{stem}.json.sig")),
+            s.as_bytes(),
+        )?;
+    }
+    // The manifest last: the daemon sees complete releases only.
+    gemello_supervisor::store::write_atomic(&inbox.join(format!("{stem}.json")), manifest)?;
+    let req = serde_json::json!({ "action": "install", "version": m.version });
+    gemello_supervisor::store::write_atomic(
+        &dir.join("requests")
+            .join(format!("{}-update.json", now_secs())),
+        req.to_string().as_bytes(),
+    )?;
+    Ok(m.version)
+}
+
 pub fn pairing_line(addr: &str, id: &DeviceId, token: &str) -> String {
     format!("gemello://{addr}?id={id}&token={token}")
 }
@@ -185,6 +239,8 @@ impl Service {
                 .iter()
                 .map(|r| r.display().to_string())
                 .collect(),
+            target: gemello_supervisor::release::TARGET.into(),
+            supervised: std::env::var_os("GEMELLO_DAEMON_DIR").is_some(),
         })
     }
 }
@@ -371,6 +427,25 @@ impl agent_server::Agent for Service {
                 })
                 .collect(),
         }))
+    }
+
+    async fn update(
+        &self,
+        req: Request<v1::UpdateRequest>,
+    ) -> Result<Response<v1::UpdateReply>, Status> {
+        let peer = self.authorize(&req)?;
+        let v1::UpdateRequest {
+            manifest,
+            signature,
+            archive,
+        } = req.into_inner();
+        let version =
+            tokio::task::spawn_blocking(move || receive_update(&manifest, &signature, &archive))
+                .await
+                .map_err(|e| Status::internal(e.to_string()))?
+                .map_err(|e| Status::failed_precondition(format!("{e:#}")))?;
+        tracing::info!("update to {version} received from {}", peer.device_id);
+        Ok(Response::new(v1::UpdateReply { version }))
     }
 
     async fn act(&self, req: Request<v1::ActMessage>) -> Result<Response<v1::ActMessage>, Status> {
@@ -697,7 +772,8 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
     tracing::info!("agent listening on {}", listener.local_addr()?);
     let incoming = tls::incoming(listener, &identity)?;
     tonic::transport::Server::builder()
-        .add_service(agent_server::AgentServer::new(svc))
+        // Releases (`Update`) are some ten megabytes.
+        .add_service(agent_server::AgentServer::new(svc).max_decoding_message_size(256 << 20))
         .serve_with_incoming_shutdown(incoming, shutdown_signal())
         .await?;
     Ok(())

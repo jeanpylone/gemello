@@ -22,6 +22,10 @@ service Agent {
   // Perceptual fingerprints of pictures (similar photos), or small JPEGs of
   // them, made on the agent's machine. Since 0.1.12.
   rpc Pictures(PicturesRequest) returns (PicturesResponse);
+  // A signed release for this agent, sent by the hub: checked, then handed
+  // to the supervising daemon, which installs it (rolled back on failure).
+  // Since 0.1.12.
+  rpc Update(UpdateRequest) returns (UpdateReply);
   // Runs one plan operation on this machine (quarantine, hard link,
   // restore, unlink, purge, digests). JSON-encoded gemello_core
   // ActRequest / Outcome. Refused unless the agent runs --allow-actions.
@@ -43,6 +47,10 @@ message NodeInfo {
   // Current change sequence of the agent's index.
   uint64 seq = 7;
   repeated string roots = 8;
+  // Release target (e.g. x86_64-unknown-linux-musl). Since 0.1.12.
+  string target = 9;
+  // Run by `gemello daemon`, which can install updates sent by the hub.
+  bool supervised = 10;
 }
 
 message PairRequest {
@@ -143,6 +151,17 @@ message Picture {
 
 message PicturesResponse {
   repeated Picture results = 1;
+}
+
+message UpdateRequest {
+  // The manifest exactly as signed, its signature, and the archive.
+  bytes manifest = 1;
+  string signature = 2;
+  bytes archive = 3;
+}
+
+message UpdateReply {
+  string version = 1;
 }
 
 message ActMessage {

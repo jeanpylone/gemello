@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 
-use crate::release::{self, Manifest, TARGET};
+use crate::release::{self, Manifest};
 
 /// A verified release offered by a source.
 #[derive(Debug, Clone)]
@@ -17,13 +17,21 @@ pub struct Candidate {
     pub manifest: Manifest,
     pub source: String,
     archive: PathBuf,
+    /// The manifest as signed, and its signature (to pass it on: hubs send
+    /// releases to their agents, which check them again).
+    pub signed: Vec<u8>,
+    pub signature: Option<String>,
 }
 
 pub trait Source: Send {
     fn name(&self) -> String;
-    /// Releases for this target with a valid signature; problems with
+    /// Releases for `target` with a valid signature; problems with
     /// individual releases are returned as messages, not errors.
-    fn candidates(&self, allow_unsigned: bool) -> Result<(Vec<Candidate>, Vec<String>)>;
+    fn candidates(
+        &self,
+        target: &str,
+        allow_unsigned: bool,
+    ) -> Result<(Vec<Candidate>, Vec<String>)>;
     /// Archive bytes, checked against the manifest.
     fn fetch(&self, c: &Candidate) -> Result<Vec<u8>>;
 }
@@ -38,10 +46,14 @@ impl Source for LocalDir {
         format!("dir:{}", self.dir.display())
     }
 
-    fn candidates(&self, allow_unsigned: bool) -> Result<(Vec<Candidate>, Vec<String>)> {
+    fn candidates(
+        &self,
+        target: &str,
+        allow_unsigned: bool,
+    ) -> Result<(Vec<Candidate>, Vec<String>)> {
         let mut out = Vec::new();
         let mut problems = Vec::new();
-        let suffix = format!("-{TARGET}.json");
+        let suffix = format!("-{target}.json");
         let rd = fs::read_dir(&self.dir)
             .with_context(|| format!("cannot read {}", self.dir.display()))?;
         for e in rd.flatten() {
@@ -53,10 +65,12 @@ impl Source for LocalDir {
             let bytes = fs::read(&path)?;
             let sig = fs::read_to_string(path.with_extension("json.sig")).ok();
             match release::verify(&bytes, sig.as_deref(), allow_unsigned) {
-                Ok(m) if m.target == TARGET => out.push(Candidate {
+                Ok(m) if m.target == target => out.push(Candidate {
                     archive: self.dir.join(&m.archive),
                     manifest: m,
                     source: self.name(),
+                    signed: bytes,
+                    signature: sig,
                 }),
                 Ok(_) => {}
                 Err(err) => problems.push(format!("{name}: {err:#}")),
@@ -125,10 +139,14 @@ impl Source for HttpFeed {
         self.base.clone()
     }
 
-    fn candidates(&self, allow_unsigned: bool) -> Result<(Vec<Candidate>, Vec<String>)> {
+    fn candidates(
+        &self,
+        target: &str,
+        allow_unsigned: bool,
+    ) -> Result<(Vec<Candidate>, Vec<String>)> {
         let index: FeedIndex = serde_json::from_slice(&self.get("index.json", 1 << 20)?)
             .context("invalid index.json")?;
-        let suffix = format!("-{TARGET}.json");
+        let suffix = format!("-{target}.json");
         let mut out = Vec::new();
         let mut problems = Vec::new();
         for name in index.manifests.iter().filter(|n| n.ends_with(&suffix)) {
@@ -141,13 +159,16 @@ impl Source for HttpFeed {
                     .get(&format!("{name}.sig"), 4096)
                     .ok()
                     .and_then(|b| String::from_utf8(b).ok());
-                release::verify(&bytes, sig.as_deref(), allow_unsigned)
+                let m = release::verify(&bytes, sig.as_deref(), allow_unsigned)?;
+                Ok((m, bytes, sig))
             });
             match res {
-                Ok(m) if m.target == TARGET => out.push(Candidate {
+                Ok((m, signed, signature)) if m.target == target => out.push(Candidate {
                     archive: PathBuf::from(&m.archive),
                     manifest: m,
                     source: self.name(),
+                    signed,
+                    signature,
                 }),
                 Ok(_) => {}
                 Err(e) => problems.push(format!("{name}: {e:#}")),
@@ -167,6 +188,13 @@ impl Source for HttpFeed {
         Ok(bytes)
     }
 }
+
+/// Where hubs drop releases for the agent next to this daemon
+/// (`<data>/daemon/inbox`): always one of its sources.
+pub const INBOX: &str = "inbox";
+
+/// The official release feed (latest release).
+pub const DEFAULT_FEED: &str = "https://github.com/jeanpylone/gemello/releases/latest/download/";
 
 /// A local directory or an `http(s)://` feed.
 pub fn from_spec(spec: &str) -> Box<dyn Source> {

@@ -299,6 +299,16 @@ const messages: Messages = {
 	'nodes.files': { other: '<strong>{n}</strong> file' },
 	'nodes.state.syncing': 'menyinkronkan',
 	'nodes.state.scanning': 'memindai',
+	'nodes.state.updating': 'mengirim pembaruan',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': 'Perbarui agent',
+	'nodes.update_sent':
+		'Pembaruan {v} terkirim: agent dimulai ulang dengannya, dan kembali ke versi sebelumnya jika gagal.',
+	'nodes.update_failed': 'Pembaruan tidak terkirim: {msg}',
+	'nodes.update_by_hand':
+		'Lebih lama dari hub ini ({hub}) dan terlalu lama untuk diperbarui dari sini: perbarui secara manual sekali.',
+	'nodes.update_unsupervised':
+		'Lebih lama dari hub ini ({hub}). Tidak dijalankan oleh gemello daemon, jadi diperbarui secara manual.',
 	'nodes.last_sync': 'sinkronisasi terakhir {ago}',
 	'nodes.none': 'Belum ada node.',
 

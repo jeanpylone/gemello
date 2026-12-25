@@ -31,6 +31,16 @@ export default {
 	'nodes.files': { one: '<strong>{n}</strong> file', other: '<strong>{n}</strong> files' },
 	'nodes.state.syncing': 'syncing',
 	'nodes.state.scanning': 'scanning',
+	'nodes.state.updating': 'sending the update',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': 'Update the agent',
+	'nodes.update_sent':
+		'Update {v} sent: the agent restarts with it, and goes back to its previous version if it fails.',
+	'nodes.update_failed': 'Update not sent: {msg}',
+	'nodes.update_by_hand':
+		'Older than this hub ({hub}) and too old to be updated from here: update it by hand once.',
+	'nodes.update_unsupervised':
+		'Older than this hub ({hub}). Not run by gemello daemon, so it is updated by hand.',
 	'nodes.last_sync': 'last sync {ago}',
 	'nodes.none': 'No node yet.',
 

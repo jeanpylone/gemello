@@ -409,6 +409,16 @@ const messages: Messages = {
 	},
 	'nodes.state.syncing': 'синхронизация',
 	'nodes.state.scanning': 'сканирование',
+	'nodes.state.updating': 'отправка обновления',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': 'Обновить агент',
+	'nodes.update_sent':
+		'Обновление {v} отправлено: агент перезапустится с ним и вернётся к предыдущей версии в случае сбоя.',
+	'nodes.update_failed': 'Обновление не отправлено: {msg}',
+	'nodes.update_by_hand':
+		'Старее этого хаба ({hub}) и слишком стар, чтобы обновить его отсюда: обновите его вручную один раз.',
+	'nodes.update_unsupervised':
+		'Старее этого хаба ({hub}). Не запущен через gemello daemon, поэтому обновляется вручную.',
 	'nodes.last_sync': 'последняя синхронизация {ago}',
 	'nodes.none': 'Узлов пока нет.',
 

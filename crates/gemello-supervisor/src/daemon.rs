@@ -216,6 +216,7 @@ pub fn run(opts: DaemonOptions) -> Result<()> {
         .to_path_buf();
     let dir = data.join("daemon");
     fs::create_dir_all(dir.join("requests"))?;
+    fs::create_dir_all(dir.join(crate::source::INBOX))?;
     let store = Store::open(&dir)?;
     let mut d = Daemon::new(opts, dir, store)?;
     d.boot()?;
@@ -238,11 +239,15 @@ pub fn run(opts: DaemonOptions) -> Result<()> {
 
 impl Daemon {
     fn new(opts: DaemonOptions, dir: PathBuf, store: Store) -> Result<Self> {
-        let sources: Vec<Box<dyn Source>> = opts
+        let mut sources: Vec<Box<dyn Source>> = opts
             .sources
             .iter()
             .map(|p| crate::source::from_spec(p))
             .collect();
+        // Releases sent by a hub (agents).
+        sources.push(Box::new(crate::source::LocalDir {
+            dir: dir.join(crate::source::INBOX),
+        }));
         let t = Instant::now();
         let status = Status {
             daemon_version: gemello_core::VERSION.into(),
@@ -547,7 +552,7 @@ impl Daemon {
         let mut all = Vec::new();
         let mut problems = Vec::new();
         for s in &self.sources {
-            match s.candidates(self.opts.allow_unsigned) {
+            match s.candidates(TARGET, self.opts.allow_unsigned) {
                 Ok((c, p)) => {
                     all.extend(c);
                     problems.extend(p);

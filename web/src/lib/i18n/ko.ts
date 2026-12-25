@@ -296,6 +296,16 @@ const messages: Messages = {
 	'nodes.files': { other: '파일 <strong>{n}</strong>개' },
 	'nodes.state.syncing': '동기화 중',
 	'nodes.state.scanning': '스캔 중',
+	'nodes.state.updating': '업데이트 전송 중',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': '에이전트 업데이트',
+	'nodes.update_sent':
+		'업데이트 {v}을(를) 보냈습니다: 에이전트가 이 버전으로 다시 시작하며, 실패하면 이전 버전으로 돌아갑니다.',
+	'nodes.update_failed': '업데이트를 보내지 못함: {msg}',
+	'nodes.update_by_hand':
+		'이 허브({hub})보다 오래되었고 여기에서 업데이트하기에는 너무 오래됨: 한 번 수동으로 업데이트하세요.',
+	'nodes.update_unsupervised':
+		'이 허브({hub})보다 오래됨. gemello daemon으로 실행되지 않으므로 수동으로 업데이트합니다.',
 	'nodes.last_sync': '마지막 동기화: {ago}',
 	'nodes.none': '아직 노드가 없습니다.',
 

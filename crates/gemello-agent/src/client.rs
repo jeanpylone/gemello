@@ -44,6 +44,144 @@ impl PairingLine {
 }
 
 /// This node's identity, stored next to the index.
+/// What an agent said of itself at the last sync (in memory).
+#[derive(Debug, Clone, Serialize)]
+pub struct AgentInfo {
+    pub version: String,
+    pub os: String,
+    pub arch: String,
+    /// Release target; empty before 0.1.12 (no updates from the hub).
+    pub target: String,
+    /// Run by `gemello daemon`: updates sent by the hub can be installed.
+    pub supervised: bool,
+}
+
+static AGENTS: std::sync::Mutex<Option<std::collections::HashMap<i64, AgentInfo>>> =
+    std::sync::Mutex::new(None);
+
+fn remember(node_id: i64, info: &v1::NodeInfo) {
+    AGENTS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get_or_insert_default()
+        .insert(
+            node_id,
+            AgentInfo {
+                version: info.version.clone(),
+                os: info.os.clone(),
+                arch: info.arch.clone(),
+                target: info.target.clone(),
+                supervised: info.supervised,
+            },
+        );
+}
+
+/// What each agent said of itself at its last sync.
+pub fn agents() -> std::collections::HashMap<i64, AgentInfo> {
+    AGENTS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+        .unwrap_or_default()
+}
+
+/// Where the hub looks for releases to send to agents:
+/// `GEMELLO_UPDATE_SOURCE` (comma-separated), or the official feed.
+pub fn update_sources() -> Vec<String> {
+    std::env::var("GEMELLO_UPDATE_SOURCE")
+        .ok()
+        .map(|v| {
+            v.split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<_>>()
+        })
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| vec![gemello_supervisor::source::DEFAULT_FEED.to_string()])
+}
+
+/// Sends the newest signed release for node `node_id` (newer than what it
+/// runs) to its agent, whose daemon installs it. Returns the version sent.
+pub async fn push_update(index_path: &Path, node_id: i64, sources: &[String]) -> Result<String> {
+    let id = identity(index_path)?;
+    let node = {
+        let idx = Index::open(index_path)?;
+        sync::node(&idx, node_id)?.context("unknown node")?
+    };
+    let addr = node.address.clone().context("node has no address")?;
+    let device = DeviceId::parse(&node.device_id)?;
+    let mut c = client(&id, &addr, &device).await?;
+    let info = c
+        .hello(v1::HelloRequest {
+            hub_name: hub_name(),
+            hub_version: gemello_core::VERSION.into(),
+        })
+        .await
+        .map_err(|s| anyhow::anyhow!("{}", s.message()))?
+        .into_inner();
+    remember(node_id, &info);
+    if info.target.is_empty() {
+        bail!(
+            "{} runs Gemello {}, too old to be updated from the hub: update it by hand once",
+            info.name,
+            info.version
+        );
+    }
+    if !info.supervised {
+        bail!(
+            "{} is not run by `gemello daemon`: update it by hand",
+            info.name
+        );
+    }
+    let (target, current) = (info.target.clone(), info.version.clone());
+    let sources = sources.to_vec();
+    let (cand, archive) = tokio::task::spawn_blocking(move || -> Result<_> {
+        use gemello_supervisor::source::from_spec;
+        let mut problems = Vec::new();
+        for spec in &sources {
+            let src = from_spec(spec);
+            let mut cands = match src.candidates(&target, false) {
+                Ok((c, p)) => {
+                    problems.extend(p);
+                    c
+                }
+                Err(e) => {
+                    problems.push(format!("{spec}: {e:#}"));
+                    continue;
+                }
+            };
+            cands.retain(|c| {
+                gemello_supervisor::store::cmp_versions(&c.manifest.version, &current).is_gt()
+            });
+            cands.sort_by(|a, b| {
+                gemello_supervisor::store::cmp_versions(&b.manifest.version, &a.manifest.version)
+            });
+            if let Some(c) = cands.into_iter().next() {
+                let bytes = src.fetch(&c)?;
+                return Ok((c, bytes));
+            }
+        }
+        if problems.is_empty() {
+            bail!("no release newer than {current} for {target}")
+        }
+        bail!(
+            "no release newer than {current} for {target} ({})",
+            problems.join("; ")
+        )
+    })
+    .await??;
+    let reply = c
+        .update(v1::UpdateRequest {
+            manifest: cand.signed.clone(),
+            signature: cand.signature.clone().unwrap_or_default(),
+            archive,
+        })
+        .await
+        .map_err(|s| anyhow::anyhow!("{}", s.message()))?
+        .into_inner();
+    Ok(reply.version)
+}
+
 pub fn identity(index_path: &Path) -> Result<Identity> {
     let dir = index_path.parent().context("index path has no parent")?;
     Identity::load_or_create(&dir.join("identity"))
@@ -144,6 +282,7 @@ pub async fn sync_node(index_path: &Path, node_id: i64) -> Result<SyncReport> {
             sync::upsert_node(idx, &info.device_id, &info.name, &addr)?;
             Ok(())
         })?;
+        remember(node_id, &info);
 
         let vols: Vec<RemoteVolume> = c
             .list_volumes(v1::ListVolumesRequest {})

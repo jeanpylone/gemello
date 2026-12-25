@@ -62,11 +62,26 @@ struct NodeView {
     #[serde(flatten)]
     node: sync::NodeRecord,
     activity: Option<NodeActivity>,
+    /// Version and kind of the agent, as of its last sync.
+    agent: Option<client::AgentInfo>,
+    /// Outcome of the last update sent to it.
+    update: Option<UpdateOutcome>,
 }
+
+#[derive(Clone, Serialize)]
+pub struct UpdateOutcome {
+    pub at: i64,
+    pub ok: bool,
+    /// The version sent, or why not.
+    pub message: String,
+}
+
+static UPDATES: Mutex<Option<HashMap<i64, UpdateOutcome>>> = Mutex::new(None);
 
 #[derive(Serialize)]
 struct NodesView {
     hub_device_id: String,
+    hub_version: &'static str,
     nodes: Vec<NodeView>,
     /// Agents announced on the local network and not paired yet.
     discovered: Vec<DiscoveredView>,
@@ -104,13 +119,24 @@ pub async fn list(State(s): State<AppState>) -> Response {
                 })
                 .collect(),
             hub_device_id: hub,
-            nodes: nodes
-                .into_iter()
-                .map(|n| NodeView {
-                    activity: activity.get(&n.id).cloned(),
-                    node: n,
-                })
-                .collect(),
+            hub_version: gemello_core::VERSION,
+            nodes: {
+                let agents = client::agents();
+                let updates = UPDATES
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone()
+                    .unwrap_or_default();
+                nodes
+                    .into_iter()
+                    .map(|n| NodeView {
+                        activity: activity.get(&n.id).cloned(),
+                        agent: agents.get(&n.id).cloned(),
+                        update: updates.get(&n.id).cloned(),
+                        node: n,
+                    })
+                    .collect()
+            },
         })
         .into_response(),
         Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e).into_response(),
@@ -156,10 +182,42 @@ pub async fn action(
     let kind = match action.as_str() {
         "sync" => "syncing",
         "scan" => "scanning",
+        "update" => "updating",
         _ => return StatusCode::NOT_FOUND.into_response(),
     };
     if s.nodes.busy(id) {
         return (StatusCode::CONFLICT, "this node is already busy").into_response();
+    }
+    if kind == "updating" {
+        s.nodes.set(id, kind, String::new());
+        tokio::spawn(async move {
+            let r = client::push_update(&s.index_path, id, &client::update_sources()).await;
+            let outcome = match r {
+                Ok(v) => {
+                    tracing::info!("node {id}: update {v} sent");
+                    UpdateOutcome {
+                        at: now_secs(),
+                        ok: true,
+                        message: v,
+                    }
+                }
+                Err(e) => {
+                    tracing::warn!("node {id}: update: {e:#}");
+                    UpdateOutcome {
+                        at: now_secs(),
+                        ok: false,
+                        message: format!("{e:#}"),
+                    }
+                }
+            };
+            UPDATES
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .get_or_insert_default()
+                .insert(id, outcome);
+            s.nodes.clear(id);
+        });
+        return StatusCode::ACCEPTED.into_response();
     }
     start(s, id, kind, Vec::new());
     StatusCode::ACCEPTED.into_response()

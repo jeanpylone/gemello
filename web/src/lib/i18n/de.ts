@@ -337,6 +337,16 @@ const messages: Messages = {
 	'nodes.files': { one: '<strong>{n}</strong> Datei', other: '<strong>{n}</strong> Dateien' },
 	'nodes.state.syncing': 'synchronisiert',
 	'nodes.state.scanning': 'scannt',
+	'nodes.state.updating': 'sendet Update',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': 'Agent aktualisieren',
+	'nodes.update_sent':
+		'Update {v} gesendet: Der Agent startet damit neu und kehrt bei einem Fehler zu seiner vorherigen Version zurück.',
+	'nodes.update_failed': 'Update nicht gesendet: {msg}',
+	'nodes.update_by_hand':
+		'Älter als dieser Hub ({hub}) und zu alt, um von hier aus aktualisiert zu werden: einmal manuell aktualisieren.',
+	'nodes.update_unsupervised':
+		'Älter als dieser Hub ({hub}). Wird nicht von gemello daemon ausgeführt und daher manuell aktualisiert.',
 	'nodes.last_sync': 'letzte Synchronisierung {ago}',
 	'nodes.none': 'Noch kein Knoten.',
 

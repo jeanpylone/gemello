@@ -10,6 +10,7 @@ rust-version.workspace = true
 [dependencies]
 gemello-core.workspace = true
 gemello-proto.workspace = true
+gemello-supervisor.workspace = true
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -375,6 +375,16 @@ const messages: Messages = {
 	},
 	'nodes.state.syncing': 'sincronizando',
 	'nodes.state.scanning': 'analisando',
+	'nodes.state.updating': 'enviando a atualização',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': 'Atualizar o agente',
+	'nodes.update_sent':
+		'Atualização {v} enviada: o agente reinicia com ela e volta à versão anterior se falhar.',
+	'nodes.update_failed': 'Atualização não enviada: {msg}',
+	'nodes.update_by_hand':
+		'Mais antigo que este hub ({hub}) e antigo demais para ser atualizado daqui: atualize-o manualmente uma vez.',
+	'nodes.update_unsupervised':
+		'Mais antigo que este hub ({hub}). Não é executado pelo gemello daemon, então é atualizado manualmente.',
 	'nodes.last_sync': 'última sincronização {ago}',
 	'nodes.none': 'Nenhum nó ainda.',
 

@@ -332,6 +332,16 @@ const messages: Messages = {
 	'nodes.files': { one: '<strong>{n}</strong>টি ফাইল', other: '<strong>{n}</strong>টি ফাইল' },
 	'nodes.state.syncing': 'সিঙ্ক হচ্ছে',
 	'nodes.state.scanning': 'স্ক্যান হচ্ছে',
+	'nodes.state.updating': 'আপডেট পাঠানো হচ্ছে',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': 'এজেন্ট আপডেট করুন',
+	'nodes.update_sent':
+		'আপডেট {v} পাঠানো হয়েছে: এজেন্ট এটি নিয়ে আবার চালু হবে, আর ব্যর্থ হলে আগের সংস্করণে ফিরে যাবে।',
+	'nodes.update_failed': 'আপডেট পাঠানো যায়নি: {msg}',
+	'nodes.update_by_hand':
+		'এই হাবের ({hub}) চেয়ে পুরোনো এবং এখান থেকে আপডেট করার পক্ষে খুব পুরোনো: একবার হাতে আপডেট করুন।',
+	'nodes.update_unsupervised':
+		'এই হাবের ({hub}) চেয়ে পুরোনো। এটি gemello daemon দিয়ে চলে না, তাই হাতে আপডেট করতে হয়।',
 	'nodes.last_sync': 'শেষ সিঙ্ক {ago}',
 	'nodes.none': 'এখনও কোনো নোড নেই।',
 

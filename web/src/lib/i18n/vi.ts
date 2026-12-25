@@ -298,6 +298,16 @@ const messages: Messages = {
 	'nodes.files': { other: '<strong>{n}</strong> tệp' },
 	'nodes.state.syncing': 'đang đồng bộ',
 	'nodes.state.scanning': 'đang quét',
+	'nodes.state.updating': 'đang gửi bản cập nhật',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': 'Cập nhật agent',
+	'nodes.update_sent':
+		'Đã gửi bản cập nhật {v}: agent khởi động lại với bản này, và quay về phiên bản trước nếu thất bại.',
+	'nodes.update_failed': 'Chưa gửi được bản cập nhật: {msg}',
+	'nodes.update_by_hand':
+		'Cũ hơn hub này ({hub}) và quá cũ để cập nhật từ đây: hãy cập nhật thủ công một lần.',
+	'nodes.update_unsupervised':
+		'Cũ hơn hub này ({hub}). Không chạy bằng gemello daemon nên được cập nhật thủ công.',
 	'nodes.last_sync': 'đồng bộ lần cuối {ago}',
 	'nodes.none': 'Chưa có nút nào.',
 

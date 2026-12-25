@@ -522,11 +522,27 @@ export type NodeView = {
 	volumes: number;
 	files: number;
 	bytes: number;
-	activity: { state: 'syncing' | 'scanning'; since: number; detail: string } | null;
+	activity: { state: 'syncing' | 'scanning' | 'updating'; since: number; detail: string } | null;
+	/** As of its last sync (unknown until then). */
+	agent: {
+		version: string;
+		os: string;
+		arch: string;
+		/** Empty before 0.1.12: cannot be updated from the hub. */
+		target: string;
+		supervised: boolean;
+	} | null;
+	/** Last update sent: the version, or why not. */
+	update: { at: number; ok: boolean; message: string } | null;
 };
 
 export type Discovered = { name: string; device_id: string; addr: string; version: string };
-export type NodesView = { hub_device_id: string; nodes: NodeView[]; discovered: Discovered[] };
+export type NodesView = {
+	hub_device_id: string;
+	hub_version: string;
+	nodes: NodeView[];
+	discovered: Discovered[];
+};
 
 export type JobView = {
 	kind: JobKind;
@@ -742,7 +758,8 @@ export const api = {
 			name: string;
 			device_id: string;
 		},
-	nodeAction: (id: number, action: 'sync' | 'scan') => post(`/api/nodes/${id}/${action}`),
+	nodeAction: (id: number, action: 'sync' | 'scan' | 'update') =>
+		post(`/api/nodes/${id}/${action}`),
 	removeNode: (id: number) => send('DELETE', `/api/nodes/${id}`),
 	folders: () => get<FoldersView>('/api/folders'),
 	addFolder: async (path: string) => {

@@ -61,7 +61,15 @@
 	}
 	const codeOk = (c: string | undefined) => (c ?? '').replace(/[^a-z0-9]/gi, '').length >= 16;
 
-	async function act(id: number, action: 'sync' | 'scan') {
+	/** `a` older than `b` (x.y.z). */
+	function older(a: string, b: string): boolean {
+		const p = (v: string) => v.split(/[.-]/).map((x) => parseInt(x, 10) || 0);
+		const [x, y] = [p(a), p(b)];
+		for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) < (y[i] ?? 0);
+		return false;
+	}
+
+	async function act(id: number, action: 'sync' | 'scan' | 'update') {
 		try {
 			await api.nodeAction(id, action);
 			await refresh();
@@ -194,6 +202,27 @@
 					</span>
 				</div>
 				{#if n.last_error && !n.activity}<p class="error small">⚠ {n.last_error}</p>{/if}
+				{#if n.agent && view}
+					<div class="version hint">
+						<span>{t('nodes.agent_version', { v: n.agent.version })}</span>
+						{#if older(n.agent.version, view.hub_version) && n.agent.target && n.agent.supervised}
+							<button disabled={!!n.activity} onclick={() => act(n.id, 'update')}
+								>{t('nodes.update')}</button
+							>
+						{:else if older(n.agent.version, view.hub_version) && !n.agent.target}
+							<span>{t('nodes.update_by_hand', { hub: view.hub_version })}</span>
+						{:else if older(n.agent.version, view.hub_version)}
+							<span>{t('nodes.update_unsupervised', { hub: view.hub_version })}</span>
+						{/if}
+					</div>
+				{/if}
+				{#if n.update && !n.activity}
+					{#if n.update.ok}
+						<p class="ok small">✓ {t('nodes.update_sent', { v: n.update.message })}</p>
+					{:else}
+						<p class="error small">⚠ {t('nodes.update_failed', { msg: n.update.message })}</p>
+					{/if}
+				{/if}
 			</article>
 		{/each}
 	</div>
@@ -345,5 +374,15 @@
 		.cols {
 			grid-template-columns: 1fr;
 		}
+	}
+	.version {
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: 0.5rem;
+	}
+	.ok {
+		color: var(--ok, #1a7f37);
 	}
 </style>

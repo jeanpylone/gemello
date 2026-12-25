@@ -460,6 +460,15 @@ const messages: Messages = {
 	},
 	'nodes.state.syncing': 'جارٍ المزامنة',
 	'nodes.state.scanning': 'جارٍ الفحص',
+	'nodes.state.updating': 'جارٍ إرسال التحديث',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': 'تحديث الوكيل',
+	'nodes.update_sent': 'أُرسل التحديث {v}: يُعاد تشغيل الوكيل به، ويعود إلى إصداره السابق إذا فشل.',
+	'nodes.update_failed': 'لم يُرسَل التحديث: {msg}',
+	'nodes.update_by_hand':
+		'أقدم من هذا المركز ({hub}) وأقدم من أن يُحدَّث من هنا: حدِّثه يدويًا مرة واحدة.',
+	'nodes.update_unsupervised':
+		'أقدم من هذا المركز ({hub}). لا يشغّله gemello daemon، لذا يُحدَّث يدويًا.',
 	'nodes.last_sync': 'آخر مزامنة {ago}',
 	'nodes.none': 'لا توجد عقدة بعد.',
 

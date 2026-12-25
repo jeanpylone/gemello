@@ -380,6 +380,16 @@ const messages: Messages = {
 		other: '<strong>{n}</strong> fichiers'
 	},
 	'nodes.state.syncing': 'synchronisation',
+	'nodes.state.updating': 'envoi de la mise à jour',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': 'Mettre à jour l’agent',
+	'nodes.update_sent':
+		'Mise à jour {v} envoyée : l’agent redémarre avec elle, et revient à sa version précédente en cas d’échec.',
+	'nodes.update_failed': 'Mise à jour non envoyée : {msg}',
+	'nodes.update_by_hand':
+		'Plus ancien que ce hub ({hub}) et trop ancien pour être mis à jour d’ici : mettez-le à jour à la main une fois.',
+	'nodes.update_unsupervised':
+		'Plus ancien que ce hub ({hub}). Il n’est pas lancé par gemello daemon : il se met à jour à la main.',
 	'nodes.state.scanning': 'analyse',
 	'nodes.last_sync': 'dernière synchro {ago}',
 	'nodes.none': 'Aucun nœud pour l’instant.',

@@ -329,6 +329,16 @@ const messages: Messages = {
 	'nodes.files': { one: '<strong>{n}</strong> फ़ाइल', other: '<strong>{n}</strong> फ़ाइलें' },
 	'nodes.state.syncing': 'सिंक हो रहा है',
 	'nodes.state.scanning': 'स्कैन हो रहा है',
+	'nodes.state.updating': 'अपडेट भेजा जा रहा है',
+	'nodes.agent_version': 'Gemello {v}',
+	'nodes.update': 'एजेंट अपडेट करें',
+	'nodes.update_sent':
+		'अपडेट {v} भेजा गया: एजेंट इसके साथ फिर से शुरू होगा, और विफल होने पर पिछले संस्करण पर लौट जाएगा।',
+	'nodes.update_failed': 'अपडेट नहीं भेजा गया: {msg}',
+	'nodes.update_by_hand':
+		'इस हब ({hub}) से पुराना और यहाँ से अपडेट होने के लिए बहुत पुराना: इसे एक बार हाथ से अपडेट करें।',
+	'nodes.update_unsupervised':
+		'इस हब ({hub}) से पुराना। यह gemello daemon से नहीं चलता, इसलिए इसे हाथ से अपडेट किया जाता है।',
 	'nodes.last_sync': 'पिछला सिंक {ago}',
 	'nodes.none': 'अभी कोई नोड नहीं।',
 
