@@ -464,7 +464,7 @@ mod tests {
         // Unplugged (no such disk mounted): forgotten with its files.
         idx.conn
             .execute(
-                "UPDATE volumes SET fs_uuid = 'unplugged' WHERE id = ?1",
+                "UPDATE volumes SET fs_uuid = 'unplugged', mount_hint = '/nowhere/unplugged' WHERE id = ?1",
                 [vol],
             )
             .unwrap();
