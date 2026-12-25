@@ -995,6 +995,17 @@ const messages: Messages = {
 	'sources.explore': 'Explorar',
 	'sources.settings': 'Ajustes de este disco',
 	'sources.none': 'Aún no hay ningún disco indexado: añade un disco o una carpeta abajo.',
-	'sources.add': 'Añadir un disco o una carpeta de este ordenador'
+	'sources.add': 'Añadir un disco o una carpeta de este ordenador',
+	'local.ignored': {
+		one: '{n} archivo excluido ({size})',
+		many: '{n} de archivos excluidos ({size})',
+		other: '{n} archivos excluidos ({size})'
+	},
+	'local.ignored_none': 'ningún archivo excluido',
+	'local.ignored_detail':
+		'demasiado pequeños: {small} ({small_size}) · por nombre: {named} ({named_size})',
+	'local.ignored_total': 'En total:',
+	'local.moved': 'El archivo más pequeño y los nombres ignorados ahora se ajustan en',
+	'sources.min': 'tamaño mínimo {size}'
 };
 export default messages;

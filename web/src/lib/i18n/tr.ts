@@ -898,6 +898,12 @@ const messages: Messages = {
 	'sources.explore': 'Keşfet',
 	'sources.settings': 'Bu diskin ayarları',
 	'sources.none': 'Henüz dizinlenmiş disk yok: aşağıdan bir disk veya klasör ekleyin.',
-	'sources.add': 'Bu bilgisayardan bir disk veya klasör ekle'
+	'sources.add': 'Bu bilgisayardan bir disk veya klasör ekle',
+	'local.ignored': { one: '{n} dosya dışarıda ({size})', other: '{n} dosya dışarıda ({size})' },
+	'local.ignored_none': 'dışarıda bırakılan dosya yok',
+	'local.ignored_detail': 'çok küçük: {small} ({small_size}) · ada göre: {named} ({named_size})',
+	'local.ignored_total': 'Toplam:',
+	'local.moved': 'En küçük dosya ve yok sayılan adlar artık şu sayfada ayarlanır:',
+	'sources.min': 'en küçük boyut {size}'
 };
 export default messages;

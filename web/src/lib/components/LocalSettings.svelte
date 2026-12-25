@@ -5,6 +5,10 @@
 	import { bytes } from '#lib/format.ts';
 	import { t, type Key } from '#lib/i18n.svelte.ts';
 	import FolderPicker from '#lib/components/FolderPicker.svelte';
+	import { files, ignoredIn, size } from '#lib/ignored.ts';
+	import type { IgnoredCount } from '#lib/api.ts';
+
+	let { onchange }: { onchange?: () => void } = $props();
 
 	type Kind = Scope['kind'];
 	const KINDS: Kind[] = ['global', 'node', 'volume', 'dir'];
@@ -25,7 +29,26 @@
 	let saving = $state(false);
 
 	async function load() {
+		const was = view?.applying;
 		view = await api.locals();
+		if (was && !view.applying) onchange?.();
+	}
+	/** Opens the form on a place (from a disk of Sources). */
+	export function choose(s: Scope, label: string) {
+		edit(s, label);
+		document.getElementById('local')?.scrollIntoView({ behavior: 'smooth' });
+	}
+	function left(c: IgnoredCount): string {
+		if (!files(c)) return t('local.ignored_none');
+		return t('local.ignored', { n: files(c), size: bytes(size(c)) });
+	}
+	function detail(c: IgnoredCount): string {
+		return t('local.ignored_detail', {
+			small: t('common.files', { n: c.small_files }),
+			small_size: bytes(c.small_bytes),
+			named: t('common.files', { n: c.named_files }),
+			named_size: bytes(c.named_bytes)
+		});
 	}
 	// From Explore: settings of a disk or a folder.
 	{
@@ -129,6 +152,15 @@
 	<h2>{t('local.title')}</h2>
 	<p class="sub">{t('local.intro')}</p>
 	{#if view?.applying}<p class="applying">{t('local.applying')}</p>{/if}
+	{#if view}
+		<p class="total" title={detail(ignoredIn(view, { kind: 'global' }))}>
+			{t('local.ignored_total')}
+			<b>{left(ignoredIn(view, { kind: 'global' }))}</b>
+			{#if files(ignoredIn(view, { kind: 'global' }))}
+				<span class="muted">· {detail(ignoredIn(view, { kind: 'global' }))}</span>
+			{/if}
+		</p>
+	{/if}
 	<div class="card">
 		{#each view?.scopes ?? [] as s (JSON.stringify(s.scope))}
 			<div class="row">
@@ -136,6 +168,9 @@
 				<span class="what">
 					{#if s.label}<code>{s.label}</code>{/if}
 					<small>{summary(s.local)}</small>
+					{#if view}<small class="muted" title={detail(ignoredIn(view, s.scope))}
+							>{left(ignoredIn(view, s.scope))}</small
+						>{/if}
 				</span>
 				<button class="link" onclick={() => edit(s.scope, s.label)}>{t('local.edit')}</button>
 			</div>
@@ -198,7 +233,7 @@
 
 <style>
 	section {
-		margin-bottom: 28px;
+		margin: 28px 0;
 	}
 	h2 {
 		font-size: 15px;
@@ -207,6 +242,10 @@
 	.sub,
 	.muted {
 		color: var(--muted);
+	}
+	.total {
+		font-size: 13.5px;
+		margin: 0 0 10px;
 	}
 	.applying {
 		color: var(--accent);

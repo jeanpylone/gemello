@@ -820,6 +820,13 @@ const messages: Messages = {
 	'sources.settings': 'このディスクの設定',
 	'sources.none':
 		'インデックス済みのディスクはまだありません。下でディスクまたはフォルダーを追加してください。',
-	'sources.add': 'このコンピューターのディスクまたはフォルダーを追加'
+	'sources.add': 'このコンピューターのディスクまたはフォルダーを追加',
+	'local.ignored': { other: '除外されたファイル {n} 個（{size}）' },
+	'local.ignored_none': '除外されたファイルはありません',
+	'local.ignored_detail':
+		'小さすぎる：{small} （{small_size}） · 名前による：{named} （{named_size}）',
+	'local.ignored_total': '合計：',
+	'local.moved': '最小ファイルサイズと無視する名前は、現在こちらで設定します：',
+	'sources.min': '最小サイズ {size}'
 };
 export default messages;

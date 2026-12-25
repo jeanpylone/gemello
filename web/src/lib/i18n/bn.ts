@@ -882,6 +882,12 @@ const messages: Messages = {
 	'sources.explore': 'ঘুরে দেখুন',
 	'sources.settings': 'এই ডিস্কের সেটিংস',
 	'sources.none': 'এখনো কোনো ডিস্ক ইনডেক্স হয়নি: নিচে একটি ডিস্ক বা ফোল্ডার যোগ করুন।',
-	'sources.add': 'এই কম্পিউটারের একটি ডিস্ক বা ফোল্ডার যোগ করুন'
+	'sources.add': 'এই কম্পিউটারের একটি ডিস্ক বা ফোল্ডার যোগ করুন',
+	'local.ignored': { one: '{n}টি ফাইল বাদ ({size})', other: '{n}টি ফাইল বাদ ({size})' },
+	'local.ignored_none': 'কোনো ফাইল বাদ নেই',
+	'local.ignored_detail': 'খুব ছোট: {small} ({small_size}) · নাম অনুযায়ী: {named} ({named_size})',
+	'local.ignored_total': 'মোট:',
+	'local.moved': 'সবচেয়ে ছোট ফাইল ও উপেক্ষিত নাম এখন সেট করা হয় এই পাতায়:',
+	'sources.min': 'ন্যূনতম আকার {size}'
 };
 export default messages;

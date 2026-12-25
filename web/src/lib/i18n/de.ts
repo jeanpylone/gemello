@@ -913,6 +913,15 @@ const messages: Messages = {
 	'sources.settings': 'Einstellungen dieses Laufwerks',
 	'sources.none':
 		'Noch kein Laufwerk indexiert: Fügen Sie unten ein Laufwerk oder einen Ordner hinzu.',
-	'sources.add': 'Laufwerk oder Ordner dieses Computers hinzufügen'
+	'sources.add': 'Laufwerk oder Ordner dieses Computers hinzufügen',
+	'local.ignored': {
+		one: '{n} Datei ausgelassen ({size})',
+		other: '{n} Dateien ausgelassen ({size})'
+	},
+	'local.ignored_none': 'keine Datei ausgelassen',
+	'local.ignored_detail': 'zu klein: {small} ({small_size}) · nach Name: {named} ({named_size})',
+	'local.ignored_total': 'Insgesamt:',
+	'local.moved': 'Kleinste Datei und ignorierte Namen werden jetzt festgelegt unter',
+	'sources.min': 'Mindestgröße {size}'
 };
 export default messages;

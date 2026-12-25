@@ -1004,6 +1004,17 @@ const messages: Messages = {
 	'sources.explore': 'Esplora',
 	'sources.settings': 'Impostazioni di questo disco',
 	'sources.none': 'Ancora nessun disco indicizzato: aggiungi un disco o una cartella qui sotto.',
-	'sources.add': 'Aggiungi un disco o una cartella di questo computer'
+	'sources.add': 'Aggiungi un disco o una cartella di questo computer',
+	'local.ignored': {
+		one: '{n} file escluso ({size})',
+		many: '{n} di file esclusi ({size})',
+		other: '{n} file esclusi ({size})'
+	},
+	'local.ignored_none': 'nessun file escluso',
+	'local.ignored_detail':
+		'troppo piccoli: {small} ({small_size}) · per nome: {named} ({named_size})',
+	'local.ignored_total': 'In tutto:',
+	'local.moved': 'Il file più piccolo e i nomi ignorati ora si impostano in',
+	'sources.min': 'dimensione minima {size}'
 };
 export default messages;

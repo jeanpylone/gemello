@@ -1064,6 +1064,18 @@ const messages: Messages = {
 	'sources.explore': 'Обзор файлов',
 	'sources.settings': 'Настройки этого диска',
 	'sources.none': 'Пока нет проиндексированных дисков: добавьте диск или папку ниже.',
-	'sources.add': 'Добавить диск или папку этого компьютера'
+	'sources.add': 'Добавить диск или папку этого компьютера',
+	'local.ignored': {
+		one: '{n} файл исключён ({size})',
+		few: '{n} файла исключены ({size})',
+		many: '{n} файлов исключено ({size})',
+		other: '{n} файла исключено ({size})'
+	},
+	'local.ignored_none': 'ни один файл не исключён',
+	'local.ignored_detail':
+		'слишком маленькие: {small} ({small_size}) · по имени: {named} ({named_size})',
+	'local.ignored_total': 'Всего:',
+	'local.moved': 'Минимальный размер файла и игнорируемые имена теперь задаются в разделе',
+	'sources.min': 'минимальный размер {size}'
 };
 export default messages;

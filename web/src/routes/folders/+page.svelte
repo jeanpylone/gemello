@@ -9,12 +9,16 @@
 		type Exclusions,
 		type Folder,
 		type FoldersView,
+		type LocalsView,
+		type Scope,
 		type Volume
 	} from '#lib/api.ts';
 	import { ago, bytes, count, percent } from '#lib/format.ts';
 	import { t, th } from '#lib/i18n.svelte.ts';
 	import PathLabel from '#lib/components/PathLabel.svelte';
 	import FolderTree from '#lib/components/FolderTree.svelte';
+	import LocalSettings from '#lib/components/LocalSettings.svelte';
+	import { files, ignoredIn, minSizeOf, size } from '#lib/ignored.ts';
 
 	let view = $state<FoldersView | null>(null);
 	let disks = $state<Disk[] | null>(null);
@@ -28,6 +32,11 @@
 	let version = $state(0);
 	let excl = $state<Exclusions | null>(null);
 	let suggestions = $state<ExclusionSuggestion[] | null>(null);
+	let locals = $state<LocalsView | null>(null);
+	let settingsForm = $state<{ choose: (s: Scope, label: string) => void } | null>(null);
+	async function refreshLocals() {
+		locals = await api.locals().catch(() => null);
+	}
 	/** Every indexed disk, local or on a node. */
 	let volumes = $state<Volume[] | null>(null);
 	async function refreshVolumes() {
@@ -90,6 +99,7 @@
 		refreshExclusions();
 		refreshSuggestions();
 		refreshVolumes();
+		refreshLocals();
 	});
 
 	// Faster while something happens.
@@ -340,11 +350,22 @@
 							>
 						{/if}
 						{#if !v.online && v.last_seen}· {t('sources.seen', { when: ago(v.last_seen) })}{/if}
+						{#if locals}
+							{#if minSizeOf(locals, v.id)}
+								· {t('sources.min', { size: bytes(minSizeOf(locals, v.id)) })}
+							{/if}
+							{#if files(ignoredIn(locals, { kind: 'volume', id: v.id }))}
+								· {t('local.ignored', {
+									n: files(ignoredIn(locals, { kind: 'volume', id: v.id })),
+									size: bytes(size(ignoredIn(locals, { kind: 'volume', id: v.id })))
+								})}
+							{/if}
+						{/if}
 					</span>
 				</div>
 				<a class="button" href="/tree">{t('sources.explore')}</a>
-				<a class="button" href="/rules?{q({ scope: 'volume', id: v.id })}#local"
-					>{t('sources.settings')}</a
+				<button onclick={() => settingsForm?.choose({ kind: 'volume', id: v.id }, volName(v))}
+					>{t('sources.settings')}</button
 				>
 			</div>
 		{/each}
@@ -352,6 +373,14 @@
 {:else}
 	{#if volumes}<p class="hint">{t('sources.none')}</p>{/if}
 {/each}
+
+<LocalSettings
+	bind:this={settingsForm}
+	onchange={() => {
+		refreshLocals();
+		refreshVolumes();
+	}}
+/>
 
 <h2 class="section">{t('sources.add')}</h2>
 <p class="hint lead">{t('folders.disks_intro')}</p>

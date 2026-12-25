@@ -806,6 +806,12 @@ const messages: Messages = {
 	'sources.explore': '탐색',
 	'sources.settings': '이 디스크의 설정',
 	'sources.none': '아직 인덱싱된 디스크가 없습니다: 아래에서 디스크나 폴더를 추가하세요.',
-	'sources.add': '이 컴퓨터의 디스크 또는 폴더 추가'
+	'sources.add': '이 컴퓨터의 디스크 또는 폴더 추가',
+	'local.ignored': { other: '제외된 파일 {n}개({size})' },
+	'local.ignored_none': '제외된 파일 없음',
+	'local.ignored_detail': '너무 작음: {small} ({small_size}) · 이름으로: {named} ({named_size})',
+	'local.ignored_total': '전체:',
+	'local.moved': '최소 파일 크기와 무시할 이름은 이제 여기에서 설정합니다:',
+	'sources.min': '최소 크기 {size}'
 };
 export default messages;

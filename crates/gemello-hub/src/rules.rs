@@ -222,6 +222,10 @@ pub struct LocalsView {
     scopes: Vec<LocalView>,
     nodes: Vec<(i64, String)>,
     volumes: Vec<(i64, String)>,
+    /// The machine of each disk.
+    volume_nodes: Vec<(i64, i64)>,
+    /// Files left out, as counted by the last analysis.
+    ignored: gemello_core::settings::IgnoredStats,
     /// An analysis is applying the last change.
     applying: bool,
 }
@@ -285,6 +289,8 @@ pub async fn locals(State(s): State<AppState>) -> Response {
             scopes,
             nodes,
             volumes,
+            volume_nodes: vols.iter().map(|v| (v.id, v.node_id)).collect(),
+            ignored: settings::ignored_stats(idx)?,
             applying: APPLYING.load(std::sync::atomic::Ordering::Relaxed),
         })
     })

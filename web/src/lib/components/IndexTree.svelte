@@ -160,7 +160,7 @@
 							onkeydown={(e) => e.key === 'Escape' && (menu = false)}
 						>
 							{#if kind === 'volume'}
-								<a role="menuitem" href="/rules?{q({ scope: 'volume', id: volume! })}#local"
+								<a role="menuitem" href="/folders?{q({ scope: 'volume', id: volume! })}#local"
 									>{t('explore.settings_disk')}</a
 								>
 							{:else}
@@ -177,7 +177,7 @@
 								>
 								<a
 									role="menuitem"
-									href="/rules?{q({ scope: 'dir', id: node!, path: path ?? name })}#local"
+									href="/folders?{q({ scope: 'dir', id: node!, path: path ?? name })}#local"
 									>{t('explore.settings_dir')}</a
 								>
 								{#if path}

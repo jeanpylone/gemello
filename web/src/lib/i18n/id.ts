@@ -821,6 +821,13 @@ const messages: Messages = {
 	'sources.explore': 'Jelajahi',
 	'sources.settings': 'Pengaturan disk ini',
 	'sources.none': 'Belum ada disk yang diindeks: tambahkan disk atau folder di bawah.',
-	'sources.add': 'Tambahkan disk atau folder dari komputer ini'
+	'sources.add': 'Tambahkan disk atau folder dari komputer ini',
+	'local.ignored': { other: '{n} file dikecualikan ({size})' },
+	'local.ignored_none': 'tidak ada file yang dikecualikan',
+	'local.ignored_detail':
+		'terlalu kecil: {small} ({small_size}) · menurut nama: {named} ({named_size})',
+	'local.ignored_total': 'Total:',
+	'local.moved': 'File terkecil dan nama yang diabaikan sekarang diatur di',
+	'sources.min': 'ukuran minimum {size}'
 };
 export default messages;

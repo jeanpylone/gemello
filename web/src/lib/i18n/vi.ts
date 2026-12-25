@@ -813,6 +813,12 @@ const messages: Messages = {
 	'sources.explore': 'Khám phá',
 	'sources.settings': 'Cài đặt của ổ đĩa này',
 	'sources.none': 'Chưa có ổ đĩa nào được lập chỉ mục: hãy thêm ổ đĩa hoặc thư mục bên dưới.',
-	'sources.add': 'Thêm ổ đĩa hoặc thư mục của máy tính này'
+	'sources.add': 'Thêm ổ đĩa hoặc thư mục của máy tính này',
+	'local.ignored': { other: 'đã loại {n} tệp ({size})' },
+	'local.ignored_none': 'không loại tệp nào',
+	'local.ignored_detail': 'quá nhỏ: {small} ({small_size}) · theo tên: {named} ({named_size})',
+	'local.ignored_total': 'Tổng cộng:',
+	'local.moved': 'Tệp nhỏ nhất và tên bị bỏ qua giờ được đặt trong',
+	'sources.min': 'kích thước tối thiểu {size}'
 };
 export default messages;

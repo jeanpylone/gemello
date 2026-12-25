@@ -850,9 +850,11 @@ fn apply_settings(
     dir_volume: &[i64],
     dir_was_ignored: &[bool],
 ) -> Result<(), IndexError> {
+    use crate::settings::{IGNORED_STATS, IgnoredStats};
     let resolver = crate::settings::Resolver::load(index)?;
     if resolver.is_default() {
         conn.execute("UPDATE entries SET ignored = 0 WHERE ignored = 1", [])?;
+        crate::settings::set(index, IGNORED_STATS, &IgnoredStats::default())?;
         return Ok(());
     }
     let nodes: HashMap<i64, i64> = index
@@ -864,6 +866,10 @@ fn apply_settings(
     // no local settings of their own).
     let mut table: Vec<crate::settings::Effective> = Vec::new();
     let mut eff: Vec<usize> = vec![0; dirs.len()];
+    // The closest folder above (or at) each folder with settings of its own,
+    // and the one above that: ignored files are counted for all of them.
+    let mut scope: Vec<Option<usize>> = vec![None; dirs.len()];
+    let mut scope_up: HashMap<usize, Option<usize>> = HashMap::new();
     for &i in order {
         let base = match dirs[i].parent {
             Some(p) => eff[p],
@@ -873,12 +879,18 @@ fn apply_settings(
                 table.len() - 1
             }
         };
+        let above = dirs[i].parent.and_then(|p| scope[p]);
         eff[i] = match resolver.dir(&table[base], dirs[i].id) {
             Some(e) => {
                 table.push(e);
+                scope[i] = Some(i);
+                scope_up.insert(i, above);
                 table.len() - 1
             }
-            None => base,
+            None => {
+                scope[i] = above;
+                base
+            }
         };
         for &c in &children[i] {
             dirs[c].ignored = dirs[i].ignored || table[eff[i]].ignores(&dirs[c].name);
@@ -892,26 +904,41 @@ fn apply_settings(
         .map(|(d, _)| (d.id, d.ignored))
         .collect();
     let idx_of: HashMap<i64, usize> = dirs.iter().enumerate().map(|(i, d)| (d.id, i)).collect();
+    let mut stats = IgnoredStats::default();
     {
         let mut stmt = conn.prepare(
-            "SELECT id, parent_id, name, size, ignored FROM entries WHERE kind IN (0, 2)",
+            "SELECT id, parent_id, name, size, ignored, kind FROM entries WHERE kind IN (0, 2)",
         )?;
         let mut rows = stmt.query([])?;
         while let Some(r) = rows.next()? {
-            let (id, parent, size, was): (i64, Option<i64>, i64, bool) =
-                (r.get(0)?, r.get(1)?, r.get(3)?, r.get(4)?);
+            let (id, parent, size, was, kind): (i64, Option<i64>, i64, bool, i64) =
+                (r.get(0)?, r.get(1)?, r.get(3)?, r.get(4)?, r.get(5)?);
             let Some(&p) = parent.and_then(|p| idx_of.get(&p)) else {
                 continue;
             };
             let e = &table[eff[p]];
-            let now = dirs[p].ignored
-                || (size as u64) < e.min_file_size
-                || (!e.ignore.is_empty() && e.ignores(&r.get::<_, Vec<u8>>(2)?));
+            let size = size.max(0) as u64;
+            let named =
+                dirs[p].ignored || (!e.ignore.is_empty() && e.ignores(&r.get::<_, Vec<u8>>(2)?));
+            let now = named || size < e.min_file_size;
+            if now && kind == 0 {
+                stats
+                    .volumes
+                    .entry(dir_volume[p])
+                    .or_default()
+                    .add(!named, size);
+                let mut at = scope[p];
+                while let Some(d) = at {
+                    stats.dirs.entry(dirs[d].id).or_default().add(!named, size);
+                    at = scope_up.get(&d).copied().flatten();
+                }
+            }
             if now != was {
                 changed.push((id, now));
             }
         }
     }
+    crate::settings::set(index, IGNORED_STATS, &stats)?;
     if !changed.is_empty() {
         let tx = conn.unchecked_transaction()?;
         {

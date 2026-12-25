@@ -876,6 +876,12 @@ const messages: Messages = {
 	'sources.explore': 'एक्सप्लोर',
 	'sources.settings': 'इस डिस्क की सेटिंग्स',
 	'sources.none': 'अभी तक कोई डिस्क इंडेक्स नहीं हुई: नीचे कोई डिस्क या फ़ोल्डर जोड़ें।',
-	'sources.add': 'इस कंप्यूटर की कोई डिस्क या फ़ोल्डर जोड़ें'
+	'sources.add': 'इस कंप्यूटर की कोई डिस्क या फ़ोल्डर जोड़ें',
+	'local.ignored': { one: '{n} फ़ाइल बाहर ({size})', other: '{n} फ़ाइलें बाहर ({size})' },
+	'local.ignored_none': 'कोई फ़ाइल बाहर नहीं',
+	'local.ignored_detail': 'बहुत छोटी: {small} ({small_size}) · नाम से: {named} ({named_size})',
+	'local.ignored_total': 'कुल:',
+	'local.moved': 'सबसे छोटी फ़ाइल और अनदेखे नाम अब इस पेज पर सेट होते हैं:',
+	'sources.min': 'न्यूनतम आकार {size}'
 };
 export default messages;

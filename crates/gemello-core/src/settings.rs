@@ -168,6 +168,43 @@ pub fn set_local(index: &Index, scope: Scope, local: &Local) -> Result<(), Index
     Ok(())
 }
 
+/// Files left out by the settings somewhere (written by the analysis).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct IgnoredCount {
+    /// Under the minimum size.
+    pub small_files: u64,
+    pub small_bytes: u64,
+    /// By an ignored name (theirs or a folder's).
+    pub named_files: u64,
+    pub named_bytes: u64,
+}
+
+impl IgnoredCount {
+    pub fn add(&mut self, small: bool, size: u64) {
+        if small {
+            self.small_files += 1;
+            self.small_bytes += size;
+        } else {
+            self.named_files += 1;
+            self.named_bytes += size;
+        }
+    }
+}
+
+/// Ignored files by disk, and under each folder with settings of its own.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct IgnoredStats {
+    pub volumes: HashMap<i64, IgnoredCount>,
+    pub dirs: HashMap<i64, IgnoredCount>,
+}
+
+pub const IGNORED_STATS: &str = "ignored_stats";
+
+/// As counted by the last analysis.
+pub fn ignored_stats(index: &Index) -> Result<IgnoredStats, IndexError> {
+    Ok(get(index, IGNORED_STATS)?.unwrap_or_default())
+}
+
 /// Settings in effect somewhere: the closest minimum size, and every
 /// ignored pattern from the global scope down.
 #[derive(Debug, Clone, Default)]

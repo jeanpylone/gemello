@@ -1016,6 +1016,16 @@ const messages: Messages = {
 	'sources.settings': 'Réglages de ce disque',
 	'sources.none':
 		'Aucun disque indexé pour l’instant : ajoutez un disque ou un dossier ci-dessous.',
-	'sources.add': 'Ajouter un disque ou un dossier de cet ordinateur'
+	'sources.add': 'Ajouter un disque ou un dossier de cet ordinateur',
+	'local.ignored': {
+		one: '{n} fichier écarté ({size})',
+		many: '{n} de fichiers écartés ({size})',
+		other: '{n} fichiers écartés ({size})'
+	},
+	'local.ignored_none': 'aucun fichier écarté',
+	'local.ignored_detail': 'trop petits : {small} ({small_size}) · par nom : {named} ({named_size})',
+	'local.ignored_total': 'En tout :',
+	'local.moved': 'La taille minimale des fichiers et les noms ignorés se règlent maintenant dans',
+	'sources.min': 'taille minimale {size}'
 };
 export default messages;

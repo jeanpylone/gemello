@@ -434,7 +434,19 @@ export type LocalsView = {
 	scopes: { scope: Scope; label: string; local: Local }[];
 	nodes: [number, string][];
 	volumes: [number, string][];
+	volume_nodes: [number, number][];
+	ignored: {
+		volumes: Record<string, IgnoredCount>;
+		dirs: Record<string, IgnoredCount>;
+	};
 	applying: boolean;
+};
+
+export type IgnoredCount = {
+	small_files: number;
+	small_bytes: number;
+	named_files: number;
+	named_bytes: number;
 };
 
 export type PlanItem = {

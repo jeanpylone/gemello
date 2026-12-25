@@ -1205,6 +1205,19 @@ const messages: Messages = {
 	'sources.explore': 'استكشاف',
 	'sources.settings': 'إعدادات هذا القرص',
 	'sources.none': 'لا أقراص مفهرسة بعد: أضف قرصًا أو مجلدًا أدناه.',
-	'sources.add': 'إضافة قرص أو مجلد من هذا الحاسوب'
+	'sources.add': 'إضافة قرص أو مجلد من هذا الحاسوب',
+	'local.ignored': {
+		zero: 'لم يُستبعد أي ملف ({size})',
+		one: 'ملف واحد مستبعد ({size})',
+		two: 'ملفان مستبعدان ({size})',
+		few: '{n} ملفات مستبعدة ({size})',
+		many: '{n} ملفًا مستبعدًا ({size})',
+		other: '{n} ملف مستبعد ({size})'
+	},
+	'local.ignored_none': 'لم يُستبعد أي ملف',
+	'local.ignored_detail': 'صغيرة جدًا: {small} ({small_size}) · بالاسم: {named} ({named_size})',
+	'local.ignored_total': 'الإجمالي:',
+	'local.moved': 'يُضبط أصغر ملف والأسماء المتجاهَلة الآن في صفحة',
+	'sources.min': 'الحد الأدنى للحجم {size}'
 };
 export default messages;

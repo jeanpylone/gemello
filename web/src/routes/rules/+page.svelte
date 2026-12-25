@@ -12,7 +12,6 @@
 	import { toast } from '#lib/cart.svelte.ts';
 	import { t, type Key } from '#lib/i18n.svelte.ts';
 	import FolderPicker from '#lib/components/FolderPicker.svelte';
-	import LocalSettings from '#lib/components/LocalSettings.svelte';
 
 	type Folder = { entry_id: number; path: string };
 
@@ -178,7 +177,7 @@
 	</div>
 </section>
 
-<LocalSettings />
+<p class="moved">{t('local.moved')} <a href="/folders#local">{t('nav.sources')}</a></p>
 
 <style>
 	section {

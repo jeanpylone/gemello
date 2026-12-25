@@ -779,6 +779,12 @@ const messages: Messages = {
 	'sources.explore': '浏览',
 	'sources.settings': '此磁盘的设置',
 	'sources.none': '尚未索引任何磁盘：请在下方添加磁盘或文件夹。',
-	'sources.add': '添加本电脑上的磁盘或文件夹'
+	'sources.add': '添加本电脑上的磁盘或文件夹',
+	'local.ignored': { other: '已排除 {n} 个文件（{size}）' },
+	'local.ignored_none': '未排除任何文件',
+	'local.ignored_detail': '过小：{small} （{small_size}） · 按名称：{named} （{named_size}）',
+	'local.ignored_total': '总计：',
+	'local.moved': '最小文件和忽略的名称现在在此设置：',
+	'sources.min': '最小大小 {size}'
 };
 export default messages;

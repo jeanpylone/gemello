@@ -173,5 +173,11 @@ export default {
 	'local.saved': 'Saved: duplicates are being analysed again.',
 	'local.summary_min': 'files under {size} left out',
 	'local.summary_ignore': 'ignored: {names}',
-	'local.unit': 'Unit'
+	'local.unit': 'Unit',
+	'local.ignored': { one: '{n} file left out ({size})', other: '{n} files left out ({size})' },
+	'local.ignored_none': 'no file left out',
+	'local.ignored_detail': 'too small: {small} ({small_size}) · by name: {named} ({named_size})',
+	'local.ignored_total': 'In all:',
+	'local.moved': 'Minimum file size and ignored names are now set in',
+	'sources.min': 'minimum size {size}'
 };
