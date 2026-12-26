@@ -83,6 +83,8 @@ pub enum Which {
     Files,
     /// Similar pictures (asked for on their own: they are compared by eye).
     Photos,
+    /// Copies of contents deleted on purpose, found again.
+    Deleted,
 }
 
 /// The key of a group of similar pictures: its first picture.
@@ -136,6 +138,9 @@ pub struct Item {
     /// Pictures: resolution, size and how far each is from the best one.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub photos: Vec<SimilarPhoto>,
+    /// Contents deleted on purpose: when (seconds).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deleted: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -198,6 +203,45 @@ pub fn queue(
                     identical: false,
                     proposal,
                     photos: g.photos.clone(),
+                    deleted: None,
+                });
+            }
+        }
+    }
+
+    if o.which == Which::Deleted {
+        let found: Vec<(Vec<u8>, i64, i64, i64)> = index
+            .conn
+            .prepare(
+                "SELECT d.full_h, d.size, min(e.id), d.added FROM deleted d
+                 JOIN entries e ON e.full_h = d.full_h AND e.kind = 0
+                 GROUP BY d.full_h ORDER BY d.size DESC",
+            )?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+            .collect::<Result<_, _>>()?;
+        total += found.len();
+        for (h, size, entry, deleted) in found {
+            if items.len() >= o.limit || scanned >= MAX_SCANNED {
+                break;
+            }
+            let id = format!("deleted:{}", crate::util::hex(&h));
+            if !wanted(&id) {
+                continue;
+            }
+            scanned += 1;
+            let addition = Addition::Purge { entry };
+            let proposal = proposer.propose(index, &addition)?;
+            if proposal.added {
+                items.push(Item {
+                    id,
+                    kind: "deleted",
+                    addition,
+                    size: size.max(0) as u64,
+                    files: 1,
+                    identical: true,
+                    proposal,
+                    photos: Vec::new(),
+                    deleted: Some(deleted),
                 });
             }
         }
@@ -236,6 +280,7 @@ pub fn queue(
                     identical: g.kind == TwinKind::Identical,
                     proposal,
                     photos: Vec::new(),
+                    deleted: None,
                 });
             }
         }
@@ -276,6 +321,7 @@ pub fn queue(
                         identical: true,
                         proposal,
                         photos: Vec::new(),
+                        deleted: None,
                     });
                 }
             }

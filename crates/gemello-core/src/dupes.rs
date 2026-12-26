@@ -156,11 +156,22 @@ pub fn hash_candidates_with(
 ) -> Result<HashReport, IndexError> {
     let mut report = HashReport::default();
     let min_size = opts.min_size.max(1);
+    // Sizes of contents deleted on purpose or tagged: a file of that size is
+    // hashed even alone, so that it is recognised when it comes back.
+    let watched: HashSet<u64> = index
+        .conn
+        .prepare("SELECT size FROM deleted UNION SELECT size FROM content_tags")?
+        .query_map([], |r| r.get::<_, i64>(0))?
+        .map(|s| s.map(|s| s.max(0) as u64))
+        .collect::<Result<_, _>>()?;
     let sizes: Vec<(u64, u64)> = index
         .conn
         .prepare(
             "SELECT size, count(*) FROM entries WHERE kind = 0 AND size >= ?1
-             GROUP BY size HAVING count(*) > 1 ORDER BY size",
+             GROUP BY size
+             HAVING count(*) > 1
+                 OR size IN (SELECT size FROM deleted UNION SELECT size FROM content_tags)
+             ORDER BY size",
         )?
         .query_map([min_size as i64], |r| {
             Ok((r.get::<_, i64>(0)? as u64, r.get::<_, i64>(1)? as u64))
@@ -195,7 +206,7 @@ pub fn hash_candidates_with(
 
         // Stage 1: partial digests within size groups.
         progress.stage.store(1, Relaxed);
-        let groups = group_by(&cands, |c| Some(c.size));
+        let groups = group_by(&cands, |c| Some(c.size), |c| watched.contains(&c.size));
         let (tasks, remote_tasks) = plan(
             index,
             &mut cands,
@@ -212,7 +223,11 @@ pub fn hash_candidates_with(
 
         // Stage 2: full digests within (size, partial) groups.
         progress.stage.store(2, Relaxed);
-        let groups = group_by(&cands, |c| c.partial.map(|p| (c.size, p)));
+        let groups = group_by(
+            &cands,
+            |c| c.partial.map(|p| (c.size, p)),
+            |c| watched.contains(&c.size),
+        );
         let (tasks, remote_tasks) = plan(
             index,
             &mut cands,
@@ -282,10 +297,12 @@ fn load_candidates(index: &Index, lo: u64, hi: u64) -> Result<Vec<Cand>, IndexEr
     Ok(out)
 }
 
-/// Groups candidate indices by key, keeping groups of 2+ distinct physical files.
+/// Groups candidate indices by key, keeping groups of 2+ distinct physical
+/// files, or of files `alone_ok` (watched sizes: hashed even when alone).
 fn group_by<K: std::hash::Hash + Eq>(
     cands: &[Cand],
     key: impl Fn(&Cand) -> Option<K>,
+    alone_ok: impl Fn(&Cand) -> bool,
 ) -> Vec<Vec<usize>> {
     let mut map: HashMap<K, Vec<usize>> = HashMap::new();
     for (i, c) in cands.iter().enumerate() {
@@ -295,11 +312,12 @@ fn group_by<K: std::hash::Hash + Eq>(
     }
     map.into_values()
         .filter(|g| {
-            g.iter()
-                .map(|&i| cands[i].phys)
-                .collect::<HashSet<_>>()
-                .len()
-                > 1
+            g.iter().all(|&i| alone_ok(&cands[i]))
+                || g.iter()
+                    .map(|&i| cands[i].phys)
+                    .collect::<HashSet<_>>()
+                    .len()
+                    > 1
         })
         .collect()
 }

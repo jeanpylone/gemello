@@ -1170,6 +1170,37 @@ const messages: Messages = {
 		many: '{n} copies restent (protégées, hors d’atteinte ou déjà au panier).',
 		other: '{n} copies restent (protégées, hors d’atteinte ou déjà au panier).'
 	},
-	'purge.protected': 'Ce fichier est protégé : ses copies ne peuvent pas toutes être supprimées.'
+	'purge.protected': 'Ce fichier est protégé : ses copies ne peuvent pas toutes être supprimées.',
+	'nav.deleted': 'Contenus supprimés',
+	'triage.deleted': 'Déjà supprimés',
+	'deleted.title': 'Contenus supprimés',
+	'deleted.intro':
+		'Quand vous supprimez toutes les copies d’un fichier, Gemello retient son empreinte. Une copie retrouvée plus tard (une vieille sauvegarde, un disque rebranché) est signalée ici et dans Trier › Déjà supprimés.',
+	'deleted.back': {
+		one: '{n} copie retrouvée',
+		many: '{n} copies retrouvées',
+		other: '{n} copies retrouvées'
+	},
+	'deleted.back_hint': 'Elles occupent {size}.',
+	'deleted.review': 'Les trier',
+	'deleted.none_back': 'Aucune copie d’un contenu supprimé n’a été retrouvée.',
+	'deleted.remembered': {
+		one: '{n} contenu retenu',
+		many: '{n} contenus retenus',
+		other: '{n} contenus retenus'
+	},
+	'deleted.empty':
+		'Rien pour l’instant : un contenu est retenu quand toutes les copies d’un fichier sont supprimées (Trier › Fichiers › Tout supprimer) et le panier exécuté.',
+	'deleted.name': 'Nom',
+	'deleted.size': 'Taille',
+	'deleted.date': 'Supprimé le',
+	'deleted.copies': 'Copies actuelles',
+	'deleted.forget': 'Oublier',
+	'deleted.forgotten': 'Oublié : il ne sera plus signalé.',
+	'deleted.when': 'supprimé le {date}',
+	'deleted.hint':
+		'Vous aviez supprimé toutes les copies de ce contenu. Ces copies sont apparues depuis : supprimez-les à nouveau, ou gardez-les cette fois.',
+	'deleted.again': 'Supprimer à nouveau',
+	'deleted.keep': 'Garder cette fois'
 };
 export default messages;

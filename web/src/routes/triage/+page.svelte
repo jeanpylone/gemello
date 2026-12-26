@@ -20,7 +20,9 @@
 
 	const asked = page.url.searchParams.get('which');
 	let which = $state<Which>(
-		asked === 'folders' || asked === 'files' || asked === 'photos' ? asked : 'all'
+		asked === 'folders' || asked === 'files' || asked === 'photos' || asked === 'deleted'
+			? asked
+			: 'all'
 	);
 	let minSize = $state(1 << 20);
 	let system = $state(false);
@@ -245,7 +247,7 @@
 		if (el && ['INPUT', 'TEXTAREA', 'SELECT', 'VIDEO', 'AUDIO'].includes(el.tagName)) return;
 		const k = e.key.toLowerCase();
 		if (k === 'escape' && zoom) return (zoom = false);
-		if (k === ' ' && item?.kind === 'files')
+		if (k === ' ' && (item?.kind === 'files' || item?.kind === 'deleted'))
 			return (e.preventDefault(), (showPreview = !showPreview));
 		if (k === ' ' && item?.kind === 'photos') return (e.preventDefault(), (zoom = !zoom));
 		if (k === 'z') return (e.preventDefault(), void undo());
@@ -256,6 +258,7 @@
 		} else if (k === 's') later();
 		else if (k === 'i') notDuplicate();
 		else if (k === 'delete' && item.kind === 'files') (e.preventDefault(), (purging = true));
+		else if (item.kind === 'deleted') return;
 		else if (/^[1-9]$/.test(k)) {
 			const all = copies(item);
 			const n = Number(k) - 1;
@@ -283,6 +286,10 @@
 		return [path.slice(0, cut), path.slice(cut)];
 	}
 	const name = (p: string) => p.slice(p.lastIndexOf('/') + 1) || p;
+	/** The copy that names the item: the kept one, or the first to go. */
+	const lead = (i: TriageItem) => i.proposal.keep ?? i.proposal.remove?.[0];
+	const day = (s: number) =>
+		new Date(s * 1000).toLocaleDateString(locale(), { dateStyle: 'medium' });
 	/** The copy to compare the kept folder with: the chosen one, or the first removed. */
 	const compareWith = (i: TriageItem) =>
 		(pick !== null && pick !== i.proposal.keep?.entry_id ? pick : null) ??
@@ -303,12 +310,12 @@
 <p class="sub">{t('triage.intro')}</p>
 
 <div class="filters">
-	{#each ['all', 'folders', 'files', 'photos'] as const as w (w)}
+	{#each ['all', 'folders', 'files', 'photos', 'deleted'] as const as w (w)}
 		<button class={['chip', which === w && 'on']} onclick={() => (which = w)}
 			>{t(`triage.${w}` as Key)}</button
 		>
 	{/each}
-	{#if which !== 'photos'}
+	{#if which !== 'photos' && which !== 'deleted'}
 		<span class="sep"></span>
 		{#each SIZES as s (s)}
 			<button class={['chip', minSize === s && 'on']} onclick={() => (minSize = s)}
@@ -385,7 +392,7 @@
 
 {#snippet group(i: TriageItem)}
 	<div class="head">
-		<b class="title">{name(i.proposal.keep?.path ?? '')}</b>
+		<b class="title">{name(lead(i)?.path ?? '')}</b>
 		<span class="facts">
 			{#if i.kind === 'photos'}
 				{t('triage.pictures', { n: copies(i).length })}
@@ -397,6 +404,7 @@
 				{t(i.identical ? 'triage.identical' : 'triage.reorganised')} ·
 			{/if}
 			{#if i.kind !== 'photos'}{t('triage.each', { size: bytes(i.size) })}{/if}
+			{#if i.deleted}· {t('deleted.when', { date: day(i.deleted) })}{/if}
 		</span>
 		{#if i.kind !== 'photos' && i.proposal.keep}
 			{#key i.id}
@@ -406,11 +414,12 @@
 		<span class="gain">{t('triage.gain', { size: bytes(i.proposal.bytes) })}</span>
 	</div>
 	{#if i.kind === 'photos'}<p class="muted note">{t('triage.photos_hint')}</p>{/if}
+	{#if i.kind === 'deleted'}<p class="muted note">{t('deleted.hint')}</p>{/if}
 	<div class={['panes', i.kind === 'photos' && 'photos']}>
 		{#each copies(i) as x, n (x.c.entry_id)}
 			<button
 				class={['pane', roleOf(i, x.c, x.role)]}
-				disabled={x.role === 'other'}
+				disabled={x.role === 'other' || i.kind === 'deleted'}
 				onclick={() => (pick = x.c.entry_id)}
 			>
 				<span class="top">
@@ -495,22 +504,24 @@
 			</div>
 		</div>
 	{/if}
-	<div class="why">
-		{#if pick !== null && pick !== i.proposal.keep?.entry_id}
-			{t('reason.why', { why: t('reason.chosen') })}
-		{:else if i.proposal.why}
-			{t('reason.why', { why: t(`reason.${i.proposal.why}` as Key) })}
-		{/if}
-		· <a href="/rules">{t('triage.rules')}</a>
-		<span class="muted">· {t('triage.pick_hint')}</span>
-	</div>
+	{#if i.kind !== 'deleted'}<div class="why">
+			{#if pick !== null && pick !== i.proposal.keep?.entry_id}
+				{t('reason.why', { why: t('reason.chosen') })}
+			{:else if i.proposal.why}
+				{t('reason.why', { why: t(`reason.${i.proposal.why}` as Key) })}
+			{/if}
+			· <a href="/rules">{t('triage.rules')}</a>
+			<span class="muted">· {t('triage.pick_hint')}</span>
+		</div>{/if}
 	<div class="actions">
 		<button class="primary" disabled={busy} onclick={accept}
-			><span class="k">↵</span> {t('triage.accept')}</button
+			><span class="k">↵</span>
+			{t(i.kind === 'deleted' ? 'deleted.again' : 'triage.accept')}</button
 		>
 		<button disabled={busy} onclick={later}><span class="k">S</span> {t('triage.later')}</button>
 		<button disabled={busy} onclick={notDuplicate}
-			><span class="k">I</span> {t('triage.not_dup')}</button
+			><span class="k">I</span>
+			{t(i.kind === 'deleted' ? 'deleted.keep' : 'triage.not_dup')}</button
 		>
 		<button disabled={busy || done.length === 0} onclick={undo}
 			><span class="k">Z</span> {t('triage.undo')}</button
@@ -520,9 +531,11 @@
 				><span class="k">{t('purge.key')}</span> {t('purge.button')}</button
 			>
 		{/if}
-		<span class="muted hint"
-			><span class="k">1</span><span class="k">2</span>… {t('triage.keep_this')}</span
-		>
+		{#if i.kind !== 'deleted'}
+			<span class="muted hint"
+				><span class="k">1</span><span class="k">2</span>… {t('triage.keep_this')}</span
+			>
+		{/if}
 	</div>
 	{#if purging && i.kind === 'files' && i.proposal.keep}
 		<PurgeDialog
@@ -533,15 +546,15 @@
 			onclose={() => (purging = false)}
 		/>
 	{/if}
-	{#if i.kind === 'files' && i.proposal.keep}
+	{#if (i.kind === 'files' || i.kind === 'deleted') && lead(i)}
 		<button class="link zoomlink" onclick={() => (showPreview = !showPreview)}
 			><span class="k">␣</span>
 			{t(showPreview ? 'triage.preview_hide' : 'triage.preview')}</button
 		>
 		{#if showPreview}
 			<div class="card filepeek">
-				{#key i.proposal.keep.entry_id}
-					<FilePreview id={i.proposal.keep.entry_id} name={name(i.proposal.keep.path)} />
+				{#key lead(i)!.entry_id}
+					<FilePreview id={lead(i)!.entry_id} name={name(lead(i)!.path)} />
 				{/key}
 			</div>
 		{/if}

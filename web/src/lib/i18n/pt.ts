@@ -1158,6 +1158,37 @@ const messages: Messages = {
 		many: '{n} cópias permanecem (protegidas, fora de alcance ou já no carrinho).',
 		other: '{n} cópias permanecem (protegidas, fora de alcance ou já no carrinho).'
 	},
-	'purge.protected': 'Este arquivo está protegido: suas cópias não podem ser todas excluídas.'
+	'purge.protected': 'Este arquivo está protegido: suas cópias não podem ser todas excluídas.',
+	'nav.deleted': 'Conteúdos excluídos',
+	'triage.deleted': 'Já excluídos',
+	'deleted.title': 'Conteúdos excluídos',
+	'deleted.intro':
+		'Quando você exclui todas as cópias de um arquivo, o Gemello guarda sua impressão digital. Uma cópia encontrada depois (um backup antigo, um disco reconectado) é indicada aqui e em Revisar › Já excluídos.',
+	'deleted.back': {
+		one: '{n} cópia reencontrada',
+		many: '{n} cópias reencontradas',
+		other: '{n} cópias reencontradas'
+	},
+	'deleted.back_hint': 'Elas ocupam {size}.',
+	'deleted.review': 'Revisá-las',
+	'deleted.none_back': 'Nenhuma cópia de um conteúdo excluído foi reencontrada.',
+	'deleted.remembered': {
+		one: '{n} conteúdo guardado',
+		many: '{n} conteúdos guardados',
+		other: '{n} conteúdos guardados'
+	},
+	'deleted.empty':
+		'Nada por enquanto: um conteúdo é guardado quando todas as cópias de um arquivo são excluídas (Revisar › Arquivos › Excluir todas as cópias) e o carrinho é executado.',
+	'deleted.name': 'Nome',
+	'deleted.size': 'Tamanho',
+	'deleted.date': 'Excluído em',
+	'deleted.copies': 'Cópias atuais',
+	'deleted.forget': 'Esquecer',
+	'deleted.forgotten': 'Esquecido: não será mais indicado.',
+	'deleted.when': 'excluído em {date}',
+	'deleted.hint':
+		'Você tinha excluído todas as cópias deste conteúdo. Estas cópias apareceram desde então: exclua-as novamente ou mantenha-as desta vez.',
+	'deleted.again': 'Excluir novamente',
+	'deleted.keep': 'Manter desta vez'
 };
 export default messages;

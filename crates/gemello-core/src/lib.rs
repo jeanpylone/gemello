@@ -7,6 +7,7 @@ pub mod actions;
 pub mod alerts;
 pub mod autoscan;
 pub mod cart;
+pub mod deleted;
 pub mod dupes;
 pub mod folders;
 pub mod hash;

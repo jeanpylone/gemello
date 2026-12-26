@@ -927,6 +927,29 @@ const messages: Messages = {
 	'purge.some_stay': {
 		other: '{n} bản sao được giữ lại (được bảo vệ, ngoài tầm với hoặc đã có trong giỏ).'
 	},
-	'purge.protected': 'Tệp này được bảo vệ: không thể xóa tất cả các bản sao của nó.'
+	'purge.protected': 'Tệp này được bảo vệ: không thể xóa tất cả các bản sao của nó.',
+	'nav.deleted': 'Nội dung đã xóa',
+	'triage.deleted': 'Đã xóa trước đây',
+	'deleted.title': 'Nội dung đã xóa',
+	'deleted.intro':
+		'Khi bạn xóa mọi bản sao của một tệp, Gemello ghi nhớ dấu vân tay của nó. Bản sao tìm thấy sau này (bản sao lưu cũ, ổ đĩa được cắm lại) được chỉ ra ở đây và trong Duyệt › Đã xóa trước đây.',
+	'deleted.back': { other: 'Tìm lại được {n} bản sao' },
+	'deleted.back_hint': 'Chúng chiếm {size}.',
+	'deleted.review': 'Duyệt chúng',
+	'deleted.none_back': 'Chưa tìm lại được bản sao nào của nội dung đã xóa.',
+	'deleted.remembered': { other: 'Đã ghi nhớ {n} nội dung' },
+	'deleted.empty':
+		'Chưa có gì: nội dung được ghi nhớ khi mọi bản sao của một tệp bị xóa (Duyệt › Tệp › Xóa mọi bản sao) và giỏ được thực hiện.',
+	'deleted.name': 'Tên',
+	'deleted.size': 'Kích thước',
+	'deleted.date': 'Ngày xóa',
+	'deleted.copies': 'Bản sao hiện có',
+	'deleted.forget': 'Quên',
+	'deleted.forgotten': 'Đã quên: sẽ không được chỉ ra nữa.',
+	'deleted.when': 'đã xóa ngày {date}',
+	'deleted.hint':
+		'Bạn đã từng xóa mọi bản sao của nội dung này. Những bản sao này xuất hiện từ đó: hãy xóa lại, hoặc giữ lại lần này.',
+	'deleted.again': 'Xóa lại',
+	'deleted.keep': 'Giữ lần này'
 };
 export default messages;

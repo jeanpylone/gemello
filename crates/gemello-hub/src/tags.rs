@@ -165,3 +165,14 @@ pub async fn untag_content(
         .await,
     )
 }
+
+/// Contents deleted on purpose: what is remembered, copies found again.
+pub async fn deleted(State(s): State<AppState>, Query(q): Query<Limit>) -> Response {
+    let limit = q.limit.unwrap_or(500).clamp(1, 5000);
+    query(s, move |idx| gemello_core::deleted::view(idx, limit)).await
+}
+
+/// Forgets a deleted content: it is no longer pointed out.
+pub async fn forget_deleted(State(s): State<AppState>, Path(hash): Path<String>) -> Response {
+    query(s, move |idx| gemello_core::deleted::forget(idx, &hash)).await
+}

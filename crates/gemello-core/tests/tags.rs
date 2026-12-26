@@ -9,6 +9,7 @@ use gemello_core::report;
 use gemello_core::scan::{self, ScanOptions, ScanProgress};
 use gemello_core::tags::{self, Protection};
 use gemello_core::twins;
+use gemello_core::{deleted, triage};
 
 fn scratch() -> tempfile::TempDir {
     tempfile::Builder::new()
@@ -216,6 +217,7 @@ fn every_copy_goes_but_protected_ones() {
     assert!(root.join("Xray/lonely.iso").exists());
 
     // Emptying the quarantine needs no kept copy either.
+    let lonely = id_of(&idx, "Xray/lonely.iso", false);
     let r = cart::add(&idx, &Addition::Purge { entry: lonely }).unwrap();
     assert!(r.added);
     let plan = cart::current(&idx).unwrap().unwrap();
@@ -223,4 +225,54 @@ fn every_copy_goes_but_protected_ones() {
     let rep = actions::purge(&mut idx, plan, &JobProgress::default()).unwrap();
     assert_eq!((rep.done, rep.skipped, rep.failed), (1, 0, 0));
     assert!(!root.join("Xray/lonely.iso").exists());
+}
+
+#[test]
+fn deleted_contents_are_spotted_again() {
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, bytes: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, bytes).unwrap();
+    };
+    // A file of its own size: never hashed by the funnel until deleted.
+    w("Alpha/old.iso", &data(9, 9300));
+    w("Alpha/other.bin", &data(10, 9400));
+    let db = tmp.path().join("i.db");
+    let mut idx = index_of(&root, &db);
+    let old = id_of(&idx, "Alpha/old.iso", false);
+    assert!(
+        cart::add(&idx, &Addition::Purge { entry: old })
+            .unwrap()
+            .added
+    );
+    let plan = cart::current(&idx).unwrap().unwrap();
+    actions::execute(&mut idx, plan, &JobProgress::default()).unwrap();
+    let v = deleted::view(&idx, 10).unwrap();
+    assert_eq!((v.total, v.back.len()), (1, 0));
+    assert_eq!(v.remembered[0].name, "old.iso");
+
+    // It comes back (a backup restored): alone of its size, it is hashed
+    // and pointed out.
+    w("Bravo/restored.iso", &data(9, 9300));
+    drop(idx);
+    let mut idx = index_of(&root, &db);
+    let v = deleted::view(&idx, 10).unwrap();
+    assert_eq!(v.back.len(), 1);
+    assert!(v.back[0].path.ends_with("Bravo/restored.iso"));
+    let opts = triage::QueueOptions {
+        which: triage::Which::Deleted,
+        min_size: 1,
+        limit: 10,
+        skip: Default::default(),
+        system: true,
+    };
+    let q = triage::queue(&idx, &[], &[], &opts).unwrap();
+    assert_eq!(q.items.len(), 1);
+    assert!(q.items[0].proposal.keep.is_none());
+
+    // Undoing the plan forgets it; so does "forget".
+    actions::undo(&mut idx, plan, &JobProgress::default()).unwrap();
+    assert_eq!(deleted::view(&idx, 10).unwrap().total, 0);
 }

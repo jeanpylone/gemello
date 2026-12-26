@@ -204,3 +204,12 @@ CREATE TABLE dir_tags (
   PRIMARY KEY (entry_id, tag_id)
 ) WITHOUT ROWID;
 CREATE INDEX dir_tags_tag ON dir_tags(tag_id);
+-- v14: contents the user deleted on purpose (every copy), to spot them when they come back
+CREATE TABLE deleted (
+  full_h  BLOB PRIMARY KEY,
+  size    INTEGER NOT NULL,
+  name    TEXT NOT NULL,             -- a name it had (display)
+  plan_id INTEGER,                   -- the plan that deleted it (undo forgets it)
+  added   INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX deleted_size ON deleted(size);

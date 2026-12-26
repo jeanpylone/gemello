@@ -921,6 +921,29 @@ const messages: Messages = {
 	'purge.some_stay': {
 		other: '사본 {n}개는 남습니다(보호됨, 접근 불가 또는 이미 장바구니에 있음).'
 	},
-	'purge.protected': '이 파일은 보호되어 있습니다: 모든 사본을 삭제할 수는 없습니다.'
+	'purge.protected': '이 파일은 보호되어 있습니다: 모든 사본을 삭제할 수는 없습니다.',
+	'nav.deleted': '삭제한 내용',
+	'triage.deleted': '이전에 삭제됨',
+	'deleted.title': '삭제한 내용',
+	'deleted.intro':
+		'파일의 모든 사본을 삭제하면 Gemello가 그 지문을 기억합니다. 나중에 발견된 사본(오래된 백업, 다시 연결한 디스크)은 여기와 검토 › 이전에 삭제됨에 표시됩니다.',
+	'deleted.back': { other: '사본 {n}개를 다시 찾음' },
+	'deleted.back_hint': '총 {size}를 차지합니다.',
+	'deleted.review': '검토하기',
+	'deleted.none_back': '삭제한 내용의 사본이 다시 발견되지 않았습니다.',
+	'deleted.remembered': { other: '기억된 내용 {n}개' },
+	'deleted.empty':
+		'아직 없음: 파일의 모든 사본을 삭제하고(검토 › 파일 › 모든 사본 삭제) 장바구니를 실행하면 내용이 기억됩니다.',
+	'deleted.name': '이름',
+	'deleted.size': '크기',
+	'deleted.date': '삭제한 날짜',
+	'deleted.copies': '현재 사본',
+	'deleted.forget': '잊기',
+	'deleted.forgotten': '잊음: 더 이상 표시되지 않습니다.',
+	'deleted.when': '{date}에 삭제됨',
+	'deleted.hint':
+		'이 내용의 모든 사본을 이전에 삭제했습니다. 그 후 이 사본들이 나타났습니다: 다시 삭제하거나 이번에는 보관하세요.',
+	'deleted.again': '다시 삭제',
+	'deleted.keep': '이번에는 보관'
 };
 export default messages;

@@ -1048,6 +1048,29 @@ const messages: Messages = {
 		one: '{n} Kopie bleibt (geschützt, nicht erreichbar oder bereits im Warenkorb).',
 		other: '{n} Kopien bleiben (geschützt, nicht erreichbar oder bereits im Warenkorb).'
 	},
-	'purge.protected': 'Diese Datei ist geschützt: Ihre Kopien können nicht alle gelöscht werden.'
+	'purge.protected': 'Diese Datei ist geschützt: Ihre Kopien können nicht alle gelöscht werden.',
+	'nav.deleted': 'Gelöschte Inhalte',
+	'triage.deleted': 'Früher gelöscht',
+	'deleted.title': 'Gelöschte Inhalte',
+	'deleted.intro':
+		'Wenn Sie alle Kopien einer Datei löschen, merkt sich Gemello ihren Fingerabdruck. Eine später gefundene Kopie (ein altes Backup, ein wieder angeschlossener Datenträger) wird hier und unter Sichten › Früher gelöscht angezeigt.',
+	'deleted.back': { one: '{n} Kopie wiedergefunden', other: '{n} Kopien wiedergefunden' },
+	'deleted.back_hint': 'Sie belegen {size}.',
+	'deleted.review': 'Sichten',
+	'deleted.none_back': 'Keine Kopie eines gelöschten Inhalts wurde wiedergefunden.',
+	'deleted.remembered': { one: '{n} Inhalt gemerkt', other: '{n} Inhalte gemerkt' },
+	'deleted.empty':
+		'Noch nichts: Ein Inhalt wird gemerkt, wenn alle Kopien einer Datei gelöscht werden (Sichten › Dateien › Alle Kopien löschen) und der Warenkorb ausgeführt wird.',
+	'deleted.name': 'Name',
+	'deleted.size': 'Größe',
+	'deleted.date': 'Gelöscht am',
+	'deleted.copies': 'Aktuelle Kopien',
+	'deleted.forget': 'Vergessen',
+	'deleted.forgotten': 'Vergessen: Er wird nicht mehr angezeigt.',
+	'deleted.when': 'gelöscht am {date}',
+	'deleted.hint':
+		'Sie hatten alle Kopien dieses Inhalts gelöscht. Diese Kopien sind seitdem aufgetaucht: Löschen Sie sie erneut oder behalten Sie sie diesmal.',
+	'deleted.again': 'Erneut löschen',
+	'deleted.keep': 'Diesmal behalten'
 };
 export default messages;

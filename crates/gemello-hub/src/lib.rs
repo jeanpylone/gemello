@@ -539,6 +539,11 @@ fn router(state: AppState) -> Router {
             "/api/tags/{id}",
             axum::routing::put(tags::update).delete(tags::delete),
         )
+        .route("/api/deleted", get(tags::deleted))
+        .route(
+            "/api/deleted/{hash}",
+            axum::routing::delete(tags::forget_deleted),
+        )
         .route("/api/tags/{id}/apply", post(tags::apply))
         .route("/api/tags/{id}/items", get(tags::items))
         .route(

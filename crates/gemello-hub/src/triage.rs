@@ -38,6 +38,7 @@ pub async fn queue(State(s): State<AppState>, Json(v): Json<QueueRequest>) -> Re
             Some("folders") => Which::Folders,
             Some("files") => Which::Files,
             Some("photos") => Which::Photos,
+            Some("deleted") => Which::Deleted,
             _ => Which::All,
         };
         let twins = crate::rules::twins(&results, &idx)?;

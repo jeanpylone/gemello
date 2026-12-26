@@ -941,6 +941,29 @@ const messages: Messages = {
 	'purge.some_stay': {
 		other: '{n} 個のコピーが残ります（保護されている、到達不能、またはすでにカート内）。'
 	},
-	'purge.protected': 'このファイルは保護されています：すべてのコピーを削除することはできません。'
+	'purge.protected': 'このファイルは保護されています：すべてのコピーを削除することはできません。',
+	'nav.deleted': '削除済みの内容',
+	'triage.deleted': '以前に削除',
+	'deleted.title': '削除済みの内容',
+	'deleted.intro':
+		'ファイルのすべてのコピーを削除すると、Gemello はそのフィンガープリントを記憶します。後から見つかったコピー（古いバックアップ、再接続したディスク）は、ここと「仕分け › 以前に削除」に表示されます。',
+	'deleted.back': { other: '{n} 個のコピーが再び見つかりました' },
+	'deleted.back_hint': '合計 {size} を占めています。',
+	'deleted.review': '仕分ける',
+	'deleted.none_back': '削除済みの内容のコピーは再び見つかっていません。',
+	'deleted.remembered': { other: '{n} 件の内容を記憶' },
+	'deleted.empty':
+		'まだありません：ファイルのすべてのコピーを削除し（仕分け › ファイル › すべてのコピーを削除）、カートを実行すると内容が記憶されます。',
+	'deleted.name': '名前',
+	'deleted.size': 'サイズ',
+	'deleted.date': '削除日',
+	'deleted.copies': '現在のコピー',
+	'deleted.forget': '忘れる',
+	'deleted.forgotten': '忘れました：今後は表示されません。',
+	'deleted.when': '{date} に削除',
+	'deleted.hint':
+		'この内容のすべてのコピーは以前に削除されています。その後これらのコピーが見つかりました：もう一度削除するか、今回は残してください。',
+	'deleted.again': 'もう一度削除',
+	'deleted.keep': '今回は残す'
 };
 export default messages;

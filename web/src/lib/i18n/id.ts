@@ -941,6 +941,29 @@ const messages: Messages = {
 	'purge.some_stay': {
 		other: '{n} salinan tetap ada (dilindungi, di luar jangkauan, atau sudah di keranjang).'
 	},
-	'purge.protected': 'File ini dilindungi: tidak semua salinannya dapat dihapus.'
+	'purge.protected': 'File ini dilindungi: tidak semua salinannya dapat dihapus.',
+	'nav.deleted': 'Konten yang dihapus',
+	'triage.deleted': 'Pernah dihapus',
+	'deleted.title': 'Konten yang dihapus',
+	'deleted.intro':
+		'Saat Anda menghapus semua salinan sebuah file, Gemello mengingat sidik jarinya. Salinan yang ditemukan kemudian (cadangan lama, disk yang dicolokkan lagi) ditunjukkan di sini dan di Tinjau › Pernah dihapus.',
+	'deleted.back': { other: '{n} salinan ditemukan lagi' },
+	'deleted.back_hint': 'Semuanya memakai {size}.',
+	'deleted.review': 'Tinjau',
+	'deleted.none_back': 'Tidak ada salinan konten yang dihapus yang ditemukan lagi.',
+	'deleted.remembered': { other: '{n} konten diingat' },
+	'deleted.empty':
+		'Belum ada: konten diingat saat semua salinan sebuah file dihapus (Tinjau › File › Hapus semua salinan) dan keranjang dijalankan.',
+	'deleted.name': 'Nama',
+	'deleted.size': 'Ukuran',
+	'deleted.date': 'Dihapus pada',
+	'deleted.copies': 'Salinan saat ini',
+	'deleted.forget': 'Lupakan',
+	'deleted.forgotten': 'Dilupakan: tidak akan ditunjukkan lagi.',
+	'deleted.when': 'dihapus pada {date}',
+	'deleted.hint':
+		'Anda pernah menghapus semua salinan konten ini. Salinan-salinan ini muncul sejak itu: hapus lagi, atau simpan kali ini.',
+	'deleted.again': 'Hapus lagi',
+	'deleted.keep': 'Simpan kali ini'
 };
 export default messages;

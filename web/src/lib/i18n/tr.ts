@@ -1030,6 +1030,29 @@ const messages: Messages = {
 		one: '{n} kopya kalıyor (korumalı, erişilemiyor veya zaten sepette).',
 		other: '{n} kopya kalıyor (korumalı, erişilemiyor veya zaten sepette).'
 	},
-	'purge.protected': 'Bu dosya korumalı: kopyalarının tümü silinemez.'
+	'purge.protected': 'Bu dosya korumalı: kopyalarının tümü silinemez.',
+	'nav.deleted': 'Silinen içerikler',
+	'triage.deleted': 'Daha önce silinenler',
+	'deleted.title': 'Silinen içerikler',
+	'deleted.intro':
+		'Bir dosyanın tüm kopyalarını sildiğinizde Gemello parmak izini hatırlar. Daha sonra bulunan bir kopya (eski bir yedek, yeniden takılan bir disk) burada ve Gözden geçir › Daha önce silinenler bölümünde gösterilir.',
+	'deleted.back': { one: '{n} kopya yeniden bulundu', other: '{n} kopya yeniden bulundu' },
+	'deleted.back_hint': '{size} yer kaplıyorlar.',
+	'deleted.review': 'Gözden geçir',
+	'deleted.none_back': 'Silinen bir içeriğin hiçbir kopyası yeniden bulunmadı.',
+	'deleted.remembered': { one: '{n} içerik hatırlanıyor', other: '{n} içerik hatırlanıyor' },
+	'deleted.empty':
+		'Henüz bir şey yok: bir dosyanın tüm kopyaları silindiğinde (Gözden geçir › Dosyalar › Tüm kopyaları sil) ve sepet çalıştırıldığında içerik hatırlanır.',
+	'deleted.name': 'Ad',
+	'deleted.size': 'Boyut',
+	'deleted.date': 'Silinme tarihi',
+	'deleted.copies': 'Şu anki kopyalar',
+	'deleted.forget': 'Unut',
+	'deleted.forgotten': 'Unutuldu: artık gösterilmeyecek.',
+	'deleted.when': '{date} tarihinde silindi',
+	'deleted.hint':
+		'Bu içeriğin tüm kopyalarını daha önce silmiştiniz. Bu kopyalar o zamandan beri ortaya çıktı: yeniden silin ya da bu sefer saklayın.',
+	'deleted.again': 'Yeniden sil',
+	'deleted.keep': 'Bu sefer sakla'
 };
 export default messages;

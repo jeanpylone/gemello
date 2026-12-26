@@ -453,6 +453,28 @@ fn done_place(
     }
 }
 
+/// The full digest of a file about to be deleted with all its copies: from
+/// the index, or read now when it never had one (a file of unique size).
+fn purged_content(
+    index: &Index,
+    item: &PlanItem,
+    place: &Place,
+) -> Result<Option<Vec<u8>>, IndexError> {
+    let h: Option<Vec<u8>> = index
+        .conn
+        .query_row(
+            "SELECT full_h FROM entries WHERE id = ?1",
+            [item.entry_id],
+            |r| r.get(0),
+        )
+        .optional()?
+        .flatten();
+    Ok(h.or_else(|| match place {
+        Place::Local(p) => crate::hash::full(p).ok().map(|h| h.to_vec()),
+        _ => None,
+    }))
+}
+
 /// Both entries hold the same content (same full digest).
 fn same_content(index: &Index, a: i64, b: i64) -> Result<bool, IndexError> {
     Ok(index.conn.query_row(
@@ -517,6 +539,13 @@ pub fn execute_with(
     for item in todo {
         progress.set(&item.path);
         let place = router.place(index, item.entry_id, item.volume_id)?;
+        // Every copy deleted: its content is remembered (read now, while
+        // the index still knows it).
+        let memo = if item.kind == "purge" && !item.is_dir {
+            purged_content(index, item, &place)?
+        } else {
+            None
+        };
         let lost = !item.is_dir
             && protection.content(index, item.entry_id)?
             && match keepers.get(&item.grp) {
@@ -569,6 +598,10 @@ pub fn execute_with(
         };
         match outcome {
             Outcome::Done { dst, undo } => {
+                if let Some(h) = &memo {
+                    let name = item.path.rsplit(['/', '\\']).next().unwrap_or(&item.path);
+                    crate::deleted::remember(index, h, item.bytes, name, plan_id)?;
+                }
                 let rec = done_record(&place, item.volume_id, undo);
                 record(index, item, "done", None, dst.as_deref(), rec.as_deref())?;
                 report.done += 1;
@@ -697,6 +730,8 @@ pub fn undo_with(
         "undo-partial"
     };
     plan::set_status(index, plan_id, status)?;
+    // What it deleted is back: no longer remembered as deleted.
+    crate::deleted::undone(index, plan_id)?;
     for item in items.iter().filter(|i| i.op == "quarantine") {
         if let Some(dst) = &item.dst {
             prune_empty(Path::new(dst), &qname);

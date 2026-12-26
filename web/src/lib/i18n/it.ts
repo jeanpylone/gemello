@@ -1167,6 +1167,37 @@ const messages: Messages = {
 		many: '{n} di copie restano (protette, fuori portata o già nel carrello).',
 		other: '{n} copie restano (protette, fuori portata o già nel carrello).'
 	},
-	'purge.protected': 'Questo file è protetto: le sue copie non possono essere eliminate tutte.'
+	'purge.protected': 'Questo file è protetto: le sue copie non possono essere eliminate tutte.',
+	'nav.deleted': 'Contenuti eliminati',
+	'triage.deleted': 'Già eliminati',
+	'deleted.title': 'Contenuti eliminati',
+	'deleted.intro':
+		'Quando elimini tutte le copie di un file, Gemello ne ricorda l’impronta. Una copia trovata in seguito (un vecchio backup, un disco ricollegato) viene segnalata qui e in Revisione › Già eliminati.',
+	'deleted.back': {
+		one: '{n} copia ritrovata',
+		many: '{n} di copie ritrovate',
+		other: '{n} copie ritrovate'
+	},
+	'deleted.back_hint': 'Occupano {size}.',
+	'deleted.review': 'Rivedile',
+	'deleted.none_back': 'Nessuna copia di un contenuto eliminato è stata ritrovata.',
+	'deleted.remembered': {
+		one: '{n} contenuto ricordato',
+		many: '{n} di contenuti ricordati',
+		other: '{n} contenuti ricordati'
+	},
+	'deleted.empty':
+		'Ancora nulla: un contenuto viene ricordato quando tutte le copie di un file vengono eliminate (Revisione › File › Elimina tutte le copie) e il carrello viene eseguito.',
+	'deleted.name': 'Nome',
+	'deleted.size': 'Dimensione',
+	'deleted.date': 'Eliminato il',
+	'deleted.copies': 'Copie attuali',
+	'deleted.forget': 'Dimentica',
+	'deleted.forgotten': 'Dimenticato: non verrà più segnalato.',
+	'deleted.when': 'eliminato il {date}',
+	'deleted.hint':
+		'Avevi eliminato tutte le copie di questo contenuto. Queste copie sono comparse da allora: eliminale di nuovo o tienile questa volta.',
+	'deleted.again': 'Elimina di nuovo',
+	'deleted.keep': 'Tieni questa volta'
 };
 export default messages;

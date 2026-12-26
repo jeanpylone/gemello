@@ -373,7 +373,9 @@ export type Added = {
 /** One decision of the triage queue. */
 export type TriageItem = {
 	id: string;
-	kind: 'folders' | 'files' | 'photos';
+	kind: 'folders' | 'files' | 'photos' | 'deleted';
+	/** Contents deleted on purpose: when (seconds). */
+	deleted?: number;
 	addition: Addition;
 	size: number;
 	files: number;
@@ -383,7 +385,7 @@ export type TriageItem = {
 };
 export type TriageQueue = { items: TriageItem[]; total: number; dismissed: number };
 export type TriageRequest = {
-	which: 'all' | 'folders' | 'files' | 'photos';
+	which: 'all' | 'folders' | 'files' | 'photos' | 'deleted';
 	min_size: number;
 	limit: number;
 	skip: string[];
@@ -407,6 +409,22 @@ export type CartView = {
 		purges: number;
 	};
 	entries: number[];
+};
+
+/** Contents deleted on purpose (every copy), remembered by their digest. */
+export type DeletedView = {
+	back: {
+		entry_id: number;
+		path: string;
+		online: boolean;
+		remote: boolean;
+		size: number;
+		hash: string;
+		deleted: number;
+	}[];
+	back_bytes: number;
+	remembered: { hash: string; size: number; name: string; added: number; copies: number }[];
+	total: number;
 };
 
 export type Settings = { quarantine_days: number; keep_rules: Rules };
@@ -828,6 +846,8 @@ export const api = {
 	forgetVolume: (id: number) => send('DELETE', `/api/volumes/${id}`),
 	cartClean: async (dir: number) =>
 		(await (await send('POST', '/api/cart/clean', { dir })).json()) as AddedAll,
+	deleted: () => get<DeletedView>('/api/deleted'),
+	forgetDeleted: (hash: string) => send('DELETE', `/api/deleted/${hash}`),
 	triage: async (r: TriageRequest) =>
 		(await (await send('POST', '/api/triage', r)).json()) as TriageQueue,
 	notDuplicate: (id: string) => post('/api/triage/dismiss', { id }),

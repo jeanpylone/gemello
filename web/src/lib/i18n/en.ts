@@ -14,6 +14,7 @@ import triage from './en/triage.ts';
 import explore from './en/explore.ts';
 import sources from './en/sources.ts';
 import tagsMsgs from './en/tags.ts';
+import deletedMsgs from './en/deleted.ts';
 
 const en = {
 	...common,
@@ -28,7 +29,8 @@ const en = {
 	...triage,
 	...explore,
 	...sources,
-	...tagsMsgs
+	...tagsMsgs,
+	...deletedMsgs
 };
 
 export type Key = keyof typeof en;

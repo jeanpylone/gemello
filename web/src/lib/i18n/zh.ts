@@ -887,6 +887,28 @@ const messages: Messages = {
 	'purge.cancel': '取消',
 	'purge.added': { other: '购物车中有 {n} 个副本（可释放 {size}）。' },
 	'purge.some_stay': { other: '{n} 个副本保留（受保护、无法访问或已在购物车中）。' },
-	'purge.protected': '此文件受保护：无法删除其全部副本。'
+	'purge.protected': '此文件受保护：无法删除其全部副本。',
+	'nav.deleted': '已删除的内容',
+	'triage.deleted': '曾经删除',
+	'deleted.title': '已删除的内容',
+	'deleted.intro':
+		'当你删除某个文件的所有副本时，Gemello 会记住它的指纹。以后找到的副本（旧备份、重新接入的磁盘）会在此处以及“审阅 › 曾经删除”中指出。',
+	'deleted.back': { other: '重新找到 {n} 个副本' },
+	'deleted.back_hint': '它们占用 {size}。',
+	'deleted.review': '审阅它们',
+	'deleted.none_back': '尚未重新找到任何已删除内容的副本。',
+	'deleted.remembered': { other: '已记住 {n} 项内容' },
+	'deleted.empty':
+		'暂无：当某个文件的所有副本被删除（审阅 › 文件 › 删除所有副本）且购物车已执行时，其内容会被记住。',
+	'deleted.name': '名称',
+	'deleted.size': '大小',
+	'deleted.date': '删除日期',
+	'deleted.copies': '当前副本',
+	'deleted.forget': '忘记',
+	'deleted.forgotten': '已忘记：将不再指出。',
+	'deleted.when': '删除于 {date}',
+	'deleted.hint': '你曾删除此内容的所有副本。此后又出现了这些副本：再次删除它们，或这次保留。',
+	'deleted.again': '再次删除',
+	'deleted.keep': '这次保留'
 };
 export default messages;
