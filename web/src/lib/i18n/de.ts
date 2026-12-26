@@ -1038,6 +1038,11 @@ const messages: Messages = {
 	'purge.safety':
 		'Sie kommen in die Quarantäne, wenn der Warenkorb ausgeführt wird, und können zurückgeholt werden, bis sie geleert wird. Kopien in geschützten Ordnern bleiben erhalten.',
 	'purge.sure': 'Mir ist klar, dass keine Kopie dieser Datei übrig bleibt.',
+	'purge.sure_n': 'Mir ist klar, dass von diesen Dateien keine Kopie übrig bleibt.',
+	'purge.title_n': {
+		one: 'Alle Kopien von {n} Datei löschen?',
+		other: 'Alle Kopien von {n} Dateien löschen?'
+	},
 	'purge.confirm': { one: 'Die Kopie löschen', other: 'Die {n} Kopien löschen' },
 	'purge.cancel': 'Abbrechen',
 	'purge.added': {
@@ -1073,10 +1078,7 @@ const messages: Messages = {
 	'deleted.again': 'Erneut löschen',
 	'deleted.keep': 'Diesmal behalten',
 	'triage.big': 'Große Dateien',
-	'big.hint':
-		'Eine große Datei, doppelt oder nicht. Noch nützlich? Behalten Sie sie (sie wird nicht mehr angezeigt) oder löschen Sie alle Kopien (mit doppelter Rückfrage).',
 	'big.keep': 'Behalten',
-	'big.kept': 'Behalten: mit „Behalten“ getaggt, wird nicht mehr angezeigt.',
 	'big.kind.all': 'Alle Arten',
 	'big.kind.video': 'Videos',
 	'big.kind.archive': 'Archive',
@@ -1084,6 +1086,57 @@ const messages: Messages = {
 	'big.kind.audio': 'Audio',
 	'big.kind.other': 'Andere',
 	'big.any_age': 'Jedes Datum',
-	'big.older': { one: 'Seit {n} Jahr unverändert', other: 'Seit {n} Jahren unverändert' }
+	'big.older': { one: 'Seit {n} Jahr unverändert', other: 'Seit {n} Jahren unverändert' },
+	'big.kept': {
+		one: 'Behalten: mit „Behalten“ getaggt, wird nicht mehr angezeigt.',
+		other: '{n} behalten: mit „Behalten“ getaggt, werden nicht mehr angezeigt.'
+	},
+	'big.intro':
+		'Die Dateien, die am meisten Platz belegen, doppelt oder nicht, die größten zuerst. Haken Sie die an, die Sie nicht mehr brauchen: Nichts ist vorab angehakt.',
+	'big.kind1.video': 'Video',
+	'big.kind1.archive': 'Archiv',
+	'big.kind1.image': 'Disk-Image',
+	'big.kind1.audio': 'Audio',
+	'big.kind1.other': 'Datei',
+	'big.f.size': 'Größe',
+	'big.f.kind': 'Art',
+	'big.f.age': 'Datum',
+	'big.f.sort': 'Reihenfolge',
+	'big.sort.size': 'Größte zuerst',
+	'big.sort.oldest': 'Älteste zuerst',
+	'big.summary': { one: '{n} Datei · {size}', other: '{n} Dateien · insgesamt {size}' },
+	'big.hidden_system': {
+		one: '{n} Datei in einer Anwendung ist ausgeblendet (sie zu löschen kann die Anwendung beschädigen)',
+		other:
+			'{n} Dateien in Anwendungen sind ausgeblendet (sie zu löschen kann die Anwendungen beschädigen)'
+	},
+	'big.show': 'Anzeigen',
+	'big.empty': 'Keine große Datei entspricht diesen Filtern.',
+	'big.select_all': 'Alle angezeigten Dateien anhaken',
+	'big.col.file': 'Datei',
+	'big.col.copies': 'Kopien',
+	'big.col.size': 'Belegter Platz',
+	'big.col.modified': 'Geändert',
+	'big.copies': { one: '{n} Kopie', other: '{n} Kopien' },
+	'big.years': { one: 'vor {n} Jahr', other: 'vor {n} Jahren' },
+	'big.app_warning': 'in einer Anwendung: sie zu löschen kann die Anwendung beschädigen',
+	'big.in_cart': 'Im Warenkorb',
+	'big.take_out': 'herausnehmen',
+	'big.offline': 'Datenträger nicht angeschlossen',
+	'big.more': { one: '{n} weitere anzeigen', other: '{n} weitere anzeigen' },
+	'big.key_tick': 'anhaken',
+	'big.key_open': 'Kopien und Vorschau',
+	'big.selected': { one: '{n} Datei angehakt · {size}', other: '{n} Dateien angehakt · {size}' },
+	'big.delete': 'Alle Kopien löschen…',
+	'big.clear': 'Alle abhaken',
+	'big.added': {
+		one: '{n} Datei im Warenkorb ({size} freizugeben).',
+		other: '{n} Dateien im Warenkorb ({size} freizugeben).'
+	},
+	'big.refused': {
+		one: '{n} Datei konnte nicht hinzugefügt werden (geschützt, nicht erreichbar oder bereits im Warenkorb).',
+		other:
+			'{n} Dateien konnten nicht hinzugefügt werden (geschützt, nicht erreichbar oder bereits im Warenkorb).'
+	}
 };
 export default messages;

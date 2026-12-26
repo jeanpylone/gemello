@@ -1020,6 +1020,11 @@ const messages: Messages = {
 	'purge.safety':
 		'Sepet çalıştırıldığında karantinaya giderler ve karantina boşaltılana kadar geri alınabilirler. Korumalı klasörlerdeki kopyalar kalır.',
 	'purge.sure': 'Bu dosyanın hiçbir kopyasının kalmayacağını anlıyorum.',
+	'purge.sure_n': 'Bu dosyaların hiçbir kopyasının kalmayacağını anlıyorum.',
+	'purge.title_n': {
+		one: '{n} dosyanın tüm kopyaları silinsin mi?',
+		other: '{n} dosyanın tüm kopyaları silinsin mi?'
+	},
 	'purge.confirm': { one: 'Kopyayı sil', other: '{n} kopyayı sil' },
 	'purge.cancel': 'İptal',
 	'purge.added': {
@@ -1055,10 +1060,7 @@ const messages: Messages = {
 	'deleted.again': 'Yeniden sil',
 	'deleted.keep': 'Bu sefer sakla',
 	'triage.big': 'Büyük dosyalar',
-	'big.hint':
-		'Büyük bir dosya, yinelenmiş ya da değil. Hâlâ işe yarıyor mu? Saklayın (bir daha gösterilmez) ya da tüm kopyalarını silin (iki kez sorulur).',
 	'big.keep': 'Sakla',
-	'big.kept': 'Saklandı: “Saklanacak” etiketlendi, bir daha gösterilmeyecek.',
 	'big.kind.all': 'Tüm türler',
 	'big.kind.video': 'Videolar',
 	'big.kind.archive': 'Arşivler',
@@ -1066,6 +1068,55 @@ const messages: Messages = {
 	'big.kind.audio': 'Ses',
 	'big.kind.other': 'Diğer',
 	'big.any_age': 'Her tarih',
-	'big.older': { one: '{n} yıldır dokunulmamış', other: '{n} yıldır dokunulmamış' }
+	'big.older': { one: '{n} yıldır dokunulmamış', other: '{n} yıldır dokunulmamış' },
+	'big.kept': {
+		one: 'Saklandı: “Saklanacak” etiketlendi, bir daha gösterilmeyecek.',
+		other: '{n} dosya saklandı: “Saklanacak” etiketlendi, bir daha gösterilmeyecek.'
+	},
+	'big.intro':
+		'En çok yer kaplayan dosyalar, yinelenmiş ya da değil, en büyükten başlayarak. Artık gerekmeyenleri işaretleyin: hiçbir şey sizin yerinize işaretlenmez.',
+	'big.kind1.video': 'Video',
+	'big.kind1.archive': 'Arşiv',
+	'big.kind1.image': 'Disk görüntüsü',
+	'big.kind1.audio': 'Ses',
+	'big.kind1.other': 'Dosya',
+	'big.f.size': 'Boyut',
+	'big.f.kind': 'Tür',
+	'big.f.age': 'Tarih',
+	'big.f.sort': 'Sıra',
+	'big.sort.size': 'Önce en büyükler',
+	'big.sort.oldest': 'Önce en eskiler',
+	'big.summary': { one: '{n} dosya · {size}', other: '{n} dosya · toplam {size}' },
+	'big.hidden_system': {
+		one: 'Bir uygulamanın içindeki {n} dosya gizlendi (silmek uygulamayı bozabilir)',
+		other: 'Uygulamaların içindeki {n} dosya gizlendi (silmek uygulamaları bozabilir)'
+	},
+	'big.show': 'Göster',
+	'big.empty': 'Bu filtrelere uyan büyük dosya yok.',
+	'big.select_all': 'Gösterilen tüm dosyaları işaretle',
+	'big.col.file': 'Dosya',
+	'big.col.copies': 'Kopyalar',
+	'big.col.size': 'Kapladığı alan',
+	'big.col.modified': 'Değiştirilme',
+	'big.copies': { one: '{n} kopya', other: '{n} kopya' },
+	'big.years': { one: '{n} yıl önce', other: '{n} yıl önce' },
+	'big.app_warning': 'bir uygulamanın içinde: silmek uygulamayı bozabilir',
+	'big.in_cart': 'Sepette',
+	'big.take_out': 'çıkar',
+	'big.offline': 'disk bağlı değil',
+	'big.more': { one: '{n} tane daha göster', other: '{n} tane daha göster' },
+	'big.key_tick': 'işaretle',
+	'big.key_open': 'kopyalar ve önizleme',
+	'big.selected': { one: '{n} dosya işaretli · {size}', other: '{n} dosya işaretli · {size}' },
+	'big.delete': 'Tüm kopyaları sil…',
+	'big.clear': 'Tüm işaretleri kaldır',
+	'big.added': {
+		one: 'Sepette {n} dosya (boşalacak: {size}).',
+		other: 'Sepette {n} dosya (boşalacak: {size}).'
+	},
+	'big.refused': {
+		one: '{n} dosya eklenemedi (korumalı, erişilemiyor veya zaten sepette).',
+		other: '{n} dosya eklenemedi (korumalı, erişilemiyor veya zaten sepette).'
+	}
 };
 export default messages;

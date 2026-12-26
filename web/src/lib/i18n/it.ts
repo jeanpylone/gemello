@@ -1151,6 +1151,12 @@ const messages: Messages = {
 	'purge.safety':
 		'Vanno in quarantena quando il carrello viene eseguito e possono essere ripristinate finché non viene svuotata. Le copie nelle cartelle protette restano.',
 	'purge.sure': 'Ho capito che non resterà alcuna copia di questo file.',
+	'purge.sure_n': 'Ho capito che non resterà alcuna copia di questi file.',
+	'purge.title_n': {
+		one: 'Eliminare tutte le copie di {n} file?',
+		many: 'Eliminare tutte le copie di {n} di file?',
+		other: 'Eliminare tutte le copie di {n} file?'
+	},
 	'purge.confirm': {
 		one: 'Elimina la copia',
 		many: 'Elimina le {n} di copie',
@@ -1200,10 +1206,7 @@ const messages: Messages = {
 	'deleted.again': 'Elimina di nuovo',
 	'deleted.keep': 'Tieni questa volta',
 	'triage.big': 'File grandi',
-	'big.hint':
-		'Un file grande, duplicato o no. Ancora utile? Tienilo (non verrà più proposto) o elimina tutte le copie (chiesto due volte).',
 	'big.keep': 'Tieni',
-	'big.kept': 'Tenuto: etichettato «Da tenere», non verrà più proposto.',
 	'big.kind.all': 'Tutti i tipi',
 	'big.kind.video': 'Video',
 	'big.kind.archive': 'Archivi',
@@ -1215,6 +1218,67 @@ const messages: Messages = {
 		one: 'Intatto da {n} anno',
 		many: 'Intatto da {n} di anni',
 		other: 'Intatto da {n} anni'
+	},
+	'big.kept': {
+		one: 'Tenuto: etichettato «Da tenere», non verrà più proposto.',
+		many: '{n} di file tenuti: etichettati «Da tenere», non verranno più proposti.',
+		other: '{n} tenuti: etichettati «Da tenere», non verranno più proposti.'
+	},
+	'big.intro':
+		'I file che occupano più spazio, duplicati o no, dal più grande. Spunta quelli che non ti servono più: nulla è spuntato in partenza.',
+	'big.kind1.video': 'Video',
+	'big.kind1.archive': 'Archivio',
+	'big.kind1.image': 'Immagine disco',
+	'big.kind1.audio': 'Audio',
+	'big.kind1.other': 'File',
+	'big.f.size': 'Dimensione',
+	'big.f.kind': 'Tipo',
+	'big.f.age': 'Data',
+	'big.f.sort': 'Ordine',
+	'big.sort.size': 'Prima i più grandi',
+	'big.sort.oldest': 'Prima i più vecchi',
+	'big.summary': {
+		one: '{n} file · {size}',
+		many: '{n} di file · {size} in totale',
+		other: '{n} file · {size} in totale'
+	},
+	'big.hidden_system': {
+		one: '{n} file dentro un’applicazione è nascosto (eliminarlo può danneggiarla)',
+		many: '{n} di file dentro applicazioni sono nascosti (eliminarli può danneggiarle)',
+		other: '{n} file dentro applicazioni sono nascosti (eliminarli può danneggiarle)'
+	},
+	'big.show': 'Mostra',
+	'big.empty': 'Nessun file grande corrisponde a questi filtri.',
+	'big.select_all': 'Spunta tutti i file mostrati',
+	'big.col.file': 'File',
+	'big.col.copies': 'Copie',
+	'big.col.size': 'Spazio occupato',
+	'big.col.modified': 'Modificato',
+	'big.copies': { one: '{n} copia', many: '{n} di copie', other: '{n} copie' },
+	'big.years': { one: '{n} anno fa', many: '{n} di anni fa', other: '{n} anni fa' },
+	'big.app_warning': 'dentro un’applicazione: eliminarlo può danneggiarla',
+	'big.in_cart': 'Nel carrello',
+	'big.take_out': 'togli',
+	'big.offline': 'disco non collegato',
+	'big.more': { one: 'Mostra altri {n}', many: 'Mostra altri {n}', other: 'Mostra altri {n}' },
+	'big.key_tick': 'spunta',
+	'big.key_open': 'copie e anteprima',
+	'big.selected': {
+		one: '{n} file spuntato · {size}',
+		many: '{n} di file spuntati · {size}',
+		other: '{n} file spuntati · {size}'
+	},
+	'big.delete': 'Elimina tutte le copie…',
+	'big.clear': 'Togli tutte le spunte',
+	'big.added': {
+		one: '{n} file nel carrello ({size} da liberare).',
+		many: '{n} di file nel carrello ({size} da liberare).',
+		other: '{n} file nel carrello ({size} da liberare).'
+	},
+	'big.refused': {
+		one: 'Impossibile aggiungere {n} file (protetto, fuori portata o già nel carrello).',
+		many: 'Impossibile aggiungere {n} di file (protetti, fuori portata o già nel carrello).',
+		other: 'Impossibile aggiungere {n} file (protetti, fuori portata o già nel carrello).'
 	}
 };
 export default messages;

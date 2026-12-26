@@ -396,6 +396,44 @@ export type TriageRequest = {
 	system: boolean;
 };
 
+/** Big files as a list: one row per content, its copies together. */
+export type BigCopy = {
+	entry_id: number;
+	path: string;
+	volume: string;
+	online: boolean;
+	remote: boolean;
+	/** Inside an application or a hidden folder. */
+	system: boolean;
+};
+export type BigFile = {
+	key: string;
+	name: string;
+	kind: 'video' | 'archive' | 'image' | 'audio' | 'other';
+	size: number;
+	/** Latest modification of a copy (nanoseconds). */
+	mtime: number;
+	copies: BigCopy[];
+	system: boolean;
+	/** Already in the cart: its group. */
+	cart_grp?: number;
+};
+export type BigList = {
+	files: BigFile[];
+	total: number;
+	total_bytes: number;
+	hidden_system: number;
+};
+export type BigRequest = {
+	min_size: number;
+	file_kind?: string;
+	older_days?: number;
+	system?: boolean;
+	sort?: 'size' | 'oldest';
+	offset?: number;
+	limit?: number;
+};
+
 export type CartView = {
 	plan: PlanSummary | null;
 	checks: {
@@ -852,6 +890,13 @@ export const api = {
 		(await (await send('POST', '/api/cart/clean', { dir })).json()) as AddedAll,
 	deleted: () => get<DeletedView>('/api/deleted'),
 	forgetDeleted: (hash: string) => send('DELETE', `/api/deleted/${hash}`),
+	big: (r: BigRequest) =>
+		get<BigList>(
+			'/api/big',
+			Object.fromEntries(
+				Object.entries(r).filter(([, v]) => v !== undefined && v !== '' && v !== false)
+			) as Record<string, string | number>
+		),
 	triage: async (r: TriageRequest) =>
 		(await (await send('POST', '/api/triage', r)).json()) as TriageQueue,
 	notDuplicate: (id: string) => post('/api/triage/dismiss', { id }),

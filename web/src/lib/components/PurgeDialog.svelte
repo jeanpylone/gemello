@@ -3,20 +3,17 @@
 	import { t } from '#lib/i18n.svelte.ts';
 	import PathLabel from './PathLabel.svelte';
 
+	type File = { name: string; size: number; copies: { path: string; volume?: string }[] };
 	/**
-	 * Asks twice before every copy of a file goes: the list of copies and the
-	 * space freed, then a box to tick before the button works.
+	 * Asks twice before every copy of one or several files goes: the copies
+	 * and the space freed, then a box to tick before the button works.
 	 */
 	let {
-		name,
-		size,
-		copies,
+		files,
 		onconfirm,
 		onclose
 	}: {
-		name: string;
-		size: number;
-		copies: { path: string; volume?: string }[];
+		files: File[];
 		onconfirm: () => void;
 		onclose: () => void;
 	} = $props();
@@ -26,26 +23,42 @@
 	$effect(() => {
 		dialog?.showModal();
 	});
+	const n = $derived(files.reduce((a, f) => a + f.copies.length, 0));
+	const size = $derived(files.reduce((a, f) => a + f.size * f.copies.length, 0));
+	const one = $derived(files.length === 1);
 </script>
 
 <dialog bind:this={dialog} onclose={() => onclose()} aria-labelledby="purge-title">
-	<h2 id="purge-title">{t('purge.title', { name })}</h2>
-	<p>{t('purge.intro', { n: copies.length, size: bytes(size * copies.length) })}</p>
+	<h2 id="purge-title">
+		{one ? t('purge.title', { name: files[0].name }) : t('purge.title_n', { n: files.length })}
+	</h2>
+	<p>{t('purge.intro', { n, size: bytes(size) })}</p>
 	<ul>
-		{#each copies as c, i (i)}
-			<li>
-				<PathLabel path={c.path} online />{#if c.volume}<small> · {c.volume}</small>{/if}
-			</li>
-		{/each}
+		{#if one}
+			{#each files[0].copies as c, i (i)}
+				<li>
+					<PathLabel path={c.path} online />{#if c.volume}<small> · {c.volume}</small>{/if}
+				</li>
+			{/each}
+		{:else}
+			{#each files as f, i (i)}
+				<li>
+					<b>{f.name}</b>
+					<small
+						>· {t('big.copies', { n: f.copies.length })} · {bytes(f.size * f.copies.length)}</small
+					>
+				</li>
+			{/each}
+		{/if}
 	</ul>
 	<p class="muted">{t('purge.safety')}</p>
 	<label class="sure">
 		<input type="checkbox" bind:checked={sure} />
-		<b>{t('purge.sure')}</b>
+		<b>{one ? t('purge.sure') : t('purge.sure_n')}</b>
 	</label>
 	<div class="actions">
 		<button class="danger" disabled={!sure} onclick={() => (onconfirm(), dialog?.close())}
-			>{t('purge.confirm', { n: copies.length })}</button
+			>{t('purge.confirm', { n })}</button
 		>
 		<button onclick={() => dialog?.close()}>{t('purge.cancel')}</button>
 	</div>

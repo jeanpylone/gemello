@@ -1142,6 +1142,12 @@ const messages: Messages = {
 	'purge.safety':
 		'Elas vão para a quarentena quando o carrinho é executado e podem ser restauradas até que ela seja esvaziada. As cópias em pastas protegidas permanecem.',
 	'purge.sure': 'Entendo que não restará nenhuma cópia deste arquivo.',
+	'purge.sure_n': 'Entendo que não restará nenhuma cópia destes arquivos.',
+	'purge.title_n': {
+		one: 'Excluir todas as cópias de {n} arquivo?',
+		many: 'Excluir todas as cópias de {n} arquivos?',
+		other: 'Excluir todas as cópias de {n} arquivos?'
+	},
 	'purge.confirm': {
 		one: 'Excluir a cópia',
 		many: 'Excluir as {n} cópias',
@@ -1191,10 +1197,7 @@ const messages: Messages = {
 	'deleted.again': 'Excluir novamente',
 	'deleted.keep': 'Manter desta vez',
 	'triage.big': 'Arquivos grandes',
-	'big.hint':
-		'Um arquivo grande, duplicado ou não. Ainda é útil? Mantenha-o (não será mais mostrado) ou exclua todas as cópias (pedido duas vezes).',
 	'big.keep': 'Manter',
-	'big.kept': 'Mantido: etiquetado “Manter”, não será mais mostrado.',
 	'big.kind.all': 'Todos os tipos',
 	'big.kind.video': 'Vídeos',
 	'big.kind.archive': 'Compactados',
@@ -1206,6 +1209,68 @@ const messages: Messages = {
 		one: 'Intocado há {n} ano',
 		many: 'Intocado há {n} anos',
 		other: 'Intocado há {n} anos'
+	},
+	'big.kept': {
+		one: 'Mantido: etiquetado “Manter”, não será mais mostrado.',
+		many: '{n} mantidos: etiquetados “Manter”, não serão mais mostrados.',
+		other: '{n} mantidos: etiquetados “Manter”, não serão mais mostrados.'
+	},
+	'big.intro':
+		'Os arquivos que ocupam mais espaço, duplicados ou não, do maior para o menor. Marque os que você não precisa mais: nada é marcado por você.',
+	'big.kind1.video': 'Vídeo',
+	'big.kind1.archive': 'Arquivo compactado',
+	'big.kind1.image': 'Imagem de disco',
+	'big.kind1.audio': 'Áudio',
+	'big.kind1.other': 'Arquivo',
+	'big.f.size': 'Tamanho',
+	'big.f.kind': 'Tipo',
+	'big.f.age': 'Data',
+	'big.f.sort': 'Ordem',
+	'big.sort.size': 'Maiores primeiro',
+	'big.sort.oldest': 'Mais antigos primeiro',
+	'big.summary': {
+		one: '{n} arquivo · {size}',
+		many: '{n} arquivos · {size} no total',
+		other: '{n} arquivos · {size} no total'
+	},
+	'big.hidden_system': {
+		one: '{n} arquivo dentro de um aplicativo está oculto (excluí-lo pode danificá-lo)',
+		many: '{n} arquivos dentro de aplicativos estão ocultos (excluí-los pode danificá-los)',
+		other: '{n} arquivos dentro de aplicativos estão ocultos (excluí-los pode danificá-los)'
+	},
+	'big.show': 'Mostrar',
+	'big.empty': 'Nenhum arquivo grande corresponde a estes filtros.',
+	'big.select_all': 'Marcar todos os arquivos mostrados',
+	'big.col.file': 'Arquivo',
+	'big.col.copies': 'Cópias',
+	'big.col.size': 'Espaço ocupado',
+	'big.col.modified': 'Modificado',
+	'big.copies': { one: '{n} cópia', many: '{n} cópias', other: '{n} cópias' },
+	'big.years': { one: 'há {n} ano', many: 'há {n} anos', other: 'há {n} anos' },
+	'big.app_warning': 'dentro de um aplicativo: excluí-lo pode danificá-lo',
+	'big.in_cart': 'No carrinho',
+	'big.take_out': 'retirar',
+	'big.offline': 'disco não conectado',
+	'big.more': { one: 'Mostrar mais {n}', many: 'Mostrar mais {n}', other: 'Mostrar mais {n}' },
+	'big.key_tick': 'marcar',
+	'big.key_open': 'cópias e prévia',
+	'big.selected': {
+		one: '{n} arquivo marcado · {size}',
+		many: '{n} arquivos marcados · {size}',
+		other: '{n} arquivos marcados · {size}'
+	},
+	'big.delete': 'Excluir todas as cópias…',
+	'big.clear': 'Desmarcar tudo',
+	'big.added': {
+		one: '{n} arquivo no carrinho ({size} a liberar).',
+		many: '{n} arquivos no carrinho ({size} a liberar).',
+		other: '{n} arquivos no carrinho ({size} a liberar).'
+	},
+	'big.refused': {
+		one: '{n} arquivo não pôde ser adicionado (protegido, fora de alcance ou já no carrinho).',
+		many: '{n} arquivos não puderam ser adicionados (protegidos, fora de alcance ou já no carrinho).',
+		other:
+			'{n} arquivos não puderam ser adicionados (protegidos, fora de alcance ou já no carrinho).'
 	}
 };
 export default messages;

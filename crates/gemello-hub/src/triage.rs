@@ -113,3 +113,40 @@ async fn set(s: AppState, id: String, on: bool) -> Response {
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }
+
+#[derive(Deserialize)]
+pub struct BigRequest {
+    min_size: Option<u64>,
+    file_kind: Option<String>,
+    older_days: Option<i64>,
+    #[serde(default)]
+    system: bool,
+    sort: Option<String>,
+    offset: Option<usize>,
+    limit: Option<usize>,
+}
+
+/// Big files as a list (`/api/big`): one row per content, biggest first.
+pub async fn big(
+    State(s): State<AppState>,
+    axum::extract::Query(v): axum::extract::Query<BigRequest>,
+) -> Response {
+    use gemello_core::big::{self, BigOptions, Sort};
+    let o = BigOptions {
+        min_size: v.min_size.unwrap_or(100 << 20),
+        file_kind: v.file_kind.filter(|k| !k.is_empty()),
+        older_than: v
+            .older_days
+            .filter(|d| *d > 0)
+            .map(|d| gemello_core::util::now_secs() - d * 86_400),
+        system: v.system,
+        sort: if v.sort.as_deref() == Some("oldest") {
+            Sort::Oldest
+        } else {
+            Sort::Size
+        },
+        offset: v.offset.unwrap_or(0),
+        limit: v.limit.unwrap_or(100).clamp(1, 500),
+    };
+    crate::query(s, move |idx| big::list(idx, &o)).await
+}

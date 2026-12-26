@@ -935,6 +935,8 @@ const messages: Messages = {
 	'purge.safety':
 		'カートの実行時に隔離に移動され、隔離が空にされるまでは元に戻せます。保護されたフォルダー内のコピーは残ります。',
 	'purge.sure': 'このファイルのコピーが 1 つも残らないことを理解しました。',
+	'purge.sure_n': 'これらのファイルのコピーが 1 つも残らないことを理解しました。',
+	'purge.title_n': { other: '{n} 個のファイルのすべてのコピーを削除しますか？' },
 	'purge.confirm': { other: '{n} 個のコピーを削除' },
 	'purge.cancel': 'キャンセル',
 	'purge.added': { other: 'カートに {n} 個のコピー（{size} を解放）。' },
@@ -966,10 +968,7 @@ const messages: Messages = {
 	'deleted.again': 'もう一度削除',
 	'deleted.keep': '今回は残す',
 	'triage.big': '大きなファイル',
-	'big.hint':
-		'大きなファイル（重複の有無を問わず）。まだ必要ですか？残す（今後は表示されません）か、すべてのコピーを削除してください（2 回確認されます）。',
 	'big.keep': '残す',
-	'big.kept': '残しました：「残す」タグを付けました。今後は表示されません。',
 	'big.kind.all': 'すべての種類',
 	'big.kind.video': '動画',
 	'big.kind.archive': 'アーカイブ',
@@ -977,6 +976,49 @@ const messages: Messages = {
 	'big.kind.audio': '音声',
 	'big.kind.other': 'その他',
 	'big.any_age': 'すべての日付',
-	'big.older': { other: '{n} 年間未変更' }
+	'big.older': { other: '{n} 年間未変更' },
+	'big.kept': { other: '{n} 件を残しました：「残す」タグを付けました。今後は表示されません。' },
+	'big.intro':
+		'最も容量を使っているファイル（重複の有無を問わず）を大きい順に表示します。不要になったものにチェックを付けてください：あらかじめチェックされているものはありません。',
+	'big.kind1.video': '動画',
+	'big.kind1.archive': 'アーカイブ',
+	'big.kind1.image': 'ディスクイメージ',
+	'big.kind1.audio': '音声',
+	'big.kind1.other': 'ファイル',
+	'big.f.size': 'サイズ',
+	'big.f.kind': '種類',
+	'big.f.age': '日付',
+	'big.f.sort': '並び順',
+	'big.sort.size': '大きい順',
+	'big.sort.oldest': '古い順',
+	'big.summary': { other: '{n} 個のファイル · 合計 {size}' },
+	'big.hidden_system': {
+		other:
+			'アプリケーション内の {n} 個のファイルは非表示です（削除するとアプリが壊れる可能性があります）'
+	},
+	'big.show': '表示',
+	'big.empty': 'これらのフィルターに一致する大きなファイルはありません。',
+	'big.select_all': '表示中のファイルをすべてチェック',
+	'big.col.file': 'ファイル',
+	'big.col.copies': 'コピー',
+	'big.col.size': '使用容量',
+	'big.col.modified': '更新日',
+	'big.copies': { other: '{n} 個のコピー' },
+	'big.years': { other: '{n} 年前' },
+	'big.app_warning': 'アプリケーション内：削除するとアプリが壊れる可能性があります',
+	'big.in_cart': 'カート内',
+	'big.take_out': '取り出す',
+	'big.offline': 'ディスク未接続',
+	'big.more': { other: 'さらに {n} 件を表示' },
+	'big.key_tick': 'チェック',
+	'big.key_open': 'コピーとプレビュー',
+	'big.selected': { other: '{n} 個のファイルをチェック中 · {size}' },
+	'big.delete': 'すべてのコピーを削除…',
+	'big.clear': 'すべてのチェックを外す',
+	'big.added': { other: 'カートに {n} 個のファイル（{size} を解放）。' },
+	'big.refused': {
+		other:
+			'{n} 個のファイルを追加できませんでした（保護されている、到達不能、またはすでにカート内）。'
+	}
 };
 export default messages;

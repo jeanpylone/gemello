@@ -915,6 +915,8 @@ const messages: Messages = {
 	'purge.safety':
 		'장바구니를 실행하면 격리로 이동하며, 격리를 비우기 전까지는 되돌릴 수 있습니다. 보호된 폴더의 사본은 남습니다.',
 	'purge.sure': '이 파일의 사본이 하나도 남지 않는다는 것을 이해합니다.',
+	'purge.sure_n': '이 파일들의 사본이 하나도 남지 않는다는 것을 이해합니다.',
+	'purge.title_n': { other: '파일 {n}개의 모든 사본을 삭제할까요?' },
 	'purge.confirm': { other: '사본 {n}개 삭제' },
 	'purge.cancel': '취소',
 	'purge.added': { other: '장바구니에 사본 {n}개({size} 확보 예정).' },
@@ -946,10 +948,7 @@ const messages: Messages = {
 	'deleted.again': '다시 삭제',
 	'deleted.keep': '이번에는 보관',
 	'triage.big': '큰 파일',
-	'big.hint':
-		'큰 파일입니다(중복 여부와 무관). 아직 필요한가요? 보관하거나(다시 표시되지 않음) 모든 사본을 삭제하세요(두 번 확인).',
 	'big.keep': '보관',
-	'big.kept': '보관함: “보관” 태그가 붙어 다시 표시되지 않습니다.',
 	'big.kind.all': '모든 종류',
 	'big.kind.video': '동영상',
 	'big.kind.archive': '압축 파일',
@@ -957,6 +956,47 @@ const messages: Messages = {
 	'big.kind.audio': '오디오',
 	'big.kind.other': '기타',
 	'big.any_age': '모든 날짜',
-	'big.older': { other: '{n}년간 변경 없음' }
+	'big.older': { other: '{n}년간 변경 없음' },
+	'big.kept': { other: '{n}개 보관함: “보관” 태그가 붙어 다시 표시되지 않습니다.' },
+	'big.intro':
+		'중복 여부와 관계없이 가장 많은 공간을 차지하는 파일을 큰 순서대로 보여 줍니다. 더 이상 필요 없는 파일을 체크하세요: 미리 체크된 항목은 없습니다.',
+	'big.kind1.video': '동영상',
+	'big.kind1.archive': '압축 파일',
+	'big.kind1.image': '디스크 이미지',
+	'big.kind1.audio': '오디오',
+	'big.kind1.other': '파일',
+	'big.f.size': '크기',
+	'big.f.kind': '종류',
+	'big.f.age': '날짜',
+	'big.f.sort': '순서',
+	'big.sort.size': '큰 것부터',
+	'big.sort.oldest': '오래된 것부터',
+	'big.summary': { other: '파일 {n}개 · 총 {size}' },
+	'big.hidden_system': {
+		other: '앱 내부의 파일 {n}개는 숨겨져 있습니다(삭제하면 앱이 망가질 수 있음)'
+	},
+	'big.show': '표시',
+	'big.empty': '이 필터에 맞는 큰 파일이 없습니다.',
+	'big.select_all': '표시된 파일 모두 체크',
+	'big.col.file': '파일',
+	'big.col.copies': '사본',
+	'big.col.size': '차지하는 공간',
+	'big.col.modified': '수정일',
+	'big.copies': { other: '사본 {n}개' },
+	'big.years': { other: '{n}년 전' },
+	'big.app_warning': '앱 내부: 삭제하면 앱이 망가질 수 있음',
+	'big.in_cart': '장바구니에 있음',
+	'big.take_out': '빼기',
+	'big.offline': '디스크 연결 안 됨',
+	'big.more': { other: '{n}개 더 보기' },
+	'big.key_tick': '체크',
+	'big.key_open': '사본 및 미리 보기',
+	'big.selected': { other: '파일 {n}개 체크됨 · {size}' },
+	'big.delete': '모든 사본 삭제…',
+	'big.clear': '모두 체크 해제',
+	'big.added': { other: '장바구니에 파일 {n}개({size} 확보 예정).' },
+	'big.refused': {
+		other: '파일 {n}개를 추가할 수 없음(보호됨, 접근 불가 또는 이미 장바구니에 있음).'
+	}
 };
 export default messages;

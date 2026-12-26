@@ -935,6 +935,8 @@ const messages: Messages = {
 	'purge.safety':
 		'Salinan masuk karantina saat keranjang dijalankan, dan dapat dikembalikan sampai karantina dikosongkan. Salinan di folder yang dilindungi tetap ada.',
 	'purge.sure': 'Saya mengerti bahwa tidak akan ada salinan file ini yang tersisa.',
+	'purge.sure_n': 'Saya mengerti bahwa tidak akan ada salinan file-file ini yang tersisa.',
+	'purge.title_n': { other: 'Hapus semua salinan {n} file?' },
 	'purge.confirm': { other: 'Hapus {n} salinan' },
 	'purge.cancel': 'Batal',
 	'purge.added': { other: '{n} salinan di keranjang ({size} akan dibebaskan).' },
@@ -966,10 +968,7 @@ const messages: Messages = {
 	'deleted.again': 'Hapus lagi',
 	'deleted.keep': 'Simpan kali ini',
 	'triage.big': 'File besar',
-	'big.hint':
-		'File besar, duplikat atau bukan. Masih berguna? Pertahankan (tidak akan ditampilkan lagi), atau hapus semua salinannya (ditanyakan dua kali).',
 	'big.keep': 'Pertahankan',
-	'big.kept': 'Dipertahankan: diberi tag “Dipertahankan”, tidak akan ditampilkan lagi.',
 	'big.kind.all': 'Semua jenis',
 	'big.kind.video': 'Video',
 	'big.kind.archive': 'Arsip',
@@ -977,6 +976,50 @@ const messages: Messages = {
 	'big.kind.audio': 'Audio',
 	'big.kind.other': 'Lainnya',
 	'big.any_age': 'Semua tanggal',
-	'big.older': { other: 'Tak diubah {n} tahun' }
+	'big.older': { other: 'Tak diubah {n} tahun' },
+	'big.kept': {
+		other: '{n} dipertahankan: diberi tag “Dipertahankan”, tidak akan ditampilkan lagi.'
+	},
+	'big.intro':
+		'File yang paling banyak memakan ruang, duplikat atau bukan, dari yang terbesar. Centang yang tidak Anda perlukan lagi: tidak ada yang dicentang otomatis.',
+	'big.kind1.video': 'Video',
+	'big.kind1.archive': 'Arsip',
+	'big.kind1.image': 'Image disk',
+	'big.kind1.audio': 'Audio',
+	'big.kind1.other': 'File',
+	'big.f.size': 'Ukuran',
+	'big.f.kind': 'Jenis',
+	'big.f.age': 'Tanggal',
+	'big.f.sort': 'Urutan',
+	'big.sort.size': 'Terbesar dulu',
+	'big.sort.oldest': 'Terlama dulu',
+	'big.summary': { other: '{n} file · total {size}' },
+	'big.hidden_system': {
+		other: '{n} file di dalam aplikasi disembunyikan (menghapusnya dapat merusak aplikasi)'
+	},
+	'big.show': 'Tampilkan',
+	'big.empty': 'Tidak ada file besar yang cocok dengan filter ini.',
+	'big.select_all': 'Centang semua file yang ditampilkan',
+	'big.col.file': 'File',
+	'big.col.copies': 'Salinan',
+	'big.col.size': 'Ruang terpakai',
+	'big.col.modified': 'Diubah',
+	'big.copies': { other: '{n} salinan' },
+	'big.years': { other: '{n} tahun lalu' },
+	'big.app_warning': 'di dalam aplikasi: menghapusnya dapat merusak aplikasi',
+	'big.in_cart': 'Di keranjang',
+	'big.take_out': 'keluarkan',
+	'big.offline': 'disk tidak terhubung',
+	'big.more': { other: 'Tampilkan {n} lagi' },
+	'big.key_tick': 'centang',
+	'big.key_open': 'salinan dan pratinjau',
+	'big.selected': { other: '{n} file dicentang · {size}' },
+	'big.delete': 'Hapus semua salinan…',
+	'big.clear': 'Hapus semua centang',
+	'big.added': { other: '{n} file di keranjang ({size} akan dibebaskan).' },
+	'big.refused': {
+		other:
+			'{n} file tidak dapat ditambahkan (dilindungi, di luar jangkauan, atau sudah di keranjang).'
+	}
 };
 export default messages;

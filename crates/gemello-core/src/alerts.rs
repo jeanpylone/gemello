@@ -341,7 +341,7 @@ pub struct Suggestion {
 const MAX_SUGGESTIONS: usize = 30;
 
 /// Folders that hold system or application files, not the user's.
-const SYSTEM: [&str; 21] = [
+const SYSTEM: [&str; 28] = [
     "usr",
     "var",
     "etc",
@@ -363,6 +363,14 @@ const SYSTEM: [&str; 21] = [
     "ProgramData",
     "Windows",
     "qml",
+    // Windows Store and Xbox games, and what Windows keeps for itself.
+    "WindowsApps",
+    "XboxGames",
+    "MSIXVC",
+    "$Recycle.Bin",
+    "System Volume Information",
+    "$WINDOWS.~BT",
+    "Steam",
 ];
 
 /// Inside a hidden folder (caches, application data, trash, quarantines)

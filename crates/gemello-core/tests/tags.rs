@@ -318,3 +318,65 @@ fn big_files_unless_kept() {
     assert_eq!(q.items.len(), 1);
     assert_eq!(q.items[0].size, 19_000);
 }
+
+#[test]
+fn big_files_as_a_list() {
+    use gemello_core::big::{self, BigOptions, Sort};
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, bytes: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, bytes).unwrap();
+    };
+    w("Alpha/film.mkv", &data(11, 20_000));
+    w("Bravo/film.mkv", &data(11, 20_000));
+    w("Alpha/disk.iso", &data(12, 19_000));
+    w("WindowsApps/MSIXVC/GAME-1234", &data(15, 30_000));
+    w("Keepers/backup.zip", &data(14, 18_000));
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+    let keep = tags::builtin(&idx, tags::KEEP).unwrap();
+    tags::apply(&idx, &[id_of(&idx, "Keepers", true)], keep, true, None).unwrap();
+    let opts = BigOptions {
+        min_size: 1000,
+        limit: 10,
+        ..Default::default()
+    };
+    let l = big::list(&idx, &opts).unwrap();
+    // The film once with its two copies, the disk image; the game installed
+    // as an application is left out, and so is the archive kept on purpose.
+    let got: Vec<(&str, usize)> = l
+        .files
+        .iter()
+        .map(|f| (f.name.as_str(), f.copies.len()))
+        .collect();
+    assert_eq!(got, vec![("film.mkv", 2), ("disk.iso", 1)]);
+    assert_eq!(l.total, 2);
+    assert_eq!(l.total_bytes, 59_000);
+    assert_eq!(l.hidden_system, 1);
+    let l = big::list(
+        &idx,
+        &BigOptions {
+            system: true,
+            sort: Sort::Size,
+            ..opts.clone()
+        },
+    )
+    .unwrap();
+    assert_eq!(l.files[0].name, "GAME-1234");
+    assert!(l.files[0].system);
+    let l = big::list(
+        &idx,
+        &BigOptions {
+            file_kind: Some("image".into()),
+            ..opts.clone()
+        },
+    )
+    .unwrap();
+    assert_eq!(l.total, 1);
+    // In the cart: marked, with its group to take it out again.
+    let film = id_of(&idx, "Alpha/film.mkv", false);
+    let r = cart::add(&idx, &Addition::Purge { entry: film }).unwrap();
+    let l = big::list(&idx, &opts).unwrap();
+    assert_eq!(l.files[0].cart_grp, r.grp);
+}

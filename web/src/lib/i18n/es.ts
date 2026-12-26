@@ -1143,6 +1143,12 @@ const messages: Messages = {
 	'purge.safety':
 		'Van a la cuarentena cuando se ejecuta el carrito y pueden restaurarse hasta que se vacíe. Las copias en carpetas protegidas se quedan.',
 	'purge.sure': 'Entiendo que no quedará ninguna copia de este archivo.',
+	'purge.sure_n': 'Entiendo que no quedará ninguna copia de estos archivos.',
+	'purge.title_n': {
+		one: '¿Eliminar todas las copias de {n} archivo?',
+		many: '¿Eliminar todas las copias de {n} archivos?',
+		other: '¿Eliminar todas las copias de {n} archivos?'
+	},
 	'purge.confirm': {
 		one: 'Eliminar la copia',
 		many: 'Eliminar las {n} copias',
@@ -1192,10 +1198,7 @@ const messages: Messages = {
 	'deleted.again': 'Eliminar de nuevo',
 	'deleted.keep': 'Conservar esta vez',
 	'triage.big': 'Archivos grandes',
-	'big.hint':
-		'Un archivo grande, duplicado o no. ¿Sigue siendo útil? Consérvelo (no se volverá a mostrar) o elimine todas sus copias (se pide dos veces).',
 	'big.keep': 'Conservar',
-	'big.kept': 'Conservado: etiquetado «Conservar», no se volverá a mostrar.',
 	'big.kind.all': 'Todos los tipos',
 	'big.kind.video': 'Vídeos',
 	'big.kind.archive': 'Archivos comprimidos',
@@ -1207,6 +1210,67 @@ const messages: Messages = {
 		one: 'Sin tocar desde hace {n} año',
 		many: 'Sin tocar desde hace {n} años',
 		other: 'Sin tocar desde hace {n} años'
+	},
+	'big.kept': {
+		one: 'Conservado: etiquetado «Conservar», no se volverá a mostrar.',
+		many: '{n} conservados: etiquetados «Conservar», no se volverán a mostrar.',
+		other: '{n} conservados: etiquetados «Conservar», no se volverán a mostrar.'
+	},
+	'big.intro':
+		'Los archivos que más espacio ocupan, duplicados o no, de mayor a menor. Marque los que ya no necesite: nada se marca por usted.',
+	'big.kind1.video': 'Vídeo',
+	'big.kind1.archive': 'Archivo comprimido',
+	'big.kind1.image': 'Imagen de disco',
+	'big.kind1.audio': 'Audio',
+	'big.kind1.other': 'Archivo',
+	'big.f.size': 'Tamaño',
+	'big.f.kind': 'Tipo',
+	'big.f.age': 'Fecha',
+	'big.f.sort': 'Orden',
+	'big.sort.size': 'Los más grandes primero',
+	'big.sort.oldest': 'Los más antiguos primero',
+	'big.summary': {
+		one: '{n} archivo · {size}',
+		many: '{n} archivos · {size} en total',
+		other: '{n} archivos · {size} en total'
+	},
+	'big.hidden_system': {
+		one: '{n} archivo dentro de una aplicación está oculto (eliminarlo puede dañarla)',
+		many: '{n} archivos dentro de aplicaciones están ocultos (eliminarlos puede dañarlas)',
+		other: '{n} archivos dentro de aplicaciones están ocultos (eliminarlos puede dañarlas)'
+	},
+	'big.show': 'Mostrar',
+	'big.empty': 'Ningún archivo grande coincide con estos filtros.',
+	'big.select_all': 'Marcar todos los archivos mostrados',
+	'big.col.file': 'Archivo',
+	'big.col.copies': 'Copias',
+	'big.col.size': 'Espacio ocupado',
+	'big.col.modified': 'Modificado',
+	'big.copies': { one: '{n} copia', many: '{n} copias', other: '{n} copias' },
+	'big.years': { one: 'hace {n} año', many: 'hace {n} años', other: 'hace {n} años' },
+	'big.app_warning': 'dentro de una aplicación: eliminarlo puede dañarla',
+	'big.in_cart': 'En el carrito',
+	'big.take_out': 'quitar',
+	'big.offline': 'disco no conectado',
+	'big.more': { one: 'Mostrar {n} más', many: 'Mostrar {n} más', other: 'Mostrar {n} más' },
+	'big.key_tick': 'marcar',
+	'big.key_open': 'copias y vista previa',
+	'big.selected': {
+		one: '{n} archivo marcado · {size}',
+		many: '{n} archivos marcados · {size}',
+		other: '{n} archivos marcados · {size}'
+	},
+	'big.delete': 'Eliminar todas las copias…',
+	'big.clear': 'Desmarcar todo',
+	'big.added': {
+		one: '{n} archivo en el carrito ({size} por liberar).',
+		many: '{n} archivos en el carrito ({size} por liberar).',
+		other: '{n} archivos en el carrito ({size} por liberar).'
+	},
+	'big.refused': {
+		one: '{n} archivo no se pudo añadir (protegido, fuera de alcance o ya en el carrito).',
+		many: '{n} archivos no se pudieron añadir (protegidos, fuera de alcance o ya en el carrito).',
+		other: '{n} archivos no se pudieron añadir (protegidos, fuera de alcance o ya en el carrito).'
 	}
 };
 export default messages;

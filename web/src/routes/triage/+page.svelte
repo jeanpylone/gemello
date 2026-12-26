@@ -14,7 +14,7 @@
 	import FilePreview from '#lib/components/FilePreview.svelte';
 	import TagPicker from '#lib/components/TagPicker.svelte';
 	import PurgeDialog from '#lib/components/PurgeDialog.svelte';
-	import { tags } from '#lib/tags.svelte.ts';
+	import BigList from '#lib/components/BigList.svelte';
 
 	type Which = TriageRequest['which'];
 	const SIZES = [1 << 20, 100 << 20, 1 << 30, 1];
@@ -30,16 +30,6 @@
 			: 'all'
 	);
 	let minSize = $state(1 << 20);
-	/** Big files: what kind, and how long untouched (days; 0: any). */
-	const KINDS = ['', 'video', 'archive', 'image', 'audio', 'other'] as const;
-	const AGES = [0, 365, 3 * 365] as const;
-	let fileKind = $state<(typeof KINDS)[number]>('');
-	let olderDays = $state<number>(0);
-	/** Big files start at 100 MiB. */
-	const bigSizes = [100 << 20, 1 << 30, 4 * 2 ** 30];
-	$effect(() => {
-		if (which === 'big' && minSize < 100 << 20) minSize = 100 << 20;
-	});
 	let system = $state(false);
 
 	let queue = $state<TriageItem[]>([]);
@@ -53,7 +43,6 @@
 	type Done =
 		| { kind: 'added'; item: TriageItem; grp: number; bytes: number }
 		| { kind: 'dismissed'; item: TriageItem }
-		| { kind: 'kept'; item: TriageItem; entry: number; tag: number }
 		| { kind: 'skipped'; item: TriageItem };
 	let done = $state<Done[]>([]);
 	/** The copy the user picked instead of the proposal. */
@@ -79,13 +68,13 @@
 
 	async function fetchMore(reset = false) {
 		if (loading) return;
+		// Big files: a list of their own.
+		if (which === 'big') return void (queue = []);
 		loading = true;
 		try {
 			const q = await api.triage({
 				which,
 				min_size: minSize,
-				file_kind: which === 'big' && fileKind ? fileKind : undefined,
-				older_days: which === 'big' && olderDays ? olderDays : undefined,
 				limit: 20,
 				skip: [...skipped, ...(reset ? [] : queue.map((i) => i.id))],
 				system
@@ -123,7 +112,7 @@
 
 	// Filters changed: start again (only they are tracked).
 	$effect(() => {
-		void [which, minSize, system, fileKind, olderDays];
+		void [which, minSize, system];
 		untrack(() => {
 			skipped = [];
 			pick = null;
@@ -212,25 +201,6 @@
 		}
 		busy = false;
 	}
-	/** Big files: kept on purpose (tag Keep on the content), not shown again. */
-	async function keepIt() {
-		const first = item && lead(item);
-		if (!item || busy || !first) return;
-		busy = true;
-		const it = item;
-		try {
-			await tags.load();
-			const tag = tags.list.find((x) => x.builtin === 'keep');
-			if (!tag) throw new Error('keep');
-			await api.tagApply(tag.id, [first.entry_id], true);
-			done.push({ kind: 'kept', item: it, entry: first.entry_id, tag: tag.id });
-			toast(t('big.kept'));
-			next();
-		} catch (e) {
-			toast((e as Error).message, true);
-		}
-		busy = false;
-	}
 	function later() {
 		if (!item) return;
 		skipped.push(item.id);
@@ -260,8 +230,6 @@
 			if (d.kind === 'added') {
 				await api.cartRemove(d.grp);
 				cart.refresh();
-			} else if (d.kind === 'kept') {
-				await api.tagApply(d.tag, [d.entry], false);
 			} else if (d.kind === 'dismissed') {
 				await api.undoNotDuplicate(d.item.id);
 				dismissedCount--;
@@ -296,8 +264,7 @@
 			e.preventDefault();
 			if (item.kind === 'big') purging = true;
 			else accept();
-		} else if (k === 'k' && item.kind === 'big') keepIt();
-		else if (k === 's') later();
+		} else if (k === 's') later();
 		else if (k === 'i') notDuplicate();
 		else if (k === 'delete' && canPurge(item)) (e.preventDefault(), (purging = true));
 		else if (item.kind === 'deleted' || item.kind === 'big') return;
@@ -353,86 +320,79 @@
 <h1>{t('triage.title')}</h1>
 <p class="sub">{t('triage.intro')}</p>
 
-<div class="filters">
+<div class="tabs" role="tablist">
 	{#each ['all', 'folders', 'files', 'photos', 'big', 'deleted'] as const as w (w)}
-		<button class={['chip', which === w && 'on']} onclick={() => (which = w)}
-			>{t(`triage.${w}` as Key)}</button
+		<button
+			role="tab"
+			aria-selected={which === w}
+			class={['tab', which === w && 'on']}
+			onclick={() => (which = w)}>{t(`triage.${w}` as Key)}</button
 		>
 	{/each}
-	{#if which !== 'photos' && which !== 'deleted'}
-		<span class="sep"></span>
-		{#each which === 'big' ? bigSizes : SIZES as s (s)}
-			<button class={['chip', minSize === s && 'on']} onclick={() => (minSize = s)}
-				>{sizeLabel(s)}</button
-			>
-		{/each}
-	{/if}
-	{#if which === 'big'}
-		<span class="sep"></span>
-		{#each KINDS as k (k)}
-			<button class={['chip', fileKind === k && 'on']} onclick={() => (fileKind = k)}
-				>{t(`big.kind.${k || 'all'}` as Key)}</button
-			>
-		{/each}
-		<span class="sep"></span>
-		{#each AGES as a (a)}
-			<button class={['chip', olderDays === a && 'on']} onclick={() => (olderDays = a)}
-				>{a === 0 ? t('big.any_age') : t('big.older', { n: a / 365 })}</button
-			>
-		{/each}
-	{/if}
-	<span class="sep"></span>
-	<button class={['chip', system && 'on']} onclick={() => (system = !system)}
-		>{t('triage.system')}</button
-	>
-	<span class="status">
-		{t('triage.planned', { done: count(decided), size: bytes(planned) })}
-		· {t('triage.left', { n: Math.max(0, total - decided) })}
-	</span>
 </div>
-{#if which === 'photos' && sim}
-	<div class="simbar">
-		{#if sim.running}
-			<span class="num"
-				>{t('similar.running', { done: sim.running[0], total: sim.running[1] })}</span
-			>
-			<div class="meter">
-				<i style:width="{sim.running[1] ? (sim.running[0] / sim.running[1]) * 100 : 0}%"></i>
-			</div>
-		{:else}
-			<span class="num muted"
-				>{@html th('similar.stats', { n: sim.fingerprinted })}{#if sim.undecodable}
-					· {t('similar.undecodable', { n: sim.undecodable })}{/if}</span
-			>
-			<button disabled={starting} onclick={fingerprint}
-				>{sim.fingerprinted ? t('similar.analyse_new') : t('similar.analyse')}</button
+{#if which === 'big'}
+	<BigList />
+{:else}
+	<div class="filters">
+		{#if which !== 'photos' && which !== 'deleted'}
+			<label
+				>{t('big.f.size')}
+				<select bind:value={minSize}>
+					{#each SIZES as s (s)}<option value={s}>{sizeLabel(s)}</option>{/each}
+				</select></label
 			>
 		{/if}
+		<label class="check"><input type="checkbox" bind:checked={system} /> {t('triage.system')}</label
+		>
+		<span class="status">
+			{t('triage.planned', { done: count(decided), size: bytes(planned) })}
+			· {t('triage.left', { n: Math.max(0, total - decided) })}
+		</span>
 	</div>
-{/if}
-<div class="prog" aria-hidden="true">
-	<i style:width="{total ? Math.min(100, (decided / Math.max(total, 1)) * 100) : 0}%"></i>
-</div>
+	{#if which === 'photos' && sim}
+		<div class="simbar">
+			{#if sim.running}
+				<span class="num"
+					>{t('similar.running', { done: sim.running[0], total: sim.running[1] })}</span
+				>
+				<div class="meter">
+					<i style:width="{sim.running[1] ? (sim.running[0] / sim.running[1]) * 100 : 0}%"></i>
+				</div>
+			{:else}
+				<span class="num muted"
+					>{@html th('similar.stats', { n: sim.fingerprinted })}{#if sim.undecodable}
+						· {t('similar.undecodable', { n: sim.undecodable })}{/if}</span
+				>
+				<button disabled={starting} onclick={fingerprint}
+					>{sim.fingerprinted ? t('similar.analyse_new') : t('similar.analyse')}</button
+				>
+			{/if}
+		</div>
+	{/if}
+	<div class="prog" aria-hidden="true">
+		<i style:width="{total ? Math.min(100, (decided / Math.max(total, 1)) * 100) : 0}%"></i>
+	</div>
 
-{#if item}
-	{@render group(item)}
-{:else if loading}
-	<p class="muted">{t('triage.loading')}</p>
-{:else}
-	<div class="card empty">
-		<p><b>{t('triage.empty')}</b></p>
-		<p class="muted">
-			{#if which === 'photos'}{t('similar.intro')}{:else}{t('triage.empty_hint')}{/if}
+	{#if item}
+		{@render group(item)}
+	{:else if loading}
+		<p class="muted">{t('triage.loading')}</p>
+	{:else}
+		<div class="card empty">
+			<p><b>{t('triage.empty')}</b></p>
+			<p class="muted">
+				{#if which === 'photos'}{t('similar.intro')}{:else}{t('triage.empty_hint')}{/if}
+			</p>
+			{#if cart.count}<a class="button primary" href="/cart">{t('triage.open_cart')}</a>{/if}
+		</div>
+	{/if}
+
+	{#if dismissedCount > 0}
+		<p class="dismissed muted">
+			{t('triage.dismissed', { n: dismissedCount })} ·
+			<button class="link" onclick={restoreDismissed}>{t('triage.restore')}</button>
 		</p>
-		{#if cart.count}<a class="button primary" href="/cart">{t('triage.open_cart')}</a>{/if}
-	</div>
-{/if}
-
-{#if dismissedCount > 0}
-	<p class="dismissed muted">
-		{t('triage.dismissed', { n: dismissedCount })} ·
-		<button class="link" onclick={restoreDismissed}>{t('triage.restore')}</button>
-	</p>
+	{/if}
 {/if}
 
 {#snippet photoRows(i: TriageItem, c: Copy)}
@@ -473,7 +433,6 @@
 	</div>
 	{#if i.kind === 'photos'}<p class="muted note">{t('triage.photos_hint')}</p>{/if}
 	{#if i.kind === 'deleted'}<p class="muted note">{t('deleted.hint')}</p>{/if}
-	{#if i.kind === 'big'}<p class="muted note">{t('big.hint')}</p>{/if}
 	<div class={['panes', i.kind === 'photos' && 'photos']}>
 		{#each copies(i) as x, n (x.c.entry_id)}
 			<button
@@ -573,25 +532,15 @@
 			<span class="muted">· {t('triage.pick_hint')}</span>
 		</div>{/if}
 	<div class="actions">
-		{#if i.kind === 'big'}
-			<button class="purge" disabled={busy} onclick={() => (purging = true)}
-				><span class="k">↵</span> {t('purge.button')}…</button
-			>
-			<button class="primary" disabled={busy} onclick={keepIt}
-				><span class="k">K</span> {t('big.keep')}</button
-			>
-			<button disabled={busy} onclick={later}><span class="k">S</span> {t('triage.later')}</button>
-		{:else}
-			<button class="primary" disabled={busy} onclick={accept}
-				><span class="k">↵</span>
-				{t(i.kind === 'deleted' ? 'deleted.again' : 'triage.accept')}</button
-			>
-			<button disabled={busy} onclick={later}><span class="k">S</span> {t('triage.later')}</button>
-			<button disabled={busy} onclick={notDuplicate}
-				><span class="k">I</span>
-				{t(i.kind === 'deleted' ? 'deleted.keep' : 'triage.not_dup')}</button
-			>
-		{/if}
+		<button class="primary" disabled={busy} onclick={accept}
+			><span class="k">↵</span>
+			{t(i.kind === 'deleted' ? 'deleted.again' : 'triage.accept')}</button
+		>
+		<button disabled={busy} onclick={later}><span class="k">S</span> {t('triage.later')}</button>
+		<button disabled={busy} onclick={notDuplicate}
+			><span class="k">I</span>
+			{t(i.kind === 'deleted' ? 'deleted.keep' : 'triage.not_dup')}</button
+		>
 		<button disabled={busy || done.length === 0} onclick={undo}
 			><span class="k">Z</span> {t('triage.undo')}</button
 		>
@@ -608,9 +557,7 @@
 	</div>
 	{#if purging && canPurge(i) && lead(i)}
 		<PurgeDialog
-			name={name(lead(i)!.path)}
-			size={i.size}
-			copies={copies(i).map((x) => x.c)}
+			files={[{ name: name(lead(i)!.path), size: i.size, copies: copies(i).map((x) => x.c) }]}
 			onconfirm={purge}
 			onclose={() => (purging = false)}
 		/>
@@ -638,25 +585,45 @@
 	.filters {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: 8px 16px;
 		align-items: center;
 		margin: 14px 0 8px;
 	}
-	.chip {
-		border: 1px solid var(--border);
-		border-radius: 99px;
-		padding: 3px 11px;
-		font-size: 12.5px;
-		background: var(--card, transparent);
+	.tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px;
+		border-bottom: 1px solid var(--border);
+		margin-bottom: 12px;
+	}
+	.tab {
+		border: 0;
+		border-bottom: 2px solid transparent;
+		border-radius: 0;
+		background: none;
+		padding: 8px 12px;
+		margin-bottom: -1px;
+		color: var(--muted);
 		cursor: pointer;
 	}
-	.chip.on {
-		border-color: var(--accent);
-		color: var(--accent);
+	.tab.on {
+		border-bottom-color: var(--accent);
+		color: var(--text);
 		font-weight: 600;
 	}
-	.sep {
-		width: 8px;
+	.filters label {
+		display: flex;
+		gap: 6px;
+		align-items: center;
+		color: var(--muted);
+		font-size: 13px;
+	}
+	.filters .check {
+		color: var(--text);
+	}
+	.filters select {
+		font: inherit;
+		color: var(--text);
 	}
 	.status {
 		margin-inline-start: auto;

@@ -1154,6 +1154,12 @@ const messages: Messages = {
 	'purge.safety':
 		'Elles partent en quarantaine quand le panier est exécuté, et peuvent être remises en place tant qu’elle n’est pas vidée. Les copies dans des dossiers protégés restent.',
 	'purge.sure': 'Je comprends qu’il ne restera aucune copie de ce fichier.',
+	'purge.sure_n': 'Je comprends qu’il ne restera aucune copie de ces fichiers.',
+	'purge.title_n': {
+		one: 'Supprimer toutes les copies de {n} fichier ?',
+		many: 'Supprimer toutes les copies de {n} fichiers ?',
+		other: 'Supprimer toutes les copies de {n} fichiers ?'
+	},
 	'purge.confirm': {
 		one: 'Supprimer la copie',
 		many: 'Supprimer les {n} copies',
@@ -1203,21 +1209,91 @@ const messages: Messages = {
 	'deleted.again': 'Supprimer à nouveau',
 	'deleted.keep': 'Garder cette fois',
 	'triage.big': 'Gros fichiers',
-	'big.hint':
-		'Un gros fichier, en double ou non. Toujours utile ? Gardez-le (il ne sera plus proposé), ou supprimez toutes ses copies (demandé deux fois).',
+	'big.intro':
+		'Les fichiers qui prennent le plus de place, en double ou non, du plus gros au plus petit. Cochez ceux dont vous n’avez plus besoin : rien n’est coché d’office.',
 	'big.keep': 'Garder',
-	'big.kept': 'Gardé : étiqueté À garder, il ne sera plus proposé.',
+	'big.kept': {
+		one: 'Gardé : étiqueté À garder, il ne sera plus proposé.',
+		many: '{n} gardés : étiquetés À garder, ils ne seront plus proposés.',
+		other: '{n} gardés : étiquetés À garder, ils ne seront plus proposés.'
+	},
 	'big.kind.all': 'Tous types',
 	'big.kind.video': 'Vidéos',
 	'big.kind.archive': 'Archives',
 	'big.kind.image': 'Images disque',
 	'big.kind.audio': 'Son',
 	'big.kind.other': 'Autres',
+	'big.kind1.video': 'Vidéo',
+	'big.kind1.archive': 'Archive',
+	'big.kind1.image': 'Image disque',
+	'big.kind1.audio': 'Son',
+	'big.kind1.other': 'Fichier',
 	'big.any_age': 'Toutes dates',
 	'big.older': {
 		one: 'Intouché depuis {n} an',
 		many: 'Intouché depuis {n} ans',
 		other: 'Intouché depuis {n} ans'
+	},
+	'big.f.size': 'Taille',
+	'big.f.kind': 'Type',
+	'big.f.age': 'Date',
+	'big.f.sort': 'Ordre',
+	'big.sort.size': 'Les plus gros d’abord',
+	'big.sort.oldest': 'Les plus anciens d’abord',
+	'big.summary': {
+		one: '{n} fichier · {size}',
+		many: '{n} fichiers · {size} en tout',
+		other: '{n} fichiers · {size} en tout'
+	},
+	'big.hidden_system': {
+		one: '{n} fichier dans une application est masqué (le supprimer peut la casser)',
+		many: '{n} fichiers dans des applications sont masqués (les supprimer peut les casser)',
+		other: '{n} fichiers dans des applications sont masqués (les supprimer peut les casser)'
+	},
+	'big.show': 'Afficher',
+	'big.empty': 'Aucun gros fichier ne correspond à ces filtres.',
+	'big.select_all': 'Cocher tous les fichiers affichés',
+	'big.col.file': 'Fichier',
+	'big.col.copies': 'Copies',
+	'big.col.size': 'Place occupée',
+	'big.col.modified': 'Modifié',
+	'big.copies': {
+		one: '{n} copie',
+		many: '{n} copies',
+		other: '{n} copies'
+	},
+	'big.years': {
+		one: 'il y a {n} an',
+		many: 'il y a {n} ans',
+		other: 'il y a {n} ans'
+	},
+	'big.app_warning': 'dans une application : le supprimer peut la casser',
+	'big.in_cart': 'Au panier',
+	'big.take_out': 'retirer',
+	'big.offline': 'disque non branché',
+	'big.more': {
+		one: 'Afficher {n} de plus',
+		many: 'Afficher {n} de plus',
+		other: 'Afficher {n} de plus'
+	},
+	'big.key_tick': 'cocher',
+	'big.key_open': 'copies et aperçu',
+	'big.selected': {
+		one: '{n} fichier coché · {size}',
+		many: '{n} fichiers cochés · {size}',
+		other: '{n} fichiers cochés · {size}'
+	},
+	'big.delete': 'Supprimer toutes les copies…',
+	'big.clear': 'Tout décocher',
+	'big.added': {
+		one: '{n} fichier au panier ({size} à libérer).',
+		many: '{n} fichiers au panier ({size} à libérer).',
+		other: '{n} fichiers au panier ({size} à libérer).'
+	},
+	'big.refused': {
+		one: '{n} fichier n’a pas pu être ajouté (protégé, hors d’atteinte ou déjà au panier).',
+		many: '{n} fichiers n’ont pas pu être ajoutés (protégés, hors d’atteinte ou déjà au panier).',
+		other: '{n} fichiers n’ont pas pu être ajoutés (protégés, hors d’atteinte ou déjà au panier).'
 	}
 };
 export default messages;

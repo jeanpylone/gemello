@@ -79,6 +79,11 @@ export default {
 	'purge.safety':
 		'They go to the quarantine when the cart is run, and can be put back until it is emptied. Copies in protected folders stay.',
 	'purge.sure': 'I understand that no copy of this file will be left.',
+	'purge.sure_n': 'I understand that no copy of these files will be left.',
+	'purge.title_n': {
+		one: 'Delete every copy of {n} file?',
+		other: 'Delete every copy of {n} files?'
+	},
 	'purge.confirm': { one: 'Delete the copy', other: 'Delete the {n} copies' },
 	'purge.cancel': 'Cancel',
 	'purge.added': {
