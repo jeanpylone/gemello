@@ -944,6 +944,19 @@ const messages: Messages = {
 	'deleted.hint':
 		'이 내용의 모든 사본을 이전에 삭제했습니다. 그 후 이 사본들이 나타났습니다: 다시 삭제하거나 이번에는 보관하세요.',
 	'deleted.again': '다시 삭제',
-	'deleted.keep': '이번에는 보관'
+	'deleted.keep': '이번에는 보관',
+	'triage.big': '큰 파일',
+	'big.hint':
+		'큰 파일입니다(중복 여부와 무관). 아직 필요한가요? 보관하거나(다시 표시되지 않음) 모든 사본을 삭제하세요(두 번 확인).',
+	'big.keep': '보관',
+	'big.kept': '보관함: “보관” 태그가 붙어 다시 표시되지 않습니다.',
+	'big.kind.all': '모든 종류',
+	'big.kind.video': '동영상',
+	'big.kind.archive': '압축 파일',
+	'big.kind.image': '디스크 이미지',
+	'big.kind.audio': '오디오',
+	'big.kind.other': '기타',
+	'big.any_age': '모든 날짜',
+	'big.older': { other: '{n}년간 변경 없음' }
 };
 export default messages;

@@ -1053,6 +1053,19 @@ const messages: Messages = {
 	'deleted.hint':
 		'Bu içeriğin tüm kopyalarını daha önce silmiştiniz. Bu kopyalar o zamandan beri ortaya çıktı: yeniden silin ya da bu sefer saklayın.',
 	'deleted.again': 'Yeniden sil',
-	'deleted.keep': 'Bu sefer sakla'
+	'deleted.keep': 'Bu sefer sakla',
+	'triage.big': 'Büyük dosyalar',
+	'big.hint':
+		'Büyük bir dosya, yinelenmiş ya da değil. Hâlâ işe yarıyor mu? Saklayın (bir daha gösterilmez) ya da tüm kopyalarını silin (iki kez sorulur).',
+	'big.keep': 'Sakla',
+	'big.kept': 'Saklandı: “Saklanacak” etiketlendi, bir daha gösterilmeyecek.',
+	'big.kind.all': 'Tüm türler',
+	'big.kind.video': 'Videolar',
+	'big.kind.archive': 'Arşivler',
+	'big.kind.image': 'Disk görüntüleri',
+	'big.kind.audio': 'Ses',
+	'big.kind.other': 'Diğer',
+	'big.any_age': 'Her tarih',
+	'big.older': { one: '{n} yıldır dokunulmamış', other: '{n} yıldır dokunulmamış' }
 };
 export default messages;

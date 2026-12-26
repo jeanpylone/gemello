@@ -373,7 +373,7 @@ export type Added = {
 /** One decision of the triage queue. */
 export type TriageItem = {
 	id: string;
-	kind: 'folders' | 'files' | 'photos' | 'deleted';
+	kind: 'folders' | 'files' | 'photos' | 'deleted' | 'big';
 	/** Contents deleted on purpose: when (seconds). */
 	deleted?: number;
 	addition: Addition;
@@ -385,7 +385,11 @@ export type TriageItem = {
 };
 export type TriageQueue = { items: TriageItem[]; total: number; dismissed: number };
 export type TriageRequest = {
-	which: 'all' | 'folders' | 'files' | 'photos' | 'deleted';
+	which: 'all' | 'folders' | 'files' | 'photos' | 'deleted' | 'big';
+	/** Big files: video, archive, image, audio or other. */
+	file_kind?: string;
+	/** Big files: not modified for this many days. */
+	older_days?: number;
 	min_size: number;
 	limit: number;
 	skip: string[];

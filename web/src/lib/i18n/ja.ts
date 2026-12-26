@@ -964,6 +964,19 @@ const messages: Messages = {
 	'deleted.hint':
 		'この内容のすべてのコピーは以前に削除されています。その後これらのコピーが見つかりました：もう一度削除するか、今回は残してください。',
 	'deleted.again': 'もう一度削除',
-	'deleted.keep': '今回は残す'
+	'deleted.keep': '今回は残す',
+	'triage.big': '大きなファイル',
+	'big.hint':
+		'大きなファイル（重複の有無を問わず）。まだ必要ですか？残す（今後は表示されません）か、すべてのコピーを削除してください（2 回確認されます）。',
+	'big.keep': '残す',
+	'big.kept': '残しました：「残す」タグを付けました。今後は表示されません。',
+	'big.kind.all': 'すべての種類',
+	'big.kind.video': '動画',
+	'big.kind.archive': 'アーカイブ',
+	'big.kind.image': 'ディスクイメージ',
+	'big.kind.audio': '音声',
+	'big.kind.other': 'その他',
+	'big.any_age': 'すべての日付',
+	'big.older': { other: '{n} 年間未変更' }
 };
 export default messages;

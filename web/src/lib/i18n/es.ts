@@ -1190,6 +1190,23 @@ const messages: Messages = {
 	'deleted.hint':
 		'Había eliminado todas las copias de este contenido. Estas copias han aparecido desde entonces: elimínelas de nuevo o consérvelas esta vez.',
 	'deleted.again': 'Eliminar de nuevo',
-	'deleted.keep': 'Conservar esta vez'
+	'deleted.keep': 'Conservar esta vez',
+	'triage.big': 'Archivos grandes',
+	'big.hint':
+		'Un archivo grande, duplicado o no. ¿Sigue siendo útil? Consérvelo (no se volverá a mostrar) o elimine todas sus copias (se pide dos veces).',
+	'big.keep': 'Conservar',
+	'big.kept': 'Conservado: etiquetado «Conservar», no se volverá a mostrar.',
+	'big.kind.all': 'Todos los tipos',
+	'big.kind.video': 'Vídeos',
+	'big.kind.archive': 'Archivos comprimidos',
+	'big.kind.image': 'Imágenes de disco',
+	'big.kind.audio': 'Audio',
+	'big.kind.other': 'Otros',
+	'big.any_age': 'Cualquier fecha',
+	'big.older': {
+		one: 'Sin tocar desde hace {n} año',
+		many: 'Sin tocar desde hace {n} años',
+		other: 'Sin tocar desde hace {n} años'
+	}
 };
 export default messages;

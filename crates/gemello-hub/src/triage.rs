@@ -26,6 +26,10 @@ pub struct QueueRequest {
     skip: Vec<String>,
     #[serde(default)]
     system: bool,
+    /// Big files: video, archive, image, audio or other.
+    file_kind: Option<String>,
+    /// Big files: not modified for this many days.
+    older_days: Option<i64>,
 }
 
 /// The next items of the queue (POST: the ids put off for later can be
@@ -39,6 +43,7 @@ pub async fn queue(State(s): State<AppState>, Json(v): Json<QueueRequest>) -> Re
             Some("files") => Which::Files,
             Some("photos") => Which::Photos,
             Some("deleted") => Which::Deleted,
+            Some("big") => Which::Big,
             _ => Which::All,
         };
         let twins = crate::rules::twins(&results, &idx)?;
@@ -58,6 +63,11 @@ pub async fn queue(State(s): State<AppState>, Json(v): Json<QueueRequest>) -> Re
             limit: v.limit.unwrap_or(20).clamp(1, 100),
             skip: v.skip.into_iter().collect(),
             system: v.system,
+            file_kind: v.file_kind,
+            older_than: v
+                .older_days
+                .filter(|d| *d > 0)
+                .map(|d| gemello_core::util::now_secs() - d * 86_400),
         };
         triage::queue(&idx, &twins, &photos, &opts)
     })

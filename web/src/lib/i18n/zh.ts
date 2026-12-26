@@ -909,6 +909,19 @@ const messages: Messages = {
 	'deleted.when': '删除于 {date}',
 	'deleted.hint': '你曾删除此内容的所有副本。此后又出现了这些副本：再次删除它们，或这次保留。',
 	'deleted.again': '再次删除',
-	'deleted.keep': '这次保留'
+	'deleted.keep': '这次保留',
+	'triage.big': '大文件',
+	'big.hint':
+		'一个大文件，无论是否重复。还有用吗？保留它（不再显示），或删除其所有副本（会询问两次）。',
+	'big.keep': '保留',
+	'big.kept': '已保留：已添加“保留”标签，不再显示。',
+	'big.kind.all': '所有类型',
+	'big.kind.video': '视频',
+	'big.kind.archive': '压缩包',
+	'big.kind.image': '磁盘映像',
+	'big.kind.audio': '音频',
+	'big.kind.other': '其他',
+	'big.any_age': '任意日期',
+	'big.older': { other: '{n} 年未改动' }
 };
 export default messages;

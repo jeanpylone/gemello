@@ -1198,6 +1198,23 @@ const messages: Messages = {
 	'deleted.hint':
 		'Avevi eliminato tutte le copie di questo contenuto. Queste copie sono comparse da allora: eliminale di nuovo o tienile questa volta.',
 	'deleted.again': 'Elimina di nuovo',
-	'deleted.keep': 'Tieni questa volta'
+	'deleted.keep': 'Tieni questa volta',
+	'triage.big': 'File grandi',
+	'big.hint':
+		'Un file grande, duplicato o no. Ancora utile? Tienilo (non verrà più proposto) o elimina tutte le copie (chiesto due volte).',
+	'big.keep': 'Tieni',
+	'big.kept': 'Tenuto: etichettato «Da tenere», non verrà più proposto.',
+	'big.kind.all': 'Tutti i tipi',
+	'big.kind.video': 'Video',
+	'big.kind.archive': 'Archivi',
+	'big.kind.image': 'Immagini disco',
+	'big.kind.audio': 'Audio',
+	'big.kind.other': 'Altri',
+	'big.any_age': 'Qualsiasi data',
+	'big.older': {
+		one: 'Intatto da {n} anno',
+		many: 'Intatto da {n} di anni',
+		other: 'Intatto da {n} anni'
+	}
 };
 export default messages;

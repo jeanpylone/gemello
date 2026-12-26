@@ -15,6 +15,7 @@ import explore from './en/explore.ts';
 import sources from './en/sources.ts';
 import tagsMsgs from './en/tags.ts';
 import deletedMsgs from './en/deleted.ts';
+import bigMsgs from './en/big.ts';
 
 const en = {
 	...common,
@@ -30,7 +31,8 @@ const en = {
 	...explore,
 	...sources,
 	...tagsMsgs,
-	...deletedMsgs
+	...deletedMsgs,
+	...bigMsgs
 };
 
 export type Key = keyof typeof en;

@@ -1071,6 +1071,19 @@ const messages: Messages = {
 	'deleted.hint':
 		'Sie hatten alle Kopien dieses Inhalts gelöscht. Diese Kopien sind seitdem aufgetaucht: Löschen Sie sie erneut oder behalten Sie sie diesmal.',
 	'deleted.again': 'Erneut löschen',
-	'deleted.keep': 'Diesmal behalten'
+	'deleted.keep': 'Diesmal behalten',
+	'triage.big': 'Große Dateien',
+	'big.hint':
+		'Eine große Datei, doppelt oder nicht. Noch nützlich? Behalten Sie sie (sie wird nicht mehr angezeigt) oder löschen Sie alle Kopien (mit doppelter Rückfrage).',
+	'big.keep': 'Behalten',
+	'big.kept': 'Behalten: mit „Behalten“ getaggt, wird nicht mehr angezeigt.',
+	'big.kind.all': 'Alle Arten',
+	'big.kind.video': 'Videos',
+	'big.kind.archive': 'Archive',
+	'big.kind.image': 'Disk-Images',
+	'big.kind.audio': 'Audio',
+	'big.kind.other': 'Andere',
+	'big.any_age': 'Jedes Datum',
+	'big.older': { one: 'Seit {n} Jahr unverändert', other: 'Seit {n} Jahren unverändert' }
 };
 export default messages;

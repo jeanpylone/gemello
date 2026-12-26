@@ -1201,6 +1201,23 @@ const messages: Messages = {
 	'deleted.hint':
 		'Vous aviez supprimé toutes les copies de ce contenu. Ces copies sont apparues depuis : supprimez-les à nouveau, ou gardez-les cette fois.',
 	'deleted.again': 'Supprimer à nouveau',
-	'deleted.keep': 'Garder cette fois'
+	'deleted.keep': 'Garder cette fois',
+	'triage.big': 'Gros fichiers',
+	'big.hint':
+		'Un gros fichier, en double ou non. Toujours utile ? Gardez-le (il ne sera plus proposé), ou supprimez toutes ses copies (demandé deux fois).',
+	'big.keep': 'Garder',
+	'big.kept': 'Gardé : étiqueté À garder, il ne sera plus proposé.',
+	'big.kind.all': 'Tous types',
+	'big.kind.video': 'Vidéos',
+	'big.kind.archive': 'Archives',
+	'big.kind.image': 'Images disque',
+	'big.kind.audio': 'Son',
+	'big.kind.other': 'Autres',
+	'big.any_age': 'Toutes dates',
+	'big.older': {
+		one: 'Intouché depuis {n} an',
+		many: 'Intouché depuis {n} ans',
+		other: 'Intouché depuis {n} ans'
+	}
 };
 export default messages;

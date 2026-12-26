@@ -267,6 +267,8 @@ fn deleted_contents_are_spotted_again() {
         limit: 10,
         skip: Default::default(),
         system: true,
+        file_kind: None,
+        older_than: None,
     };
     let q = triage::queue(&idx, &[], &[], &opts).unwrap();
     assert_eq!(q.items.len(), 1);
@@ -275,4 +277,44 @@ fn deleted_contents_are_spotted_again() {
     // Undoing the plan forgets it; so does "forget".
     actions::undo(&mut idx, plan, &JobProgress::default()).unwrap();
     assert_eq!(deleted::view(&idx, 10).unwrap().total, 0);
+}
+
+#[test]
+fn big_files_unless_kept() {
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, bytes: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, bytes).unwrap();
+    };
+    w("Alpha/film.mkv", &data(11, 20_000));
+    w("Bravo/film.mkv", &data(11, 20_000));
+    w("Alpha/disk.iso", &data(12, 19_000));
+    w("Alpha/note.txt", &data(13, 500));
+    w("Keepers/backup.zip", &data(14, 18_000));
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+    let keep = tags::builtin(&idx, tags::KEEP).unwrap();
+    tags::apply(&idx, &[id_of(&idx, "Keepers", true)], keep, true, None).unwrap();
+    let opts = |kind: Option<&str>| triage::QueueOptions {
+        which: triage::Which::Big,
+        min_size: 1000,
+        limit: 10,
+        skip: Default::default(),
+        system: true,
+        file_kind: kind.map(str::to_string),
+        older_than: None,
+    };
+    let q = triage::queue(&idx, &[], &[], &opts(None)).unwrap();
+    // The film once (two copies, both to go), the disk image; not the
+    // small note nor the archive in a folder tagged Keep.
+    let got: Vec<(u64, usize)> = q
+        .items
+        .iter()
+        .map(|i| (i.size, i.proposal.remove.len()))
+        .collect();
+    assert_eq!(got, vec![(20_000, 2), (19_000, 1)]);
+    let q = triage::queue(&idx, &[], &[], &opts(Some("image"))).unwrap();
+    assert_eq!(q.items.len(), 1);
+    assert_eq!(q.items[0].size, 19_000);
 }

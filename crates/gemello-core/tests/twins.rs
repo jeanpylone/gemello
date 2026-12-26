@@ -833,6 +833,8 @@ fn triage_queue() {
         limit: 10,
         skip: skip.iter().map(|s| s.to_string()).collect(),
         system: false,
+        file_kind: None,
+        older_than: None,
     };
     let names = |q: &triage::Queue| -> Vec<String> {
         q.items
@@ -1009,6 +1011,8 @@ fn similar_pictures_through_the_cart() {
             limit: 10,
             skip: Default::default(),
             system: false,
+            file_kind: None,
+            older_than: None,
         },
     )
     .unwrap();

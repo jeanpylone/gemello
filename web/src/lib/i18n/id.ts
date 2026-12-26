@@ -964,6 +964,19 @@ const messages: Messages = {
 	'deleted.hint':
 		'Anda pernah menghapus semua salinan konten ini. Salinan-salinan ini muncul sejak itu: hapus lagi, atau simpan kali ini.',
 	'deleted.again': 'Hapus lagi',
-	'deleted.keep': 'Simpan kali ini'
+	'deleted.keep': 'Simpan kali ini',
+	'triage.big': 'File besar',
+	'big.hint':
+		'File besar, duplikat atau bukan. Masih berguna? Pertahankan (tidak akan ditampilkan lagi), atau hapus semua salinannya (ditanyakan dua kali).',
+	'big.keep': 'Pertahankan',
+	'big.kept': 'Dipertahankan: diberi tag “Dipertahankan”, tidak akan ditampilkan lagi.',
+	'big.kind.all': 'Semua jenis',
+	'big.kind.video': 'Video',
+	'big.kind.archive': 'Arsip',
+	'big.kind.image': 'Image disk',
+	'big.kind.audio': 'Audio',
+	'big.kind.other': 'Lainnya',
+	'big.any_age': 'Semua tanggal',
+	'big.older': { other: 'Tak diubah {n} tahun' }
 };
 export default messages;

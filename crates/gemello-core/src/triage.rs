@@ -85,6 +85,121 @@ pub enum Which {
     Photos,
     /// Copies of contents deleted on purpose, found again.
     Deleted,
+    /// Big files, duplicated or not: keep them, or delete every copy.
+    Big,
+}
+
+/// What kind of file, by its extension (the big files filter).
+pub fn file_kind(name: &str) -> &'static str {
+    let ext = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
+    match ext.as_deref() {
+        Some(
+            "mp4" | "mkv" | "avi" | "mov" | "wmv" | "m4v" | "mpg" | "mpeg" | "ts" | "m2ts" | "webm"
+            | "flv" | "vob" | "3gp",
+        ) => "video",
+        Some(
+            "zip" | "rar" | "7z" | "tar" | "gz" | "tgz" | "bz2" | "xz" | "zst" | "cab" | "lz"
+            | "lzma",
+        ) => "archive",
+        Some(
+            "iso" | "img" | "dmg" | "vhd" | "vhdx" | "vmdk" | "qcow2" | "vdi" | "bin" | "nrg"
+            | "wim",
+        ) => "image",
+        Some("wav" | "flac" | "mp3" | "aac" | "ogg" | "m4a" | "aiff" | "aif" | "wma" | "opus") => {
+            "audio"
+        }
+        _ => "other",
+    }
+}
+
+/// The key of a big file: its content, or the file when it has no digest.
+pub fn big_key(hash: Option<&[u8]>, entry: i64) -> String {
+    match hash {
+        Some(h) => format!("big:{}", crate::util::hex(h)),
+        None => format!("big:#{entry}"),
+    }
+}
+
+/// Big files, biggest first, one item per content: those kept on purpose
+/// (tags Keep or Protected, on the content or a folder above) are left out.
+fn big(
+    index: &Index,
+    proposer: &mut Proposer,
+    o: &QueueOptions,
+    wanted: &dyn Fn(&str) -> bool,
+    items: &mut Vec<Item>,
+    total: &mut usize,
+) -> Result<(), EditError> {
+    let keep = crate::tags::builtin(index, crate::tags::KEEP)?;
+    let protected = crate::tags::builtin(index, crate::tags::PROTECTED)?;
+    let min = o.min_size.max(1) as i64;
+    let before = o.older_than.map(|s| s.saturating_mul(1_000_000_000));
+    type Row = (i64, Vec<u8>, i64, i64, Option<Vec<u8>>);
+    let rows: Vec<Row> = index
+        .conn
+        .prepare(
+            "SELECT id, name, size, mtime, full_h FROM entries
+             WHERE kind = 0 AND size >= ?1 AND NOT ignored
+               AND (?2 IS NULL OR mtime < ?2)
+             ORDER BY size DESC, id LIMIT ?3",
+        )?
+        .query_map(params![min, before, MAX_SCANNED as i64], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+        })?
+        .collect::<Result<_, _>>()?;
+    let mut seen = HashSet::new();
+    let mut candidates = Vec::new();
+    for (id, name, size, _, h) in rows {
+        let name = String::from_utf8_lossy(&name).into_owned();
+        if o.file_kind
+            .as_deref()
+            .is_some_and(|k| k != file_kind(&name))
+        {
+            continue;
+        }
+        let key = big_key(h.as_deref(), id);
+        if !seen.insert(key.clone()) {
+            continue;
+        }
+        *total += 1;
+        if wanted(&key) {
+            candidates.push((id, size, key));
+        }
+    }
+    for chunk in candidates.chunks(50) {
+        if items.len() >= o.limit {
+            break;
+        }
+        let ids: Vec<i64> = chunk.iter().map(|c| c.0).collect();
+        let tags = crate::tags::of(index, &ids)?;
+        for (id, size, key) in chunk {
+            if items.len() >= o.limit {
+                break;
+            }
+            let kept = tags
+                .get(id)
+                .is_some_and(|t| t.iter().any(|t| t.tag == keep || t.tag == protected));
+            if kept {
+                continue;
+            }
+            let addition = Addition::Purge { entry: *id };
+            let proposal = proposer.propose(index, &addition)?;
+            if proposal.added && (o.system || !all_system(&proposal)) {
+                items.push(Item {
+                    id: key.clone(),
+                    kind: "big",
+                    addition,
+                    size: (*size).max(0) as u64,
+                    files: 1,
+                    identical: true,
+                    proposal,
+                    photos: Vec::new(),
+                    deleted: None,
+                });
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The key of a group of similar pictures: its first picture.
@@ -107,6 +222,10 @@ pub struct QueueOptions {
     /// Also groups whose copies are all inside applications or hidden
     /// folders (game runtimes, caches: rarely worth a decision).
     pub system: bool,
+    /// Big files: only this kind ([`file_kind`]).
+    pub file_kind: Option<String>,
+    /// Big files: only those not modified since (seconds).
+    pub older_than: Option<i64>,
 }
 
 /// Every copy inside an application or a hidden folder.
@@ -245,6 +364,10 @@ pub fn queue(
                 });
             }
         }
+    }
+
+    if o.which == Which::Big {
+        big(index, &mut proposer, o, &wanted, &mut items, &mut total)?;
     }
 
     if matches!(o.which, Which::All | Which::Folders) {

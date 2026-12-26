@@ -950,6 +950,19 @@ const messages: Messages = {
 	'deleted.hint':
 		'Bạn đã từng xóa mọi bản sao của nội dung này. Những bản sao này xuất hiện từ đó: hãy xóa lại, hoặc giữ lại lần này.',
 	'deleted.again': 'Xóa lại',
-	'deleted.keep': 'Giữ lần này'
+	'deleted.keep': 'Giữ lần này',
+	'triage.big': 'Tệp lớn',
+	'big.hint':
+		'Một tệp lớn, trùng lặp hay không. Vẫn còn hữu ích? Giữ lại (sẽ không hiện nữa), hoặc xóa mọi bản sao (hỏi hai lần).',
+	'big.keep': 'Giữ',
+	'big.kept': 'Đã giữ: gắn thẻ “Giữ lại”, sẽ không hiện nữa.',
+	'big.kind.all': 'Mọi loại',
+	'big.kind.video': 'Video',
+	'big.kind.archive': 'Tệp nén',
+	'big.kind.image': 'Ảnh đĩa',
+	'big.kind.audio': 'Âm thanh',
+	'big.kind.other': 'Khác',
+	'big.any_age': 'Mọi ngày',
+	'big.older': { other: 'Không đổi {n} năm' }
 };
 export default messages;
