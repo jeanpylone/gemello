@@ -262,12 +262,6 @@ enum PlanCmd {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    // Behave like other Unix tools when piped into `head` & co.
-    #[cfg(unix)]
-    // SAFETY: restoring the default disposition of SIGPIPE at startup.
-    unsafe {
-        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
-    }
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
@@ -276,6 +270,20 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let cli = Cli::parse();
+    // Listings behave like other Unix tools when piped into `head` & co.
+    // Never the servers: a client closing its connection mid-write (a video
+    // left before its end) would kill them.
+    #[cfg(unix)]
+    if !matches!(
+        cli.command,
+        Command::Serve { .. } | Command::Agent { .. } | Command::Daemon { .. }
+    ) {
+        // SAFETY: restoring the default disposition of SIGPIPE at startup
+        // (process-wide; nothing has written to a pipe yet).
+        unsafe {
+            libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+        }
+    }
     // An agent keeps its own index (and identity), even next to a hub.
     let is_agent = match &cli.command {
         Command::Agent { .. } => true,
