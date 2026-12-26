@@ -13,6 +13,7 @@
 	import { isRtl, locale, t, th, type Key } from '#lib/i18n.svelte.ts';
 	import FilePreview from '#lib/components/FilePreview.svelte';
 	import TagPicker from '#lib/components/TagPicker.svelte';
+	import PurgeDialog from '#lib/components/PurgeDialog.svelte';
 
 	type Which = TriageRequest['which'];
 	const SIZES = [1 << 20, 100 << 20, 1 << 30, 1];
@@ -163,6 +164,33 @@
 		}
 		busy = false;
 	}
+	/** Every copy of the file goes: asked twice (dialog, then a box to tick). */
+	let purging = $state(false);
+	async function purge() {
+		if (!item || busy || item.kind !== 'files' || !item.proposal.keep) return;
+		busy = true;
+		const it = item;
+		try {
+			const r = await api.cartAdd({ kind: 'purge', entry: it.proposal.keep!.entry_id });
+			if (r.added && r.grp !== undefined) {
+				done.push({ kind: 'added', item: it, grp: r.grp, bytes: r.bytes });
+				toast(t('purge.added', { n: r.remove?.length ?? 0, size: bytes(r.bytes) }));
+				if (r.others?.length) toast(t('purge.some_stay', { n: r.others.length }), true);
+				next();
+			} else {
+				toast(
+					r.reason === 'protected'
+						? t('purge.protected')
+						: t('cart.not_added', { reason: r.reason ?? '' }),
+					true
+				);
+			}
+			cart.refresh();
+		} catch (e) {
+			toast((e as Error).message, true);
+		}
+		busy = false;
+	}
 	function later() {
 		if (!item) return;
 		skipped.push(item.id);
@@ -227,6 +255,7 @@
 			accept();
 		} else if (k === 's') later();
 		else if (k === 'i') notDuplicate();
+		else if (k === 'delete' && item.kind === 'files') (e.preventDefault(), (purging = true));
 		else if (/^[1-9]$/.test(k)) {
 			const all = copies(item);
 			const n = Number(k) - 1;
@@ -486,10 +515,24 @@
 		<button disabled={busy || done.length === 0} onclick={undo}
 			><span class="k">Z</span> {t('triage.undo')}</button
 		>
+		{#if i.kind === 'files'}
+			<button class="purge" disabled={busy} onclick={() => (purging = true)}
+				><span class="k">{t('purge.key')}</span> {t('purge.button')}</button
+			>
+		{/if}
 		<span class="muted hint"
 			><span class="k">1</span><span class="k">2</span>… {t('triage.keep_this')}</span
 		>
 	</div>
+	{#if purging && i.kind === 'files' && i.proposal.keep}
+		<PurgeDialog
+			name={name(i.proposal.keep.path)}
+			size={i.size}
+			copies={copies(i).map((x) => x.c)}
+			onconfirm={purge}
+			onclose={() => (purging = false)}
+		/>
+	{/if}
 	{#if i.kind === 'files' && i.proposal.keep}
 		<button class="link zoomlink" onclick={() => (showPreview = !showPreview)}
 			><span class="k">␣</span>
@@ -623,6 +666,10 @@
 	.zoomlink {
 		display: inline-block;
 		margin: 8px 12px 0 0;
+	}
+	.purge {
+		color: #c92a2a;
+		border-color: color-mix(in srgb, #e03131 45%, var(--border));
 	}
 	.tagbox {
 		font-size: 13px;

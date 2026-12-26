@@ -1123,6 +1123,41 @@ const messages: Messages = {
 		other: '… e mais {n} arquivos.'
 	},
 	'tags.where': 'As etiquetas são definidas em Revisar, Explorar (menu ⋯ de uma pasta) e Pesquisa.',
-	'explore.tags': 'Etiquetas…'
+	'explore.tags': 'Etiquetas…',
+	'cart.kind.purge': 'Todas as cópias excluídas',
+	'cart.check_purges': {
+		one: '{n} arquivo perde todas as cópias: nenhuma é mantida',
+		many: '{n} arquivos perdem todas as cópias: nenhuma é mantida',
+		other: '{n} arquivos perdem todas as cópias: nenhuma é mantida'
+	},
+	'cart.no_copy_kept': 'Nenhuma cópia é mantida: todas vão para a quarentena.',
+	'purge.button': 'Excluir todas as cópias',
+	'purge.key': 'Del',
+	'purge.title': 'Excluir todas as cópias de {name}?',
+	'purge.intro': {
+		one: 'A única cópia sai ({size}):',
+		many: 'As {n} cópias saem, {size} no total:',
+		other: 'As {n} cópias saem, {size} no total:'
+	},
+	'purge.safety':
+		'Elas vão para a quarentena quando o carrinho é executado e podem ser restauradas até que ela seja esvaziada. As cópias em pastas protegidas permanecem.',
+	'purge.sure': 'Entendo que não restará nenhuma cópia deste arquivo.',
+	'purge.confirm': {
+		one: 'Excluir a cópia',
+		many: 'Excluir as {n} cópias',
+		other: 'Excluir as {n} cópias'
+	},
+	'purge.cancel': 'Cancelar',
+	'purge.added': {
+		one: '{n} cópia no carrinho ({size} a liberar).',
+		many: '{n} cópias no carrinho ({size} a liberar).',
+		other: '{n} cópias no carrinho ({size} a liberar).'
+	},
+	'purge.some_stay': {
+		one: '{n} cópia permanece (protegida, fora de alcance ou já no carrinho).',
+		many: '{n} cópias permanecem (protegidas, fora de alcance ou já no carrinho).',
+		other: '{n} cópias permanecem (protegidas, fora de alcance ou já no carrinho).'
+	},
+	'purge.protected': 'Este arquivo está protegido: suas cópias não podem ser todas excluídas.'
 };
 export default messages;

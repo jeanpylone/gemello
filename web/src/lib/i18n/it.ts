@@ -1132,6 +1132,41 @@ const messages: Messages = {
 		other: '… e altri {n} file.'
 	},
 	'tags.where': 'Le etichette si assegnano da Revisione, Esplora (menu ⋯ di una cartella) e Cerca.',
-	'explore.tags': 'Etichette…'
+	'explore.tags': 'Etichette…',
+	'cart.kind.purge': 'Tutte le copie eliminate',
+	'cart.check_purges': {
+		one: '{n} file perde tutte le copie: nessuna viene tenuta',
+		many: '{n} di file perdono tutte le copie: nessuna viene tenuta',
+		other: '{n} file perdono tutte le copie: nessuna viene tenuta'
+	},
+	'cart.no_copy_kept': 'Nessuna copia viene tenuta: vanno tutte in quarantena.',
+	'purge.button': 'Elimina tutte le copie',
+	'purge.key': 'Canc',
+	'purge.title': 'Eliminare tutte le copie di {name}?',
+	'purge.intro': {
+		one: 'Se ne va l’unica copia ({size}):',
+		many: 'Se ne vanno tutte le {n} di copie, {size} in totale:',
+		other: 'Se ne vanno tutte le {n} copie, {size} in totale:'
+	},
+	'purge.safety':
+		'Vanno in quarantena quando il carrello viene eseguito e possono essere ripristinate finché non viene svuotata. Le copie nelle cartelle protette restano.',
+	'purge.sure': 'Ho capito che non resterà alcuna copia di questo file.',
+	'purge.confirm': {
+		one: 'Elimina la copia',
+		many: 'Elimina le {n} di copie',
+		other: 'Elimina le {n} copie'
+	},
+	'purge.cancel': 'Annulla',
+	'purge.added': {
+		one: '{n} copia nel carrello ({size} da liberare).',
+		many: '{n} di copie nel carrello ({size} da liberare).',
+		other: '{n} copie nel carrello ({size} da liberare).'
+	},
+	'purge.some_stay': {
+		one: '{n} copia resta (protetta, fuori portata o già nel carrello).',
+		many: '{n} di copie restano (protette, fuori portata o già nel carrello).',
+		other: '{n} copie restano (protette, fuori portata o già nel carrello).'
+	},
+	'purge.protected': 'Questo file è protetto: le sue copie non possono essere eliminate tutte.'
 };
 export default messages;

@@ -872,6 +872,21 @@ const messages: Messages = {
 	'tags.untag': '移除标签',
 	'tags.more': { other: '… 以及另外 {n} 个文件。' },
 	'tags.where': '可在审阅、浏览（文件夹的 ⋯ 菜单）和搜索中添加标签。',
-	'explore.tags': '标签…'
+	'explore.tags': '标签…',
+	'cart.kind.purge': '删除所有副本',
+	'cart.check_purges': { other: '{n} 个文件将失去所有副本：一个都不保留' },
+	'cart.no_copy_kept': '不保留任何副本：所有副本都移入隔离区。',
+	'purge.button': '删除所有副本',
+	'purge.key': 'Del',
+	'purge.title': '删除 {name} 的所有副本？',
+	'purge.intro': { other: '全部 {n} 个副本将被删除，共 {size}：' },
+	'purge.safety':
+		'执行购物车时，它们会移入隔离区，在隔离区清空之前都可以恢复。受保护文件夹中的副本会保留。',
+	'purge.sure': '我明白此文件将不会留下任何副本。',
+	'purge.confirm': { other: '删除 {n} 个副本' },
+	'purge.cancel': '取消',
+	'purge.added': { other: '购物车中有 {n} 个副本（可释放 {size}）。' },
+	'purge.some_stay': { other: '{n} 个副本保留（受保护、无法访问或已在购物车中）。' },
+	'purge.protected': '此文件受保护：无法删除其全部副本。'
 };
 export default messages;

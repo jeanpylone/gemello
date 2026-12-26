@@ -163,3 +163,64 @@ fn tags_follow_contents_and_protect() {
     tags::delete(&idx, holidays).unwrap();
     assert!(!tags::of(&idx, &[ya]).unwrap().contains_key(&ya));
 }
+
+#[test]
+fn every_copy_goes_but_protected_ones() {
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, bytes: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, bytes).unwrap();
+    };
+    w("Xray/movie.mov", &data(6, 9000));
+    w("Yankee/movie.mov", &data(6, 9000));
+    w("Zulu/movie.mov", &data(6, 9000));
+    w("Xray/lonely.iso", &data(7, 9100));
+    w("Xray/dear.jpg", &data(8, 9200));
+    w("Yankee/dear.jpg", &data(8, 9200));
+    let mut idx = index_of(&root, &tmp.path().join("i.db"));
+    let protected = tags::builtin(&idx, tags::PROTECTED).unwrap();
+
+    // A protected content: refused.
+    let dear = id_of(&idx, "Xray/dear.jpg", false);
+    tags::apply(&idx, &[dear], protected, true, None).unwrap();
+    let r = cart::add(&idx, &Addition::Purge { entry: dear }).unwrap();
+    assert!(!r.added);
+    assert_eq!(r.reason.as_deref(), Some("protected"));
+
+    // Copies in a protected folder stay; the others go, none kept.
+    tags::apply(&idx, &[id_of(&idx, "Zulu", true)], protected, true, None).unwrap();
+    let movie = id_of(&idx, "Yankee/movie.mov", false);
+    let r = cart::add(&idx, &Addition::Purge { entry: movie }).unwrap();
+    assert!(r.added);
+    assert!(r.keep.is_none());
+    assert_eq!((r.remove.len(), r.others.len(), r.bytes), (2, 1, 18_000));
+
+    // A file of its own (no digest) goes too.
+    let lonely = id_of(&idx, "Xray/lonely.iso", false);
+    let r = cart::add(&idx, &Addition::Purge { entry: lonely }).unwrap();
+    assert_eq!((r.added, r.remove.len()), (true, 1));
+
+    let plan = cart::current(&idx).unwrap().unwrap();
+    let rep = actions::execute(&mut idx, plan, &JobProgress::default()).unwrap();
+    assert_eq!((rep.done, rep.failed, rep.skipped), (3, 0, 0));
+    assert!(!root.join("Xray/movie.mov").exists());
+    assert!(!root.join("Yankee/movie.mov").exists());
+    assert!(!root.join("Xray/lonely.iso").exists());
+    assert!(root.join("Zulu/movie.mov").exists());
+
+    // Put back from the quarantine.
+    actions::undo(&mut idx, plan, &JobProgress::default()).unwrap();
+    assert!(root.join("Xray/movie.mov").exists());
+    assert!(root.join("Xray/lonely.iso").exists());
+
+    // Emptying the quarantine needs no kept copy either.
+    let r = cart::add(&idx, &Addition::Purge { entry: lonely }).unwrap();
+    assert!(r.added);
+    let plan = cart::current(&idx).unwrap().unwrap();
+    actions::execute(&mut idx, plan, &JobProgress::default()).unwrap();
+    let rep = actions::purge(&mut idx, plan, &JobProgress::default()).unwrap();
+    assert_eq!((rep.done, rep.skipped, rep.failed), (1, 0, 0));
+    assert!(!root.join("Xray/lonely.iso").exists());
+}

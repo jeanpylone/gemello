@@ -528,21 +528,25 @@ pub fn execute_with(
                 Skipped("in a folder tagged protected")
             }
             _ if lost => Skipped("its content is tagged protected and no copy would stay"),
-            (None, _) => Skipped("group has no kept copy"),
+            (None, _) if item.kind != "purge" => Skipped("group has no kept copy"),
             (_, None) => match &place {
                 Place::Unknown(why) => Skipped(why.clone()),
                 _ => Failed("no path for this item"),
             },
-            (Some(k), Some(path)) => {
+            (k, Some(path)) => {
                 let target = Target {
                     path: path.to_path_buf(),
                     is_dir: item.is_dir,
                     size: item.bytes,
                     mtime: item.mtime,
                 };
-                let keeper = router
-                    .keeper_for(index, k, &place)
-                    .map(|k| k.for_kind(&item.kind));
+                // Every copy goes (purge): only checked unchanged.
+                let keeper = match k {
+                    Some(k) => router
+                        .keeper_for(index, k, &place)
+                        .map(|k| k.for_kind(&item.kind)),
+                    None => Ok(Keeper::Present(None)),
+                };
                 match (item.op.as_str(), keeper) {
                     (_, Err(o)) => o,
                     ("quarantine", Ok(keeper)) => router.run(
@@ -738,6 +742,15 @@ pub fn purge_with(
         let (place, _) = done_place(item, undo_json_of(index, item.id)?.as_deref(), &router);
         let outcome = match (&item.dst, keepers.get(&item.grp)) {
             (None, _) => Failed("quarantine location unknown"),
+            (Some(dst), None) if item.kind == "purge" => router.run(
+                &place,
+                &ActRequest::Purge {
+                    qname: qname.clone(),
+                    dst: PathBuf::from(dst),
+                    is_dir: item.is_dir,
+                    keeper: Keeper::Present(None),
+                },
+            ),
             (_, None) => Skipped("group has no kept copy"),
             (Some(dst), Some(k)) => match router.keeper_for(index, k, &place) {
                 Err(o) => o,

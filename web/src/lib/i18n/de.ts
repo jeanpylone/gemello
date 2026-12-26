@@ -1021,6 +1021,33 @@ const messages: Messages = {
 	'tags.untag': 'Tag entfernen',
 	'tags.more': { one: '… und {n} weitere Datei.', other: '… und {n} weitere Dateien.' },
 	'tags.where': 'Tags werden in Sichten, Erkunden (Menü ⋯ eines Ordners) und in der Suche gesetzt.',
-	'explore.tags': 'Tags…'
+	'explore.tags': 'Tags…',
+	'cart.kind.purge': 'Alle Kopien gelöscht',
+	'cart.check_purges': {
+		one: '{n} Datei verliert alle Kopien: keine wird behalten',
+		other: '{n} Dateien verlieren alle Kopien: keine wird behalten'
+	},
+	'cart.no_copy_kept': 'Keine Kopie wird behalten: Alle Kopien kommen in die Quarantäne.',
+	'purge.button': 'Alle Kopien löschen',
+	'purge.key': 'Entf',
+	'purge.title': 'Alle Kopien von {name} löschen?',
+	'purge.intro': {
+		one: 'Die einzige Kopie wird entfernt ({size}):',
+		other: 'Alle {n} Kopien werden entfernt, insgesamt {size}:'
+	},
+	'purge.safety':
+		'Sie kommen in die Quarantäne, wenn der Warenkorb ausgeführt wird, und können zurückgeholt werden, bis sie geleert wird. Kopien in geschützten Ordnern bleiben erhalten.',
+	'purge.sure': 'Mir ist klar, dass keine Kopie dieser Datei übrig bleibt.',
+	'purge.confirm': { one: 'Die Kopie löschen', other: 'Die {n} Kopien löschen' },
+	'purge.cancel': 'Abbrechen',
+	'purge.added': {
+		one: '{n} Kopie im Warenkorb ({size} freizugeben).',
+		other: '{n} Kopien im Warenkorb ({size} freizugeben).'
+	},
+	'purge.some_stay': {
+		one: '{n} Kopie bleibt (geschützt, nicht erreichbar oder bereits im Warenkorb).',
+		other: '{n} Kopien bleiben (geschützt, nicht erreichbar oder bereits im Warenkorb).'
+	},
+	'purge.protected': 'Diese Datei ist geschützt: Ihre Kopien können nicht alle gelöscht werden.'
 };
 export default messages;

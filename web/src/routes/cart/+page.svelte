@@ -115,7 +115,13 @@
 	const date = (secs: number) =>
 		new Date(secs * 1000).toLocaleDateString(locale(), { dateStyle: 'medium' });
 	const kindLabel = (k: PlanGroup['kind']): Key =>
-		k === 'twin' ? 'cart.kind.twin' : k === 'included' ? 'cart.kind.included' : 'cart.kind.dupe';
+		k === 'twin'
+			? 'cart.kind.twin'
+			: k === 'included'
+				? 'cart.kind.included'
+				: k === 'purge'
+					? 'cart.kind.purge'
+					: 'cart.kind.dupe';
 </script>
 
 <svelte:head><title>{t('cart.title')} · Gemello</title></svelte:head>
@@ -195,8 +201,12 @@
 			<div class="card">
 				<h2>{t('cart.checks')}</h2>
 				<ul class="checks">
-					<li class="ok">✓ {t('cart.check_keep')}</li>
-					<li class="ok">✓ {t('cart.check_bytes')}</li>
+					{#if checks.purges > 0}
+						<li class="bad">! {t('cart.check_purges', { n: checks.purges })}</li>
+					{:else}
+						<li class="ok">✓ {t('cart.check_keep')}</li>
+					{/if}
+					{#if checks.purges < plan.groups}<li class="ok">✓ {t('cart.check_bytes')}</li>{/if}
 					{#if checks.offline > 0}
 						<li class="bad">! {t('cart.check_offline', { n: checks.offline })}</li>
 					{/if}
@@ -222,12 +232,13 @@
 		{#each groups as g (g.grp)}
 			<article class="card grp">
 				<div class="gh">
-					<span class="badge">{t(kindLabel(g.kind))}</span>
+					<span class={['badge', g.kind === 'purge' && 'purge']}>{t(kindLabel(g.kind))}</span>
 					<span class="dup num"
 						>{bytes(g.items.filter((i) => i.op !== 'keep').reduce((a, i) => a + i.bytes, 0))}</span
 					>
 					<button class="link" onclick={() => drop(g.grp)}>{t('cart.remove')}</button>
 				</div>
+				{#if g.kind === 'purge'}<p class="nokeep">{t('cart.no_copy_kept')}</p>{/if}
 				<ul>
 					{#each g.items as it (it.id)}
 						<li class={it.op === 'keep' ? 'kept' : 'gone'}>
@@ -236,7 +247,7 @@
 							{#if it.op === 'keep' && it.reason}
 								<small class="why">{t(`reason.${it.reason}` as Key)}</small>
 							{/if}
-							{#if it.op !== 'keep' && g.kind !== 'included'}
+							{#if it.op !== 'keep' && g.kind !== 'included' && g.kind !== 'purge'}
 								<button class="link" onclick={() => keep(it.id)}>{t('cart.keep_this')}</button>
 							{/if}
 						</li>
@@ -415,6 +426,16 @@
 	}
 	.grp {
 		margin-bottom: 10px;
+	}
+	.badge.purge {
+		color: #c92a2a;
+		background: color-mix(in srgb, #e03131 12%, transparent);
+	}
+	.nokeep {
+		margin: 4px 0;
+		color: #c92a2a;
+		font-size: 13px;
+		font-weight: 600;
 	}
 	.gh {
 		display: flex;

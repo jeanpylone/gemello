@@ -904,6 +904,23 @@ const messages: Messages = {
 	'tags.untag': '태그 제거',
 	'tags.more': { other: '… 외 파일 {n}개.' },
 	'tags.where': '태그는 검토, 탐색(폴더의 ⋯ 메뉴), 검색에서 지정합니다.',
-	'explore.tags': '태그…'
+	'explore.tags': '태그…',
+	'cart.kind.purge': '모든 사본 삭제',
+	'cart.check_purges': { other: '파일 {n}개의 모든 사본이 삭제됨: 하나도 남지 않음' },
+	'cart.no_copy_kept': '남는 사본이 없습니다: 모든 사본이 격리로 이동합니다.',
+	'purge.button': '모든 사본 삭제',
+	'purge.key': 'Del',
+	'purge.title': '{name}의 모든 사본을 삭제할까요?',
+	'purge.intro': { other: '사본 {n}개가 모두 삭제됩니다(총 {size}):' },
+	'purge.safety':
+		'장바구니를 실행하면 격리로 이동하며, 격리를 비우기 전까지는 되돌릴 수 있습니다. 보호된 폴더의 사본은 남습니다.',
+	'purge.sure': '이 파일의 사본이 하나도 남지 않는다는 것을 이해합니다.',
+	'purge.confirm': { other: '사본 {n}개 삭제' },
+	'purge.cancel': '취소',
+	'purge.added': { other: '장바구니에 사본 {n}개({size} 확보 예정).' },
+	'purge.some_stay': {
+		other: '사본 {n}개는 남습니다(보호됨, 접근 불가 또는 이미 장바구니에 있음).'
+	},
+	'purge.protected': '이 파일은 보호되어 있습니다: 모든 사본을 삭제할 수는 없습니다.'
 };
 export default messages;

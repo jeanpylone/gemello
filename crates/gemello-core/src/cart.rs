@@ -78,6 +78,9 @@ pub enum Addition {
     Included { dir: i64, container: i64 },
     /// Similar pictures (not identical): the user keeps one, the others go.
     Photos { keep: i64, remove: Vec<i64> },
+    /// Every copy of a file goes: none is kept (the user confirmed twice).
+    /// Refused for a protected content; copies in protected folders stay.
+    Purge { entry: i64 },
 }
 
 /// A copy, as an addition keeps or removes it.
@@ -425,6 +428,9 @@ fn add_in(
     if let Addition::Photos { keep, remove } = a {
         return add_photos(index, plan_id, st, *keep, remove, mode.dry);
     }
+    if let Addition::Purge { entry } = a {
+        return add_purge(index, plan_id, st, *entry, mode.dry);
+    }
     let cautious = mode.cautious;
     let usable = |m: &Member| !st.entries.contains(&m.entry_id) && !st.guard.is_removed(&m.path);
 
@@ -469,7 +475,7 @@ fn add_in(
                 }
                 ("twin", true, bytes, members, *keep)
             }
-            Addition::Photos { .. } => unreachable!("handled above"),
+            Addition::Photos { .. } | Addition::Purge { .. } => unreachable!("handled above"),
             Addition::Included { dir, container } => {
                 let locator = VolumeLocator::new(index)?;
                 let mut resolver = PathResolver::new(index);
@@ -690,6 +696,8 @@ pub struct Checks {
     /// Kept copies on removable disks: once the others are gone, they may be
     /// the only copy, on a disk that is not always plugged in.
     pub kept_on_removable: u64,
+    /// Files every copy of which goes (no copy kept).
+    pub purges: u64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -705,6 +713,7 @@ pub fn view(index: &Index) -> Result<CartView, IndexError> {
         disks: Vec::new(),
         offline: 0,
         kept_on_removable: 0,
+        purges: 0,
     };
     let Some(plan_id) = current(index)? else {
         return Ok(CartView {
@@ -742,6 +751,12 @@ pub fn view(index: &Index) -> Result<CartView, IndexError> {
         }
     }
     checks.disks.sort_by_key(|d| std::cmp::Reverse(d.bytes));
+    checks.purges = items
+        .iter()
+        .filter(|i| i.kind == "purge" && !i.excluded)
+        .map(|i| i.grp)
+        .collect::<HashSet<_>>()
+        .len() as u64;
     Ok(CartView {
         plan: plan::summary(index, plan_id)?,
         checks,
@@ -752,6 +767,123 @@ pub fn view(index: &Index) -> Result<CartView, IndexError> {
 /// Two pictures this far apart (bits of their fingerprints) are not the
 /// same picture: never removed as similar.
 const PHOTO_DISTANCE: u32 = 2 * crate::similar::MAX_DISTANCE;
+
+/// Every copy of a file's content (just the file when it has no digest):
+/// all go to the quarantine, none is kept. Copies out of reach, in the cart
+/// already, or in folders whose role or tag protects them stay.
+fn add_purge(
+    index: &Index,
+    plan_id: i64,
+    st: &mut State,
+    entry: i64,
+    dry: bool,
+) -> Result<Added, EditError> {
+    let row: Option<(i64, Option<Vec<u8>>)> = index
+        .conn
+        .query_row(
+            "SELECT size, full_h FROM entries WHERE id = ?1 AND kind = 0",
+            [entry],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    let Some((size, full_h)) = row else {
+        return Err(EditError::Invalid(format!("no file {entry}")));
+    };
+    if crate::tags::Protection::load(index)?.content(index, entry)? {
+        return Ok(Added::no("protected"));
+    }
+    let ids: Vec<i64> = match &full_h {
+        Some(h) => index
+            .conn
+            .prepare("SELECT id FROM entries WHERE full_h = ?1 AND kind = 0 ORDER BY id")?
+            .query_map([h], |r| r.get(0))?
+            .collect::<Result<_, _>>()?,
+        None => vec![entry],
+    };
+    let locator = VolumeLocator::new(index)?;
+    let mut resolver = PathResolver::new(index);
+    let mut removable: Vec<Member> = Vec::new();
+    let mut others: Vec<Member> = Vec::new();
+    for id in ids {
+        let (vol, parent, name): (i64, i64, Vec<u8>) = index.conn.query_row(
+            "SELECT volume_id, parent_id, name FROM entries WHERE id = ?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )?;
+        let Some((mtime, dev, inode)) = entry_meta(index, id)? else {
+            continue;
+        };
+        let loc = locator.locate(vol, &resolver.child(parent, &name)?);
+        let m = Member {
+            entry_id: id,
+            volume_id: vol,
+            path: loc.path,
+            mtime,
+            phys: dev.zip(inode),
+        };
+        let wanted = st
+            .guard
+            .roles
+            .of(m.volume_id, &m.path)
+            .is_some_and(Role::expected);
+        if (loc.online || loc.remote)
+            && !st.entries.contains(&id)
+            && !st.guard.is_removed(&m.path)
+            && st.guard.can_remove(&m)
+            && !wanted
+        {
+            removable.push(m);
+        } else {
+            others.push(m);
+        }
+    }
+    if removable.is_empty() {
+        return Ok(Added::no("nothing to remove"));
+    }
+    // Hard links to the same data free it once.
+    let mut seen = HashSet::new();
+    let freed: u64 = removable
+        .iter()
+        .filter(|m| m.phys.is_none_or(|p| seen.insert((m.volume_id, p))))
+        .count() as u64
+        * size.max(0) as u64;
+    let result = Added {
+        added: true,
+        bytes: freed,
+        reason: None,
+        grp: (!dry).then_some(st.next_grp),
+        keep: None,
+        why: None,
+        remove: removable.iter().map(Copy::from).collect(),
+        others: others.iter().map(Copy::from).collect(),
+    };
+    if !dry {
+        let tx = index.conn.unchecked_transaction()?;
+        {
+            let mut insert = tx.prepare(
+                "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime)
+                 VALUES (?1, ?2, 'purge', 'quarantine', ?3, ?4, ?5, 0, ?6, ?7)",
+            )?;
+            for m in &removable {
+                insert.execute(params![
+                    plan_id,
+                    st.next_grp,
+                    m.entry_id,
+                    m.volume_id,
+                    m.path,
+                    size,
+                    m.mtime
+                ])?;
+            }
+        }
+        tx.commit()?;
+        st.next_grp += 1;
+        for m in &removable {
+            st.entries.insert(m.entry_id);
+        }
+    }
+    Ok(result)
+}
 
 /// volume, size, fingerprint, width, height, parent, name
 type PhotoRow = (i64, i64, Option<i64>, i64, i64, i64, Vec<u8>);

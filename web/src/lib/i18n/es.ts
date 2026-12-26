@@ -1124,6 +1124,41 @@ const messages: Messages = {
 	},
 	'tags.where':
 		'Las etiquetas se asignan desde Revisar, Explorar (menú ⋯ de una carpeta) y Buscar.',
-	'explore.tags': 'Etiquetas…'
+	'explore.tags': 'Etiquetas…',
+	'cart.kind.purge': 'Todas las copias eliminadas',
+	'cart.check_purges': {
+		one: '{n} archivo pierde todas sus copias: no se conserva ninguna',
+		many: '{n} archivos pierden todas sus copias: no se conserva ninguna',
+		other: '{n} archivos pierden todas sus copias: no se conserva ninguna'
+	},
+	'cart.no_copy_kept': 'No se conserva ninguna copia: todas van a la cuarentena.',
+	'purge.button': 'Eliminar todas las copias',
+	'purge.key': 'Supr',
+	'purge.title': '¿Eliminar todas las copias de {name}?',
+	'purge.intro': {
+		one: 'Se va la única copia ({size}):',
+		many: 'Se van las {n} copias, {size} en total:',
+		other: 'Se van las {n} copias, {size} en total:'
+	},
+	'purge.safety':
+		'Van a la cuarentena cuando se ejecuta el carrito y pueden restaurarse hasta que se vacíe. Las copias en carpetas protegidas se quedan.',
+	'purge.sure': 'Entiendo que no quedará ninguna copia de este archivo.',
+	'purge.confirm': {
+		one: 'Eliminar la copia',
+		many: 'Eliminar las {n} copias',
+		other: 'Eliminar las {n} copias'
+	},
+	'purge.cancel': 'Cancelar',
+	'purge.added': {
+		one: '{n} copia en el carrito ({size} por liberar).',
+		many: '{n} copias en el carrito ({size} por liberar).',
+		other: '{n} copias en el carrito ({size} por liberar).'
+	},
+	'purge.some_stay': {
+		one: '{n} copia se queda (protegida, fuera de alcance o ya en el carrito).',
+		many: '{n} copias se quedan (protegidas, fuera de alcance o ya en el carrito).',
+		other: '{n} copias se quedan (protegidas, fuera de alcance o ya en el carrito).'
+	},
+	'purge.protected': 'Este archivo está protegido: no se pueden eliminar todas sus copias.'
 };
 export default messages;

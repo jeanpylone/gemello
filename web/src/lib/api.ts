@@ -345,7 +345,9 @@ export type Addition =
 	| { kind: 'files'; hash: string; keep?: number }
 	| { kind: 'folders'; entries: number[]; keep?: number }
 	| { kind: 'included'; dir: number; container: number }
-	| { kind: 'photos'; keep: number; remove: number[] };
+	| { kind: 'photos'; keep: number; remove: number[] }
+	/** Every copy of the file goes (none kept). */
+	| { kind: 'purge'; entry: number };
 
 /** A copy, as an addition keeps or removes it. */
 export type Copy = {
@@ -401,6 +403,8 @@ export type CartView = {
 		}[];
 		offline: number;
 		kept_on_removable: number;
+		/** Files every copy of which goes. */
+		purges: number;
 	};
 	entries: number[];
 };
@@ -500,7 +504,7 @@ export type IgnoredCount = {
 export type PlanItem = {
 	id: number;
 	grp: number;
-	kind: 'twin' | 'dupe' | 'included';
+	kind: 'twin' | 'dupe' | 'included' | 'similar' | 'purge';
 	op: 'keep' | PlanAction;
 	entry_id: number;
 	volume_id: number;
@@ -534,7 +538,7 @@ export type KeepReason =
 
 export type PlanGroup = {
 	grp: number;
-	kind: 'twin' | 'dupe' | 'included';
+	kind: 'twin' | 'dupe' | 'included' | 'similar' | 'purge';
 	excluded: boolean;
 	bytes: number;
 	items: PlanItem[];

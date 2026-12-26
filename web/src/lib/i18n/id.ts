@@ -924,6 +924,23 @@ const messages: Messages = {
 	'tags.untag': 'Lepas tag',
 	'tags.more': { other: '… dan {n} file lainnya.' },
 	'tags.where': 'Tag dipasang dari Tinjau, Jelajahi (menu ⋯ folder) dan Cari.',
-	'explore.tags': 'Tag…'
+	'explore.tags': 'Tag…',
+	'cart.kind.purge': 'Semua salinan dihapus',
+	'cart.check_purges': { other: '{n} file kehilangan semua salinannya: tidak ada yang disimpan' },
+	'cart.no_copy_kept': 'Tidak ada salinan yang disimpan: semuanya masuk karantina.',
+	'purge.button': 'Hapus semua salinan',
+	'purge.key': 'Del',
+	'purge.title': 'Hapus semua salinan {name}?',
+	'purge.intro': { other: 'Semua {n} salinan dihapus, total {size}:' },
+	'purge.safety':
+		'Salinan masuk karantina saat keranjang dijalankan, dan dapat dikembalikan sampai karantina dikosongkan. Salinan di folder yang dilindungi tetap ada.',
+	'purge.sure': 'Saya mengerti bahwa tidak akan ada salinan file ini yang tersisa.',
+	'purge.confirm': { other: 'Hapus {n} salinan' },
+	'purge.cancel': 'Batal',
+	'purge.added': { other: '{n} salinan di keranjang ({size} akan dibebaskan).' },
+	'purge.some_stay': {
+		other: '{n} salinan tetap ada (dilindungi, di luar jangkauan, atau sudah di keranjang).'
+	},
+	'purge.protected': 'File ini dilindungi: tidak semua salinannya dapat dihapus.'
 };
 export default messages;

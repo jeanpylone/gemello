@@ -1003,6 +1003,33 @@ const messages: Messages = {
 	'tags.more': { one: '… ve {n} dosya daha.', other: '… ve {n} dosya daha.' },
 	'tags.where':
 		'Etiketler Gözden geçir, Keşfet (bir klasörün ⋯ menüsü) ve Ara bölümlerinden atanır.',
-	'explore.tags': 'Etiketler…'
+	'explore.tags': 'Etiketler…',
+	'cart.kind.purge': 'Tüm kopyalar silindi',
+	'cart.check_purges': {
+		one: '{n} dosya tüm kopyalarını kaybediyor: hiçbiri saklanmıyor',
+		other: '{n} dosya tüm kopyalarını kaybediyor: hiçbiri saklanmıyor'
+	},
+	'cart.no_copy_kept': 'Hiçbir kopya saklanmıyor: tüm kopyalar karantinaya gider.',
+	'purge.button': 'Tüm kopyaları sil',
+	'purge.key': 'Del',
+	'purge.title': '{name} dosyasının tüm kopyaları silinsin mi?',
+	'purge.intro': {
+		one: 'Tek kopya gidiyor ({size}):',
+		other: '{n} kopyanın tümü gidiyor, toplam {size}:'
+	},
+	'purge.safety':
+		'Sepet çalıştırıldığında karantinaya giderler ve karantina boşaltılana kadar geri alınabilirler. Korumalı klasörlerdeki kopyalar kalır.',
+	'purge.sure': 'Bu dosyanın hiçbir kopyasının kalmayacağını anlıyorum.',
+	'purge.confirm': { one: 'Kopyayı sil', other: '{n} kopyayı sil' },
+	'purge.cancel': 'İptal',
+	'purge.added': {
+		one: 'Sepette {n} kopya (boşalacak: {size}).',
+		other: 'Sepette {n} kopya (boşalacak: {size}).'
+	},
+	'purge.some_stay': {
+		one: '{n} kopya kalıyor (korumalı, erişilemiyor veya zaten sepette).',
+		other: '{n} kopya kalıyor (korumalı, erişilemiyor veya zaten sepette).'
+	},
+	'purge.protected': 'Bu dosya korumalı: kopyalarının tümü silinemez.'
 };
 export default messages;

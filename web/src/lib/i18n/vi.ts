@@ -910,6 +910,23 @@ const messages: Messages = {
 	'tags.untag': 'Gỡ thẻ',
 	'tags.more': { other: '… và {n} tệp khác.' },
 	'tags.where': 'Thẻ được gắn từ Duyệt, Khám phá (menu ⋯ của thư mục) và Tìm kiếm.',
-	'explore.tags': 'Thẻ…'
+	'explore.tags': 'Thẻ…',
+	'cart.kind.purge': 'Xóa mọi bản sao',
+	'cart.check_purges': { other: '{n} tệp mất mọi bản sao: không giữ lại bản nào' },
+	'cart.no_copy_kept': 'Không giữ lại bản sao nào: tất cả đều vào khu cách ly.',
+	'purge.button': 'Xóa mọi bản sao',
+	'purge.key': 'Del',
+	'purge.title': 'Xóa mọi bản sao của {name}?',
+	'purge.intro': { other: 'Cả {n} bản sao sẽ bị xóa, tổng cộng {size}:' },
+	'purge.safety':
+		'Chúng được chuyển vào khu cách ly khi giỏ được thực hiện và có thể khôi phục cho đến khi khu cách ly được dọn sạch. Các bản sao trong thư mục được bảo vệ vẫn được giữ.',
+	'purge.sure': 'Tôi hiểu rằng sẽ không còn bản sao nào của tệp này.',
+	'purge.confirm': { other: 'Xóa {n} bản sao' },
+	'purge.cancel': 'Hủy',
+	'purge.added': { other: '{n} bản sao trong giỏ (giải phóng {size}).' },
+	'purge.some_stay': {
+		other: '{n} bản sao được giữ lại (được bảo vệ, ngoài tầm với hoặc đã có trong giỏ).'
+	},
+	'purge.protected': 'Tệp này được bảo vệ: không thể xóa tất cả các bản sao của nó.'
 };
 export default messages;

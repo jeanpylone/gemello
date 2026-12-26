@@ -62,5 +62,32 @@ export default {
 	'cart.job.execute': 'Moving to quarantine',
 	'cart.job.undo': 'Putting back',
 	'cart.job.purge': 'Emptying the quarantine',
-	'cart.job.result': 'Done: {done} moved, {skipped} skipped, {failed} failed.'
+	'cart.job.result': 'Done: {done} moved, {skipped} skipped, {failed} failed.',
+	'cart.kind.purge': 'Every copy deleted',
+	'cart.check_purges': {
+		one: '{n} file loses every copy: none is kept',
+		other: '{n} files lose every copy: none is kept'
+	},
+	'cart.no_copy_kept': 'No copy is kept: every copy goes to the quarantine.',
+	'purge.button': 'Delete every copy',
+	'purge.key': 'Del',
+	'purge.title': 'Delete every copy of {name}?',
+	'purge.intro': {
+		one: 'The only copy goes ({size}):',
+		other: 'All {n} copies go, {size} in all:'
+	},
+	'purge.safety':
+		'They go to the quarantine when the cart is run, and can be put back until it is emptied. Copies in protected folders stay.',
+	'purge.sure': 'I understand that no copy of this file will be left.',
+	'purge.confirm': { one: 'Delete the copy', other: 'Delete the {n} copies' },
+	'purge.cancel': 'Cancel',
+	'purge.added': {
+		one: '{n} copy in the cart ({size} to free).',
+		other: '{n} copies in the cart ({size} to free).'
+	},
+	'purge.some_stay': {
+		one: '{n} copy stays (protected, out of reach or already in the cart).',
+		other: '{n} copies stay (protected, out of reach or already in the cart).'
+	},
+	'purge.protected': 'This file is protected: its copies cannot all be deleted.'
 };

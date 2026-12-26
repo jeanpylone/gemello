@@ -1135,6 +1135,41 @@ const messages: Messages = {
 	},
 	'tags.where':
 		'Les étiquettes se posent depuis Trier, Explorer (menu ⋯ d’un dossier) et la recherche.',
-	'explore.tags': 'Étiquettes…'
+	'explore.tags': 'Étiquettes…',
+	'cart.kind.purge': 'Toutes les copies supprimées',
+	'cart.check_purges': {
+		one: '{n} fichier perd toutes ses copies : aucune n’est gardée',
+		many: '{n} fichiers perdent toutes leurs copies : aucune n’est gardée',
+		other: '{n} fichiers perdent toutes leurs copies : aucune n’est gardée'
+	},
+	'cart.no_copy_kept': 'Aucune copie n’est gardée : toutes partent en quarantaine.',
+	'purge.button': 'Tout supprimer',
+	'purge.key': 'Suppr',
+	'purge.title': 'Supprimer toutes les copies de {name} ?',
+	'purge.intro': {
+		one: 'La seule copie part ({size}) :',
+		many: 'Les {n} copies partent, {size} en tout :',
+		other: 'Les {n} copies partent, {size} en tout :'
+	},
+	'purge.safety':
+		'Elles partent en quarantaine quand le panier est exécuté, et peuvent être remises en place tant qu’elle n’est pas vidée. Les copies dans des dossiers protégés restent.',
+	'purge.sure': 'Je comprends qu’il ne restera aucune copie de ce fichier.',
+	'purge.confirm': {
+		one: 'Supprimer la copie',
+		many: 'Supprimer les {n} copies',
+		other: 'Supprimer les {n} copies'
+	},
+	'purge.cancel': 'Annuler',
+	'purge.added': {
+		one: '{n} copie au panier ({size} à libérer).',
+		many: '{n} copies au panier ({size} à libérer).',
+		other: '{n} copies au panier ({size} à libérer).'
+	},
+	'purge.some_stay': {
+		one: '{n} copie reste (protégée, hors d’atteinte ou déjà au panier).',
+		many: '{n} copies restent (protégées, hors d’atteinte ou déjà au panier).',
+		other: '{n} copies restent (protégées, hors d’atteinte ou déjà au panier).'
+	},
+	'purge.protected': 'Ce fichier est protégé : ses copies ne peuvent pas toutes être supprimées.'
 };
 export default messages;

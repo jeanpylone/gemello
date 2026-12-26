@@ -924,6 +924,23 @@ const messages: Messages = {
 	'tags.untag': 'タグを外す',
 	'tags.more': { other: '… ほか {n} 個のファイル。' },
 	'tags.where': 'タグは仕分け、探索（フォルダーの ⋯ メニュー）、検索から付けられます。',
-	'explore.tags': 'タグ…'
+	'explore.tags': 'タグ…',
+	'cart.kind.purge': 'すべてのコピーを削除',
+	'cart.check_purges': { other: '{n} 個のファイルがすべてのコピーを失います：1 つも残りません' },
+	'cart.no_copy_kept': 'コピーは 1 つも残りません：すべて隔離に移動します。',
+	'purge.button': 'すべてのコピーを削除',
+	'purge.key': 'Del',
+	'purge.title': '{name} のすべてのコピーを削除しますか？',
+	'purge.intro': { other: '{n} 個のコピーすべてが削除されます（合計 {size}）：' },
+	'purge.safety':
+		'カートの実行時に隔離に移動され、隔離が空にされるまでは元に戻せます。保護されたフォルダー内のコピーは残ります。',
+	'purge.sure': 'このファイルのコピーが 1 つも残らないことを理解しました。',
+	'purge.confirm': { other: '{n} 個のコピーを削除' },
+	'purge.cancel': 'キャンセル',
+	'purge.added': { other: 'カートに {n} 個のコピー（{size} を解放）。' },
+	'purge.some_stay': {
+		other: '{n} 個のコピーが残ります（保護されている、到達不能、またはすでにカート内）。'
+	},
+	'purge.protected': 'このファイルは保護されています：すべてのコピーを削除することはできません。'
 };
 export default messages;
