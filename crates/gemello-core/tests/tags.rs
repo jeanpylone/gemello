@@ -260,7 +260,7 @@ fn deleted_contents_are_spotted_again() {
     let mut idx = index_of(&root, &db);
     let v = deleted::view(&idx, 10).unwrap();
     assert_eq!(v.back.len(), 1);
-    assert!(v.back[0].path.ends_with("Bravo/restored.iso"));
+    assert!(slashes(&v.back[0].path).ends_with("Bravo/restored.iso"));
     let opts = triage::QueueOptions {
         which: triage::Which::Deleted,
         min_size: 1,
