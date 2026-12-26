@@ -787,7 +787,7 @@ const messages: Messages = {
 	'keep.tie.shortest': 'le chemin le plus court',
 	'keep.paths_hint': 'Un chemin par ligne.',
 	'keep.quarantine': 'Quarantaine',
-	'reason.reference': 'dans un dossier de référence',
+	'reason.reference': 'dans un dossier de référence ou protégé',
 	'reason.others_in_transit': 'les autres copies sont dans un dossier de transit',
 	'reason.preferred': 'dans un dossier préféré',
 	'reason.others_avoided': 'les autres copies sont dans des dossiers à éviter',
@@ -1094,6 +1094,47 @@ const messages: Messages = {
 	'elsewhere.none': 'Aucune copie hors de ce dossier.',
 	'elsewhere.more': { one: 'et {n} autre dossier', other: 'et {n} autres dossiers' },
 	'elsewhere.hint':
-		'Chaque copie compte pour le dossier situé au même niveau que celui-ci : une arborescence copiée apparaît comme un seul dossier.'
+		'Chaque copie compte pour le dossier situé au même niveau que celui-ci : une arborescence copiée apparaît comme un seul dossier.',
+	'nav.tags': 'Étiquettes',
+	'tag.protected': 'Protégé',
+	'tag.keep': 'À garder',
+	'tag.protected_hint':
+		'Jamais perdu : au moins une copie reste toujours. Sur un dossier : rien de ce qu’il contient n’est retiré.',
+	'tag.keep_hint': 'Voulu : n’est pas proposé parmi les gros fichiers.',
+	'tags.button': 'Étiquettes',
+	'tags.new': 'Nouvelle étiquette',
+	'tags.create': 'Créer',
+	'tags.color': 'Couleur',
+	'tags.inherited': 'par un dossier au-dessus',
+	'tags.unreadable': {
+		one: '{n} fichier n’a pas pu être lu (hors d’atteinte) : pas étiqueté.',
+		many: '{n} fichiers n’ont pas pu être lus (hors d’atteinte) : pas étiquetés.',
+		other: '{n} fichiers n’ont pas pu être lus (hors d’atteinte) : pas étiquetés.'
+	},
+	'tags.manage': 'Gérer les étiquettes…',
+	'tags.title': 'Étiquettes',
+	'tags.intro':
+		'L’étiquette d’un fichier porte sur son contenu : toutes ses copies, sur tous les disques, et celles trouvées plus tard. L’étiquette d’un dossier vaut pour tout ce qu’il contient.',
+	'tags.contents': { one: '{n} fichier', many: '{n} fichiers', other: '{n} fichiers' },
+	'tags.folders': { one: '{n} dossier', many: '{n} dossiers', other: '{n} dossiers' },
+	'tags.rename': 'Renommer',
+	'tags.recolor': 'Changer la couleur',
+	'tags.save': 'Enregistrer',
+	'tags.cancel': 'Annuler',
+	'tags.delete': 'Supprimer',
+	'tags.delete_confirm':
+		'Supprimer l’étiquette « {name} » ? Elle est retirée de tous les fichiers et dossiers.',
+	'tags.empty': 'Rien ne porte encore cette étiquette.',
+	'tags.copies': { one: '{n} copie', many: '{n} copies', other: '{n} copies' },
+	'tags.gone': 'Plus aucune copie indexée',
+	'tags.untag': 'Retirer l’étiquette',
+	'tags.more': {
+		one: '… et {n} autre fichier.',
+		many: '… et {n} autres fichiers.',
+		other: '… et {n} autres fichiers.'
+	},
+	'tags.where':
+		'Les étiquettes se posent depuis Trier, Explorer (menu ⋯ d’un dossier) et la recherche.',
+	'explore.tags': 'Étiquettes…'
 };
 export default messages;

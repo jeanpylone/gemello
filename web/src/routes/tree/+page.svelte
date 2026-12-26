@@ -3,7 +3,14 @@
 	import { goto } from '$app/navigation';
 	import { setContext } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { api, type DirOrder, type RoleName, type Summary, type Volume } from '#lib/api.ts';
+	import {
+		api,
+		type DirOrder,
+		type RoleName,
+		type Summary,
+		type TagOn,
+		type Volume
+	} from '#lib/api.ts';
 	import { t } from '#lib/i18n.svelte.ts';
 	import IndexTree from '#lib/components/IndexTree.svelte';
 
@@ -11,6 +18,15 @@
 	// Folder roles, shown on their rows.
 	const roles = new SvelteMap<number, RoleName>();
 	setContext('roles', { get: (id: number) => roles.get(id) });
+	// Folders' own tags, shown on their rows.
+	const folderTags = new SvelteMap<number, TagOn[]>();
+	setContext('folderTags', {
+		get: (id: number) => folderTags.get(id),
+		set: (id: number, on: TagOn[]) => folderTags.set(id, on)
+	});
+	api.tagFolders().then((pairs) => {
+		for (const [dir, tag] of pairs) folderTags.set(dir, [...(folderTags.get(dir) ?? []), { tag }]);
+	});
 	$effect(() => {
 		api.roles().then((rs) => rs.forEach((r) => roles.set(r.entry_id, r.role)));
 	});

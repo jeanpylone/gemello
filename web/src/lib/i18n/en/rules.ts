@@ -53,7 +53,7 @@ export default {
 	'keep.paths_hint': 'One path per line.',
 	'keep.quarantine': 'Quarantine',
 
-	'reason.reference': 'in a reference folder',
+	'reason.reference': 'in a reference or protected folder',
 	'reason.others_in_transit': 'the other copies are in a transit folder',
 	'reason.preferred': 'in a preferred folder',
 	'reason.others_avoided': 'the other copies are in avoided folders',

@@ -17,11 +17,12 @@
 		{ href: '/', label: 'nav.home' },
 		{ href: '/triage', label: 'nav.triage' },
 		{ href: '/tree', label: 'nav.explore' },
-		{ href: '/folders', label: 'nav.settings', also: ['/rules', '/nodes', '/system'] }
+		{ href: '/folders', label: 'nav.settings', also: ['/rules', '/tags', '/nodes', '/system'] }
 	];
 	const settings: Link[] = [
 		{ href: '/folders', label: 'nav.sources' },
 		{ href: '/rules', label: 'nav.rules' },
+		{ href: '/tags', label: 'nav.tags' },
 		{ href: '/nodes', label: 'nav.nodes' },
 		{ href: '/system', label: 'nav.system' }
 	];

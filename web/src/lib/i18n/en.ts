@@ -13,6 +13,7 @@ import tools from './en/tools.ts';
 import triage from './en/triage.ts';
 import explore from './en/explore.ts';
 import sources from './en/sources.ts';
+import tagsMsgs from './en/tags.ts';
 
 const en = {
 	...common,
@@ -26,7 +27,8 @@ const en = {
 	...tools,
 	...triage,
 	...explore,
-	...sources
+	...sources,
+	...tagsMsgs
 };
 
 export type Key = keyof typeof en;

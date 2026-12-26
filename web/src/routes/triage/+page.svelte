@@ -12,6 +12,7 @@
 	import { bytes, count } from '#lib/format.ts';
 	import { isRtl, locale, t, th, type Key } from '#lib/i18n.svelte.ts';
 	import FilePreview from '#lib/components/FilePreview.svelte';
+	import TagPicker from '#lib/components/TagPicker.svelte';
 
 	type Which = TriageRequest['which'];
 	const SIZES = [1 << 20, 100 << 20, 1 << 30, 1];
@@ -368,6 +369,11 @@
 			{/if}
 			{#if i.kind !== 'photos'}{t('triage.each', { size: bytes(i.size) })}{/if}
 		</span>
+		{#if i.kind !== 'photos' && i.proposal.keep}
+			{#key i.id}
+				<span class="tagbox"><TagPicker entries={[i.proposal.keep.entry_id]} /></span>
+			{/key}
+		{/if}
 		<span class="gain">{t('triage.gain', { size: bytes(i.proposal.bytes) })}</span>
 	</div>
 	{#if i.kind === 'photos'}<p class="muted note">{t('triage.photos_hint')}</p>{/if}
@@ -617,6 +623,10 @@
 	.zoomlink {
 		display: inline-block;
 		margin: 8px 12px 0 0;
+	}
+	.tagbox {
+		font-size: 13px;
+		font-weight: normal;
 	}
 	.filepeek {
 		height: 52vh;

@@ -879,6 +879,37 @@ const messages: Messages = {
 	'elsewhere.none': 'Không có bản sao nào ngoài thư mục này.',
 	'elsewhere.more': { other: 'và {n} thư mục khác' },
 	'elsewhere.hint':
-		'Mỗi bản sao được tính cho thư mục nằm cùng cấp với thư mục này: một cây được sao chép hiện ra như một thư mục duy nhất.'
+		'Mỗi bản sao được tính cho thư mục nằm cùng cấp với thư mục này: một cây được sao chép hiện ra như một thư mục duy nhất.',
+	'nav.tags': 'Thẻ',
+	'tag.protected': 'Được bảo vệ',
+	'tag.keep': 'Giữ lại',
+	'tag.protected_hint':
+		'Không bao giờ mất: luôn còn lại ít nhất một bản sao. Trên một thư mục: không có gì bên trong bị xóa.',
+	'tag.keep_hint': 'Muốn giữ: không được đề xuất trong số các tệp lớn.',
+	'tags.button': 'Thẻ',
+	'tags.new': 'Thẻ mới',
+	'tags.create': 'Tạo',
+	'tags.color': 'Màu',
+	'tags.inherited': 'từ một thư mục cấp trên',
+	'tags.unreadable': { other: '{n} tệp không đọc được (ngoài tầm với): chưa gắn thẻ.' },
+	'tags.manage': 'Quản lý thẻ…',
+	'tags.title': 'Thẻ',
+	'tags.intro':
+		'Thẻ của một tệp gắn với nội dung của nó: mọi bản sao, trên mọi ổ đĩa, kể cả các bản sao tìm thấy sau này. Thẻ của một thư mục áp dụng cho mọi thứ bên trong.',
+	'tags.contents': { other: '{n} tệp' },
+	'tags.folders': { other: '{n} thư mục' },
+	'tags.rename': 'Đổi tên',
+	'tags.recolor': 'Đổi màu',
+	'tags.save': 'Lưu',
+	'tags.cancel': 'Hủy',
+	'tags.delete': 'Xóa',
+	'tags.delete_confirm': 'Xóa thẻ “{name}”? Thẻ sẽ bị gỡ khỏi mọi tệp và thư mục.',
+	'tags.empty': 'Chưa có gì mang thẻ này.',
+	'tags.copies': { other: '{n} bản sao' },
+	'tags.gone': 'Không còn bản sao nào được lập chỉ mục',
+	'tags.untag': 'Gỡ thẻ',
+	'tags.more': { other: '… và {n} tệp khác.' },
+	'tags.where': 'Thẻ được gắn từ Duyệt, Khám phá (menu ⋯ của thư mục) và Tìm kiếm.',
+	'explore.tags': 'Thẻ…'
 };
 export default messages;

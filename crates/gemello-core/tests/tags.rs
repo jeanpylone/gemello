@@ -1,0 +1,165 @@
+use std::fs;
+use std::path::Path;
+
+use gemello_core::Index;
+use gemello_core::actions::{self, JobProgress};
+use gemello_core::cart::{self, Addition};
+use gemello_core::dupes::{self, HashOptions, HashProgress};
+use gemello_core::report;
+use gemello_core::scan::{self, ScanOptions, ScanProgress};
+use gemello_core::tags::{self, Protection};
+use gemello_core::twins;
+
+fn scratch() -> tempfile::TempDir {
+    tempfile::Builder::new()
+        .prefix("gemello")
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+        .unwrap()
+}
+
+fn data(seed: u8, len: usize) -> Vec<u8> {
+    (0..len)
+        .map(|i| (i as u8).wrapping_mul(seed).wrapping_add(seed))
+        .collect()
+}
+
+fn index_of(root: &Path, db: &Path) -> Index {
+    let mut idx = Index::open(db).unwrap();
+    scan::scan(
+        &mut idx,
+        root,
+        &ScanOptions::default(),
+        &ScanProgress::default(),
+    )
+    .unwrap();
+    dupes::hash_candidates(&mut idx, &HashOptions::default(), &HashProgress::default()).unwrap();
+    twins::analyze(&mut idx).unwrap();
+    idx
+}
+
+fn slashes(p: &str) -> String {
+    p.trim_start_matches(r"\\?\").replace('\\', "/")
+}
+
+fn id_of(idx: &Index, rel: &str, dir: bool) -> i64 {
+    report::search(idx, rel.rsplit('/').next().unwrap(), 50)
+        .unwrap()
+        .into_iter()
+        .find(|h| h.is_dir == dir && slashes(&h.path).ends_with(&format!("root/{rel}")))
+        .unwrap_or_else(|| panic!("{rel}"))
+        .entry_id
+}
+
+#[test]
+fn tags_follow_contents_and_protect() {
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, bytes: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, bytes).unwrap();
+    };
+    w("Alpha/unique.bin", &data(3, 5000));
+    w("Alpha/y.bin", &data(4, 6000));
+    w("Bravo/y.bin", &data(4, 6000));
+    w("Keep/z.bin", &data(5, 7000));
+    w("Other/z.bin", &data(5, 7000));
+    let mut idx = index_of(&root, &tmp.path().join("i.db"));
+
+    // Built-in tags exist; the user's own are named once.
+    let all = tags::list(&idx).unwrap();
+    assert_eq!(all.len(), 2);
+    let protected = tags::builtin(&idx, tags::PROTECTED).unwrap();
+    let holidays = tags::create(&idx, "Holidays", Some("#AA3300")).unwrap();
+    assert!(tags::create(&idx, " holidays ", None).is_err());
+    assert!(tags::delete(&idx, protected).is_err());
+    assert!(tags::create(&idx, "x", Some("red")).is_err());
+
+    // A file of unique size has no digest yet: it gets one.
+    let unique = id_of(&idx, "Alpha/unique.bin", false);
+    let r = tags::apply(&idx, &[unique], holidays, true, None).unwrap();
+    assert_eq!((r.files, r.unreadable), (1, 0));
+    let on = tags::of(&idx, &[unique]).unwrap();
+    assert_eq!(on[&unique][0].tag, holidays);
+
+    // A content's tag is on every copy.
+    let ya = id_of(&idx, "Alpha/y.bin", false);
+    let yb = id_of(&idx, "Bravo/y.bin", false);
+    tags::apply(&idx, &[ya], holidays, true, None).unwrap();
+    assert!(
+        tags::of(&idx, &[yb]).unwrap()[&yb]
+            .iter()
+            .any(|o| o.tag == holidays)
+    );
+    let t = tags::tagged(&idx, holidays, 10).unwrap();
+    assert_eq!(t.files.len(), 2);
+    assert_eq!(t.files.iter().find(|f| f.size == 6000).unwrap().copies, 2);
+
+    // A folder's tag is inherited below it.
+    let keep_dir = id_of(&idx, "Keep", true);
+    let zk = id_of(&idx, "Keep/z.bin", false);
+    tags::apply(&idx, &[keep_dir], protected, true, None).unwrap();
+    let on = tags::of(&idx, &[zk]).unwrap();
+    assert!(on[&zk].iter().any(|o| o.tag == protected && o.inherited));
+
+    // Nothing in a protected folder is removed, even when the user keeps
+    // the other copy.
+    let zo = id_of(&idx, "Other/z.bin", false);
+    tags::apply(&idx, &[zo], holidays, true, None).unwrap();
+    let hash_of = |size: u64| {
+        tags::tagged(&idx, holidays, 10)
+            .unwrap()
+            .files
+            .into_iter()
+            .find(|f| f.size == size)
+            .unwrap()
+            .hash
+    };
+    let hash = hash_of(7000);
+    let r = cart::add(
+        &idx,
+        &Addition::Files {
+            hash: hash.clone(),
+            keep: Some(zo),
+        },
+    )
+    .unwrap();
+    assert!(
+        r.remove
+            .iter()
+            .all(|c| !slashes(&c.path).contains("/Keep/"))
+    );
+
+    // Tagged after the cart was filled: the execution checks again.
+    let y_hash = hash_of(6000);
+    let r = cart::add(
+        &idx,
+        &Addition::Files {
+            hash: y_hash,
+            keep: Some(ya),
+        },
+    )
+    .unwrap();
+    assert!(r.added);
+    let b_dir = id_of(&idx, "Bravo", true);
+    tags::apply(&idx, &[b_dir], protected, true, None).unwrap();
+    let plan = cart::current(&idx).unwrap().unwrap();
+    let rep = actions::execute(&mut idx, plan, &JobProgress::default()).unwrap();
+    assert!(root.join("Bravo/y.bin").exists());
+    assert!(rep.skipped >= 1);
+
+    // Protected contents; untagging.
+    tags::apply(&idx, &[unique], protected, true, None).unwrap();
+    let p = Protection::load(&idx).unwrap();
+    assert!(p.content(&idx, unique).unwrap());
+    assert!(!p.content(&idx, ya).unwrap());
+    tags::apply(&idx, &[unique], protected, false, None).unwrap();
+    assert!(
+        !Protection::load(&idx)
+            .unwrap()
+            .content(&idx, unique)
+            .unwrap()
+    );
+    tags::delete(&idx, holidays).unwrap();
+    assert!(!tags::of(&idx, &[ya]).unwrap().contains_key(&ya));
+}

@@ -890,6 +890,40 @@ const messages: Messages = {
 	'elsewhere.none': 'このフォルダーの外にコピーはありません。',
 	'elsewhere.more': { other: 'ほか {n} フォルダー' },
 	'elsewhere.hint':
-		'各コピーは、このフォルダーと同じ階層にあるフォルダーに数えられます。コピーされたツリーは 1 つのフォルダーとして表示されます。'
+		'各コピーは、このフォルダーと同じ階層にあるフォルダーに数えられます。コピーされたツリーは 1 つのフォルダーとして表示されます。',
+	'nav.tags': 'タグ',
+	'tag.protected': '保護',
+	'tag.keep': '残す',
+	'tag.protected_hint':
+		'失われません：少なくとも 1 つのコピーが必ず残ります。フォルダーの場合：中身は何も削除されません。',
+	'tag.keep_hint': '必要なもの：大きなファイルの候補に表示されません。',
+	'tags.button': 'タグ',
+	'tags.new': '新しいタグ',
+	'tags.create': '作成',
+	'tags.color': '色',
+	'tags.inherited': '上位フォルダーから',
+	'tags.unreadable': {
+		other: '{n} 個のファイルを読み取れませんでした（到達不能）：タグは付けられていません。'
+	},
+	'tags.manage': 'タグを管理…',
+	'tags.title': 'タグ',
+	'tags.intro':
+		'ファイルのタグはその内容に付きます：すべてのディスク上のすべてのコピー、そして後から見つかるコピーにも。フォルダーのタグはその中のすべてに適用されます。',
+	'tags.contents': { other: '{n} 個のファイル' },
+	'tags.folders': { other: '{n} 個のフォルダー' },
+	'tags.rename': '名前を変更',
+	'tags.recolor': '色を変更',
+	'tags.save': '保存',
+	'tags.cancel': 'キャンセル',
+	'tags.delete': '削除',
+	'tags.delete_confirm':
+		'タグ「{name}」を削除しますか？すべてのファイルとフォルダーから外されます。',
+	'tags.empty': 'このタグが付いたものはまだありません。',
+	'tags.copies': { other: '{n} 個のコピー' },
+	'tags.gone': 'インデックス済みのコピーはもうありません',
+	'tags.untag': 'タグを外す',
+	'tags.more': { other: '… ほか {n} 個のファイル。' },
+	'tags.where': 'タグは仕分け、探索（フォルダーの ⋯ メニュー）、検索から付けられます。',
+	'explore.tags': 'タグ…'
 };
 export default messages;

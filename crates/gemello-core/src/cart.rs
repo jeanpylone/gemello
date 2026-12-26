@@ -824,6 +824,8 @@ fn add_photos(
     let mut removable = Vec::new();
     let mut others = Vec::new();
     let mut best = true;
+    // Pictures tagged protected are never removed for another one.
+    let shield = crate::tags::Protection::load(index)?;
     for &id in remove.iter().filter(|&&id| id != keep) {
         let Some((m, size, hash, px)) = load(id)? else {
             continue;
@@ -839,6 +841,7 @@ fn add_photos(
             .is_some_and(Role::expected);
         let same_data =
             m.phys.is_some() && m.phys == keeper.phys && m.volume_id == keeper.volume_id;
+        let protected = protected || shield.content(index, m.entry_id)?;
         if usable(&m) && st.guard.can_remove(&m) && !protected && !same_data {
             removable.push((m, size));
         } else {

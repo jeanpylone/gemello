@@ -1083,6 +1083,46 @@ const messages: Messages = {
 		other: 'e mais {n} pastas'
 	},
 	'elsewhere.hint':
-		'Cada cópia conta para a pasta situada no mesmo nível que esta: uma árvore copiada aparece como uma única pasta.'
+		'Cada cópia conta para a pasta situada no mesmo nível que esta: uma árvore copiada aparece como uma única pasta.',
+	'nav.tags': 'Etiquetas',
+	'tag.protected': 'Protegido',
+	'tag.keep': 'Manter',
+	'tag.protected_hint':
+		'Nunca perdido: pelo menos uma cópia sempre permanece. Em uma pasta: nada do que ela contém é removido.',
+	'tag.keep_hint': 'Desejado: não é sugerido entre os arquivos grandes.',
+	'tags.button': 'Etiquetas',
+	'tags.new': 'Nova etiqueta',
+	'tags.create': 'Criar',
+	'tags.color': 'Cor',
+	'tags.inherited': 'por uma pasta acima',
+	'tags.unreadable': {
+		one: '{n} arquivo não pôde ser lido (fora de alcance): não etiquetado.',
+		many: '{n} arquivos não puderam ser lidos (fora de alcance): não etiquetados.',
+		other: '{n} arquivos não puderam ser lidos (fora de alcance): não etiquetados.'
+	},
+	'tags.manage': 'Gerenciar etiquetas…',
+	'tags.title': 'Etiquetas',
+	'tags.intro':
+		'A etiqueta de um arquivo vale para o seu conteúdo: todas as suas cópias, em todos os discos, e as encontradas depois. A etiqueta de uma pasta vale para tudo o que ela contém.',
+	'tags.contents': { one: '{n} arquivo', many: '{n} arquivos', other: '{n} arquivos' },
+	'tags.folders': { one: '{n} pasta', many: '{n} pastas', other: '{n} pastas' },
+	'tags.rename': 'Renomear',
+	'tags.recolor': 'Mudar a cor',
+	'tags.save': 'Salvar',
+	'tags.cancel': 'Cancelar',
+	'tags.delete': 'Excluir',
+	'tags.delete_confirm':
+		'Excluir a etiqueta “{name}”? Ela é removida de todos os arquivos e pastas.',
+	'tags.empty': 'Nada tem esta etiqueta ainda.',
+	'tags.copies': { one: '{n} cópia', many: '{n} cópias', other: '{n} cópias' },
+	'tags.gone': 'Nenhuma cópia indexada',
+	'tags.untag': 'Remover a etiqueta',
+	'tags.more': {
+		one: '… e mais {n} arquivo.',
+		many: '… e mais {n} arquivos.',
+		other: '… e mais {n} arquivos.'
+	},
+	'tags.where': 'As etiquetas são definidas em Revisar, Explorar (menu ⋯ de uma pasta) e Pesquisa.',
+	'explore.tags': 'Etiquetas…'
 };
 export default messages;

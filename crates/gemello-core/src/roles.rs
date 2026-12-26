@@ -219,6 +219,11 @@ impl Roles {
             .into_iter()
             .map(|r| (r.volume_id, r.path, r.role))
             .collect();
+        // Folders tagged protected: never removed and kept first, as
+        // reference folders are (their own role, if deeper, still applies).
+        for (v, p) in crate::tags::tagged_folders(index, crate::tags::PROTECTED)? {
+            folders.push((v, p, Role::Reference));
+        }
         folders.sort_by_key(|(_, p, _)| std::cmp::Reverse(p.len()));
         Ok(Self { folders })
     }

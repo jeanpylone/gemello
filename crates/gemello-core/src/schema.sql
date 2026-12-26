@@ -181,3 +181,26 @@ ALTER TABLE entries ADD COLUMN ignored INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX entries_ignored ON entries(id) WHERE ignored = 1;
 -- v12: groups the user said are not duplicates (triage), by content: files:<digest>, folders:<content digest>
 CREATE TABLE dismissed (key TEXT PRIMARY KEY, added INTEGER NOT NULL);
+-- v13: tags, on contents (every copy of a file, by its digest) and on folders (all they hold)
+CREATE TABLE tags (
+  id      INTEGER PRIMARY KEY,
+  name    TEXT NOT NULL UNIQUE,
+  color   TEXT,
+  builtin TEXT UNIQUE                -- 'protected' | 'keep' | NULL (the user's own)
+);
+INSERT INTO tags (name, builtin) VALUES ('protected', 'protected'), ('keep', 'keep');
+CREATE TABLE content_tags (
+  full_h  BLOB NOT NULL,
+  tag_id  INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+  size    INTEGER NOT NULL,
+  added   INTEGER NOT NULL,
+  PRIMARY KEY (full_h, tag_id)
+) WITHOUT ROWID;
+CREATE INDEX content_tags_tag ON content_tags(tag_id);
+CREATE TABLE dir_tags (
+  entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+  tag_id   INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+  added    INTEGER NOT NULL,
+  PRIMARY KEY (entry_id, tag_id)
+) WITHOUT ROWID;
+CREATE INDEX dir_tags_tag ON dir_tags(tag_id);

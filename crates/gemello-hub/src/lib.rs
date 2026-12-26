@@ -26,6 +26,7 @@ mod pool;
 mod results;
 mod rules;
 mod similar;
+mod tags;
 mod triage;
 use serde::{Deserialize, Serialize};
 
@@ -531,6 +532,19 @@ fn router(state: AppState) -> Router {
         .route("/api/elsewhere/{id}", get(files::elsewhere))
         .route("/api/thumb/{id}", get(similar::thumb))
         .route("/api/peek/{id}", get(peek::peek))
+        .route("/api/tags", get(tags::list).post(tags::create))
+        .route("/api/tags/of", post(tags::of))
+        .route("/api/tags/folders", get(tags::folders))
+        .route(
+            "/api/tags/{id}",
+            axum::routing::put(tags::update).delete(tags::delete),
+        )
+        .route("/api/tags/{id}/apply", post(tags::apply))
+        .route("/api/tags/{id}/items", get(tags::items))
+        .route(
+            "/api/tags/{id}/content/{hash}",
+            axum::routing::delete(tags::untag_content),
+        )
         .route("/api/similar", get(similar::list))
         .route("/api/similar/scan", post(similar::scan))
         .route("/api/system", get(system))

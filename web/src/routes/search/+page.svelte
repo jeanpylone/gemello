@@ -1,19 +1,27 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { api, type SearchHit } from '#lib/api.ts';
+	import { api, type SearchHit, type TagOn } from '#lib/api.ts';
 	import { ago, bytes } from '#lib/format.ts';
 	import { t } from '#lib/i18n.svelte.ts';
 	import PathLabel from '#lib/components/PathLabel.svelte';
+	import TagPicker from '#lib/components/TagPicker.svelte';
 
 	const q = $derived(page.url.searchParams.get('q') ?? '');
 	let hits = $state<SearchHit[] | null>(null);
 	let error = $state<string | null>(null);
+	/** Tags of the hits, fetched together. */
+	let on = $state<Record<string, TagOn[]> | null>(null);
 
 	$effect(() => {
 		hits = null;
+		on = null;
 		api
 			.search(q)
-			.then((h) => (hits = h))
+			.then((h) => {
+				hits = h;
+				return api.tagsOf(h.map((x) => x.entry_id));
+			})
+			.then((m) => (on = m))
 			.catch((e: Error) => (error = e.message));
 	});
 </script>
@@ -40,6 +48,7 @@
 					>{/if}
 				{#if h.copies > 0}<span class="badge dup">{t('search.copies', { n: h.copies + 1 })}</span
 					>{/if}
+				{#if on}<TagPicker entries={[h.entry_id]} on={on[String(h.entry_id)] ?? []} />{/if}
 				<span class="num size">{bytes(h.size)}</span>
 			</div>
 		{:else}

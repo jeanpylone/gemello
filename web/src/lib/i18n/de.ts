@@ -986,6 +986,41 @@ const messages: Messages = {
 	'elsewhere.none': 'Keine Kopie außerhalb dieses Ordners.',
 	'elsewhere.more': { one: 'und {n} weiterer Ordner', other: 'und {n} weitere Ordner' },
 	'elsewhere.hint':
-		'Jede Kopie zählt für den Ordner auf derselben Ebene wie dieser: Ein kopierter Baum erscheint als ein einziger Ordner.'
+		'Jede Kopie zählt für den Ordner auf derselben Ebene wie dieser: Ein kopierter Baum erscheint als ein einziger Ordner.',
+	'nav.tags': 'Tags',
+	'tag.protected': 'Geschützt',
+	'tag.keep': 'Behalten',
+	'tag.protected_hint':
+		'Geht nie verloren: Mindestens eine Kopie bleibt immer erhalten. Bei einem Ordner: Nichts darin wird entfernt.',
+	'tag.keep_hint': 'Gewollt: wird nicht unter den großen Dateien vorgeschlagen.',
+	'tags.button': 'Tags',
+	'tags.new': 'Neuer Tag',
+	'tags.create': 'Erstellen',
+	'tags.color': 'Farbe',
+	'tags.inherited': 'von einem übergeordneten Ordner',
+	'tags.unreadable': {
+		one: '{n} Datei konnte nicht gelesen werden (nicht erreichbar): nicht getaggt.',
+		other: '{n} Dateien konnten nicht gelesen werden (nicht erreichbar): nicht getaggt.'
+	},
+	'tags.manage': 'Tags verwalten…',
+	'tags.title': 'Tags',
+	'tags.intro':
+		'Der Tag einer Datei gilt für ihren Inhalt: alle ihre Kopien auf allen Datenträgern und auch die später gefundenen. Der Tag eines Ordners gilt für alles darin.',
+	'tags.contents': { one: '{n} Datei', other: '{n} Dateien' },
+	'tags.folders': { one: '{n} Ordner', other: '{n} Ordner' },
+	'tags.rename': 'Umbenennen',
+	'tags.recolor': 'Farbe ändern',
+	'tags.save': 'Speichern',
+	'tags.cancel': 'Abbrechen',
+	'tags.delete': 'Löschen',
+	'tags.delete_confirm':
+		'Den Tag „{name}“ löschen? Er wird von allen Dateien und Ordnern entfernt.',
+	'tags.empty': 'Noch nichts trägt diesen Tag.',
+	'tags.copies': { one: '{n} Kopie', other: '{n} Kopien' },
+	'tags.gone': 'Keine Kopie mehr indexiert',
+	'tags.untag': 'Tag entfernen',
+	'tags.more': { one: '… und {n} weitere Datei.', other: '… und {n} weitere Dateien.' },
+	'tags.where': 'Tags werden in Sichten, Erkunden (Menü ⋯ eines Ordners) und in der Suche gesetzt.',
+	'explore.tags': 'Tags…'
 };
 export default messages;

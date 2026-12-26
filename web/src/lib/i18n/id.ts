@@ -891,6 +891,39 @@ const messages: Messages = {
 	'elsewhere.none': 'Tidak ada salinan di luar folder ini.',
 	'elsewhere.more': { other: 'dan {n} folder lainnya' },
 	'elsewhere.hint':
-		'Setiap salinan dihitung untuk folder yang berada di tingkat yang sama dengan folder ini: pohon yang disalin tampil sebagai satu folder.'
+		'Setiap salinan dihitung untuk folder yang berada di tingkat yang sama dengan folder ini: pohon yang disalin tampil sebagai satu folder.',
+	'nav.tags': 'Tag',
+	'tag.protected': 'Dilindungi',
+	'tag.keep': 'Dipertahankan',
+	'tag.protected_hint':
+		'Tidak pernah hilang: setidaknya satu salinan selalu tersisa. Pada folder: tidak ada isinya yang dihapus.',
+	'tag.keep_hint': 'Diinginkan: tidak diusulkan di antara file besar.',
+	'tags.button': 'Tag',
+	'tags.new': 'Tag baru',
+	'tags.create': 'Buat',
+	'tags.color': 'Warna',
+	'tags.inherited': 'dari folder di atasnya',
+	'tags.unreadable': {
+		other: '{n} file tidak dapat dibaca (di luar jangkauan): tidak diberi tag.'
+	},
+	'tags.manage': 'Kelola tag…',
+	'tags.title': 'Tag',
+	'tags.intro':
+		'Tag sebuah file berlaku pada isinya: semua salinannya, di semua disk, dan salinan yang ditemukan kemudian. Tag sebuah folder berlaku untuk semua isinya.',
+	'tags.contents': { other: '{n} file' },
+	'tags.folders': { other: '{n} folder' },
+	'tags.rename': 'Ganti nama',
+	'tags.recolor': 'Ubah warna',
+	'tags.save': 'Simpan',
+	'tags.cancel': 'Batal',
+	'tags.delete': 'Hapus',
+	'tags.delete_confirm': 'Hapus tag “{name}”? Tag ini dilepas dari semua file dan folder.',
+	'tags.empty': 'Belum ada yang memiliki tag ini.',
+	'tags.copies': { other: '{n} salinan' },
+	'tags.gone': 'Tidak ada salinan yang terindeks lagi',
+	'tags.untag': 'Lepas tag',
+	'tags.more': { other: '… dan {n} file lainnya.' },
+	'tags.where': 'Tag dipasang dari Tinjau, Jelajahi (menu ⋯ folder) dan Cari.',
+	'explore.tags': 'Tag…'
 };
 export default messages;

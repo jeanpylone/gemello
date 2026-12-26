@@ -724,6 +724,29 @@ async function post(path: string, body?: unknown): Promise<void> {
 	await send('POST', path, body);
 }
 
+/** A tag: built in (`protected`, `keep`) or the user's own. */
+export type Tag = {
+	id: number;
+	name: string;
+	color?: string;
+	builtin?: 'protected' | 'keep';
+	contents: number;
+	folders: number;
+};
+/** A tag on an entry: its own, or from a folder above. */
+export type TagOn = { tag: number; inherited?: boolean };
+export type Tagged = {
+	folders: { entry_id: number; path: string; online: boolean }[];
+	files: {
+		entry_id: number | null;
+		path: string | null;
+		size: number;
+		copies: number;
+		hash: string;
+	}[];
+	more: number;
+};
+
 /** What is inside a file the browser cannot show by itself. */
 export type Peek =
 	| { kind: 'text'; text: string; truncated: boolean }
@@ -751,6 +774,24 @@ export const api = {
 	elsewhere: (id: number) => get<Elsewhere | null>(`/api/elsewhere/${id}`),
 	/** Inside a file: a document's text, an archive's list, a video's facts. */
 	peek: (id: number) => get<Peek>(`/api/peek/${id}`),
+	tags: () => get<Tag[]>('/api/tags'),
+	tagCreate: async (name: string, color?: string) =>
+		(await (await send('POST', '/api/tags', { name, color })).json()) as { id: number },
+	tagUpdate: (id: number, name: string, color?: string) =>
+		send('PUT', `/api/tags/${id}`, { name, color }),
+	tagDelete: (id: number) => send('DELETE', `/api/tags/${id}`),
+	/** Puts a tag on (or takes it off) files (every copy) and folders. */
+	tagApply: async (id: number, entries: number[], on: boolean) =>
+		(await (await send('POST', `/api/tags/${id}/apply`, { entries, on })).json()) as {
+			files: number;
+			folders: number;
+			unreadable: number;
+		},
+	tagsOf: async (entries: number[]) =>
+		(await (await send('POST', '/api/tags/of', { entries })).json()) as Record<string, TagOn[]>,
+	tagFolders: () => get<[number, number][]>('/api/tags/folders'),
+	tagItems: (id: number, limit = 200) => get<Tagged>(`/api/tags/${id}/items`, { limit }),
+	untagContent: (id: number, hash: string) => send('DELETE', `/api/tags/${id}/content/${hash}`),
 	similar: (distance: number) => get<SimilarView>('/api/similar', { distance }),
 	scanSimilar: () => post('/api/similar/scan'),
 	/** Fingerprint counts and a running analysis, without the groups. */

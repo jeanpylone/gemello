@@ -1092,6 +1092,46 @@ const messages: Messages = {
 		other: 'e altre {n} cartelle'
 	},
 	'elsewhere.hint':
-		'Ogni copia conta per la cartella che si trova allo stesso livello di questa: un albero copiato appare come una sola cartella.'
+		'Ogni copia conta per la cartella che si trova allo stesso livello di questa: un albero copiato appare come una sola cartella.',
+	'nav.tags': 'Etichette',
+	'tag.protected': 'Protetto',
+	'tag.keep': 'Da tenere',
+	'tag.protected_hint':
+		'Mai perso: resta sempre almeno una copia. Su una cartella: nulla di ciò che contiene viene rimosso.',
+	'tag.keep_hint': 'Voluto: non viene proposto tra i file grandi.',
+	'tags.button': 'Etichette',
+	'tags.new': 'Nuova etichetta',
+	'tags.create': 'Crea',
+	'tags.color': 'Colore',
+	'tags.inherited': 'da una cartella superiore',
+	'tags.unreadable': {
+		one: 'Impossibile leggere {n} file (fuori portata): non etichettato.',
+		many: 'Impossibile leggere {n} di file (fuori portata): non etichettati.',
+		other: 'Impossibile leggere {n} file (fuori portata): non etichettati.'
+	},
+	'tags.manage': 'Gestisci etichette…',
+	'tags.title': 'Etichette',
+	'tags.intro':
+		'L’etichetta di un file riguarda il suo contenuto: tutte le sue copie, su tutti i dischi, e quelle trovate in seguito. L’etichetta di una cartella vale per tutto ciò che contiene.',
+	'tags.contents': { one: '{n} file', many: '{n} di file', other: '{n} file' },
+	'tags.folders': { one: '{n} cartella', many: '{n} di cartelle', other: '{n} cartelle' },
+	'tags.rename': 'Rinomina',
+	'tags.recolor': 'Cambia colore',
+	'tags.save': 'Salva',
+	'tags.cancel': 'Annulla',
+	'tags.delete': 'Elimina',
+	'tags.delete_confirm':
+		'Eliminare l’etichetta «{name}»? Viene tolta da tutti i file e le cartelle.',
+	'tags.empty': 'Ancora nulla ha questa etichetta.',
+	'tags.copies': { one: '{n} copia', many: '{n} di copie', other: '{n} copie' },
+	'tags.gone': 'Nessuna copia più indicizzata',
+	'tags.untag': 'Togli l’etichetta',
+	'tags.more': {
+		one: '… e {n} altro file.',
+		many: '… e altri {n} di file.',
+		other: '… e altri {n} file.'
+	},
+	'tags.where': 'Le etichette si assegnano da Revisione, Esplora (menu ⋯ di una cartella) e Cerca.',
+	'explore.tags': 'Etichette…'
 };
 export default messages;

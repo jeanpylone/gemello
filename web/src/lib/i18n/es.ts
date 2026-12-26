@@ -1083,6 +1083,47 @@ const messages: Messages = {
 		other: 'y {n} carpetas más'
 	},
 	'elsewhere.hint':
-		'Cada copia cuenta para la carpeta situada al mismo nivel que esta: un árbol copiado aparece como una sola carpeta.'
+		'Cada copia cuenta para la carpeta situada al mismo nivel que esta: un árbol copiado aparece como una sola carpeta.',
+	'nav.tags': 'Etiquetas',
+	'tag.protected': 'Protegido',
+	'tag.keep': 'Conservar',
+	'tag.protected_hint':
+		'Nunca se pierde: siempre queda al menos una copia. En una carpeta: no se quita nada de lo que contiene.',
+	'tag.keep_hint': 'Deseado: no se propone entre los archivos grandes.',
+	'tags.button': 'Etiquetas',
+	'tags.new': 'Nueva etiqueta',
+	'tags.create': 'Crear',
+	'tags.color': 'Color',
+	'tags.inherited': 'por una carpeta superior',
+	'tags.unreadable': {
+		one: '{n} archivo no se pudo leer (fuera de alcance): sin etiquetar.',
+		many: '{n} archivos no se pudieron leer (fuera de alcance): sin etiquetar.',
+		other: '{n} archivos no se pudieron leer (fuera de alcance): sin etiquetar.'
+	},
+	'tags.manage': 'Gestionar etiquetas…',
+	'tags.title': 'Etiquetas',
+	'tags.intro':
+		'La etiqueta de un archivo se aplica a su contenido: todas sus copias, en todos los discos, y las que se encuentren más adelante. La etiqueta de una carpeta se aplica a todo lo que contiene.',
+	'tags.contents': { one: '{n} archivo', many: '{n} archivos', other: '{n} archivos' },
+	'tags.folders': { one: '{n} carpeta', many: '{n} carpetas', other: '{n} carpetas' },
+	'tags.rename': 'Renombrar',
+	'tags.recolor': 'Cambiar el color',
+	'tags.save': 'Guardar',
+	'tags.cancel': 'Cancelar',
+	'tags.delete': 'Eliminar',
+	'tags.delete_confirm':
+		'¿Eliminar la etiqueta «{name}»? Se quita de todos los archivos y carpetas.',
+	'tags.empty': 'Nada tiene esta etiqueta todavía.',
+	'tags.copies': { one: '{n} copia', many: '{n} copias', other: '{n} copias' },
+	'tags.gone': 'Ya no hay ninguna copia indexada',
+	'tags.untag': 'Quitar la etiqueta',
+	'tags.more': {
+		one: '… y {n} archivo más.',
+		many: '… y {n} archivos más.',
+		other: '… y {n} archivos más.'
+	},
+	'tags.where':
+		'Las etiquetas se asignan desde Revisar, Explorar (menú ⋯ de una carpeta) y Buscar.',
+	'explore.tags': 'Etiquetas…'
 };
 export default messages;

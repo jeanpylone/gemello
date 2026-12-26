@@ -968,6 +968,41 @@ const messages: Messages = {
 	'elsewhere.none': 'Bu klasörün dışında kopya yok.',
 	'elsewhere.more': { one: 've {n} klasör daha', other: 've {n} klasör daha' },
 	'elsewhere.hint':
-		'Her kopya, bununla aynı düzeydeki klasöre sayılır: kopyalanmış bir ağaç tek bir klasör olarak görünür.'
+		'Her kopya, bununla aynı düzeydeki klasöre sayılır: kopyalanmış bir ağaç tek bir klasör olarak görünür.',
+	'nav.tags': 'Etiketler',
+	'tag.protected': 'Korumalı',
+	'tag.keep': 'Saklanacak',
+	'tag.protected_hint':
+		'Asla kaybolmaz: her zaman en az bir kopya kalır. Bir klasörde: içindeki hiçbir şey kaldırılmaz.',
+	'tag.keep_hint': 'İstenen: büyük dosyalar arasında önerilmez.',
+	'tags.button': 'Etiketler',
+	'tags.new': 'Yeni etiket',
+	'tags.create': 'Oluştur',
+	'tags.color': 'Renk',
+	'tags.inherited': 'üst klasörden',
+	'tags.unreadable': {
+		one: '{n} dosya okunamadı (erişilemiyor): etiketlenmedi.',
+		other: '{n} dosya okunamadı (erişilemiyor): etiketlenmedi.'
+	},
+	'tags.manage': 'Etiketleri yönet…',
+	'tags.title': 'Etiketler',
+	'tags.intro':
+		'Bir dosyanın etiketi içeriğine aittir: tüm disklerdeki tüm kopyalarına ve daha sonra bulunanlara da. Bir klasörün etiketi içindeki her şey için geçerlidir.',
+	'tags.contents': { one: '{n} dosya', other: '{n} dosya' },
+	'tags.folders': { one: '{n} klasör', other: '{n} klasör' },
+	'tags.rename': 'Yeniden adlandır',
+	'tags.recolor': 'Rengi değiştir',
+	'tags.save': 'Kaydet',
+	'tags.cancel': 'İptal',
+	'tags.delete': 'Sil',
+	'tags.delete_confirm': '“{name}” etiketi silinsin mi? Tüm dosya ve klasörlerden kaldırılır.',
+	'tags.empty': 'Henüz bu etikete sahip bir şey yok.',
+	'tags.copies': { one: '{n} kopya', other: '{n} kopya' },
+	'tags.gone': 'Artık dizinlenmiş kopya yok',
+	'tags.untag': 'Etiketi kaldır',
+	'tags.more': { one: '… ve {n} dosya daha.', other: '… ve {n} dosya daha.' },
+	'tags.where':
+		'Etiketler Gözden geçir, Keşfet (bir klasörün ⋯ menüsü) ve Ara bölümlerinden atanır.',
+	'explore.tags': 'Etiketler…'
 };
 export default messages;

@@ -873,6 +873,37 @@ const messages: Messages = {
 	'elsewhere.none': '이 폴더 밖에는 사본이 없습니다.',
 	'elsewhere.more': { other: '외 폴더 {n}개' },
 	'elsewhere.hint':
-		'각 사본은 이 폴더와 같은 수준에 있는 폴더로 집계됩니다. 복사된 트리는 하나의 폴더로 표시됩니다.'
+		'각 사본은 이 폴더와 같은 수준에 있는 폴더로 집계됩니다. 복사된 트리는 하나의 폴더로 표시됩니다.',
+	'nav.tags': '태그',
+	'tag.protected': '보호됨',
+	'tag.keep': '보관',
+	'tag.protected_hint':
+		'절대 잃지 않음: 항상 최소 한 개의 사본이 남습니다. 폴더에서는: 그 안의 어떤 것도 제거되지 않습니다.',
+	'tag.keep_hint': '필요한 파일: 큰 파일 목록에 제안되지 않습니다.',
+	'tags.button': '태그',
+	'tags.new': '새 태그',
+	'tags.create': '만들기',
+	'tags.color': '색상',
+	'tags.inherited': '상위 폴더에서',
+	'tags.unreadable': { other: '파일 {n}개를 읽을 수 없음(접근 불가): 태그가 지정되지 않았습니다.' },
+	'tags.manage': '태그 관리…',
+	'tags.title': '태그',
+	'tags.intro':
+		'파일의 태그는 그 내용에 붙습니다: 모든 디스크에 있는 모든 사본, 그리고 나중에 발견되는 사본까지. 폴더의 태그는 그 안의 모든 것에 적용됩니다.',
+	'tags.contents': { other: '파일 {n}개' },
+	'tags.folders': { other: '폴더 {n}개' },
+	'tags.rename': '이름 바꾸기',
+	'tags.recolor': '색상 변경',
+	'tags.save': '저장',
+	'tags.cancel': '취소',
+	'tags.delete': '삭제',
+	'tags.delete_confirm': '태그 “{name}”을(를) 삭제할까요? 모든 파일과 폴더에서 제거됩니다.',
+	'tags.empty': '아직 이 태그가 붙은 항목이 없습니다.',
+	'tags.copies': { other: '사본 {n}개' },
+	'tags.gone': '더 이상 색인된 사본이 없음',
+	'tags.untag': '태그 제거',
+	'tags.more': { other: '… 외 파일 {n}개.' },
+	'tags.where': '태그는 검토, 탐색(폴더의 ⋯ 메뉴), 검색에서 지정합니다.',
+	'explore.tags': '태그…'
 };
 export default messages;

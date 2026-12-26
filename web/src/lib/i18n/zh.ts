@@ -841,6 +841,37 @@ const messages: Messages = {
 	'elsewhere.none': '此文件夹之外没有副本。',
 	'elsewhere.more': { other: '以及另外 {n} 个文件夹' },
 	'elsewhere.hint':
-		'每个副本都计入与此文件夹处于同一层级的文件夹：复制的整棵目录树显示为一个文件夹。'
+		'每个副本都计入与此文件夹处于同一层级的文件夹：复制的整棵目录树显示为一个文件夹。',
+	'nav.tags': '标签',
+	'tag.protected': '受保护',
+	'tag.keep': '保留',
+	'tag.protected_hint':
+		'绝不丢失：始终至少保留一个副本。用于文件夹时：其中的任何内容都不会被移除。',
+	'tag.keep_hint': '需要的：不会出现在大文件建议中。',
+	'tags.button': '标签',
+	'tags.new': '新建标签',
+	'tags.create': '创建',
+	'tags.color': '颜色',
+	'tags.inherited': '来自上级文件夹',
+	'tags.unreadable': { other: '{n} 个文件无法读取（无法访问）：未添加标签。' },
+	'tags.manage': '管理标签…',
+	'tags.title': '标签',
+	'tags.intro':
+		'文件的标签附在其内容上：所有磁盘上的每一个副本，以及以后找到的副本。文件夹的标签适用于其中的一切。',
+	'tags.contents': { other: '{n} 个文件' },
+	'tags.folders': { other: '{n} 个文件夹' },
+	'tags.rename': '重命名',
+	'tags.recolor': '更改颜色',
+	'tags.save': '保存',
+	'tags.cancel': '取消',
+	'tags.delete': '删除',
+	'tags.delete_confirm': '删除标签“{name}”？它将从所有文件和文件夹上移除。',
+	'tags.empty': '还没有任何内容带有此标签。',
+	'tags.copies': { other: '{n} 个副本' },
+	'tags.gone': '已没有任何已索引的副本',
+	'tags.untag': '移除标签',
+	'tags.more': { other: '… 以及另外 {n} 个文件。' },
+	'tags.where': '可在审阅、浏览（文件夹的 ⋯ 菜单）和搜索中添加标签。',
+	'explore.tags': '标签…'
 };
 export default messages;

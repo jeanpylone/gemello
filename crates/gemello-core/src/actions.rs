@@ -453,6 +453,16 @@ fn done_place(
     }
 }
 
+/// Both entries hold the same content (same full digest).
+fn same_content(index: &Index, a: i64, b: i64) -> Result<bool, IndexError> {
+    Ok(index.conn.query_row(
+        "SELECT x.full_h IS NOT NULL AND x.full_h = y.full_h
+         FROM entries x, entries y WHERE x.id = ?1 AND y.id = ?2",
+        [a, b],
+        |r| r.get(0),
+    )?)
+}
+
 fn undo_json_of(index: &Index, id: i64) -> Result<Option<String>, IndexError> {
     Ok(index.conn.query_row(
         "SELECT undo_json FROM plan_items WHERE id = ?1",
@@ -489,6 +499,8 @@ pub fn execute_with(
     let items = plan::items(index, plan_id)?;
     let keepers = plan::keepers(&items);
     let router = Router::new(index, remote)?;
+    // Checked again now: tags may have changed since the plan was made.
+    let protection = crate::tags::Protection::load(index)?;
     let todo: Vec<&PlanItem> = items
         .iter()
         .filter(|i| {
@@ -505,7 +517,17 @@ pub fn execute_with(
     for item in todo {
         progress.set(&item.path);
         let place = router.place(index, item.entry_id, item.volume_id)?;
+        let lost = !item.is_dir
+            && protection.content(index, item.entry_id)?
+            && match keepers.get(&item.grp) {
+                Some(k) => !same_content(index, k.entry_id, item.entry_id)?,
+                None => true,
+            };
         let outcome = match (keepers.get(&item.grp), path_of(&place)) {
+            _ if protection.shields(item.volume_id, &item.path) => {
+                Skipped("in a folder tagged protected")
+            }
+            _ if lost => Skipped("its content is tagged protected and no copy would stay"),
             (None, _) => Skipped("group has no kept copy"),
             (_, None) => match &place {
                 Place::Unknown(why) => Skipped(why.clone()),

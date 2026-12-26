@@ -1,14 +1,20 @@
 <script lang="ts">
 	import { getContext, type Snippet } from 'svelte';
-	import { api, type DirChildren, type DirOrder, type RoleName } from '#lib/api.ts';
+	import { api, type DirChildren, type DirOrder, type RoleName, type TagOn } from '#lib/api.ts';
 	import { cart, toast } from '#lib/cart.svelte.ts';
 	import { bytes, count, percent } from '#lib/format.ts';
 	import { t, type Key } from '#lib/i18n.svelte.ts';
 	import IndexTree from './IndexTree.svelte';
 	import Elsewhere from './Elsewhere.svelte';
+	import TagChips from './TagChips.svelte';
+	import TagPicker from './TagPicker.svelte';
 
 	/** Folder roles, by folder (set by the Explore page). */
 	const roles = getContext<{ get: (id: number) => RoleName | undefined } | undefined>('roles');
+	/** Folders' own tags (set by the Explore page). */
+	const folderTags = getContext<
+		{ get: (id: number) => TagOn[] | undefined; set: (id: number, on: TagOn[]) => void } | undefined
+	>('folderTags');
 
 	/**
 	 * One row of the global tree (a machine, a disk, a folder…) and, once
@@ -83,6 +89,9 @@
 		level ? `${level.path.replace(/[/\\]$/, '')}/${name}` : null;
 
 	let menu = $state(false);
+	/** The tag menu, opened from the actions. */
+	let tagging = $state(false);
+	const myTags = $derived(kind === 'dir' && node !== null ? (folderTags?.get(node) ?? []) : []);
 	/** Where the duplicates of this folder are (dialog). */
 	let where = $state(false);
 	const q = (o: Record<string, string | number>) =>
@@ -132,6 +141,14 @@
 			{/if}
 			<span class={['label', { mono: kind === 'dir' }]} {title}>{name}</span>
 			{#if role}<a class="badge role" href="/rules">{t(`role.${role}` as Key)}</a>{/if}
+			{#if tagging && node !== null}
+				<TagPicker
+					entries={[node]}
+					startOpen
+					onclose={() => (tagging = false)}
+					onchange={(on) => folderTags?.set(node!, on)}
+				/>
+			{:else if myTags.length}<TagChips on={myTags} inherited={false} />{/if}
 			{#if offline}<span class="badge">{t('card.offline')}</span>{/if}
 			{#if twin !== null && node !== null}
 				<a class="badge twin" href="/compare?a={node}&b={twin}" title={t('tree.twin_title')}
@@ -182,6 +199,9 @@
 								{/if}
 								<a role="menuitem" href="/rules?{q({ entry: node!, path: path ?? name })}"
 									>{t('explore.role')}</a
+								>
+								<button role="menuitem" onclick={() => ((menu = false), (tagging = true))}
+									>{t('explore.tags')}</button
 								>
 								<a
 									role="menuitem"

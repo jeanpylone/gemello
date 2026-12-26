@@ -20,6 +20,7 @@ pub mod scan;
 pub mod settings;
 pub mod similar;
 pub mod sync;
+pub mod tags;
 pub mod triage;
 pub mod twins;
 pub mod util;
