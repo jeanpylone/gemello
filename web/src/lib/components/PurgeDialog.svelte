@@ -37,7 +37,9 @@
 		{#if one}
 			{#each files[0].copies as c, i (i)}
 				<li>
-					<PathLabel path={c.path} online />{#if c.volume}<small> · {c.volume}</small>{/if}
+					<PathLabel path={c.path} online reveal={false} />{#if c.volume}<small>
+							· {c.volume}</small
+						>{/if}
 				</li>
 			{/each}
 		{:else}

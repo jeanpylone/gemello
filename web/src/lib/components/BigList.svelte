@@ -7,6 +7,7 @@
 	import { tags } from '#lib/tags.svelte.ts';
 	import FilePreview from './FilePreview.svelte';
 	import PurgeDialog from './PurgeDialog.svelte';
+	import Reveal from './Reveal.svelte';
 
 	/**
 	 * Big files as a list, biggest first: nothing is ticked to begin with;
@@ -324,7 +325,7 @@
 					<ul>
 						{#each f.copies as c (c.entry_id)}
 							<li>
-								<span class="mono" dir="ltr">{c.path}</span>
+								<span class="mono" dir="ltr">{c.path}</span><Reveal path={c.path} />
 								<small class="muted">
 									· {c.volume}{#if !c.online}
 										· {t('big.offline')}{/if}</small

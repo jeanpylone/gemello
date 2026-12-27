@@ -15,6 +15,7 @@
 	import TagPicker from '#lib/components/TagPicker.svelte';
 	import PurgeDialog from '#lib/components/PurgeDialog.svelte';
 	import BigList from '#lib/components/BigList.svelte';
+	import Reveal from '#lib/components/Reveal.svelte';
 
 	type Which = TriageRequest['which'];
 	const SIZES = [1 << 20, 100 << 20, 1 << 30, 1];
@@ -456,7 +457,9 @@
 					<img src="/api/thumb/{x.c.entry_id}" alt={name(x.c.path)} loading="lazy" />
 				{/if}
 				<span class="path"
-					><span class="same">{parts(i, x.c.path)[0]}</span><b>{parts(i, x.c.path)[1]}</b></span
+					><span class="same">{parts(i, x.c.path)[0]}</span><b>{parts(i, x.c.path)[1]}</b><Reveal
+						path={x.c.path}
+					/></span
 				>
 				{#if i.kind === 'photos'}
 					{@render photoRows(i, x.c)}

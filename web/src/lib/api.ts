@@ -868,7 +868,11 @@ export const api = {
 			authenticated: boolean;
 			qts_sso: boolean;
 			qts_port: number | null;
+			/** Files can be shown in this machine's file manager. */
+			reveal?: boolean;
 		}>('/api/config'),
+	/** Shows a path in the file manager of the hub's machine. */
+	reveal: (path: string) => post('/api/reveal', { path }),
 	login: (key: string) => post('/api/login', { key }),
 	logout: () => post('/api/logout'),
 	plans: () => get<PlanSummary[]>('/api/plans'),

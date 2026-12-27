@@ -8,6 +8,8 @@
 	import Elsewhere from './Elsewhere.svelte';
 	import TagChips from './TagChips.svelte';
 	import TagPicker from './TagPicker.svelte';
+	import Reveal from './Reveal.svelte';
+	import { canReveal, reveal } from '#lib/reveal.ts';
 
 	/** Folder roles, by folder (set by the Explore page). */
 	const roles = getContext<{ get: (id: number) => RoleName | undefined } | undefined>('roles');
@@ -89,6 +91,9 @@
 		level ? `${level.path.replace(/[/\\]$/, '')}/${name}` : null;
 
 	let menu = $state(false);
+	/** The file manager opens on this machine (else the path is copied). */
+	let local = $state(true);
+	canReveal().then((v) => (local = v));
 	/** The tag menu, opened from the actions. */
 	let tagging = $state(false);
 	const myTags = $derived(kind === 'dir' && node !== null ? (folderTags?.get(node) ?? []) : []);
@@ -172,6 +177,7 @@
 						title={t('explore.actions')}
 						onclick={() => (menu = !menu)}>⋯</button
 					>
+					{#if path}<span class="show"><Reveal {path} /></span>{/if}
 					{#if menu}
 						<span
 							class="menu"
@@ -209,6 +215,9 @@
 									>{t('explore.settings_dir')}</a
 								>
 								{#if path}
+									<button role="menuitem" onclick={() => ((menu = false), reveal(path!))}
+										>{local ? t('reveal.show') : t('reveal.copy')}</button
+									>
 									<button role="menuitem" onclick={exclude}>{t('explore.exclude')}</button>
 								{/if}
 							{/if}
@@ -406,6 +415,14 @@
 		opacity: 0;
 		font-size: 16px;
 		line-height: 1;
+	}
+	.show {
+		display: inline-flex;
+		opacity: 0;
+	}
+	.row:hover .show,
+	.show:focus-within {
+		opacity: 1;
 	}
 	.row:hover .more,
 	.more:focus-visible,

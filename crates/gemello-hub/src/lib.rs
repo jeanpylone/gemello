@@ -24,6 +24,7 @@ mod peek;
 mod plans;
 mod pool;
 mod results;
+mod reveal;
 mod rules;
 mod similar;
 mod tags;
@@ -50,6 +51,8 @@ struct AppState {
     index_path: PathBuf,
     /// Plans may be executed from the web UI (`--allow-actions`).
     allow_actions: bool,
+    /// Files can be shown in this machine's file manager (loopback hub).
+    reveal: bool,
     job: Arc<Mutex<Option<plans::Job>>>,
     nodes: nodes::Activity,
     similar: similar::Activity,
@@ -179,6 +182,8 @@ struct Config {
     qts_sso: bool,
     /// Port of QTS's web interface, for a "sign in to QTS" link.
     qts_port: Option<u16>,
+    /// "Show in the file manager" works (the browser is on this machine).
+    reveal: bool,
 }
 
 async fn config(State(s): State<AppState>, headers: axum::http::HeaderMap) -> Json<Config> {
@@ -189,6 +194,7 @@ async fn config(State(s): State<AppState>, headers: axum::http::HeaderMap) -> Js
         authenticated: s.auth.authorize(&headers).await != auth::Access::Denied,
         qts_sso: s.auth.qts_enabled(),
         qts_port: s.auth.qts_port(),
+        reveal: s.reveal,
     })
 }
 
@@ -529,6 +535,7 @@ fn router(state: AppState) -> Router {
         .route("/api/empty", get(empty))
         .route("/api/preview/{id}", get(preview))
         .route("/api/file/{id}", get(files::file))
+        .route("/api/reveal", post(reveal::reveal))
         .route("/api/elsewhere/{id}", get(files::elsewhere))
         .route("/api/thumb/{id}", get(similar::thumb))
         .route("/api/peek/{id}", get(peek::peek))
@@ -653,6 +660,7 @@ pub async fn serve(
         removing: Arc::default(),
         index_path: index_path.clone(),
         allow_actions,
+        reveal: addr.ip().is_loopback(),
         job: Arc::new(Mutex::new(None)),
         nodes: nodes::Activity::default(),
         similar: similar::Activity::default(),
