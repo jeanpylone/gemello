@@ -259,7 +259,12 @@
 		'-tmp',
 		'"two words"',
 		'backup:no',
-		'is:damaged'
+		'is:damaged',
+		'taken:2023-07',
+		'camera:canon',
+		'artist:miles',
+		'duration>10min',
+		'place:yes'
 	];
 </script>
 

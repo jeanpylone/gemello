@@ -369,6 +369,8 @@ pub struct Details {
     pub dup_bytes: Option<u64>,
     /// What happened to it and to its contents, latest first (files).
     pub history: Vec<Event>,
+    /// What a photo, song or video says of itself, once read.
+    pub meta: Option<crate::media::Meta>,
 }
 
 /// Something that happened to a file or its contents.
@@ -533,6 +535,7 @@ pub fn details(index: &Index, id: i64) -> Result<Option<Details>, IndexError> {
         files: None,
         dup_bytes: None,
         history: Vec::new(),
+        meta: None,
     };
     if dir {
         if let Some((bytes, files, dup)) = conn
@@ -555,6 +558,7 @@ pub fn details(index: &Index, id: i64) -> Result<Option<Details>, IndexError> {
         }
         return Ok(Some(d));
     }
+    d.meta = crate::media::of(index, id)?;
     let counter = Copies {
         index,
         names: &names,

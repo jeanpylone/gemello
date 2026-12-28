@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api, type EntryDetails } from '#lib/api.ts';
+	import { api, type EntryDetails, type MediaMeta } from '#lib/api.ts';
 	import { cart, toast } from '#lib/cart.svelte.ts';
 	import { ago, bytes, count, percent } from '#lib/format.ts';
 	import { locale, t, type Key } from '#lib/i18n.svelte.ts';
@@ -54,6 +54,23 @@
 			month: 'short',
 			year: 'numeric'
 		});
+	// What a photo, song or video says of itself.
+	const taken = (secs: number) =>
+		new Date(secs * 1000).toLocaleString(locale(), {
+			day: 'numeric',
+			month: 'long',
+			year: 'numeric',
+			hour: '2-digit',
+			minute: '2-digit',
+			timeZone: 'UTC'
+		});
+	const clock = (secs: number) => {
+		const s = Math.round(secs);
+		const h = Math.floor(s / 3600);
+		const m = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, '0');
+		return `${h ? `${h}:` : ''}${m}:${String(s % 60).padStart(2, '0')}`;
+	};
+	const megapixels = (w: number, h: number) => (w * h) / 1e6;
 	const disks = $derived(d ? new Set([d.volume, ...d.others.map((o) => o.volume)]).size : 0);
 	let purging = $state(false);
 	let where = $state(false);
@@ -96,6 +113,47 @@
 	const q = (o: Record<string, string | number>) =>
 		new URLSearchParams(Object.entries(o).map(([k, v]) => [k, String(v)])).toString();
 </script>
+
+{#snippet metaFacts(m: MediaMeta)}
+	<section>
+		<h3>{t('meta.title')}</h3>
+		<dl>
+			{#if m.title}<dt>{t('meta.song')}</dt>
+				<dd>{m.title}</dd>{/if}
+			{#if m.artist}<dt>{t('meta.artist')}</dt>
+				<dd><a href="/library?tab=music">{m.artist}</a></dd>{/if}
+			{#if m.album}<dt>{t('meta.album')}</dt>
+				<dd>
+					{m.album}{#if m.track}<span class="muted">&nbsp;· {t('meta.track', { n: m.track })}</span
+						>{/if}
+				</dd>{/if}
+			{#if m.year}<dt>{t('meta.year')}</dt>
+				<dd>{m.year}</dd>{/if}
+			{#if m.taken}<dt>{t('meta.taken')}</dt>
+				<dd>{taken(m.taken)}</dd>{/if}
+			{#if m.camera}<dt>{t('meta.camera')}</dt>
+				<dd>{m.camera}</dd>{/if}
+			{#if m.width && m.height}<dt>{t('meta.size')}</dt>
+				<dd>
+					{m.width} × {m.height}{#if megapixels(m.width, m.height) >= 1}<span class="muted">
+							· {megapixels(m.width, m.height).toLocaleString(locale(), {
+								maximumFractionDigits: 1
+							})} Mpx</span
+						>{/if}
+				</dd>{/if}
+			{#if m.duration}<dt>{t('meta.duration')}</dt>
+				<dd class="mono">{clock(m.duration)}</dd>{/if}
+			{#if m.lat != null && m.lon != null}<dt>{t('meta.place')}</dt>
+				<dd>
+					<a
+						href="https://www.openstreetmap.org/?mlat={m.lat}&mlon={m.lon}#map=15/{m.lat}/{m.lon}"
+						target="_blank"
+						rel="noopener noreferrer">{m.lat.toFixed(4)}, {m.lon.toFixed(4)} ↗</a
+					>
+				</dd>{/if}
+		</dl>
+	</section>
+{/snippet}
 
 <div class="details">
 	{#if failed}
@@ -170,6 +228,10 @@
 				<dd>{ago(d.changed_seen)}</dd>
 			{/if}
 		</dl>
+
+		{#if d.meta}
+			{@render metaFacts(d.meta)}
+		{/if}
 
 		{#if !d.dir}
 			<section>

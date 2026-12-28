@@ -20,6 +20,7 @@
 			label: 'nav.files',
 			also: ['/tree', '/search', '/compare', '/have', '/operations', '/automations']
 		},
+		{ href: '/library', label: 'nav.library' },
 		{ href: '/cleanup', label: 'nav.cleanup', also: ['/triage', '/empty', '/integrity'] },
 		{
 			href: '/folders',
@@ -41,7 +42,7 @@
 		{ href: '/search', label: 'nav.search' }
 	];
 	const allPages: Link[] = [
-		...nav.slice(0, 3),
+		...nav.slice(0, 4),
 		{ href: '/tree', label: 'nav.explore' },
 		{ href: '/triage', label: 'nav.triage' },
 		{ href: '/have', label: 'have.title' },
@@ -151,7 +152,7 @@
 			{/each}
 		</select>
 	</header>
-	<main class={{ wide: under('/files') }}>
+	<main class={{ wide: under('/files') || under('/library') }}>
 		{#if gate === 'login'}
 			<form class="card login" onsubmit={login}>
 				<h1>Gemello</h1>

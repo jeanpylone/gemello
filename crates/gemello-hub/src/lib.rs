@@ -21,6 +21,7 @@ mod browse;
 mod cart;
 mod files;
 mod folders;
+mod library;
 mod nodes;
 mod ops;
 mod peek;
@@ -621,6 +622,12 @@ fn router(state: AppState) -> Router {
         .route("/api/damaged/{id}/accept", post(background::accept))
         .route("/api/have", post(background::have))
         .route("/api/options", get(options).put(set_options))
+        .route("/api/library", get(library::summary))
+        .route("/api/library/photos", get(library::photos))
+        .route("/api/library/videos", get(library::videos))
+        .route("/api/library/artists", get(library::artists))
+        .route("/api/library/albums", get(library::albums))
+        .route("/api/library/tracks", get(library::tracks))
         .route("/api/updates", get(updates).put(set_updates))
         .route("/api/ops", get(ops::list).post(ops::add))
         .route("/api/ops/decide", post(ops::decide))

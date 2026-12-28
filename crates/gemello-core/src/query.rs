@@ -92,7 +92,7 @@ pub struct Found {
 }
 
 /// Lower case, without accents (é → e), for keys and values.
-fn fold(s: &str) -> String {
+pub(crate) fn fold(s: &str) -> String {
     s.chars()
         .map(|c| match c {
             'à' | 'â' | 'ä' | 'á' | 'À' | 'Â' => 'a',
@@ -140,6 +140,12 @@ fn key_of(k: &str) -> Option<&'static str> {
         "etiquette" | "tag" | "label" => "tag",
         "est" | "is" => "is",
         "sauvegarde" | "sauvegardes" | "backup" | "backed" => "backup",
+        "pris" | "prise" | "taken" | "shot" | "photographie" => "taken",
+        "appareil" | "camera" | "device" => "camera",
+        "artiste" | "artist" | "interprete" => "artist",
+        "album" => "album",
+        "duree" | "duration" | "length" | "longueur" => "duration",
+        "lieu" | "gps" | "place" | "localise" | "located" => "place",
         _ => return None,
     })
 }
@@ -181,23 +187,26 @@ fn size_of(v: &str) -> Option<i64> {
     Some((n * mult) as i64)
 }
 
+/// Days from 1970-01-01 to a civil date (proleptic Gregorian), Howard
+/// Hinnant's algorithm.
+pub(crate) fn civil_days(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
 /// Seconds at the start of a year, month or day, and at the start of the
 /// next one (`2022`, `2022-06`, `2022-06-15`), in UTC.
-fn period(v: &str) -> Option<(i64, i64)> {
+pub(crate) fn period(v: &str) -> Option<(i64, i64)> {
     let parts: Vec<i64> = v
         .split(['-', '/'])
         .map(|p| p.parse().ok())
         .collect::<Option<_>>()?;
-    let days = |y: i64, m: i64, d: i64| -> i64 {
-        // Days from 1970-01-01 (proleptic Gregorian), Howard Hinnant's algorithm.
-        let y = if m <= 2 { y - 1 } else { y };
-        let era = y.div_euclid(400);
-        let yoe = y - era * 400;
-        let mp = (m + 9) % 12;
-        let doy = (153 * mp + 2) / 5 + d - 1;
-        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-        era * 146_097 + doe - 719_468
-    };
+    let days = civil_days;
     let (start, end) = match parts.as_slice() {
         [y] if (1900..3000).contains(y) => (days(*y, 1, 1), days(y + 1, 1, 1)),
         [y, m] if (1..=12).contains(m) => {
@@ -447,6 +456,63 @@ fn build(
                         "abime" | "endommage" | "damaged" | "corrupt" | "corrompu" => {
                             sql.cond.push(
                                 "EXISTS (SELECT 1 FROM integrity i WHERE i.entry_id = e.id AND i.expected = e.full_h)"
+                                    .into(),
+                            );
+                            true
+                        }
+                        _ => false,
+                    },
+                    "taken" => match period(v) {
+                        Some((start, end)) => {
+                            let c = match op {
+                                "<" => format!("m.taken < {}", sql.arg(start)),
+                                "<=" => format!("m.taken < {}", sql.arg(end)),
+                                ">" => format!("m.taken >= {}", sql.arg(end)),
+                                ">=" => format!("m.taken >= {}", sql.arg(start)),
+                                _ => {
+                                    let a = sql.arg(start);
+                                    let b = sql.arg(end);
+                                    format!("m.taken >= {a} AND m.taken < {b}")
+                                }
+                            };
+                            sql.cond.push(format!(
+                                "EXISTS (SELECT 1 FROM meta m WHERE m.entry_id = e.id AND {c})"
+                            ));
+                            true
+                        }
+                        None => false,
+                    },
+                    "camera" | "artist" | "album" => {
+                        let p = sql.arg(format!("%{}%", like_escape(v)));
+                        sql.cond.push(format!(
+                            "EXISTS (SELECT 1 FROM meta m WHERE m.entry_id = e.id
+                               AND m.{key} LIKE {p} ESCAPE '\\')"
+                        ));
+                        true
+                    }
+                    "duration" => match crate::media::duration_of(v) {
+                        Some(secs) => {
+                            let p = sql.arg(secs);
+                            let op = if op == "=" { ">=" } else { compare(op) };
+                            sql.cond.push(format!(
+                                "EXISTS (SELECT 1 FROM meta m WHERE m.entry_id = e.id
+                                   AND m.duration {op} {p})"
+                            ));
+                            true
+                        }
+                        None => false,
+                    },
+                    "place" => match fold(v).as_str() {
+                        "oui" | "yes" | "o" | "y" | "1" | "vrai" | "true" => {
+                            sql.cond.push(
+                                "EXISTS (SELECT 1 FROM meta m WHERE m.entry_id = e.id AND m.lat IS NOT NULL)"
+                                    .into(),
+                            );
+                            true
+                        }
+                        "non" | "no" | "n" | "0" | "faux" | "false" => {
+                            sql.cond.push(
+                                "NOT EXISTS (SELECT 1 FROM meta m WHERE m.entry_id = e.id AND m.lat IS NOT NULL)"
                                     .into(),
                             );
                             true

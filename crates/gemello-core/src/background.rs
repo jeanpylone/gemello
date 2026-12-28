@@ -103,6 +103,8 @@ impl Worker {
 fn run(path: &std::path::Path, idle: &dyn Fn() -> bool, stop: &AtomicBool, live: &Mutex<Live>) {
     let set = |f: &mut dyn FnMut(&mut Live)| f(&mut live.lock().unwrap_or_else(|e| e.into_inner()));
     let mut wait = Duration::from_secs(20);
+    // Media metadata: looked for again 5 min after a pass that found none.
+    let mut media_at = Instant::now();
     loop {
         let until = Instant::now() + wait;
         while Instant::now() < until {
@@ -137,6 +139,18 @@ fn run(path: &std::path::Path, idle: &dyn Fn() -> bool, stop: &AtomicBool, live:
             continue;
         }
         set(&mut |l| l.paused = false);
+        let mut media_read = 0;
+        if Instant::now() >= media_at {
+            let go = || !stop.load(Ordering::SeqCst) && idle();
+            match crate::media::run_batch(&idx, BATCH, &go) {
+                Ok(0) => media_at = Instant::now() + Duration::from_secs(300),
+                Ok(n) => media_read = n,
+                Err(e) => {
+                    eprintln!("[gemello] media: {e}");
+                    media_at = Instant::now() + Duration::from_secs(600);
+                }
+            }
+        }
         let due = (cfg.verify_days > 0).then(|| now_secs() - i64::from(cfg.verify_days) * 86_400);
         let jobs = match pick(&idx, due, BATCH) {
             Ok(j) => j,
@@ -148,7 +162,15 @@ fn run(path: &std::path::Path, idle: &dyn Fn() -> bool, stop: &AtomicBool, live:
         };
         if jobs.is_empty() {
             set(&mut |l| l.current = None);
-            wait = Duration::from_secs(600);
+            wait = Duration::from_secs(if media_read > 0 { 1 } else { 600 });
+            if media_read == 0 {
+                // Wake up for new media files sooner than for fingerprints.
+                wait = wait.min(
+                    media_at
+                        .saturating_duration_since(Instant::now())
+                        .max(Duration::from_secs(60)),
+                );
+            }
             continue;
         }
         let mut throttle = Throttle::new(cfg.mib_per_s);

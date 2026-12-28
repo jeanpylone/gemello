@@ -821,7 +821,23 @@ export type Listing = {
 /** One criterion of a search, as the hub understood it. */
 export type FindTerm = {
 	text: string;
-	key: 'name' | 'type' | 'size' | 'date' | 'dup' | 'copies' | 'on' | 'tag' | 'is';
+	key:
+		| 'name'
+		| 'type'
+		| 'size'
+		| 'date'
+		| 'dup'
+		| 'copies'
+		| 'on'
+		| 'tag'
+		| 'is'
+		| 'backup'
+		| 'taken'
+		| 'camera'
+		| 'artist'
+		| 'album'
+		| 'duration'
+		| 'place';
 	error?: 'unknown_key' | 'bad_value' | 'no_disk' | 'no_tag';
 };
 export type FindHit = FileItem & {
@@ -862,6 +878,8 @@ export type EntryDetails = {
 	dup_bytes?: number;
 	/** What happened to it and its contents, latest first (files). */
 	history: HistoryEvent[];
+	/** What a photo, song or video says of itself, once read. */
+	meta?: MediaMeta | null;
 };
 export type HistoryEvent = {
 	kind: 'checked' | 'damaged' | 'replaced' | 'was_at' | 'deleted';
@@ -908,6 +926,65 @@ export type HaveAnswer = {
 	/** [where, until (seconds)]. */
 	past?: [string, number][];
 	deleted?: number;
+};
+
+/** What a photo, song or video says of itself. */
+export type MediaMeta = {
+	/** Civil time written by the camera, seconds (no time zone). */
+	taken?: number | null;
+	camera?: string | null;
+	width?: number | null;
+	height?: number | null;
+	duration?: number | null;
+	artist?: string | null;
+	album?: string | null;
+	title?: string | null;
+	year?: number | null;
+	track?: number | null;
+	lat?: number | null;
+	lon?: number | null;
+};
+export type LibrarySummary = {
+	photos: number;
+	videos: number;
+	tracks: number;
+	artists: number;
+	albums: number;
+	located: number;
+};
+export type Shot = {
+	entry_id: number;
+	name: string;
+	size: number;
+	/** When it was taken, else the file's date (seconds). */
+	when: number;
+	taken: boolean;
+	width?: number | null;
+	height?: number | null;
+	duration?: number | null;
+	camera?: string | null;
+	copies: number;
+};
+export type Shots = { months: { month: string; count: number }[]; items: Shot[]; total: number };
+export type Artist = { name: string | null; albums: number; tracks: number; seconds: number };
+export type Album = {
+	artist: string | null;
+	name: string | null;
+	year: number | null;
+	tracks: number;
+	seconds: number;
+	cover: number;
+};
+export type Track = {
+	entry_id: number;
+	name: string;
+	title: string | null;
+	artist: string | null;
+	album: string | null;
+	track: number | null;
+	year: number | null;
+	duration: number | null;
+	size: number;
 };
 
 /** Updates of a supervised hub (null: the daemon's flags apply). */
@@ -1176,6 +1253,20 @@ export const api = {
 			'/api/find/count',
 			under === undefined ? { q } : { q, under }
 		),
+	library: () => get<LibrarySummary>('/api/library'),
+	shots: (video: boolean, before?: number, limit = 300) =>
+		get<Shots>(
+			video ? '/api/library/videos' : '/api/library/photos',
+			before === undefined ? { limit } : { before, limit }
+		),
+	artists: () => get<Artist[]>('/api/library/artists'),
+	albums: (artist: string | null) =>
+		get<Album[]>('/api/library/albums', artist === null ? {} : { artist }),
+	tracks: (artist: string | null, album: string | null) =>
+		get<Track[]>('/api/library/tracks', {
+			...(artist === null ? {} : { artist }),
+			...(album === null ? {} : { album })
+		}),
 	updates: () => get<UpdateSettings | null>('/api/updates'),
 	setUpdates: (u: UpdateSettings) => send('PUT', '/api/updates', u),
 	options: () => get<HubOptions & { watching: boolean }>('/api/options'),

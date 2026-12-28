@@ -279,3 +279,24 @@ CREATE TABLE rule_seen (
   entry_id INTEGER NOT NULL,
   PRIMARY KEY (rule_id, entry_id)
 ) WITHOUT ROWID;
+
+-- v17: what media files say of themselves (EXIF, tags, ffprobe); kind 0: not media
+CREATE TABLE meta (
+  entry_id INTEGER PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE,
+  mtime    INTEGER NOT NULL,       -- the file's mtime when read
+  kind     INTEGER NOT NULL,       -- 0 other, 1 photo, 2 audio, 3 video
+  taken    INTEGER,                -- civil time written by the camera (seconds)
+  camera   TEXT,
+  width    INTEGER,
+  height   INTEGER,
+  duration REAL,                   -- seconds
+  artist   TEXT,
+  album    TEXT,
+  title    TEXT,
+  year     INTEGER,
+  track    INTEGER,
+  lat      REAL,
+  lon      REAL
+);
+CREATE INDEX meta_kind ON meta(kind) WHERE kind > 0;
+CREATE INDEX meta_artist ON meta(lower(artist), lower(album)) WHERE kind = 2;

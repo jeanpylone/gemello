@@ -113,5 +113,42 @@ export default {
 	'nodes.actions_on_hint':
 		'Started with --allow-actions: plans and file operations can run on this machine.',
 	'nodes.actions_off_hint':
-		'Plans and file operations cannot run on this machine. To allow them, start its agent with --allow-actions (QNAP: ALLOW_ACTIONS=yes in gemello.conf).'
+		'Plans and file operations cannot run on this machine. To allow them, start its agent with --allow-actions (QNAP: ALLOW_ACTIONS=yes in gemello.conf).',
+	'nav.library': 'Library',
+	'library.photos': 'Photos',
+	'library.music': 'Music',
+	'library.videos': 'Videos',
+	'library.as_list': 'See as a list',
+	'library.empty_title': 'Nothing here yet',
+	'library.empty':
+		'Gemello reads the photos, music and videos of this machine’s disks in the background (date taken, camera, place, artist, album, duration). They show up here as it goes.',
+	'library.months': 'Months',
+	'library.no_date': 'No date taken: the file’s date is used',
+	'library.more': { one: 'Show {n} more', other: 'Show {n} more' },
+	'library.artists': 'Artists',
+	'library.albums': 'Albums',
+	'library.unknown': 'Unknown',
+	'library.n_tracks': { one: '{n} song', other: '{n} songs' },
+	'library.no_music': 'No music found yet.',
+	'library.title': 'Title',
+	'library.length': 'Length',
+	'library.pick': 'Choose a photo, a song or a video to see its details and its copies.',
+	'library.note':
+		'Read from the files of this machine. Files on another machine (agent) are not in the library yet.',
+	'meta.title': 'Contents',
+	'meta.song': 'Title',
+	'meta.artist': 'Artist',
+	'meta.album': 'Album',
+	'meta.track': 'track {n}',
+	'meta.year': 'Year',
+	'meta.taken': 'Taken',
+	'meta.camera': 'Camera',
+	'meta.size': 'Size',
+	'meta.duration': 'Duration',
+	'meta.place': 'Place',
+	'files.help.13': 'taken in July 2023 (photos and videos)',
+	'files.help.14': 'taken with a Canon camera',
+	'files.help.15': 'songs by an artist (album: works the same way)',
+	'files.help.16': 'videos and songs longer than 10 minutes',
+	'files.help.17': 'photos and videos with a place (place:no for the others)'
 };
