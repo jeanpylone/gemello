@@ -15,8 +15,8 @@
 	/** The spaces; each also covers the paths listed in `also`. */
 	const nav: (Link & { also?: string[] })[] = [
 		{ href: '/', label: 'nav.home' },
-		{ href: '/files', label: 'nav.files', also: ['/tree', '/search', '/empty', '/compare'] },
-		{ href: '/triage', label: 'nav.triage' },
+		{ href: '/files', label: 'nav.files', also: ['/tree', '/search', '/compare'] },
+		{ href: '/cleanup', label: 'nav.cleanup', also: ['/triage', '/empty'] },
 		{
 			href: '/folders',
 			label: 'nav.settings',
@@ -39,6 +39,7 @@
 	const allPages: Link[] = [
 		...nav.slice(0, 3),
 		{ href: '/tree', label: 'nav.explore' },
+		{ href: '/triage', label: 'nav.triage' },
 		{ href: '/cart', label: 'cart.title' },
 		...settings,
 		...tools

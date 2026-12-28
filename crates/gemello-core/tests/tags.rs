@@ -447,3 +447,70 @@ fn a_folder_in_the_explorer() {
     assert!(d.others[0].path.ends_with("a.jpg"));
     assert_eq!(d.hash.as_ref().map(String::len), Some(64));
 }
+
+#[test]
+fn searching_with_criteria() {
+    use gemello_core::query::{self, Order};
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, bytes: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, bytes).unwrap();
+    };
+    w("Photos/plage.jpg", &data(31, 5_000));
+    w("Photos/montagne.jpg", &data(32, 6_000));
+    w("Films/plage.mkv", &data(33, 9_000));
+    w("Backup/plage.jpg", &data(31, 5_000));
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+    let names = |q: &str| {
+        let f = query::find(&idx, q, None, Order::Name, 50).unwrap();
+        f.hits
+            .iter()
+            .map(|h| format!("{}{}", h.name, if h.dir { "/" } else { "" }))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names("plage"), vec!["plage.jpg", "plage.jpg", "plage.mkv"]);
+    assert_eq!(names("plage type:vidéo"), vec!["plage.mkv"]);
+    assert_eq!(names("type:photo copies:1"), vec!["montagne.jpg"]);
+    assert_eq!(names("doublon:oui"), vec!["plage.jpg", "plage.jpg"]);
+    assert_eq!(
+        query::count(&idx, "doublon:oui", None).unwrap(),
+        (2, 10_000)
+    );
+    assert_eq!(
+        names("taille>5500 est:fichier"),
+        vec!["montagne.jpg", "plage.mkv"]
+    );
+    assert_eq!(names("plage -mkv"), vec!["plage.jpg", "plage.jpg"]);
+    assert_eq!(names("est:dossier photo"), vec!["Photos/"]);
+    // Inside one folder only.
+    let photos = id_of(&idx, "Photos", true);
+    let f = query::find(&idx, "plage", Some(photos), Order::Name, 50).unwrap();
+    assert_eq!(f.hits.len(), 1);
+    assert_eq!(f.hits[0].copies, Some(2));
+    // A tag, on a content: every copy.
+    let tag = tags::create(&idx, "Été", None).unwrap();
+    tags::apply(
+        &idx,
+        &[id_of(&idx, "Photos/plage.jpg", false)],
+        tag,
+        true,
+        None,
+    )
+    .unwrap();
+    assert_eq!(names("étiquette:été"), vec!["plage.jpg", "plage.jpg"]);
+    // Not understood: said so, nothing searched.
+    let f = query::find(&idx, "couleur:bleu", None, Order::Name, 50).unwrap();
+    assert_eq!(f.terms[0].error, Some("unknown_key"));
+    assert!(f.hits.is_empty());
+    let f = query::find(&idx, "taille>beaucoup", None, Order::Name, 50).unwrap();
+    assert_eq!(f.terms[0].error, Some("bad_value"));
+    // Kept by name.
+    let s = vec![query::Saved {
+        name: "Grosses vidéos".into(),
+        query: "type:vidéo taille>1G".into(),
+    }];
+    query::set_saved(&idx, &s).unwrap();
+    assert_eq!(query::saved(&idx).unwrap(), s);
+}

@@ -816,6 +816,21 @@ export type Listing = {
 	total: number;
 	truncated: boolean;
 };
+/** One criterion of a search, as the hub understood it. */
+export type FindTerm = {
+	text: string;
+	key: 'name' | 'type' | 'size' | 'date' | 'dup' | 'copies' | 'on' | 'tag' | 'is';
+	error?: 'unknown_key' | 'bad_value' | 'no_disk' | 'no_tag';
+};
+export type FindHit = FileItem & {
+	path: string;
+	volume: string;
+	online: boolean;
+	remote: boolean;
+	parent?: number;
+};
+export type Found = { terms: FindTerm[]; hits: FindHit[]; more: boolean };
+export type SavedSearch = { name: string; query: string };
 export type ListFilter = 'all' | 'dup' | 'unique';
 export type ListSort = 'name' | 'size' | 'date';
 export type EntryCopy = {
@@ -1037,6 +1052,14 @@ export const api = {
 			) as Record<string, string | number>
 		),
 	entry: (id: number) => get<EntryDetails | null>(`/api/entry/${id}`),
+	find: (q: string, o: { under?: number; sort?: ListSort; limit?: number } = {}) =>
+		get<Found>('/api/find', {
+			q,
+			...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
+		}),
+	findCount: (q: string) => get<{ items: number; bytes: number }>('/api/find/count', { q }),
+	searches: () => get<SavedSearch[]>('/api/searches'),
+	setSearches: (list: SavedSearch[]) => send('PUT', '/api/searches', list),
 	overview: () => get<Overview>('/api/overview'),
 	dirs: (node: number, order: DirOrder) => get<DirChildren | null>('/api/dirs', { node, order }),
 	tree: (node: number, depth = 2) => get<TreeView | null>('/api/tree', { node, depth, max: 40 }),

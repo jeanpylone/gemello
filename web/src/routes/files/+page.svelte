@@ -5,9 +5,12 @@
 	import {
 		api,
 		type FileItem,
+		type FindHit,
+		type FindTerm,
 		type ListFilter,
 		type Listing,
 		type ListSort,
+		type SavedSearch,
 		type Summary,
 		type TagOn,
 		type Volume
@@ -31,6 +34,10 @@
 	const sort = $derived<ListSort>(
 		(['size', 'date'] as const).find((f) => f === params.get('sort')) ?? 'name'
 	);
+	/** A search (`?q=`), everywhere or inside folder `?in=`. */
+	const q = $derived(params.get('q')?.trim() ?? '');
+	const inside = $derived(Number(params.get('in')) || null);
+	const searching = $derived(q !== '');
 	function go(change: Record<string, string | number | null>, replace = false) {
 		const u = new URL(page.url.href);
 		for (const [k, v] of Object.entries(change)) {
@@ -73,17 +80,74 @@
 	const isFav = $derived(node !== null && favs.some((f) => f.id === node));
 	function toggleFav() {
 		if (node === null || !listing) return;
-		favs = isFav ? favs.filter((f) => f.id !== node) : [...favs, { id: node, name: here }];
+		favs = isFav ? favs.filter((f) => f.id !== node) : [...favs, { id: node, name: folderName }];
 		localStorage.setItem(FAVS, JSON.stringify(favs));
 	}
 
-	// The folder's contents.
+	// Saved searches, kept by the hub; suggestions until there are some.
+	let saved = $state<SavedSearch[] | null>(null);
+	api
+		.searches()
+		.then((l) => (saved = l))
+		.catch(() => (saved = []));
+	const SUGGESTED: { name: Key; query: string }[] = [
+		{ name: 'files.suggest.unbacked', query: 'type:image,video copies:1' },
+		{ name: 'files.suggest.big_videos', query: 'type:video size>1G' },
+		{ name: 'files.suggest.big_dups', query: 'dup:yes size>100M' },
+		{ name: 'files.suggest.old', query: 'modified<2020 size>100M' }
+	];
+	async function storeSearches(list: SavedSearch[]) {
+		try {
+			await api.setSearches(list);
+			saved = list;
+		} catch (e) {
+			failed = (e as Error).message;
+		}
+	}
+	let naming = $state<string | null>(null);
+	const isSaved = $derived(saved?.some((x) => x.query === q) ?? false);
+
+	// The search box: what is typed, until it is sent.
+	let typed = $state('');
+	let here = $state(false);
+	$effect(() => {
+		typed = q;
+		here = inside !== null;
+	});
+	let help = $state(false);
+	function search(e?: Event) {
+		e?.preventDefault();
+		go({ q: typed.trim(), in: here && node !== null ? node : null, sel: null });
+	}
+	let terms = $state<FindTerm[]>([]);
+	let more = $state(false);
+
+	// The folder's contents, or what the search found.
 	let listing = $state<Listing | null>(null);
-	let items = $state<FileItem[]>([]);
+	let items = $state<(FileItem | FindHit)[]>([]);
 	let failed = $state<string | null>(null);
 	let loading = $state(false);
 	let rowTags = $state<Record<string, TagOn[]>>({});
+	async function find() {
+		const want = { q, inside, sort };
+		loading = true;
+		try {
+			const f = await api.find(q, { under: inside ?? undefined, sort, limit: 500 });
+			if (want.q !== q || want.inside !== inside || want.sort !== sort) return;
+			failed = null;
+			terms = f.terms;
+			more = f.more;
+			items = f.hits;
+			const ids = f.hits.map((i) => i.entry_id);
+			rowTags = ids.length ? await api.tagsOf(ids) : {};
+		} catch (e) {
+			failed = (e as Error).message;
+		} finally {
+			loading = false;
+		}
+	}
 	async function load(append = false) {
+		if (searching) return find();
 		if (node === null) return;
 		const want = { node, sort, filter };
 		loading = true;
@@ -110,11 +174,11 @@
 		}
 	}
 	$effect(() => {
-		void [node, sort, filter];
+		void [node, sort, filter, q, inside];
 		untrack(() => load());
 	});
 
-	const here = $derived(
+	const folderName = $derived(
 		listing ? splitPath(listing.path.replace(/[/\\]$/, ''))[1] || listing.volume : ''
 	);
 	const crumbs = $derived.by(() => {
@@ -126,11 +190,11 @@
 		// Long ways down: the top, then the last two folders.
 		return all.length > 4 ? [all[0], { id: -1, name: '…' }, ...all.slice(-2)] : all;
 	});
-	const current = $derived(listing && listing.crumbs.length === 0 ? listing.volume : here);
+	const current = $derived(listing && listing.crumbs.length === 0 ? listing.volume : folderName);
 	const parent = $derived(listing?.crumbs.at(-1)?.entry_id ?? null);
 
 	function open(it: FileItem) {
-		if (it.dir) go({ node: it.entry_id, sel: it.entry_id });
+		if (it.dir) go({ node: it.entry_id, sel: it.entry_id, q: null, in: null });
 		else go({ sel: it.entry_id }, true);
 	}
 	function onkey(e: KeyboardEvent) {
@@ -147,7 +211,7 @@
 		} else if (e.key === 'Enter' && at >= 0 && items[at].dir) {
 			e.preventDefault();
 			open(items[at]);
-		} else if (e.key === 'Backspace' && parent !== null) {
+		} else if (e.key === 'Backspace' && parent !== null && !searching) {
 			e.preventDefault();
 			go({ node: parent, sel: node });
 		}
@@ -161,7 +225,24 @@
 		});
 	const FILTERS: ListFilter[] = ['all', 'dup', 'unique'];
 	const SORTS: ListSort[] = ['name', 'size', 'date'];
-	const volActive = (v: Volume) => listing?.volume_id === v.id;
+	const volActive = (v: Volume) => !searching && listing?.volume_id === v.id;
+	const selHit = $derived(
+		searching ? (items.find((i) => i.entry_id === sel) as FindHit | undefined) : undefined
+	);
+	const searchHref = (query: string) => `/files?${new URLSearchParams({ q: query })}`;
+	const EXAMPLES = [
+		'type:video',
+		'type:image,video',
+		'size>1G',
+		'modified<2022',
+		'dup:yes',
+		'copies:1',
+		'on:nas',
+		'tag:family',
+		'is:folder',
+		'-tmp',
+		'"two words"'
+	];
 </script>
 
 <svelte:window onkeydown={onkey} />
@@ -199,6 +280,40 @@
 				<p class="muted small">{t('files.no_favorites')}</p>
 			{/each}
 		</section>
+		<section>
+			<h2>{t('files.saved')}</h2>
+			{#if saved && saved.length}
+				{#each saved as x, i (i)}
+					<div class="saved">
+						<a
+							href={searchHref(x.query)}
+							class={['place', { on: searching && q === x.query }]}
+							title={x.query}
+						>
+							<span class="lens" aria-hidden="true">⌕</span>
+							<span class="label">{x.name}</span>
+						</a>
+						<button
+							class="forget"
+							title={t('files.forget')}
+							aria-label={t('files.forget')}
+							onclick={() => storeSearches(saved!.filter((_, j) => j !== i))}>×</button
+						>
+					</div>
+				{/each}
+			{:else if saved}
+				{#each SUGGESTED as x (x.query)}
+					<a
+						href={searchHref(x.query)}
+						class={['place', 'suggested', { on: searching && q === x.query }]}
+						title={x.query}
+					>
+						<span class="lens" aria-hidden="true">⌕</span>
+						<span class="label">{t(x.name)}</span>
+					</a>
+				{/each}
+			{/if}
+		</section>
 		{#if tags.list.length}
 			<section>
 				<h2>{t('files.tags')}</h2>
@@ -213,51 +328,134 @@
 		{/if}
 		<section>
 			<h2>{t('files.tools')}</h2>
-			<a href="/triage" class="place"><span class="label">{t('files.tool_cleanup')}</span></a>
+			<a href="/cleanup" class="place"><span class="label">{t('files.tool_cleanup')}</span></a>
 			<a href="/tree" class="place"><span class="label">{t('files.tool_sizes')}</span></a>
-			<a href="/search" class="place"><span class="label">{t('nav.search')}</span></a>
 			<a href="/empty" class="place"><span class="label">{t('nav.empty')}</span></a>
 			<a href="/deleted" class="place"><span class="label">{t('nav.deleted')}</span></a>
 		</section>
 	</nav>
 
 	<main class="list">
-		<div class="toolbar">
-			<ol class="crumbs" aria-label={t('files.where_am_i')}>
-				{#each crumbs as c (c.id)}
-					<li>
-						{#if c.id < 0}<span title={listing?.path}>{c.name}</span>{:else}<a
-								href="/files?node={c.id}&sel={node}">{c.name}</a
-							>{/if}
-					</li>
-				{/each}
-				<li aria-current="page"><b>{current}</b></li>
-			</ol>
+		<form class="searchbar" role="search" onsubmit={search}>
+			<input
+				type="search"
+				bind:value={typed}
+				placeholder={t('files.search_placeholder')}
+				aria-label={t('files.search')}
+			/>
+			{#if node !== null}
+				<label class="scope"
+					><input type="checkbox" bind:checked={here} />
+					{t('files.search_here')}</label
+				>
+			{/if}
+			<button type="submit">{t('files.search')}</button>
 			<button
-				class={['icon', { on: isFav }]}
-				onclick={toggleFav}
-				title={isFav ? t('files.unstar') : t('files.star')}
-				aria-label={isFav ? t('files.unstar') : t('files.star')}
-				aria-pressed={isFav}>{isFav ? '★' : '☆'}</button
+				type="button"
+				class="icon"
+				aria-expanded={help}
+				title={t('files.help')}
+				aria-label={t('files.help')}
+				onclick={() => (help = !help)}>?</button
 			>
-			<div class="seg" role="group" aria-label={t('files.filter')}>
-				{#each FILTERS as f (f)}
-					<button aria-pressed={filter === f} onclick={() => go({ filter: f }, true)}
-						>{t(`files.filter.${f}` as Key)}</button
-					>
-				{/each}
-			</div>
-			<label class="sort">
-				<span>{t('files.sort')}</span>
-				<select value={sort} onchange={(e) => go({ sort: e.currentTarget.value }, true)}>
-					{#each SORTS as s (s)}
-						<option value={s}>{t(`files.sort.${s}` as Key)}</option>
+		</form>
+		{#if help}
+			<div class="help">
+				<p>{t('files.help_intro')}</p>
+				<ul>
+					{#each EXAMPLES as ex (ex)}
+						<li>
+							<button
+								type="button"
+								class="ex"
+								onclick={() => (typed = `${typed.trim()} ${ex}`.trim())}><code>{ex}</code></button
+							>
+							<span class="muted">{t(`files.help.${EXAMPLES.indexOf(ex)}` as Key)}</span>
+						</li>
 					{/each}
-				</select>
-			</label>
-		</div>
-
-		{#if listing}
+				</ul>
+			</div>
+		{/if}
+		{#if searching}
+			<div class="toolbar">
+				<div class="terms">
+					<a class="back" href="/files?node={inside ?? node ?? ''}">← {t('files.back')}</a>
+					{#each terms as term, i (i)}
+						<span
+							class={['term', { bad: term.error }]}
+							title={term.error ? t(`files.term.${term.error}` as Key) : undefined}
+							>{term.text}{#if term.error}
+								· {t(`files.term.${term.error}` as Key)}{/if}</span
+						>
+					{/each}
+					{#if inside !== null}<span class="term">{t('files.in_folder')}</span>{/if}
+				</div>
+				{#if naming !== null}
+					<form
+						class="naming"
+						onsubmit={(e) => {
+							e.preventDefault();
+							if (naming?.trim())
+								storeSearches([...(saved ?? []), { name: naming.trim(), query: q }]);
+							naming = null;
+						}}
+					>
+						<!-- svelte-ignore a11y_autofocus -->
+						<input bind:value={naming} aria-label={t('files.save_name')} autofocus />
+						<button type="submit">{t('files.save_ok')}</button>
+					</form>
+				{:else if !isSaved}
+					<button onclick={() => (naming = q)}>{t('files.save')}</button>
+				{/if}
+				<label class="sort">
+					<span>{t('files.sort')}</span>
+					<select value={sort} onchange={(e) => go({ sort: e.currentTarget.value }, true)}>
+						{#each SORTS as s (s)}
+							<option value={s}>{t(`files.sort.${s}` as Key)}</option>
+						{/each}
+					</select>
+				</label>
+			</div>
+			<p class="note">
+				{more ? t('files.found_more', { n: items.length }) : t('files.found', { n: items.length })}
+			</p>
+		{:else}
+			<div class="toolbar">
+				<ol class="crumbs" aria-label={t('files.where_am_i')}>
+					{#each crumbs as c (c.id)}
+						<li>
+							{#if c.id < 0}<span title={listing?.path}>{c.name}</span>{:else}<a
+									href="/files?node={c.id}&sel={node}">{c.name}</a
+								>{/if}
+						</li>
+					{/each}
+					<li aria-current="page"><b>{current}</b></li>
+				</ol>
+				<button
+					class={['icon', { on: isFav }]}
+					onclick={toggleFav}
+					title={isFav ? t('files.unstar') : t('files.star')}
+					aria-label={isFav ? t('files.unstar') : t('files.star')}
+					aria-pressed={isFav}>{isFav ? '★' : '☆'}</button
+				>
+				<div class="seg" role="group" aria-label={t('files.filter')}>
+					{#each FILTERS as f (f)}
+						<button aria-pressed={filter === f} onclick={() => go({ filter: f }, true)}
+							>{t(`files.filter.${f}` as Key)}</button
+						>
+					{/each}
+				</div>
+				<label class="sort">
+					<span>{t('files.sort')}</span>
+					<select value={sort} onchange={(e) => go({ sort: e.currentTarget.value }, true)}>
+						{#each SORTS as s (s)}
+							<option value={s}>{t(`files.sort.${s}` as Key)}</option>
+						{/each}
+					</select>
+				</label>
+			</div>
+		{/if}
+		{#if listing && !searching}
 			<p class="note">
 				{t('files.items', { n: listing.total })}
 				{#if !listing.online && !listing.remote}
@@ -277,7 +475,9 @@
 
 		{#if failed}
 			<p class="empty">{failed}</p>
-		{:else if listing && items.length === 0}
+		{:else if searching && items.length === 0 && !loading}
+			<p class="empty">{t('files.found_none')}</p>
+		{:else if !searching && listing && items.length === 0}
 			<p class="empty">{filter === 'all' ? t('files.empty') : t('files.empty_filter')}</p>
 		{:else}
 			<div class="table" role="grid" aria-label={current} aria-busy={loading}>
@@ -290,7 +490,13 @@
 				{#each items as it (it.entry_id)}
 					<button
 						id="row-{it.entry_id}"
-						class={['row', { on: sel === it.entry_id, off: listing && !listing.online }]}
+						class={[
+							'row',
+							{
+								on: sel === it.entry_id,
+								off: 'path' in it ? !it.online && !it.remote : listing && !listing.online
+							}
+						]}
 						role="row"
 						onclick={() => open(it)}
 					>
@@ -307,7 +513,12 @@
 							{:else}
 								<span class="ext k-{fileKind(it.name)}">{extLabel(it.name) || '·'}</span>
 							{/if}
-							<span class="label">{it.name}</span>
+							{#if 'path' in it}
+								<span class="hit"><span class="label">{it.name}</span><small>{it.path}</small></span
+								>
+							{:else}
+								<span class="label">{it.name}</span>
+							{/if}
 							{#if rowTags[it.entry_id]?.length}
 								<span class="chips"><TagChips on={rowTags[it.entry_id]} /></span>
 							{/if}
@@ -329,7 +540,7 @@
 					</button>
 				{/each}
 			</div>
-			{#if listing && items.length < listing.total}
+			{#if !searching && listing && items.length < listing.total}
 				<button class="more" onclick={() => load(true)} disabled={loading}
 					>{t('files.more', { n: Math.min(PAGE, listing.total - items.length) })}</button
 				>
@@ -339,7 +550,7 @@
 
 	<aside class="pane" aria-label={t('files.details')}>
 		{#if sel}
-			<EntryDetails id={sel} onchange={() => load()} />
+			<EntryDetails id={sel} folder={selHit?.parent} onchange={() => load()} />
 		{:else}
 			<p class="muted pick">{t('files.pick')}</p>
 		{/if}
@@ -691,6 +902,120 @@
 			border-inline-start: none;
 			border-top: 1px solid var(--border);
 		}
+	}
+	.searchbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		padding: 10px 16px;
+		border-bottom: 1px solid var(--border);
+		background: var(--surface);
+	}
+	.searchbar input[type='search'] {
+		flex: 1 1 280px;
+		min-width: 0;
+		font-family: var(--mono);
+		font-size: 13px;
+	}
+	.scope {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 12px;
+		color: var(--muted);
+	}
+	.help {
+		padding: 10px 16px;
+		border-bottom: 1px solid var(--border);
+		background: var(--surface-2);
+		font-size: 12px;
+	}
+	.help p {
+		margin: 0 0 6px;
+	}
+	.help ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+		gap: 4px 16px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.help li {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+	}
+	.ex {
+		padding: 1px 6px;
+		font-size: 12px;
+	}
+	.terms {
+		flex: 1 1 300px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
+	}
+	.back {
+		margin-inline-end: 6px;
+		font-size: 13px;
+	}
+	.term {
+		padding: 2px 8px;
+		border-radius: 10px;
+		background: var(--accent-soft);
+		font: 12px var(--mono);
+	}
+	.term.bad {
+		background: var(--dup-soft);
+		color: var(--dup-strong);
+		text-decoration: line-through;
+	}
+	.naming {
+		display: flex;
+		gap: 6px;
+	}
+	.hit {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.hit small {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 11px;
+		color: var(--muted);
+		direction: ltr;
+	}
+	.saved {
+		display: flex;
+		align-items: center;
+	}
+	.saved .place {
+		flex: 1;
+		min-width: 0;
+	}
+	.forget {
+		border: none;
+		background: none;
+		padding: 2px 6px;
+		color: var(--muted);
+		opacity: 0;
+	}
+	.saved:hover .forget,
+	.forget:focus-visible {
+		opacity: 1;
+	}
+	.lens {
+		color: var(--muted);
+		font-size: 13px;
+	}
+	.suggested .label {
+		color: var(--muted);
 	}
 	.pick {
 		margin-top: 40px;

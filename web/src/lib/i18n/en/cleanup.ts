@@ -1,0 +1,38 @@
+// The clean-up page: what is worth a look.
+export default {
+	'nav.cleanup': 'Clean-up',
+	'cleanup.title': 'Clean-up',
+	'cleanup.intro':
+		'What Gemello found worth a look on all your disks. Nothing is deleted without going through the cart.',
+	'cleanup.nothing': 'Nothing to do',
+	'cleanup.dup': 'Duplicate files',
+	'cleanup.dup_text': 'Files in several copies, wanted copies (sync, backup folders) left out.',
+	'cleanup.dup_go': 'Sort the duplicates',
+	'cleanup.dup_value': '{size} to free',
+	'cleanup.unique': 'No backup',
+	'cleanup.unique_text':
+		'Photos and videos that exist in one copy only, on one disk. Copy them somewhere else first.',
+	'cleanup.unique_go': 'See them',
+	'cleanup.unique_value': { one: '{n} file · {size}', other: '{n} files · {size}' },
+	'cleanup.folders': 'Twin folders',
+	'cleanup.folders_text': 'Whole folders with the same contents somewhere else.',
+	'cleanup.folders_go': 'Compare them',
+	'cleanup.folders_value': { one: '{n} folder', other: '{n} folders' },
+	'cleanup.big': 'Large files',
+	'cleanup.big_text': 'Files over 1 GiB: videos, disk images, archives you may no longer need.',
+	'cleanup.big_go': 'See the list',
+	'cleanup.big_value': { one: '{n} file · {size}', other: '{n} files · {size}' },
+	'cleanup.photos': 'Similar photos',
+	'cleanup.photos_text': 'Bursts and edits that are nearly the same: keep the best of each series.',
+	'cleanup.photos_go': 'Compare them',
+	'cleanup.photos_value': '{n} photos compared',
+	'cleanup.photos_none': 'Not compared yet',
+	'cleanup.empty': 'Empty folders',
+	'cleanup.empty_text': 'Left behind by old installs and syncs.',
+	'cleanup.empty_go': 'See the list',
+	'cleanup.empty_value': { one: '{n} folder', other: '{n} folders' },
+	'cleanup.back': 'Back after deletion',
+	'cleanup.back_text': 'Contents deleted through Gemello that came back (a sync, a restore).',
+	'cleanup.back_go': 'See them',
+	'cleanup.back_value': { one: '{n} file · {size}', other: '{n} files · {size}' }
+};

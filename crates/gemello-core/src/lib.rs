@@ -16,6 +16,7 @@ pub mod hash;
 pub mod index;
 pub mod paths;
 pub mod plan;
+pub mod query;
 pub mod recommend;
 pub mod report;
 pub mod roles;

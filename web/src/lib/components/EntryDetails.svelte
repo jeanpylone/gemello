@@ -12,7 +12,16 @@
 	import Elsewhere from './Elsewhere.svelte';
 
 	/** One file or folder: what it is, where its copies are, what to do. */
-	let { id, onchange }: { id: number; onchange?: () => void } = $props();
+	let {
+		id,
+		folder = undefined,
+		onchange
+	}: {
+		id: number;
+		/** The folder it is in, when it was found by a search: a link to it. */
+		folder?: number;
+		onchange?: () => void;
+	} = $props();
 
 	let d = $state<EntryDetails | null>(null);
 	let failed = $state<string | null>(null);
@@ -182,6 +191,9 @@
 		</section>
 
 		<div class="actions">
+			{#if folder !== undefined}
+				<a class="button" href="/files?node={folder}&sel={d.entry_id}">{t('files.open_folder')}</a>
+			{/if}
 			<button onclick={() => reveal(d!.path)}>{t('reveal.show')}</button>
 			{#if d.dir}
 				{#if d.dup_bytes}

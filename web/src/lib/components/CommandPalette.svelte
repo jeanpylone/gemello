@@ -42,7 +42,7 @@
 			group: 'palette.files',
 			label: h.name,
 			hint: `${h.path}${h.is_dir ? '' : ` · ${bytes(h.size)}`}`,
-			run: () => goto(`/search?q=${encodeURIComponent(h.name)}`)
+			run: () => goto(`/files?q=${encodeURIComponent(`"${h.name}"`)}`)
 		}));
 		const all: Item[] =
 			n.length >= 2
@@ -52,7 +52,7 @@
 						{
 							group: 'palette.files',
 							label: t('palette.search_all', { q: q.trim() }),
-							run: () => goto(`/search?q=${encodeURIComponent(q.trim())}`)
+							run: () => goto(`/files?q=${encodeURIComponent(q.trim())}`)
 						}
 					]
 				: fixed;

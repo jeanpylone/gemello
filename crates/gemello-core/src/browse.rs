@@ -86,14 +86,14 @@ pub struct Options {
 }
 
 /// Counts copies by content, remembering the answers.
-struct Copies<'a> {
-    index: &'a Index,
-    names: &'a HashMap<i64, String>,
+pub(crate) struct Copies<'a> {
+    pub(crate) index: &'a Index,
+    pub(crate) names: &'a HashMap<i64, String>,
 }
 
 impl Copies<'_> {
     /// Copies of a file's content and the other disks holding one.
-    fn of(
+    pub(crate) fn of(
         &self,
         volume: i64,
         size: i64,
@@ -147,7 +147,7 @@ fn display(name: &[u8]) -> String {
     String::from_utf8_lossy(name).into_owned()
 }
 
-fn volume_names(index: &Index) -> Result<HashMap<i64, String>, IndexError> {
+pub(crate) fn volume_names(index: &Index) -> Result<HashMap<i64, String>, IndexError> {
     Ok(index
         .volumes()?
         .into_iter()
