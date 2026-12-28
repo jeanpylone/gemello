@@ -15,8 +15,8 @@
 	/** The spaces; each also covers the paths listed in `also`. */
 	const nav: (Link & { also?: string[] })[] = [
 		{ href: '/', label: 'nav.home' },
+		{ href: '/files', label: 'nav.files', also: ['/tree', '/search', '/empty', '/compare'] },
 		{ href: '/triage', label: 'nav.triage' },
-		{ href: '/tree', label: 'nav.explore' },
 		{
 			href: '/folders',
 			label: 'nav.settings',
@@ -38,6 +38,7 @@
 	];
 	const allPages: Link[] = [
 		...nav.slice(0, 3),
+		{ href: '/tree', label: 'nav.explore' },
 		{ href: '/cart', label: 'cart.title' },
 		...settings,
 		...tools
@@ -141,7 +142,7 @@
 			{/each}
 		</select>
 	</header>
-	<main>
+	<main class={{ wide: under('/files') }}>
 		{#if gate === 'login'}
 			<form class="card login" onsubmit={login}>
 				<h1>Gemello</h1>
@@ -398,6 +399,11 @@
 		max-width: 1200px;
 		margin: 0 auto;
 		padding: 28px 24px 64px;
+	}
+	/* The explorer uses the whole window. */
+	main.wide {
+		max-width: none;
+		padding: 0;
 	}
 	@media (max-width: 640px) {
 		header {

@@ -380,3 +380,70 @@ fn big_files_as_a_list() {
     let l = big::list(&idx, &opts).unwrap();
     assert_eq!(l.files[0].cart_grp, r.grp);
 }
+
+#[test]
+fn a_folder_in_the_explorer() {
+    use gemello_core::browse::{self, Filter, Options, Sort};
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, bytes: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, bytes).unwrap();
+    };
+    w("Photos/a.jpg", &data(21, 5_000));
+    w("Photos/b.jpg", &data(22, 6_000));
+    w("Photos/Trip/c.jpg", &data(23, 7_000));
+    w("Backup/a.jpg", &data(21, 5_000));
+    w("Backup/Trip/c.jpg", &data(23, 7_000));
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+    let photos = id_of(&idx, "Photos", true);
+    let opts = Options {
+        limit: 50,
+        ..Default::default()
+    };
+    let l = browse::list(&idx, photos, &opts).unwrap().unwrap();
+    let got: Vec<(&str, bool, Option<u32>)> = l
+        .items
+        .iter()
+        .map(|i| (i.name.as_str(), i.dir, i.copies))
+        .collect();
+    // The folder first, then the files: a.jpg has a copy, b.jpg none.
+    assert_eq!(
+        got,
+        vec![
+            ("Trip", true, None),
+            ("a.jpg", false, Some(2)),
+            ("b.jpg", false, Some(1))
+        ]
+    );
+    assert_eq!(l.items[0].dup_bytes, Some(7_000));
+    // The way down from the disk's top folder ends at its parent.
+    assert_eq!(l.crumbs.last().map(|c| c.name.as_str()), Some("root"));
+    let only = |filter| {
+        browse::list(
+            &idx,
+            photos,
+            &Options {
+                filter,
+                sort: Sort::Size,
+                ..opts.clone()
+            },
+        )
+        .unwrap()
+        .unwrap()
+        .items
+        .into_iter()
+        .map(|i| i.name)
+        .collect::<Vec<_>>()
+    };
+    assert_eq!(only(Filter::Duplicated), vec!["Trip", "a.jpg"]);
+    assert_eq!(only(Filter::Unique), vec!["Trip", "b.jpg"]);
+    let d = browse::details(&idx, id_of(&idx, "Photos/a.jpg", false))
+        .unwrap()
+        .unwrap();
+    assert_eq!(d.copies, Some(2));
+    assert_eq!(d.others.len(), 1);
+    assert!(d.others[0].path.ends_with("a.jpg"));
+    assert_eq!(d.hash.as_ref().map(String::len), Some(64));
+}

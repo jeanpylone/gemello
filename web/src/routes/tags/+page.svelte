@@ -5,8 +5,10 @@
 	import { t } from '#lib/i18n.svelte.ts';
 	import { COLORS, tags } from '#lib/tags.svelte.ts';
 	import PathLabel from '#lib/components/PathLabel.svelte';
+	import { page } from '$app/state';
 
-	let chosen = $state<number | null>(null);
+	// A tag chosen from elsewhere (the explorer's side bar): ?tag=ID.
+	let chosen = $state<number | null>(Number(page.url.searchParams.get('tag')) || null);
 	let items = $state<Tagged | null>(null);
 	let name = $state('');
 	let color = $state(COLORS[0]);

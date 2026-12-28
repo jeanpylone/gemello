@@ -16,6 +16,7 @@ use gemello_core::{Index, dupes, index::IndexError, report, twins};
 use rust_embed::RustEmbed;
 
 mod auth;
+mod browse;
 mod cart;
 mod files;
 mod folders;
@@ -536,6 +537,8 @@ fn router(state: AppState) -> Router {
         .route("/api/preview/{id}", get(preview))
         .route("/api/file/{id}", get(files::file))
         .route("/api/reveal", post(reveal::reveal))
+        .route("/api/ls", get(browse::list))
+        .route("/api/entry/{id}", get(browse::entry))
         .route("/api/elsewhere/{id}", get(files::elsewhere))
         .route("/api/thumb/{id}", get(similar::thumb))
         .route("/api/peek/{id}", get(peek::peek))

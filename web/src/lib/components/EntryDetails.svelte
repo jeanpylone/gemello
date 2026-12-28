@@ -1,0 +1,362 @@
+<script lang="ts">
+	import { api, type EntryDetails } from '#lib/api.ts';
+	import { cart, toast } from '#lib/cart.svelte.ts';
+	import { ago, bytes, count, percent } from '#lib/format.ts';
+	import { locale, t, type Key } from '#lib/i18n.svelte.ts';
+	import { fileKind } from '#lib/kinds.ts';
+	import { reveal } from '#lib/reveal.ts';
+	import FilePreview from './FilePreview.svelte';
+	import PathLabel from './PathLabel.svelte';
+	import TagPicker from './TagPicker.svelte';
+	import PurgeDialog from './PurgeDialog.svelte';
+	import Elsewhere from './Elsewhere.svelte';
+
+	/** One file or folder: what it is, where its copies are, what to do. */
+	let { id, onchange }: { id: number; onchange?: () => void } = $props();
+
+	let d = $state<EntryDetails | null>(null);
+	let failed = $state<string | null>(null);
+	$effect(() => {
+		const want = id;
+		d = null;
+		failed = null;
+		api
+			.entry(want)
+			.then((v) => {
+				if (want !== id) return;
+				d = v;
+				if (!v) failed = t('files.gone');
+			})
+			.catch((e: Error) => (failed = e.message));
+	});
+
+	const day = (ns: number) =>
+		new Date(ns / 1e6).toLocaleDateString(locale(), {
+			day: 'numeric',
+			month: 'short',
+			year: 'numeric'
+		});
+	const disks = $derived(d ? new Set([d.volume, ...d.others.map((o) => o.volume)]).size : 0);
+	let purging = $state(false);
+	let where = $state(false);
+
+	function done(r: { added: boolean; bytes: number; reason: string | null }) {
+		cart.refresh();
+		if (r.added) toast(t('files.added', { size: bytes(r.bytes) }));
+		else toast(r.reason ?? t('files.refused'), true);
+		onchange?.();
+	}
+	async function keepThis() {
+		if (!d?.hash) return;
+		try {
+			done(await api.cartAdd({ kind: 'files', hash: d.hash, keep: d.entry_id }));
+		} catch (e) {
+			toast((e as Error).message, true);
+		}
+	}
+	async function purge() {
+		purging = false;
+		if (!d) return;
+		try {
+			done(await api.cartAdd({ kind: 'purge', entry: d.entry_id }));
+		} catch (e) {
+			toast((e as Error).message, true);
+		}
+	}
+	async function clean() {
+		if (!d) return;
+		try {
+			const r = await api.cartClean(d.entry_id);
+			cart.refresh();
+			if (r.added) toast(t('rec.added', { n: r.added, size: bytes(r.bytes) }));
+			else toast(t('explore.clean_none'), true);
+			onchange?.();
+		} catch (e) {
+			toast((e as Error).message, true);
+		}
+	}
+	const q = (o: Record<string, string | number>) =>
+		new URLSearchParams(Object.entries(o).map(([k, v]) => [k, String(v)])).toString();
+</script>
+
+<div class="details">
+	{#if failed}
+		<p class="muted">{failed}</p>
+	{:else if !d}
+		<p class="muted">{t('common.loading')}</p>
+	{:else}
+		{#if d.dir}
+			<div class="folder" aria-hidden="true">
+				<svg viewBox="0 0 48 48"
+					><path
+						d="M5 13h14l4 4h20v20a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"
+						fill="var(--accent-soft)"
+						stroke="var(--accent)"
+						stroke-width="2"
+						stroke-linejoin="round"
+					/></svg
+				>
+			</div>
+		{:else}
+			{#key d.entry_id}
+				<div class="preview"><FilePreview id={d.entry_id} name={d.name} remote={d.remote} /></div>
+			{/key}
+		{/if}
+
+		<div>
+			<h2 title={d.name}>{d.name}</h2>
+			<p class="muted">
+				{bytes(d.size)}{#if d.dir && d.files !== undefined}
+					· {t('common.files', { n: d.files })}{/if} · {t('files.modified', { date: day(d.mtime) })}
+			</p>
+		</div>
+
+		{#if d.dir}
+			{#if d.dup_bytes}
+				<div class="status dup">
+					{t('files.dir_dup', { size: bytes(d.dup_bytes), pc: percent(d.dup_bytes, d.size) })}
+					<button class="link" onclick={() => (where = true)}>{t('explore.where')}</button>
+				</div>
+			{/if}
+		{:else if d.copies === 1}
+			<div class="status unique">{t('files.unique_long')}</div>
+		{:else if d.copies && d.copies > 1}
+			<div class="status dup">{t('files.copies_long', { n: d.copies, disks })}</div>
+		{:else if d.size > 0}
+			<div class="status unknown">{t('files.unknown_long')}</div>
+		{/if}
+
+		<dl>
+			{#if !d.dir}
+				<dt>{t('files.type')}</dt>
+				<dd>{t(`files.kind.${fileKind(d.name)}` as Key)}</dd>
+				<dt>{t('files.hash')}</dt>
+				<dd class="mono" title={d.hash ?? ''}>
+					{d.hash ? `${d.hash.slice(0, 12)}…${d.hash.slice(-6)}` : t('files.no_hash')}
+				</dd>
+			{/if}
+			<dt>{t('files.disk')}</dt>
+			<dd>
+				{d.volume}{#if !d.online}<span class="muted"> · {t('files.offline')}</span>{/if}
+			</dd>
+			{#if d.changed_seen}
+				<dt>{t('files.seen')}</dt>
+				<dd>{ago(d.changed_seen)}</dd>
+			{/if}
+		</dl>
+
+		{#if !d.dir}
+			<section>
+				<h3>{t('files.where_title')}</h3>
+				<ul class="copies">
+					<li>
+						<span class={['dot', d.online ? 'on' : 'off']} aria-hidden="true"></span>
+						<span class="grow">
+							<small>{d.volume} · {t('files.this_copy')}</small>
+							<PathLabel path={d.path} online={d.online} />
+						</span>
+					</li>
+					{#each d.others as o (o.entry_id)}
+						<li>
+							<span class={['dot', o.online ? 'on' : 'off']} aria-hidden="true"></span>
+							<span class="grow">
+								<small
+									>{o.volume}{#if !o.online}
+										· {t('files.offline')}{/if}</small
+								>
+								<PathLabel path={o.path} online={o.online || o.remote} />
+							</span>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{:else}
+			<p class="path"><PathLabel path={d.path} online={d.online} /></p>
+		{/if}
+
+		<section>
+			<h3>{t('files.tags')}</h3>
+			{#key d.entry_id}
+				<TagPicker entries={[d.entry_id]} onchange={() => onchange?.()} />
+			{/key}
+		</section>
+
+		<div class="actions">
+			<button onclick={() => reveal(d!.path)}>{t('reveal.show')}</button>
+			{#if d.dir}
+				{#if d.dup_bytes}
+					<button onclick={clean} title={t('explore.clean_hint')}>{t('explore.clean')}</button>
+				{/if}
+				<a class="button" href="/rules?{q({ entry: d.entry_id, path: d.path })}"
+					>{t('explore.role')}</a
+				>
+				<a class="button" href="/folders?{q({ scope: 'dir', id: d.entry_id, path: d.path })}#local"
+					>{t('explore.settings_dir')}</a
+				>
+			{:else}
+				{#if d.copies && d.copies > 1 && d.hash}
+					<button class="primary" onclick={keepThis}>{t('files.keep_this')}</button>
+				{/if}
+				<button class="danger" onclick={() => (purging = true)}>{t('files.purge')}</button>
+			{/if}
+		</div>
+
+		{#if purging}
+			<PurgeDialog
+				files={[
+					{
+						name: d.name,
+						size: d.size,
+						copies: [{ path: d.path, volume: d.volume }, ...d.others]
+					}
+				]}
+				onconfirm={purge}
+				onclose={() => (purging = false)}
+			/>
+		{/if}
+		{#if where}
+			<Elsewhere id={d.entry_id} name={d.name} onclose={() => (where = false)} />
+		{/if}
+	{/if}
+</div>
+
+<style>
+	.details {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		min-width: 0;
+	}
+	.preview {
+		border-radius: 8px;
+		overflow: hidden;
+		background: var(--surface-2);
+		max-height: 260px;
+	}
+	.folder svg {
+		width: 72px;
+		height: 72px;
+	}
+	h2 {
+		margin: 0;
+		font-size: 15px;
+		font-weight: 600;
+		word-break: break-all;
+	}
+	h3 {
+		margin: 0 0 6px;
+		font-size: 11px;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		color: var(--muted);
+	}
+	p {
+		margin: 2px 0 0;
+	}
+	.status {
+		padding: 10px 12px;
+		border-radius: 8px;
+		line-height: 1.45;
+	}
+	.status.unique {
+		background: var(--unique-soft);
+		color: var(--unique);
+	}
+	.status.dup {
+		background: var(--dup-soft);
+		color: var(--dup-strong);
+	}
+	.status.unknown {
+		background: var(--surface-2);
+		color: var(--muted);
+	}
+	.status .link {
+		margin-inline-start: 6px;
+	}
+	dl {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: 6px 12px;
+		margin: 0;
+		font-size: 12px;
+	}
+	dt {
+		color: var(--muted);
+	}
+	dd {
+		margin: 0;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.copies {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.copies li {
+		display: flex;
+		gap: 8px;
+		padding: 6px 0;
+		border-top: 1px solid var(--border);
+	}
+	.copies small {
+		display: block;
+		color: var(--muted);
+	}
+	.grow {
+		flex: 1;
+		min-width: 0;
+	}
+	.dot {
+		width: 8px;
+		height: 8px;
+		margin-top: 5px;
+		border-radius: 50%;
+		flex: none;
+	}
+	.dot.on {
+		background: var(--accent);
+	}
+	.dot.off {
+		background: var(--muted);
+		opacity: 0.6;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.actions button,
+	.actions .button {
+		font-size: 12px;
+	}
+	.actions .button {
+		display: inline-flex;
+		align-items: center;
+		padding: 6px 12px;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		color: inherit;
+		text-decoration: none;
+	}
+	.actions .button:hover {
+		border-color: var(--accent);
+	}
+	.primary {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: #fff;
+	}
+	.link {
+		border: none;
+		background: none;
+		padding: 0;
+		color: inherit;
+		text-decoration: underline;
+		font-weight: 600;
+	}
+	.danger {
+		color: var(--danger, #b91c1c);
+	}
+</style>

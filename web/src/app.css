@@ -9,6 +9,11 @@
 	--accent-soft: #e6eefc;
 	--dup: #e0632a;
 	--dup-soft: #fcebe2;
+	/* Text on --dup-soft (contrast). */
+	--dup-strong: #b4410c;
+	/* A content that exists nowhere else: no backup. */
+	--unique: #6d28d9;
+	--unique-soft: #f1eafe;
 	--ok: #1f9d6b;
 	--tile: #dfe5ee;
 	--radius: 10px;
@@ -29,6 +34,9 @@
 		--accent-soft: #1d2a40;
 		--dup: #f0814d;
 		--dup-soft: #3a2419;
+		--dup-strong: #f59a6b;
+		--unique: #b79cf5;
+		--unique-soft: #2a2140;
 		--ok: #3cc08a;
 		--tile: #2a313b;
 		--shadow: none;

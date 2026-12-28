@@ -788,6 +788,63 @@ async function post(path: string, body?: unknown): Promise<void> {
 	await send('POST', path, body);
 }
 
+/** One row of the explorer: a folder or a file. */
+export type FileItem = {
+	entry_id: number;
+	name: string;
+	dir: boolean;
+	size: number;
+	/** Nanoseconds. */
+	mtime: number;
+	/** Folders: files inside (all levels) and their size in double. */
+	files?: number;
+	dup_bytes?: number;
+	/** Files: copies of the content, this one included; absent when unknown. */
+	copies?: number;
+	/** Files: other disks holding a copy. */
+	elsewhere?: string[];
+};
+export type Listing = {
+	entry_id: number;
+	volume_id: number;
+	volume: string;
+	path: string;
+	online: boolean;
+	remote: boolean;
+	crumbs: { entry_id: number; name: string }[];
+	items: FileItem[];
+	total: number;
+	truncated: boolean;
+};
+export type ListFilter = 'all' | 'dup' | 'unique';
+export type ListSort = 'name' | 'size' | 'date';
+export type EntryCopy = {
+	entry_id: number;
+	path: string;
+	volume: string;
+	online: boolean;
+	remote: boolean;
+	mtime: number;
+};
+export type EntryDetails = {
+	entry_id: number;
+	name: string;
+	dir: boolean;
+	size: number;
+	mtime: number;
+	path: string;
+	volume: string;
+	online: boolean;
+	remote: boolean;
+	hash?: string;
+	copies?: number;
+	others: EntryCopy[];
+	/** When a scan last saw it change (seconds). */
+	changed_seen?: number;
+	files?: number;
+	dup_bytes?: number;
+};
+
 /** A tag: built in (`protected`, `keep`) or the user's own. */
 export type Tag = {
 	id: number;
@@ -965,6 +1022,21 @@ export const api = {
 	browse: (path?: string) => get<BrowseView>('/api/fs', path ? { path } : {}),
 	disks: () => get<Disk[]>('/api/disks'),
 	summary: () => get<Summary>('/api/summary'),
+	ls: (o: {
+		node: number;
+		sort?: ListSort;
+		desc?: boolean;
+		filter?: ListFilter;
+		offset?: number;
+		limit?: number;
+	}) =>
+		get<Listing | null>(
+			'/api/ls',
+			Object.fromEntries(
+				Object.entries(o).filter(([, v]) => v !== undefined && v !== false && v !== 'all')
+			) as Record<string, string | number>
+		),
+	entry: (id: number) => get<EntryDetails | null>(`/api/entry/${id}`),
 	overview: () => get<Overview>('/api/overview'),
 	dirs: (node: number, order: DirOrder) => get<DirChildren | null>('/api/dirs', { node, order }),
 	tree: (node: number, depth = 2) => get<TreeView | null>('/api/tree', { node, depth, max: 40 }),
