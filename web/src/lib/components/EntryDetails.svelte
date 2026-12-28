@@ -10,6 +10,8 @@
 	import TagPicker from './TagPicker.svelte';
 	import PurgeDialog from './PurgeDialog.svelte';
 	import Elsewhere from './Elsewhere.svelte';
+	import FolderChooser from './FolderChooser.svelte';
+	import { opsAllowed, queueOp } from '#lib/ops.ts';
 
 	/** One file or folder: what it is, where its copies are, what to do. */
 	let {
@@ -22,6 +24,13 @@
 		folder?: number;
 		onchange?: () => void;
 	} = $props();
+
+	// Organising: rename, move, copy, new folder (queued operations).
+	let allowed = $state(false);
+	opsAllowed().then((a) => (allowed = a));
+	let renaming = $state<string | null>(null);
+	let creating = $state<string | null>(null);
+	let picking = $state<'move' | 'copy' | null>(null);
 
 	let d = $state<EntryDetails | null>(null);
 	let failed = $state<string | null>(null);
@@ -215,6 +224,62 @@
 			{/key}
 		</section>
 
+		{#if allowed}
+			<section>
+				<h3>{t('ops.organise')}</h3>
+				{#if renaming !== null}
+					<form
+						class="inline"
+						onsubmit={(e) => {
+							e.preventDefault();
+							const name = renaming?.trim();
+							renaming = null;
+							if (name && name !== d!.name)
+								queueOp({ kind: 'rename', entry: d!.entry_id, name }, onchange);
+						}}
+					>
+						<!-- svelte-ignore a11y_autofocus -->
+						<input bind:value={renaming} aria-label={t('ops.new_name')} autofocus />
+						<button type="submit" class="primary">{t('ops.rename')}</button>
+						<button type="button" onclick={() => (renaming = null)}>{t('common.cancel')}</button>
+					</form>
+				{:else if creating !== null}
+					<form
+						class="inline"
+						onsubmit={(e) => {
+							e.preventDefault();
+							const name = creating?.trim();
+							creating = null;
+							if (name) queueOp({ kind: 'mkdir', dest: d!.entry_id, name }, onchange);
+						}}
+					>
+						<!-- svelte-ignore a11y_autofocus -->
+						<input bind:value={creating} aria-label={t('ops.folder_name')} autofocus />
+						<button type="submit" class="primary">{t('ops.create')}</button>
+						<button type="button" onclick={() => (creating = null)}>{t('common.cancel')}</button>
+					</form>
+				{:else}
+					<div class="actions">
+						<button onclick={() => (renaming = d!.name)}>{t('ops.rename')}…</button>
+						<button onclick={() => (picking = 'move')}>{t('ops.move')}…</button>
+						<button onclick={() => (picking = 'copy')}>{t('ops.copy')}…</button>
+						{#if d.dir}
+							<button onclick={() => (creating = '')}>{t('ops.mkdir')}…</button>
+						{/if}
+					</div>
+				{/if}
+			</section>
+		{/if}
+		{#if picking}
+			<FolderChooser
+				title={t(picking === 'move' ? 'ops.move_title' : 'ops.copy_title', { name: d.name })}
+				action={t(picking === 'move' ? 'ops.move_here' : 'ops.copy_here')}
+				start={folder ?? null}
+				onpick={(dest) => queueOp({ kind: picking!, entry: d!.entry_id, dest }, onchange)}
+				onclose={() => (picking = null)}
+			/>
+		{/if}
+
 		<div class="actions">
 			{#if folder !== undefined}
 				<a class="button" href="/files?node={folder}&sel={d.entry_id}">{t('files.open_folder')}</a>
@@ -279,6 +344,15 @@
 		font-size: 15px;
 		font-weight: 600;
 		word-break: break-all;
+	}
+	.inline {
+		display: flex;
+		gap: 6px;
+		flex-wrap: wrap;
+	}
+	.inline input {
+		flex: 1 1 160px;
+		min-width: 0;
 	}
 	.history {
 		margin: 0;

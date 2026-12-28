@@ -16,6 +16,7 @@ pub mod folders;
 pub mod hash;
 pub mod have;
 pub mod index;
+pub mod ops;
 pub mod paths;
 pub mod plan;
 pub mod query;

@@ -648,3 +648,222 @@ fn every_file_fingerprinted_checked_and_remembered() {
         "{h:?}"
     );
 }
+
+#[test]
+fn files_renamed_moved_copied_undone_and_ruled() {
+    use gemello_core::ops::{self, Action, Kind, NewOp, Progress, Rule, SortBy};
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    fs::create_dir_all(root.join("inbox")).unwrap();
+    fs::create_dir_all(root.join("photos")).unwrap();
+    fs::create_dir_all(root.join("album/sub")).unwrap();
+    fs::write(root.join("inbox/a.jpg"), data(3, 4000)).unwrap();
+    fs::write(root.join("inbox/b.txt"), data(4, 300)).unwrap();
+    fs::write(root.join("album/sub/c.jpg"), data(5, 7000)).unwrap();
+    let db = tmp.path().join("i.db");
+    let mut idx = index_of(&root, &db);
+    let p = Progress::default();
+    let excl = |f: &mut dyn FnMut()| f();
+    let run = |idx: &mut Index| {
+        while ops::run_next(idx, None, &p, &excl).unwrap().is_some() {}
+    };
+    let id = |idx: &Index, rel: &str, dir: bool| id_of(idx, rel, dir);
+    let last = |idx: &Index| ops::list(idx, 1).unwrap().remove(0);
+
+    // Rename: the entry keeps its fingerprint.
+    let a = id(&idx, "inbox/a.jpg", false);
+    background_hash(&idx);
+    ops::queue(
+        &idx,
+        &NewOp {
+            kind: Kind::Rename,
+            entry: Some(a),
+            dest: None,
+            name: Some("x.jpg".into()),
+            subdir: None,
+        },
+        None,
+        false,
+    )
+    .unwrap();
+    run(&mut idx);
+    assert_eq!(last(&idx).status, "done", "{:?}", last(&idx).message);
+    assert!(root.join("inbox/x.jpg").exists());
+    assert_eq!(id(&idx, "inbox/x.jpg", false), a);
+    assert!(
+        gemello_core::browse::details(&idx, a)
+            .unwrap()
+            .unwrap()
+            .hash
+            .is_some()
+    );
+
+    // Move into another folder, then undo.
+    let photos = id(&idx, "photos", true);
+    let op = ops::queue(
+        &idx,
+        &NewOp {
+            kind: Kind::Move,
+            entry: Some(a),
+            dest: Some(photos),
+            name: None,
+            subdir: None,
+        },
+        None,
+        false,
+    )
+    .unwrap();
+    run(&mut idx);
+    assert!(root.join("photos/x.jpg").exists() && !root.join("inbox/x.jpg").exists());
+    assert_eq!(id(&idx, "photos/x.jpg", false), a);
+    ops::undo(&idx, op).unwrap();
+    run(&mut idx);
+    assert!(root.join("inbox/x.jpg").exists() && !root.join("photos/x.jpg").exists());
+    assert!(
+        ops::list(&idx, 10)
+            .unwrap()
+            .iter()
+            .any(|o| o.id == op && o.status == "undone")
+    );
+
+    // Copy a folder: verified, indexed with digests, undone.
+    let album = id(&idx, "album", true);
+    let op = ops::queue(
+        &idx,
+        &NewOp {
+            kind: Kind::Copy,
+            entry: Some(album),
+            dest: Some(photos),
+            name: None,
+            subdir: None,
+        },
+        None,
+        false,
+    )
+    .unwrap();
+    run(&mut idx);
+    assert_eq!(
+        fs::read(root.join("photos/album/sub/c.jpg")).unwrap(),
+        data(5, 7000)
+    );
+    let c2 = id(&idx, "album/sub/c.jpg", false);
+    let copy = gemello_core::browse::details(&idx, id_of(&idx, "photos/album/sub/c.jpg", false))
+        .unwrap()
+        .unwrap();
+    assert_eq!(copy.copies, Some(2), "{c2}");
+    // Nothing is ever replaced.
+    ops::queue(
+        &idx,
+        &NewOp {
+            kind: Kind::Copy,
+            entry: Some(album),
+            dest: Some(photos),
+            name: None,
+            subdir: None,
+        },
+        None,
+        false,
+    )
+    .unwrap();
+    run(&mut idx);
+    assert_eq!(last(&idx).status, "failed");
+    ops::undo(&idx, op).unwrap();
+    run(&mut idx);
+    assert!(!root.join("photos/album").exists());
+    assert!(root.join("album/sub/c.jpg").exists());
+
+    // Invalid requests.
+    assert!(
+        ops::queue(
+            &idx,
+            &NewOp {
+                kind: Kind::Move,
+                entry: Some(album),
+                dest: Some(id(&idx, "album/sub", true)),
+                name: None,
+                subdir: None
+            },
+            None,
+            false
+        )
+        .is_err()
+    );
+    assert!(
+        ops::queue(
+            &idx,
+            &NewOp {
+                kind: Kind::Rename,
+                entry: Some(album),
+                dest: None,
+                name: Some("a/b".into()),
+                subdir: None
+            },
+            None,
+            false
+        )
+        .is_err()
+    );
+
+    // A rule: photos of the inbox are proposed for a move, sorted by year.
+    let inbox = id(&idx, "inbox", true);
+    let rule = ops::save_rule(
+        &idx,
+        &Rule {
+            id: 0,
+            name: "Tri".into(),
+            enabled: true,
+            under: Some(inbox),
+            query: "type:image".into(),
+            action: Action::Move {
+                to: photos,
+                sort: SortBy::Year,
+            },
+            auto: false,
+        },
+    )
+    .unwrap();
+    assert_eq!(ops::run_rules(&idx, None).unwrap(), 1);
+    assert_eq!(ops::run_rules(&idx, None).unwrap(), 0, "once per item");
+    let proposed: Vec<i64> = ops::list(&idx, 50)
+        .unwrap()
+        .into_iter()
+        .filter(|o| o.status == "proposed")
+        .map(|o| o.id)
+        .collect();
+    assert_eq!(proposed.len(), 1);
+    run(&mut idx);
+    assert!(root.join("inbox/x.jpg").exists(), "proposed: waits");
+    ops::decide(&idx, &proposed, true).unwrap();
+    run(&mut idx);
+    let year = fs::read_dir(root.join("photos"))
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .find(|n| n.len() == 4)
+        .expect("year folder");
+    assert!(root.join(format!("photos/{year}/x.jpg")).exists());
+    assert_eq!(ops::rules(&idx).unwrap()[0].handled, 1);
+    ops::delete_rule(&idx, rule).unwrap();
+
+    // A new folder.
+    ops::queue(
+        &idx,
+        &NewOp {
+            kind: Kind::Mkdir,
+            entry: None,
+            dest: Some(photos),
+            name: Some("Vacances".into()),
+            subdir: None,
+        },
+        None,
+        false,
+    )
+    .unwrap();
+    run(&mut idx);
+    assert!(root.join("photos/Vacances").is_dir());
+    id(&idx, "photos/Vacances", true);
+}
+
+fn background_hash(idx: &Index) {
+    gemello_core::background::run_once(idx, None).unwrap();
+}

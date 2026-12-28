@@ -908,6 +908,59 @@ export type HaveAnswer = {
 	deleted?: number;
 };
 
+/** File operations, queued and run one at a time by the hub. */
+export type OpKind = 'rename' | 'mkdir' | 'move' | 'copy' | 'undo';
+export type OpStatus =
+	'proposed' | 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'undone';
+export type FileOp = {
+	id: number;
+	kind: OpKind;
+	status: OpStatus;
+	src?: string | null;
+	dest?: string | null;
+	name?: string | null;
+	subdir?: string | null;
+	result?: string | null;
+	bytes: number;
+	message?: string | null;
+	created: number;
+	finished?: number | null;
+	rule?: string | null;
+	undo_of?: number | null;
+	can_undo: boolean;
+};
+export type OpsView = {
+	ops: FileOp[];
+	/** The running operation and the bytes it has copied. */
+	running: [number, number] | null;
+	/** Operations can run (--allow-actions). */
+	actions: boolean;
+};
+export type NewOp = {
+	kind: 'rename' | 'mkdir' | 'move' | 'copy';
+	entry?: number;
+	dest?: number;
+	name?: string;
+};
+export type SortBy = 'none' | 'year' | 'month';
+export type RuleAction =
+	{ do: 'move' | 'copy'; to: number; sort: SortBy } | { do: 'tag'; tag: number };
+export type Rule = {
+	id: number;
+	name: string;
+	enabled: boolean;
+	under?: number | null;
+	query: string;
+	action: RuleAction;
+	auto: boolean;
+};
+export type RuleView = Rule & {
+	last_run?: number | null;
+	handled: number;
+	under_path?: string | null;
+	to_path?: string | null;
+};
+
 /** A tag: built in (`protected`, `keep`) or the user's own. */
 export type Tag = {
 	id: number;
@@ -1105,7 +1158,21 @@ export const api = {
 			q,
 			...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
 		}),
-	findCount: (q: string) => get<{ items: number; bytes: number }>('/api/find/count', { q }),
+	findCount: (q: string, under?: number) =>
+		get<{ items: number; bytes: number }>(
+			'/api/find/count',
+			under === undefined ? { q } : { q, under }
+		),
+	ops: () => get<OpsView>('/api/ops'),
+	addOp: async (op: NewOp) => (await send('POST', '/api/ops', op)).json() as Promise<number>,
+	decideOps: (ids: number[], approve: boolean) => post('/api/ops/decide', { ids, approve }),
+	cancelOp: (id: number) => post(`/api/ops/${id}/cancel`, {}),
+	undoOp: (id: number) => post(`/api/ops/${id}/undo`, {}),
+	rules: () => get<RuleView[]>('/api/rules'),
+	saveRule: async (r: Rule) => (await send('POST', '/api/rules', r)).json() as Promise<number>,
+	deleteRule: (id: number) => send('DELETE', `/api/rules/${id}`),
+	runRule: async (id: number) =>
+		(await send('POST', `/api/rules/${id}/run`, {})).json() as Promise<number>,
 	searches: () => get<SavedSearch[]>('/api/searches'),
 	background: () => get<BackgroundView>('/api/background'),
 	setBackground: (c: BackgroundConfig) => send('PUT', '/api/background', c),

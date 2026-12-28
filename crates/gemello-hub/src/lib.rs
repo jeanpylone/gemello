@@ -22,6 +22,7 @@ mod cart;
 mod files;
 mod folders;
 mod nodes;
+mod ops;
 mod peek;
 mod plans;
 mod pool;
@@ -64,6 +65,8 @@ struct AppState {
     autoscan: Option<Arc<gemello_core::autoscan::AutoScan>>,
     /// Fingerprints and checks every file in the background.
     background: Arc<gemello_core::background::Worker>,
+    /// The file operation running, if any.
+    ops: Arc<gemello_core::ops::Progress>,
     auth: auth::Auth,
 }
 
@@ -550,6 +553,13 @@ fn router(state: AppState) -> Router {
         .route("/api/damaged", get(background::damaged))
         .route("/api/damaged/{id}/accept", post(background::accept))
         .route("/api/have", post(background::have))
+        .route("/api/ops", get(ops::list).post(ops::add))
+        .route("/api/ops/decide", post(ops::decide))
+        .route("/api/ops/{id}/cancel", post(ops::cancel))
+        .route("/api/ops/{id}/undo", post(ops::undo))
+        .route("/api/rules", get(ops::rules).post(ops::save_rule))
+        .route("/api/rules/{id}", axum::routing::delete(ops::delete_rule))
+        .route("/api/rules/{id}/run", post(ops::run_rule))
         .route("/api/find/count", get(browse::count))
         .route("/api/searches", get(browse::saved).put(browse::set_saved))
         .route("/api/elsewhere/{id}", get(files::elsewhere))
@@ -689,6 +699,7 @@ pub async fn serve(
             }
         },
         background: background::start(&index_path, autoscan.clone()),
+        ops: ops::start(index_path.clone(), allow_actions, autoscan.clone()),
         autoscan,
         auth,
     };

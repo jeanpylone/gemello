@@ -248,3 +248,34 @@ WHEN OLD.kind = 0 AND OLD.full_h IS NOT NULL AND OLD.parent_id IS NOT NULL
   INSERT OR REPLACE INTO gone VALUES (OLD.full_h, OLD.volume_id, OLD.parent_id, OLD.name,
     OLD.size, OLD.mtime, CAST(strftime('%s', 'now') AS INTEGER));
 END;
+-- v16: file operations (rename, new folder, move, copy, undo) and rules that queue them
+CREATE TABLE rules (
+  id       INTEGER PRIMARY KEY,
+  json     TEXT NOT NULL,
+  last_run INTEGER
+);
+CREATE TABLE ops (
+  id        INTEGER PRIMARY KEY,
+  kind      TEXT NOT NULL,           -- rename | mkdir | move | copy | undo
+  entry_id  INTEGER,                 -- the item (rename, move, copy)
+  dest_id   INTEGER,                 -- the folder it goes into (move, copy, mkdir)
+  name      TEXT,                    -- new name (rename, mkdir)
+  subdir    TEXT,                    -- sub-folders made under dest (rules)
+  src       TEXT,                    -- display paths when queued
+  dest      TEXT,
+  result    TEXT,                    -- where it ended up
+  bytes     INTEGER NOT NULL DEFAULT 0,
+  status    TEXT NOT NULL,           -- proposed|queued|running|done|failed|cancelled|undone
+  message   TEXT,
+  undo_json TEXT,
+  undo_of   INTEGER,                 -- the operation an undo undoes
+  rule_id   INTEGER,
+  created   INTEGER NOT NULL,
+  finished  INTEGER
+);
+CREATE INDEX ops_status ON ops(status);
+CREATE TABLE rule_seen (
+  rule_id  INTEGER NOT NULL,
+  entry_id INTEGER NOT NULL,
+  PRIMARY KEY (rule_id, entry_id)
+) WITHOUT ROWID;

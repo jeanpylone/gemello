@@ -21,6 +21,7 @@
 	import { tags } from '#lib/tags.svelte.ts';
 	import EntryDetails from '#lib/components/EntryDetails.svelte';
 	import TagChips from '#lib/components/TagChips.svelte';
+	import { opsAllowed, queueOp } from '#lib/ops.ts';
 
 	const PAGE = 200;
 
@@ -72,6 +73,21 @@
 		const first = machines[0]?.volumes.find((v) => v.online) ?? machines[0]?.volumes[0];
 		if (first?.root_entry) untrack(() => go({ node: first.root_entry }, true));
 	});
+
+	// A new folder here (queued operation).
+	let canOps = $state(false);
+	opsAllowed().then((a) => (canOps = a));
+	let newFolder = $state<string | null>(null);
+	let opsCount = $state(0);
+	api
+		.ops()
+		.then(
+			(v) =>
+				(opsCount = v.ops.filter((o) =>
+					['proposed', 'queued', 'running'].includes(o.status)
+				).length)
+		)
+		.catch(() => {});
 
 	// Favourite folders, kept in this browser.
 	type Fav = { id: number; name: string };
@@ -331,6 +347,12 @@
 		<section>
 			<h2>{t('files.tools')}</h2>
 			<a href="/cleanup" class="place"><span class="label">{t('files.tool_cleanup')}</span></a>
+			<a href="/operations" class="place"
+				><span class="label">{t('ops.title')}</span>{#if opsCount}<span class="meta"
+						>{opsCount}</span
+					>{/if}</a
+			>
+			<a href="/automations" class="place"><span class="label">{t('auto.title')}</span></a>
 			<a href="/have" class="place"><span class="label">{t('have.title')}</span></a>
 			<a href="/integrity" class="place"><span class="label">{t('integrity.title')}</span></a>
 			<a href="/tree" class="place"><span class="label">{t('files.tool_sizes')}</span></a>
@@ -442,6 +464,28 @@
 					aria-label={isFav ? t('files.unstar') : t('files.star')}
 					aria-pressed={isFav}>{isFav ? '★' : '☆'}</button
 				>
+				{#if canOps && node !== null}
+					{#if newFolder !== null}
+						<form
+							class="naming"
+							onsubmit={(e) => {
+								e.preventDefault();
+								const name = newFolder?.trim();
+								newFolder = null;
+								if (name && node !== null)
+									queueOp({ kind: 'mkdir', dest: node, name }, () => load());
+							}}
+						>
+							<!-- svelte-ignore a11y_autofocus -->
+							<input bind:value={newFolder} aria-label={t('ops.folder_name')} autofocus />
+							<button type="submit">{t('ops.create')}</button>
+						</form>
+					{:else}
+						<button onclick={() => (newFolder = '')} title={t('ops.mkdir')}
+							>+ {t('ops.mkdir')}</button
+						>
+					{/if}
+				{/if}
 				<div class="seg" role="group" aria-label={t('files.filter')}>
 					{#each FILTERS as f (f)}
 						<button aria-pressed={filter === f} onclick={() => go({ filter: f }, true)}

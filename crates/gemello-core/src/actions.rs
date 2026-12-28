@@ -95,6 +95,21 @@ pub enum Outcome {
     Digests {
         digests: Vec<[u8; 32]>,
     },
+    /// Answer to [`ActRequest::Stat`].
+    Stat {
+        exists: bool,
+        is_dir: bool,
+        size: u64,
+        mtime: i64,
+    },
+    /// Answer to [`ActRequest::List`]: paths relative to the folder.
+    Listing {
+        items: Vec<crate::ops::Listed>,
+    },
+    /// Answer to [`ActRequest::Read`] (hex).
+    Data {
+        data: String,
+    },
 }
 
 #[allow(non_snake_case)]
@@ -182,6 +197,47 @@ pub enum ActRequest {
         path: PathBuf,
         is_dir: bool,
     },
+    // File operations (SPEC F7, lot D); agents older than 0.1.25 refuse them.
+    /// Renames or moves within one file system; never replaces anything.
+    Rename {
+        path: PathBuf,
+        to: PathBuf,
+    },
+    /// Creates a folder and its missing parents.
+    Mkdir {
+        path: PathBuf,
+    },
+    /// What a path is.
+    Stat {
+        path: PathBuf,
+    },
+    /// Every file and folder under a folder.
+    List {
+        path: PathBuf,
+    },
+    /// Up to `len` bytes from `offset` (hex in the answer).
+    Read {
+        path: PathBuf,
+        offset: u64,
+        len: u64,
+    },
+    /// Writes hex `data` at `offset` (0 creates or empties the file).
+    Write {
+        path: PathBuf,
+        offset: u64,
+        data: String,
+    },
+    /// Puts a fully written file in place (never replacing one) with its date.
+    Finish {
+        tmp: PathBuf,
+        to: PathBuf,
+        mtime: i64,
+    },
+    /// Removes a file, or an empty folder.
+    Remove {
+        path: PathBuf,
+        is_dir: bool,
+    },
 }
 
 impl ActRequest {
@@ -206,6 +262,14 @@ impl ActRequest {
                 v
             }
             Self::Digests { path, .. } => vec![path],
+            Self::Rename { path, to } => vec![path, to],
+            Self::Finish { tmp, to, .. } => vec![tmp, to],
+            Self::Mkdir { path }
+            | Self::Stat { path }
+            | Self::List { path }
+            | Self::Read { path, .. }
+            | Self::Write { path, .. }
+            | Self::Remove { path, .. } => vec![path],
         }
     }
 }
@@ -232,6 +296,7 @@ pub fn perform(req: &ActRequest, limit: Option<&Path>) -> Outcome {
             Ok(digests) => Outcome::Digests { digests },
             Err(e) => Failed(format!("{}: {e}", path.display())),
         },
+        other => crate::ops::perform_file_op(other),
     }
 }
 
@@ -400,7 +465,7 @@ impl<'a> Router<'a> {
                     Outcome::Skipped { reason } | Outcome::Failed { reason } => {
                         Err(Skipped(format!("kept copy: {reason}")))
                     }
-                    Outcome::Done { .. } => Err(Failed("unexpected answer")),
+                    _ => Err(Failed("unexpected answer")),
                 }
             }
         }
@@ -622,7 +687,10 @@ pub fn execute_with(
                 record(index, item, "failed", Some(&reason), None, None)?;
                 report.failed += 1;
             }
-            Outcome::Digests { .. } => {
+            Outcome::Digests { .. }
+            | Outcome::Stat { .. }
+            | Outcome::Listing { .. }
+            | Outcome::Data { .. } => {
                 record(index, item, "failed", Some("unexpected answer"), None, None)?;
                 report.failed += 1;
             }
@@ -720,7 +788,10 @@ pub fn undo_with(
                 )?;
                 report.skipped += 1;
             }
-            Outcome::Digests { .. } => report.failed += 1,
+            Outcome::Digests { .. }
+            | Outcome::Stat { .. }
+            | Outcome::Listing { .. }
+            | Outcome::Data { .. } => report.failed += 1,
         }
         progress.done.fetch_add(1, Relaxed);
     }
@@ -820,7 +891,10 @@ pub fn purge_with(
                 report.failed += 1;
                 report.warnings.push(format!("{}: {reason}", item.path));
             }
-            Outcome::Digests { .. } => report.failed += 1,
+            Outcome::Digests { .. }
+            | Outcome::Stat { .. }
+            | Outcome::Listing { .. }
+            | Outcome::Data { .. } => report.failed += 1,
         }
         progress.done.fetch_add(1, Relaxed);
     }
@@ -1304,7 +1378,7 @@ fn set_mode(p: &Path, mode: Option<u32>, readonly: bool) {
 
 /// Rescans the folders holding `paths`, then rehashes and reanalyses.
 /// Entry of a local absolute path: `(id, mtime)`.
-fn entry_of(index: &Index, path: &Path) -> Option<(i64, i64)> {
+pub(crate) fn entry_of(index: &Index, path: &Path) -> Option<(i64, i64)> {
     let loc = volume::locate(path).ok()?;
     let vol: i64 = index
         .conn

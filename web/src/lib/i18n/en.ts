@@ -19,6 +19,7 @@ import bigMsgs from './en/big.ts';
 import filesMsgs from './en/files.ts';
 import cleanupMsgs from './en/cleanup.ts';
 import integrityMsgs from './en/integrity.ts';
+import opsMsgs from './en/ops.ts';
 
 const en = {
 	...common,
@@ -38,7 +39,8 @@ const en = {
 	...bigMsgs,
 	...filesMsgs,
 	...cleanupMsgs,
-	...integrityMsgs
+	...integrityMsgs,
+	...opsMsgs
 };
 
 export type Key = keyof typeof en;
