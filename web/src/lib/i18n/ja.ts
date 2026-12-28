@@ -26,6 +26,18 @@ const messages: Messages = {
 	'login.or_key': 'またはアクセスキーを入力：',
 	'common.never': 'なし',
 	'common.loading': '読み込み中…',
+	'system.updates_off': 'Gemello はアップデートを確認しません。',
+	'system.updates_mode': 'アップデート：',
+	'system.updates_every': '確認する間隔：',
+	'system.every.60': '1 時間ごと',
+	'system.every.360': '6 時間ごと',
+	'system.every.1440': '1 日ごと',
+	'nodes.actions_on': 'ファイルを変更可',
+	'nodes.actions_off': '読み取り専用',
+	'nodes.actions_on_hint':
+		'--allow-actions 付きで起動：このマシンでプランとファイル操作を実行できます。',
+	'nodes.actions_off_hint':
+		'このマシンではプランとファイル操作を実行できません。許可するには、エージェントを --allow-actions 付きで起動してください（QNAP：gemello.conf に ALLOW_ACTIONS=yes）。',
 	'options.title': '動作設定',
 	'options.actions': 'ファイルの変更を許可',
 	'options.actions_hint':

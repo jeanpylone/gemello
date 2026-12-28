@@ -101,5 +101,17 @@ export default {
 	'options.watch': 'Watch folders for changes',
 	'options.watch_hint': 'Changes are seen as they happen; off, folders are rescanned every hour.',
 	'options.restart': 'Applies at the next start of Gemello.',
-	'options.saved': 'Option saved'
+	'options.saved': 'Option saved',
+	'system.updates_off': 'Gemello does not look for updates.',
+	'system.updates_mode': 'Updates:',
+	'system.updates_every': 'Look every',
+	'system.every.60': 'hour',
+	'system.every.360': '6 hours',
+	'system.every.1440': 'day',
+	'nodes.actions_on': 'can change files',
+	'nodes.actions_off': 'read only',
+	'nodes.actions_on_hint':
+		'Started with --allow-actions: plans and file operations can run on this machine.',
+	'nodes.actions_off_hint':
+		'Plans and file operations cannot run on this machine. To allow them, start its agent with --allow-actions (QNAP: ALLOW_ACTIONS=yes in gemello.conf).'
 };

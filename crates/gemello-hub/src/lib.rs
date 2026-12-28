@@ -158,7 +158,7 @@ struct SystemRequest {
 async fn system_request(Json(req): Json<SystemRequest>) -> Response {
     if !matches!(
         req.action.as_str(),
-        "install" | "check" | "restart" | "rollback"
+        "install" | "check" | "restart" | "rollback" | "settings"
     ) {
         return (StatusCode::BAD_REQUEST, "unknown action").into_response();
     }
@@ -217,6 +217,30 @@ async fn set_options(
         .store(o.actions, std::sync::atomic::Ordering::SeqCst);
     query(s, move |idx| {
         gemello_core::settings::set(idx, gemello_core::settings::HUB, &o)?;
+        Ok(true)
+    })
+    .await
+}
+
+/// The update settings (`null`: the daemon's flags apply).
+async fn updates(State(s): State<AppState>) -> Response {
+    query(s, |idx| {
+        gemello_core::settings::get::<gemello_core::settings::Updates>(
+            idx,
+            gemello_core::settings::UPDATES,
+        )
+    })
+    .await
+}
+
+/// Saves the update settings; the daemon reads them within 30 s, or at
+/// once when the web UI also sends it a `settings` request.
+async fn set_updates(
+    State(s): State<AppState>,
+    Json(u): Json<gemello_core::settings::Updates>,
+) -> Response {
+    query(s, move |idx| {
+        gemello_core::settings::set(idx, gemello_core::settings::UPDATES, &u)?;
         Ok(true)
     })
     .await
@@ -597,6 +621,7 @@ fn router(state: AppState) -> Router {
         .route("/api/damaged/{id}/accept", post(background::accept))
         .route("/api/have", post(background::have))
         .route("/api/options", get(options).put(set_options))
+        .route("/api/updates", get(updates).put(set_updates))
         .route("/api/ops", get(ops::list).post(ops::add))
         .route("/api/ops/decide", post(ops::decide))
         .route("/api/ops/{id}/cancel", post(ops::cancel))

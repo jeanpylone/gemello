@@ -26,6 +26,17 @@ const messages: Messages = {
 	'login.or_key': '或输入访问密钥：',
 	'common.never': '从未',
 	'common.loading': '加载中…',
+	'system.updates_off': 'Gemello 不检查更新。',
+	'system.updates_mode': '更新：',
+	'system.updates_every': '检查频率：',
+	'system.every.60': '每小时',
+	'system.every.360': '每 6 小时',
+	'system.every.1440': '每天',
+	'nodes.actions_on': '可以更改文件',
+	'nodes.actions_off': '只读',
+	'nodes.actions_on_hint': '以 --allow-actions 启动：计划和文件操作可以在此机器上运行。',
+	'nodes.actions_off_hint':
+		'计划和文件操作无法在此机器上运行。如需允许，请使用 --allow-actions 启动其代理（QNAP：在 gemello.conf 中设置 ALLOW_ACTIONS=yes）。',
 	'options.title': '运行方式',
 	'options.actions': '允许更改文件',
 	'options.actions_hint':

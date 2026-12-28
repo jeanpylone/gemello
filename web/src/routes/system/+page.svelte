@@ -1,5 +1,11 @@
 <script lang="ts">
-	import { api, type HubOptions, type SystemAction, type SystemStatus } from '#lib/api.ts';
+	import {
+		api,
+		type HubOptions,
+		type SystemAction,
+		type SystemStatus,
+		type UpdateSettings
+	} from '#lib/api.ts';
 	import { toast } from '#lib/cart.svelte.ts';
 	import { ago, bytes, duration, time } from '#lib/format.ts';
 	import { t, th, type Key } from '#lib/i18n.svelte.ts';
@@ -57,6 +63,27 @@
 	// How the hub works: settings, not start flags.
 	let options = $state<(HubOptions & { watching: boolean }) | null>(null);
 	api.options().then((o) => (options = o));
+	// Updates: a setting too (the daemon's flags until it is saved).
+	let updates = $state<UpdateSettings | null>(null);
+	api.updates().then((u) => (updates = u));
+	const FREQUENCIES = [60, 360, 1440];
+	async function setUpdates(change: Partial<UpdateSettings>) {
+		const next: UpdateSettings = {
+			policy: updates?.policy ?? sup?.policy ?? 'notify',
+			check_minutes: updates?.check_minutes ?? 60,
+			...change
+		};
+		try {
+			await api.setUpdates(next);
+			updates = next;
+			await api.systemRequest('settings');
+			toast(t('options.saved'));
+			setTimeout(refresh, 800);
+		} catch (e) {
+			toast((e as Error).message, true);
+		}
+	}
+
 	async function setOption(key: keyof HubOptions, value: boolean) {
 		if (!options) return;
 		const next = { actions: options.actions, watch: options.watch, [key]: value };
@@ -101,7 +128,10 @@
 				<b>{t('options.watch')}</b>
 				<small class="muted"
 					>{t('options.watch_hint')}{#if options.watch !== options.watching}
-						<b class="restart">{t('options.restart')}</b>{/if}</small
+						<b class="restart">{t('options.restart')}</b>
+						{#if sup}<button class="small-btn" onclick={() => act('restart')}
+								>{t('system.restart')}</button
+							>{/if}{/if}</small
 				>
 			</span>
 		</label>
@@ -183,7 +213,7 @@
 			<div>
 				<h2>{t('system.updates')}</h2>
 				{#if sup.policy === 'off'}
-					<p class="muted">{@html th('system.disabled', { flag: '--no-update' })}</p>
+					<p class="muted">{t('system.updates_off')}</p>
 				{:else if sup.available}
 					<p>{@html available(sup.available)}</p>
 					{#if sup.available.schema_change}
@@ -195,6 +225,33 @@
 						<span class="muted">{t('system.last_check', { ago: ago(sup.last_check) })}</span>
 					</p>
 				{/if}
+				<div class="policy">
+					<label>
+						{t('system.updates_mode')}
+						<select
+							value={updates?.policy ?? sup.policy}
+							onchange={(e) =>
+								setUpdates({ policy: e.currentTarget.value as UpdateSettings['policy'] })}
+						>
+							{#each ['notify', 'auto', 'off'] as p (p)}
+								<option value={p}>{label('system.policy', p)}</option>
+							{/each}
+						</select>
+					</label>
+					{#if (updates?.policy ?? sup.policy) !== 'off'}
+						<label>
+							{t('system.updates_every')}
+							<select
+								value={updates?.check_minutes ?? 60}
+								onchange={(e) => setUpdates({ check_minutes: Number(e.currentTarget.value) })}
+							>
+								{#each FREQUENCIES as m (m)}
+									<option value={m}>{t(`system.every.${m}` as Key)}</option>
+								{/each}
+							</select>
+						</label>
+					{/if}
+				</div>
 				<p class="muted small">
 					{@html th('system.mode', { mode: label('system.policy', sup.policy) })}
 					{#if sup.sources.length === 0}{@html th('system.no_source', { flag: '--source' })}{/if}
@@ -296,6 +353,23 @@
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
+	}
+	.policy {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 16px;
+		margin: 8px 0 4px;
+		font-size: 13px;
+	}
+	.policy label {
+		display: flex;
+		gap: 6px;
+		align-items: center;
+	}
+	.small-btn {
+		margin-inline-start: 6px;
+		padding: 1px 8px;
+		font-size: 12px;
 	}
 	.restart {
 		color: var(--dup-strong);

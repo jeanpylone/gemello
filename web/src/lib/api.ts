@@ -300,7 +300,7 @@ export type SystemStatus =
 			events: DaemonEvent[];
 	  };
 
-export type SystemAction = 'install' | 'check' | 'restart' | 'rollback';
+export type SystemAction = 'install' | 'check' | 'restart' | 'rollback' | 'settings';
 
 export type PlanAction = 'quarantine' | 'hardlink';
 
@@ -629,6 +629,8 @@ export type NodeView = {
 		/** Empty before 0.1.12: cannot be updated from the hub. */
 		target: string;
 		supervised: boolean;
+		/** Started with --allow-actions: the hub may change its files. */
+		actions: boolean;
 	} | null;
 	/** Last update sent: the version, or why not. */
 	update: { at: number; ok: boolean; message: string } | null;
@@ -908,6 +910,9 @@ export type HaveAnswer = {
 	deleted?: number;
 };
 
+/** Updates of a supervised hub (null: the daemon's flags apply). */
+export type UpdateSettings = { policy: 'notify' | 'auto' | 'off'; check_minutes: number };
+
 /** How the hub works (System page). */
 export type HubOptions = {
 	/** Files may be changed: plans executed, files renamed, moved, copied. */
@@ -1171,6 +1176,8 @@ export const api = {
 			'/api/find/count',
 			under === undefined ? { q } : { q, under }
 		),
+	updates: () => get<UpdateSettings | null>('/api/updates'),
+	setUpdates: (u: UpdateSettings) => send('PUT', '/api/updates', u),
 	options: () => get<HubOptions & { watching: boolean }>('/api/options'),
 	setOptions: (o: HubOptions) => send('PUT', '/api/options', o),
 	ops: () => get<OpsView>('/api/ops'),

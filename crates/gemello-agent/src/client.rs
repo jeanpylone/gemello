@@ -54,6 +54,8 @@ pub struct AgentInfo {
     pub target: String,
     /// Run by `gemello daemon`: updates sent by the hub can be installed.
     pub supervised: bool,
+    /// Started with `--allow-actions`: hubs may change its files.
+    pub actions: bool,
 }
 
 static AGENTS: std::sync::Mutex<Option<std::collections::HashMap<i64, AgentInfo>>> =
@@ -72,6 +74,7 @@ fn remember(node_id: i64, info: &v1::NodeInfo) {
                 arch: info.arch.clone(),
                 target: info.target.clone(),
                 supervised: info.supervised,
+                actions: info.actions_allowed,
             },
         );
 }

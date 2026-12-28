@@ -26,6 +26,18 @@ const messages: Messages = {
 	'login.or_key': 'Или введите ключ доступа:',
 	'common.never': 'никогда',
 	'common.loading': 'Загрузка…',
+	'system.updates_off': 'Gemello не ищет обновления.',
+	'system.updates_mode': 'Обновления:',
+	'system.updates_every': 'Проверять раз в',
+	'system.every.60': 'час',
+	'system.every.360': '6 часов',
+	'system.every.1440': 'сутки',
+	'nodes.actions_on': 'может изменять файлы',
+	'nodes.actions_off': 'только чтение',
+	'nodes.actions_on_hint':
+		'Запущен с --allow-actions: на этом компьютере могут выполняться планы и операции с файлами.',
+	'nodes.actions_off_hint':
+		'На этом компьютере не могут выполняться планы и операции с файлами. Чтобы разрешить их, запустите его агент с --allow-actions (QNAP: ALLOW_ACTIONS=yes в gemello.conf).',
 	'options.title': 'Работа Gemello',
 	'options.actions': 'Разрешить изменение файлов',
 	'options.actions_hint':

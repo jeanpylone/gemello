@@ -26,6 +26,18 @@ const messages: Messages = {
 	'login.or_key': 'Ya da erişim anahtarını girin:',
 	'common.never': 'hiçbir zaman',
 	'common.loading': 'Yükleniyor…',
+	'system.updates_off': 'Gemello güncelleme aramıyor.',
+	'system.updates_mode': 'Güncellemeler:',
+	'system.updates_every': 'Arama sıklığı: her',
+	'system.every.60': 'saat',
+	'system.every.360': '6 saat',
+	'system.every.1440': 'gün',
+	'nodes.actions_on': 'dosyaları değiştirebilir',
+	'nodes.actions_off': 'salt okunur',
+	'nodes.actions_on_hint':
+		'--allow-actions ile başlatıldı: planlar ve dosya işlemleri bu makinede çalışabilir.',
+	'nodes.actions_off_hint':
+		'Planlar ve dosya işlemleri bu makinede çalışamaz. İzin vermek için ajanını --allow-actions ile başlatın (QNAP: gemello.conf içinde ALLOW_ACTIONS=yes).',
 	'options.title': 'Gemello nasıl çalışır',
 	'options.actions': 'Dosyaların değiştirilmesine izin ver',
 	'options.actions_hint':

@@ -26,6 +26,18 @@ const messages: Messages = {
 	'login.or_key': 'या एक्सेस की दर्ज करें:',
 	'common.never': 'कभी नहीं',
 	'common.loading': 'लोड हो रहा है…',
+	'system.updates_off': 'Gemello अपडेट नहीं खोजता।',
+	'system.updates_mode': 'अपडेट:',
+	'system.updates_every': 'खोजें हर',
+	'system.every.60': 'घंटे',
+	'system.every.360': '6 घंटे',
+	'system.every.1440': 'दिन',
+	'nodes.actions_on': 'फ़ाइलें बदल सकता है',
+	'nodes.actions_off': 'केवल पढ़ना',
+	'nodes.actions_on_hint':
+		'--allow-actions के साथ शुरू किया गया: इस मशीन पर योजनाएँ और फ़ाइल कार्रवाइयाँ चल सकती हैं।',
+	'nodes.actions_off_hint':
+		'इस मशीन पर योजनाएँ और फ़ाइल कार्रवाइयाँ नहीं चल सकतीं। अनुमति देने के लिए इसका एजेंट --allow-actions के साथ शुरू करें (QNAP: gemello.conf में ALLOW_ACTIONS=yes)।',
 	'options.title': 'Gemello कैसे काम करता है',
 	'options.actions': 'फ़ाइलें बदलने की अनुमति दें',
 	'options.actions_hint':

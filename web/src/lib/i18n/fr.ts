@@ -26,6 +26,18 @@ const messages: Messages = {
 	'login.or_key': 'Ou saisissez la clé d’accès :',
 	'common.never': 'jamais',
 	'common.loading': 'Chargement…',
+	'nodes.actions_on': 'peut modifier les fichiers',
+	'nodes.actions_off': 'lecture seule',
+	'nodes.actions_on_hint':
+		'Lancé avec --allow-actions : les plans et les opérations sur les fichiers peuvent s’exécuter sur cette machine.',
+	'nodes.actions_off_hint':
+		'Les plans et les opérations sur les fichiers ne peuvent pas s’exécuter sur cette machine. Pour les autoriser, lancez son agent avec --allow-actions (QNAP : ALLOW_ACTIONS=yes dans gemello.conf).',
+	'system.updates_off': 'Gemello ne cherche pas de mises à jour.',
+	'system.updates_mode': 'Mises à jour :',
+	'system.updates_every': 'Chercher toutes les',
+	'system.every.60': 'heures',
+	'system.every.360': '6 heures',
+	'system.every.1440': '24 heures',
 	'options.title': 'Fonctionnement',
 	'options.actions': 'Autoriser la modification des fichiers',
 	'options.actions_hint':

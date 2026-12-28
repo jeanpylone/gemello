@@ -186,6 +186,8 @@ struct Daemon {
     next_health: Instant,
     next_check: Instant,
     next_disk: Instant,
+    /// Next look at the update settings in the index.
+    next_settings: Instant,
     next_integrity: Instant,
     next_status: Instant,
     integrity_job: Option<JoinHandle<Integrity>>,
@@ -290,6 +292,7 @@ impl Daemon {
             next_start: t,
             next_health: t,
             next_disk: t,
+            next_settings: t,
             next_status: t,
             integrity_job: None,
             candidates: Vec::new(),
@@ -363,6 +366,10 @@ impl Daemon {
             }
         }
 
+        if t >= self.next_settings {
+            self.settings();
+            self.next_settings = t + Duration::from_secs(30);
+        }
         if self.opts.policy != Policy::Off && t >= self.next_check {
             self.check_updates();
             self.next_check = t + self.opts.check_interval;
@@ -493,6 +500,44 @@ impl Daemon {
         Ok(())
     }
 
+    /// Applies the update settings saved from the web UI (System page);
+    /// without them the daemon's flags stay in force.
+    fn settings(&mut self) {
+        use gemello_core::settings::UpdatePolicy;
+        let Some(u) = gemello_core::settings::read_updates(&self.opts.index) else {
+            return;
+        };
+        let policy = match u.policy {
+            UpdatePolicy::Notify => Policy::Notify,
+            UpdatePolicy::Auto => Policy::Auto,
+            UpdatePolicy::Off => Policy::Off,
+        };
+        let interval = Duration::from_secs(u64::from(u.check_minutes.max(1)) * 60);
+        if policy == self.opts.policy && interval == self.opts.check_interval {
+            return;
+        }
+        let was_off = self.opts.policy == Policy::Off;
+        self.opts.policy = policy;
+        self.opts.check_interval = interval;
+        self.status.policy = policy;
+        let now = Instant::now();
+        if was_off && policy != Policy::Off {
+            self.next_check = now;
+        } else if self.next_check > now + interval {
+            self.next_check = now + interval;
+        }
+        if policy == Policy::Off {
+            self.status.available = None;
+        }
+        self.event(
+            "info",
+            format!(
+                "updates: {policy:?}, every {} min (settings)",
+                u.check_minutes.max(1)
+            ),
+        );
+    }
+
     fn handle_requests(&mut self) -> Result<()> {
         let Ok(rd) = fs::read_dir(self.dir.join("requests")) else {
             return Ok(());
@@ -511,6 +556,7 @@ impl Daemon {
             let Some(req) = req else { continue };
             match req.action.as_str() {
                 "check" => self.next_check = Instant::now(),
+                "settings" => self.next_settings = Instant::now(),
                 "install" => {
                     if self.candidates.is_empty() {
                         self.check_updates();

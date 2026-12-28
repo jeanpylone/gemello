@@ -26,6 +26,18 @@ const messages: Messages = {
 	'login.or_key': 'Oppure inserisci la chiave di accesso:',
 	'common.never': 'mai',
 	'common.loading': 'Caricamento…',
+	'system.updates_off': 'Gemello non cerca aggiornamenti.',
+	'system.updates_mode': 'Aggiornamenti:',
+	'system.updates_every': 'Cerca ogni',
+	'system.every.60': 'ora',
+	'system.every.360': '6 ore',
+	'system.every.1440': 'giorno',
+	'nodes.actions_on': 'può modificare i file',
+	'nodes.actions_off': 'sola lettura',
+	'nodes.actions_on_hint':
+		'Avviato con --allow-actions: piani e operazioni sui file possono essere eseguiti su questo computer.',
+	'nodes.actions_off_hint':
+		'Piani e operazioni sui file non possono essere eseguiti su questo computer. Per consentirli, avvia il suo agente con --allow-actions (QNAP: ALLOW_ACTIONS=yes in gemello.conf).',
 	'options.title': 'Funzionamento',
 	'options.actions': 'Consenti la modifica dei file',
 	'options.actions_hint':

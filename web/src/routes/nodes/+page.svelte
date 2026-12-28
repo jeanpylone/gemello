@@ -205,6 +205,11 @@
 				{#if n.agent && view}
 					<div class="version hint">
 						<span>{t('nodes.agent_version', { v: n.agent.version })}</span>
+						<span
+							class={['badge', { on: n.agent.actions }]}
+							title={n.agent.actions ? t('nodes.actions_on_hint') : t('nodes.actions_off_hint')}
+							>{n.agent.actions ? t('nodes.actions_on') : t('nodes.actions_off')}</span
+						>
 						{#if older(n.agent.version, view.hub_version) && n.agent.target && n.agent.supervised}
 							<button disabled={!!n.activity} onclick={() => act(n.id, 'update')}
 								>{t('nodes.update')}</button
@@ -231,6 +236,16 @@
 {/if}
 
 <style>
+	.badge {
+		padding: 1px 8px;
+		border-radius: 10px;
+		background: var(--surface-2);
+		font-size: 11px;
+	}
+	.badge.on {
+		background: var(--accent-soft);
+		color: var(--accent);
+	}
 	.found {
 		margin-bottom: 16px;
 		border-color: var(--accent);

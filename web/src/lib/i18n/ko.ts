@@ -26,6 +26,18 @@ const messages: Messages = {
 	'login.or_key': '또는 액세스 키를 입력하세요:',
 	'common.never': '없음',
 	'common.loading': '불러오는 중…',
+	'system.updates_off': 'Gemello는 업데이트를 확인하지 않습니다.',
+	'system.updates_mode': '업데이트:',
+	'system.updates_every': '확인 주기:',
+	'system.every.60': '1시간마다',
+	'system.every.360': '6시간마다',
+	'system.every.1440': '하루마다',
+	'nodes.actions_on': '파일 변경 가능',
+	'nodes.actions_off': '읽기 전용',
+	'nodes.actions_on_hint':
+		'--allow-actions로 시작됨: 이 컴퓨터에서 계획과 파일 작업을 실행할 수 있습니다.',
+	'nodes.actions_off_hint':
+		'이 컴퓨터에서는 계획과 파일 작업을 실행할 수 없습니다. 허용하려면 에이전트를 --allow-actions로 시작하세요(QNAP: gemello.conf에 ALLOW_ACTIONS=yes).',
 	'options.title': '작동 방식',
 	'options.actions': '파일 변경 허용',
 	'options.actions_hint':

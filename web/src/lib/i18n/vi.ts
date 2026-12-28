@@ -26,6 +26,18 @@ const messages: Messages = {
 	'login.or_key': 'Hoặc nhập khóa truy cập:',
 	'common.never': 'chưa bao giờ',
 	'common.loading': 'Đang tải…',
+	'system.updates_off': 'Gemello không tìm bản cập nhật.',
+	'system.updates_mode': 'Cập nhật:',
+	'system.updates_every': 'Kiểm tra mỗi',
+	'system.every.60': 'giờ',
+	'system.every.360': '6 giờ',
+	'system.every.1440': 'ngày',
+	'nodes.actions_on': 'có thể thay đổi tệp',
+	'nodes.actions_off': 'chỉ đọc',
+	'nodes.actions_on_hint':
+		'Đã khởi động với --allow-actions: kế hoạch và thao tác tệp có thể chạy trên máy này.',
+	'nodes.actions_off_hint':
+		'Kế hoạch và thao tác tệp không thể chạy trên máy này. Để cho phép, hãy khởi động agent của máy với --allow-actions (QNAP: ALLOW_ACTIONS=yes trong gemello.conf).',
 	'options.title': 'Cách Gemello hoạt động',
 	'options.actions': 'Cho phép thay đổi tệp',
 	'options.actions_hint':

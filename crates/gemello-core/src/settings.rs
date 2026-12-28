@@ -37,6 +37,57 @@ impl Default for HubOptions {
     }
 }
 
+/// Updates of a supervised hub (`gemello daemon`), key [`UPDATES`]. When
+/// absent, the daemon's flags apply.
+pub const UPDATES: &str = "updates";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum UpdatePolicy {
+    /// Announce updates, install on request.
+    #[default]
+    Notify,
+    /// Install as soon as found.
+    Auto,
+    /// Never look for updates.
+    Off,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Updates {
+    pub policy: UpdatePolicy,
+    /// How often to look for updates.
+    pub check_minutes: u32,
+}
+
+impl Default for Updates {
+    fn default() -> Self {
+        Self {
+            policy: UpdatePolicy::Notify,
+            check_minutes: 60,
+        }
+    }
+}
+
+/// The update settings, read without opening the index (no migration):
+/// for the daemon, which may be another version than the hub.
+pub fn read_updates(index_path: &std::path::Path) -> Option<Updates> {
+    let conn = rusqlite::Connection::open_with_flags(
+        index_path,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .ok()?;
+    let v: String = conn
+        .query_row(
+            "SELECT value FROM settings WHERE scope = ?1 AND key = ?2",
+            params![GLOBAL, UPDATES],
+            |r| r.get(0),
+        )
+        .ok()?;
+    serde_json::from_str(&v).ok()
+}
+
 /// The hub's options, and whether they were ever saved.
 pub fn hub_options(index: &Index) -> Result<(HubOptions, bool), IndexError> {
     Ok(match get::<HubOptions>(index, HUB)? {

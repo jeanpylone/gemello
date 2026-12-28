@@ -26,6 +26,18 @@ const messages: Messages = {
 	'login.or_key': 'Atau masukkan kunci akses:',
 	'common.never': 'belum pernah',
 	'common.loading': 'Memuat…',
+	'system.updates_off': 'Gemello tidak mencari pembaruan.',
+	'system.updates_mode': 'Pembaruan:',
+	'system.updates_every': 'Periksa setiap',
+	'system.every.60': 'jam',
+	'system.every.360': '6 jam',
+	'system.every.1440': 'hari',
+	'nodes.actions_on': 'dapat mengubah file',
+	'nodes.actions_off': 'hanya baca',
+	'nodes.actions_on_hint':
+		'Dijalankan dengan --allow-actions: rencana dan operasi file dapat berjalan di mesin ini.',
+	'nodes.actions_off_hint':
+		'Rencana dan operasi file tidak dapat berjalan di mesin ini. Untuk mengizinkannya, jalankan agennya dengan --allow-actions (QNAP: ALLOW_ACTIONS=yes di gemello.conf).',
 	'options.title': 'Cara kerja Gemello',
 	'options.actions': 'Izinkan mengubah file',
 	'options.actions_hint':

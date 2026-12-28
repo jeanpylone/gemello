@@ -24,7 +24,8 @@ QTS_SSO=yes
 
 # Watch the shares for changes and index them as they happen (yes/no).
 # Shares with too many folders for the system's watch limit are rescanned
-# every RESCAN_HOURS instead.
+# every RESCAN_HOURS instead. Hub: only read the first time; afterwards
+# use Settings > System in the web UI.
 WATCH=yes
 
 # Agent: rescan every N hours (a safety net when watching).
@@ -35,7 +36,10 @@ RESCAN_HOURS=6
 #   UPDATE_SOURCE="https://github.com/jeanpylone/gemello/releases/latest/download/"
 UPDATE_SOURCE=""
 # notify (default: shown in the hub's System page) | auto | off
+# Hub: once changed in the web UI (Settings > System), the web UI wins.
 UPDATE_POLICY=notify
 
-# Allow quarantine / hard links on this NAS (off: Gemello only reads).
+# Allow quarantine, hard links, renaming, moving and copying on this NAS
+# (no: Gemello only reads). Hub: only read the first time; afterwards use
+# Settings > System in the web UI.
 ALLOW_ACTIONS=no

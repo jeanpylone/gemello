@@ -26,6 +26,18 @@ const messages: Messages = {
 	'login.or_key': 'Oder den Zugangsschlüssel eingeben:',
 	'common.never': 'nie',
 	'common.loading': 'Wird geladen…',
+	'system.updates_off': 'Gemello sucht nicht nach Updates.',
+	'system.updates_mode': 'Updates:',
+	'system.updates_every': 'Suchen:',
+	'system.every.60': 'stündlich',
+	'system.every.360': 'alle 6 Stunden',
+	'system.every.1440': 'täglich',
+	'nodes.actions_on': 'kann Dateien ändern',
+	'nodes.actions_off': 'schreibgeschützt',
+	'nodes.actions_on_hint':
+		'Mit --allow-actions gestartet: Pläne und Dateivorgänge können auf diesem Rechner laufen.',
+	'nodes.actions_off_hint':
+		'Pläne und Dateivorgänge können auf diesem Rechner nicht laufen. Um sie zu erlauben, starten Sie seinen Agenten mit --allow-actions (QNAP: ALLOW_ACTIONS=yes in gemello.conf).',
 	'options.title': 'Funktionsweise',
 	'options.actions': 'Änderungen an Dateien erlauben',
 	'options.actions_hint':

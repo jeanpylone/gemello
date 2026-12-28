@@ -26,6 +26,18 @@ const messages: Messages = {
 	'login.or_key': 'أو أدخل مفتاح الوصول:',
 	'common.never': 'أبدًا',
 	'common.loading': 'جارٍ التحميل…',
+	'system.updates_off': 'لا يبحث Gemello عن تحديثات.',
+	'system.updates_mode': 'التحديثات:',
+	'system.updates_every': 'البحث كل',
+	'system.every.60': 'ساعة',
+	'system.every.360': '6 ساعات',
+	'system.every.1440': 'يوم',
+	'nodes.actions_on': 'يمكنه تعديل الملفات',
+	'nodes.actions_off': 'قراءة فقط',
+	'nodes.actions_on_hint':
+		'شُغّل مع --allow-actions: يمكن تنفيذ الخطط وعمليات الملفات على هذا الجهاز.',
+	'nodes.actions_off_hint':
+		'لا يمكن تنفيذ الخطط وعمليات الملفات على هذا الجهاز. للسماح بها، شغّل وكيله مع --allow-actions (QNAP: ALLOW_ACTIONS=yes في gemello.conf).',
 	'options.title': 'طريقة العمل',
 	'options.actions': 'السماح بتعديل الملفات',
 	'options.actions_hint':
