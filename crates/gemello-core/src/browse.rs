@@ -367,6 +367,94 @@ pub struct Details {
     pub files: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dup_bytes: Option<u64>,
+    /// What happened to it and to its contents, latest first (files).
+    pub history: Vec<Event>,
+}
+
+/// Something that happened to a file or its contents.
+#[derive(Debug, Clone, Serialize)]
+pub struct Event {
+    /// `checked`: read whole and found intact; `damaged`: its contents
+    /// changed although its size and date did not; `replaced`: earlier
+    /// contents of this file; `was_at`: these contents used to be there too;
+    /// `deleted`: deleted on purpose through Gemello.
+    pub kind: &'static str,
+    pub at: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<u64>,
+}
+
+/// Every copy of contents `full_h` but entry `except`, reachable ones first.
+pub fn copies_of(index: &Index, full_h: &[u8], except: i64) -> Result<Vec<Copy>, IndexError> {
+    let names = volume_names(index)?;
+    let locator = VolumeLocator::new(index)?;
+    let mut resolver = PathResolver::new(index);
+    let rows: Vec<(i64, i64, i64, Vec<u8>, i64)> = index
+        .conn
+        .prepare_cached(
+            "SELECT id, volume_id, parent_id, name, mtime FROM entries
+             WHERE full_h = ?1 AND kind = 0 AND id <> ?2 LIMIT 200",
+        )?
+        .query_map(params![full_h, except], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+        })?
+        .collect::<Result<_, _>>()?;
+    let mut out = Vec::new();
+    for (oid, ovol, opar, oname, omtime) in rows {
+        let l = locator.locate(ovol, &resolver.child(opar, &oname)?);
+        out.push(Copy {
+            entry_id: oid,
+            path: l.path,
+            volume: names.get(&ovol).cloned().unwrap_or_default(),
+            online: l.online,
+            remote: l.remote,
+            mtime: omtime,
+        });
+    }
+    out.sort_by_key(|c| (!c.online, c.remote));
+    Ok(out)
+}
+
+/// Where contents `full_h` used to be (a file removed, or replaced), with
+/// the date it left; the folder is shown if it still exists.
+pub(crate) fn past_places(
+    index: &Index,
+    full_h: &[u8],
+    limit: usize,
+) -> Result<Vec<(String, i64)>, IndexError> {
+    let names = volume_names(index)?;
+    let locator = VolumeLocator::new(index)?;
+    let mut resolver = PathResolver::new(index);
+    let rows: Vec<(i64, i64, Vec<u8>, i64)> = index
+        .conn
+        .prepare_cached(
+            "SELECT volume_id, parent_id, name, until FROM gone WHERE full_h = ?1
+             ORDER BY until DESC LIMIT ?2",
+        )?
+        .query_map(params![full_h, limit as i64], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })?
+        .collect::<Result<_, _>>()?;
+    let mut out = Vec::new();
+    for (vol, parent, name, until) in rows {
+        let still: bool = index
+            .conn
+            .prepare_cached("SELECT 1 FROM entries WHERE id = ?1 AND kind = 1 AND volume_id = ?2")?
+            .exists(params![parent, vol])?;
+        let path = if still {
+            locator.locate(vol, &resolver.child(parent, &name)?).path
+        } else {
+            format!(
+                "{} · {}",
+                names.get(&vol).cloned().unwrap_or_default(),
+                display(&name)
+            )
+        };
+        out.push((path, until));
+    }
+    Ok(out)
 }
 
 /// One entry, with every other copy of its content.
@@ -444,6 +532,7 @@ pub fn details(index: &Index, id: i64) -> Result<Option<Details>, IndexError> {
         changed_seen,
         files: None,
         dup_bytes: None,
+        history: Vec::new(),
     };
     if dir {
         if let Some((bytes, files, dup)) = conn
@@ -474,27 +563,73 @@ pub fn details(index: &Index, id: i64) -> Result<Option<Details>, IndexError> {
         .of(vol, size, partial.as_deref(), full.as_deref())?
         .0;
     if let Some(h) = &full {
-        let rows: Vec<(i64, i64, i64, Vec<u8>, i64)> = conn
-            .prepare(
-                "SELECT id, volume_id, parent_id, name, mtime FROM entries
-                 WHERE full_h = ?1 AND kind = 0 AND id <> ?2 LIMIT 200",
-            )?
-            .query_map(params![h, id], |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
-            })?
-            .collect::<Result<_, _>>()?;
-        for (oid, ovol, opar, oname, omtime) in rows {
-            let l = locator.locate(ovol, &resolver.child(opar, &oname)?);
-            d.others.push(Copy {
-                entry_id: oid,
-                path: l.path,
-                volume: names.get(&ovol).cloned().unwrap_or_default(),
-                online: l.online,
-                remote: l.remote,
-                mtime: omtime,
+        d.others = copies_of(index, h, id)?;
+        for (path, at) in past_places(index, h, 20)? {
+            if path == d.path {
+                continue;
+            }
+            d.history.push(Event {
+                kind: "was_at",
+                at,
+                path: Some(path),
+                size: None,
             });
         }
-        d.others.sort_by_key(|c| (!c.online, c.remote));
+        if let Some(at) = conn
+            .query_row("SELECT added FROM deleted WHERE full_h = ?1", [h], |r| {
+                r.get::<_, i64>(0)
+            })
+            .optional()?
+        {
+            d.history.push(Event {
+                kind: "deleted",
+                at,
+                path: None,
+                size: None,
+            });
+        }
     }
+    // Earlier contents of this very file.
+    if let Some(p) = parent {
+        let mut q = conn.prepare_cached(
+            "SELECT size, until FROM gone WHERE volume_id = ?1 AND parent_id = ?2 AND name = ?3
+               AND full_h IS NOT ?4
+             ORDER BY until DESC LIMIT 20",
+        )?;
+        let rows = q.query_map(params![vol, p, name, full], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?))
+        })?;
+        for row in rows {
+            let (sz, at) = row?;
+            d.history.push(Event {
+                kind: "replaced",
+                at,
+                path: None,
+                size: Some(sz.max(0) as u64),
+            });
+        }
+    }
+    let (checked, damaged): (Option<i64>, Option<i64>) = conn.query_row(
+        "SELECT e.checked, (SELECT i.seen FROM integrity i WHERE i.entry_id = e.id AND i.expected = e.full_h)
+         FROM entries e WHERE e.id = ?1",
+        [id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    if let Some(at) = damaged {
+        d.history.push(Event {
+            kind: "damaged",
+            at,
+            path: None,
+            size: None,
+        });
+    } else if let (Some(at), Some(_)) = (checked, &full) {
+        d.history.push(Event {
+            kind: "checked",
+            at,
+            path: None,
+            size: None,
+        });
+    }
+    d.history.sort_by_key(|e| std::cmp::Reverse(e.at));
     Ok(Some(d))
 }

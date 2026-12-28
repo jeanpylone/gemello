@@ -139,6 +139,7 @@ fn key_of(k: &str) -> Option<&'static str> {
         "sur" | "on" | "disque" | "disk" | "machine" => "on",
         "etiquette" | "tag" | "label" => "tag",
         "est" | "is" => "is",
+        "sauvegarde" | "sauvegardes" | "backup" | "backed" => "backup",
         _ => return None,
     })
 }
@@ -441,6 +442,36 @@ fn build(
                         }
                         "fichier" | "file" => {
                             sql.cond.push("e.kind = 0".into());
+                            true
+                        }
+                        "abime" | "endommage" | "damaged" | "corrupt" | "corrompu" => {
+                            sql.cond.push(
+                                "EXISTS (SELECT 1 FROM integrity i WHERE i.entry_id = e.id AND i.expected = e.full_h)"
+                                    .into(),
+                            );
+                            true
+                        }
+                        _ => false,
+                    },
+                    // A copy on another disk (not just another folder).
+                    "backup" => match fold(v).as_str() {
+                        "oui" | "yes" | "o" | "y" | "1" | "vrai" | "true" => {
+                            sql.cond.push(
+                                "(e.kind = 0 AND e.full_h IS NOT NULL AND EXISTS (SELECT 1 FROM entries o
+                                   WHERE o.full_h = e.full_h AND o.kind = 0 AND o.volume_id <> e.volume_id))"
+                                    .into(),
+                            );
+                            true
+                        }
+                        // Sure only: a file of that size elsewhere, not
+                        // fingerprinted yet, may be a copy.
+                        "non" | "no" | "n" | "0" | "faux" | "false" => {
+                            sql.cond.push(
+                                "(e.kind = 0 AND e.size > 0 AND NOT EXISTS (SELECT 1 FROM entries o
+                                   WHERE o.kind = 0 AND o.size = e.size AND o.volume_id <> e.volume_id
+                                     AND (e.full_h IS NULL OR o.full_h IS NULL OR o.full_h = e.full_h)))"
+                                    .into(),
+                            );
                             true
                         }
                         _ => false,

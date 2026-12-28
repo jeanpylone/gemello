@@ -858,6 +858,54 @@ export type EntryDetails = {
 	changed_seen?: number;
 	files?: number;
 	dup_bytes?: number;
+	/** What happened to it and its contents, latest first (files). */
+	history: HistoryEvent[];
+};
+export type HistoryEvent = {
+	kind: 'checked' | 'damaged' | 'replaced' | 'was_at' | 'deleted';
+	/** Seconds. */
+	at: number;
+	path?: string;
+	size?: number;
+};
+
+/** Fingerprints of every file, checked again from time to time. */
+export type BackgroundConfig = { enabled: boolean; verify_days: number; mib_per_s: number };
+export type BackgroundView = {
+	config: BackgroundConfig;
+	files: number;
+	hashed: number;
+	checked: number;
+	damaged: number;
+	live: {
+		running: boolean;
+		paused: boolean;
+		current?: string | null;
+		hashed: number;
+		verified: number;
+		damaged: number;
+		bytes: number;
+	};
+};
+export type DamagedFile = {
+	entry_id: number;
+	name: string;
+	path: string;
+	volume: string;
+	size: number;
+	mtime: number;
+	/** Seconds. */
+	seen: number;
+	/** Intact copies elsewhere. */
+	copies: EntryCopy[];
+};
+export type HaveStatus = 'new' | 'need_hash' | 'have' | 'deleted' | 'had' | 'unsure' | 'empty';
+export type HaveAnswer = {
+	status: HaveStatus;
+	copies?: EntryCopy[];
+	/** [where, until (seconds)]. */
+	past?: [string, number][];
+	deleted?: number;
 };
 
 /** A tag: built in (`protected`, `keep`) or the user's own. */
@@ -1059,6 +1107,12 @@ export const api = {
 		}),
 	findCount: (q: string) => get<{ items: number; bytes: number }>('/api/find/count', { q }),
 	searches: () => get<SavedSearch[]>('/api/searches'),
+	background: () => get<BackgroundView>('/api/background'),
+	setBackground: (c: BackgroundConfig) => send('PUT', '/api/background', c),
+	damaged: () => get<DamagedFile[]>('/api/damaged'),
+	acceptDamage: (id: number) => post(`/api/damaged/${id}/accept`, {}),
+	have: async (asks: { size: number; hash?: string }[]) =>
+		(await send('POST', '/api/have', asks)).json() as Promise<HaveAnswer[]>,
 	setSearches: (list: SavedSearch[]) => send('PUT', '/api/searches', list),
 	overview: () => get<Overview>('/api/overview'),
 	dirs: (node: number, order: DirOrder) => get<DirChildren | null>('/api/dirs', { node, order }),

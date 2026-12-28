@@ -34,5 +34,11 @@ export default {
 	'cleanup.back': 'Back after deletion',
 	'cleanup.back_text': 'Contents deleted through Gemello that came back (a sync, a restore).',
 	'cleanup.back_go': 'See them',
-	'cleanup.back_value': { one: '{n} file · {size}', other: '{n} files · {size}' }
+	'cleanup.back_value': { one: '{n} file · {size}', other: '{n} files · {size}' },
+	'cleanup.damaged': 'Damaged files',
+	'cleanup.damaged_text':
+		'Every file gets a fingerprint and is read again from time to time: a file whose contents changed by themselves is damaged.',
+	'cleanup.damaged_go': 'See them',
+	'cleanup.damaged_value': { one: '{n} damaged file', other: '{n} damaged files' },
+	'cleanup.damaged_progress': '{pc} of the files fingerprinted'
 };

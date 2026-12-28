@@ -91,7 +91,7 @@
 		.then((l) => (saved = l))
 		.catch(() => (saved = []));
 	const SUGGESTED: { name: Key; query: string }[] = [
-		{ name: 'files.suggest.unbacked', query: 'type:image,video copies:1' },
+		{ name: 'files.suggest.unbacked', query: 'type:image,video backup:no' },
 		{ name: 'files.suggest.big_videos', query: 'type:video size>1G' },
 		{ name: 'files.suggest.big_dups', query: 'dup:yes size>100M' },
 		{ name: 'files.suggest.old', query: 'modified<2020 size>100M' }
@@ -241,7 +241,9 @@
 		'tag:family',
 		'is:folder',
 		'-tmp',
-		'"two words"'
+		'"two words"',
+		'backup:no',
+		'is:damaged'
 	];
 </script>
 
@@ -329,6 +331,8 @@
 		<section>
 			<h2>{t('files.tools')}</h2>
 			<a href="/cleanup" class="place"><span class="label">{t('files.tool_cleanup')}</span></a>
+			<a href="/have" class="place"><span class="label">{t('have.title')}</span></a>
+			<a href="/integrity" class="place"><span class="label">{t('integrity.title')}</span></a>
 			<a href="/tree" class="place"><span class="label">{t('files.tool_sizes')}</span></a>
 			<a href="/empty" class="place"><span class="label">{t('nav.empty')}</span></a>
 			<a href="/deleted" class="place"><span class="label">{t('nav.deleted')}</span></a>

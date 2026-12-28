@@ -213,3 +213,38 @@ CREATE TABLE deleted (
   added   INTEGER NOT NULL
 ) WITHOUT ROWID;
 CREATE INDEX deleted_size ON deleted(size);
+-- v15: every file fingerprinted in the background and checked again from time to time
+-- When the file was last read whole (fingerprinted or verified), unix seconds.
+ALTER TABLE entries ADD COLUMN checked INTEGER;
+CREATE INDEX entries_unhashed ON entries(volume_id, checked) WHERE kind = 0 AND full_h IS NULL;
+CREATE INDEX entries_checked ON entries(volume_id, checked) WHERE kind = 0 AND full_h IS NOT NULL;
+-- Files whose contents changed although their size and date did not (damage).
+CREATE TABLE integrity (
+  entry_id INTEGER PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE,
+  expected BLOB NOT NULL,
+  found    BLOB NOT NULL,
+  seen     INTEGER NOT NULL
+);
+-- Where contents used to be: a file removed, or its contents replaced.
+CREATE TABLE gone (
+  full_h    BLOB NOT NULL,
+  volume_id INTEGER NOT NULL,
+  parent_id INTEGER NOT NULL,
+  name      BLOB NOT NULL,
+  size      INTEGER NOT NULL,
+  mtime     INTEGER NOT NULL,
+  until     INTEGER NOT NULL,
+  PRIMARY KEY (full_h, volume_id, parent_id, name)
+) WITHOUT ROWID;
+CREATE INDEX gone_size ON gone(size);
+CREATE TRIGGER gone_del AFTER DELETE ON entries
+WHEN OLD.kind = 0 AND OLD.full_h IS NOT NULL AND OLD.parent_id IS NOT NULL BEGIN
+  INSERT OR REPLACE INTO gone VALUES (OLD.full_h, OLD.volume_id, OLD.parent_id, OLD.name,
+    OLD.size, OLD.mtime, CAST(strftime('%s', 'now') AS INTEGER));
+END;
+CREATE TRIGGER gone_upd AFTER UPDATE OF full_h ON entries
+WHEN OLD.kind = 0 AND OLD.full_h IS NOT NULL AND OLD.parent_id IS NOT NULL
+  AND (NEW.full_h IS NULL OR NEW.full_h != OLD.full_h) BEGIN
+  INSERT OR REPLACE INTO gone VALUES (OLD.full_h, OLD.volume_id, OLD.parent_id, OLD.name,
+    OLD.size, OLD.mtime, CAST(strftime('%s', 'now') AS INTEGER));
+END;

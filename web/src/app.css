@@ -15,6 +15,9 @@
 	--unique: #6d28d9;
 	--unique-soft: #f1eafe;
 	--ok: #1f9d6b;
+	/* Damaged files. */
+	--bad: #b42318;
+	--bad-soft: #fde8e8;
 	--tile: #dfe5ee;
 	--radius: 10px;
 	--shadow: 0 1px 2px rgb(16 24 40 / 6%);
@@ -38,6 +41,8 @@
 		--unique: #b79cf5;
 		--unique-soft: #2a2140;
 		--ok: #3cc08a;
+		--bad: #f8a5a5;
+		--bad-soft: #3b1717;
 		--tile: #2a313b;
 		--shadow: none;
 		color-scheme: dark;

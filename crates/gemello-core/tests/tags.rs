@@ -514,3 +514,137 @@ fn searching_with_criteria() {
     query::set_saved(&idx, &s).unwrap();
     assert_eq!(query::saved(&idx).unwrap(), s);
 }
+
+#[test]
+fn every_file_fingerprinted_checked_and_remembered() {
+    use gemello_core::{background, browse, have};
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    fs::create_dir_all(root.join("photos")).unwrap();
+    fs::write(root.join("photos/alone.jpg"), data(3, 300_000)).unwrap();
+    fs::write(root.join("photos/small.txt"), data(5, 1000)).unwrap();
+    fs::write(root.join("photos/gone.bin"), data(9, 5000)).unwrap();
+    let db = tmp.path().join("i.db");
+    let mut idx = index_of(&root, &db);
+    // Unique sizes: the analysis does not fingerprint them.
+    let alone = id_of(&idx, "photos/alone.jpg", false);
+    assert!(
+        browse::details(&idx, alone)
+            .unwrap()
+            .unwrap()
+            .hash
+            .is_none()
+    );
+    let live = background::run_once(&idx, None).unwrap();
+    assert_eq!(live.hashed, 3);
+    let d = browse::details(&idx, alone).unwrap().unwrap();
+    let hash = d.hash.clone().unwrap();
+    assert_eq!(
+        hash,
+        gemello_core::util::hex(&blake3::hash(&data(3, 300_000)).as_bytes()[..])
+    );
+    assert_eq!(d.history[0].kind, "checked");
+    let p = background::progress(&idx).unwrap();
+    assert_eq!((p.files, p.hashed, p.checked, p.damaged), (3, 3, 3, 0));
+    // Nothing due again before the period.
+    let soon = gemello_core::util::now_secs() - 86_400;
+    assert_eq!(background::run_once(&idx, Some(soon)).unwrap().verified, 0);
+
+    // Damage: same size and date, other contents.
+    let path = root.join("photos/alone.jpg");
+    let mtime = fs::metadata(&path).unwrap().modified().unwrap();
+    let mut bad = data(3, 300_000);
+    bad[150_000] ^= 0xff;
+    fs::write(&path, &bad).unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(mtime)
+        .unwrap();
+    let live = background::run_once(&idx, Some(i64::MAX)).unwrap();
+    assert_eq!((live.verified, live.damaged), (2, 1));
+    let list = background::damaged(&idx).unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].entry_id, alone);
+    assert_eq!(
+        browse::details(&idx, alone).unwrap().unwrap().history[0].kind,
+        "damaged"
+    );
+    let found = |q: &str| {
+        let mut n: Vec<String> =
+            gemello_core::query::find(&idx, q, None, gemello_core::query::Order::Name, 50)
+                .unwrap()
+                .hits
+                .into_iter()
+                .map(|h| h.name)
+                .collect();
+        n.sort();
+        n
+    };
+    assert_eq!(found("est:abîmé"), vec!["alone.jpg"]);
+    assert_eq!(
+        found("sauvegarde:non"),
+        vec!["alone.jpg", "gone.bin", "small.txt"]
+    );
+    assert!(found("backup:yes").is_empty());
+    // Edited on purpose: the new contents are accepted.
+    assert!(background::accept(&idx, alone).unwrap());
+    assert!(background::damaged(&idx).unwrap().is_empty());
+
+    // A file removed is remembered; asked about, it was had.
+    let gone_hash = blake3::hash(&data(9, 5000)).to_hex().to_string();
+    fs::remove_file(root.join("photos/gone.bin")).unwrap();
+    scan::scan(
+        &mut idx,
+        &root,
+        &ScanOptions::default(),
+        &ScanProgress::default(),
+    )
+    .unwrap();
+    let ask = |size: u64, hash: Option<&str>| {
+        have::check(
+            &idx,
+            &[have::Ask {
+                size,
+                hash: hash.map(String::from),
+            }],
+        )
+        .unwrap()
+        .remove(0)
+    };
+    let a = ask(5000, Some(&gone_hash));
+    assert_eq!(a.status, have::Status::Had);
+    assert!(
+        slashes(&a.past[0].0).ends_with("root/photos/gone.bin"),
+        "{:?}",
+        a.past
+    );
+    assert_eq!(ask(5000, None).status, have::Status::NeedHash);
+    assert_eq!(ask(4999, None).status, have::Status::New);
+    let small = blake3::hash(&data(5, 1000)).to_hex().to_string();
+    let a = ask(1000, Some(&small));
+    assert_eq!(a.status, have::Status::Have);
+    assert_eq!(a.copies.len(), 1);
+    let other = blake3::hash(&data(77, 1000)).to_hex().to_string();
+    assert_eq!(ask(1000, Some(&other)).status, have::Status::New);
+    assert_eq!(ask(0, None).status, have::Status::Empty);
+
+    // A file whose contents change: its earlier contents are in its history.
+    fs::write(root.join("photos/small.txt"), data(6, 1200)).unwrap();
+    scan::scan(
+        &mut idx,
+        &root,
+        &ScanOptions::default(),
+        &ScanProgress::default(),
+    )
+    .unwrap();
+    background::run_once(&idx, None).unwrap();
+    let id = id_of(&idx, "photos/small.txt", false);
+    let h = browse::details(&idx, id).unwrap().unwrap().history;
+    assert!(
+        h.iter()
+            .any(|e| e.kind == "replaced" && e.size == Some(1000)),
+        "{h:?}"
+    );
+}

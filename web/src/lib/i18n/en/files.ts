@@ -104,5 +104,15 @@ export default {
 	'files.found': { one: '{n} result', other: '{n} results' },
 	'files.found_more': 'The first {n} results: add criteria to narrow down.',
 	'files.found_none': 'Nothing found.',
-	'files.open_folder': 'Open its folder'
+	'files.open_folder': 'Open its folder',
+	'files.damaged_long': 'Damaged: its contents changed although its size and date did not.',
+	'files.damaged_more': 'What to do',
+	'files.history': 'History',
+	'files.event.checked': 'Read whole and found intact',
+	'files.event.damaged': 'Found damaged',
+	'files.event.replaced': 'Earlier contents ({size}) replaced',
+	'files.event.was_at': 'These contents were also here, until this date:',
+	'files.event.deleted': 'Deleted on purpose through Gemello',
+	'files.help.11': 'no copy on another disk (backup:yes for the others)',
+	'files.help.12': 'damaged files'
 };

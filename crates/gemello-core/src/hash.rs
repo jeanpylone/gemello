@@ -44,6 +44,25 @@ pub fn full(path: &Path) -> io::Result<Full> {
     Ok(*h.finalize().as_bytes())
 }
 
+/// Like [`full`], calling `each` with the size of every block read; stops
+/// (`Ok(None)`) when it returns false (throttling, pausing).
+pub fn full_with(path: &Path, each: &mut dyn FnMut(usize) -> bool) -> io::Result<Option<Full>> {
+    let mut f = File::open(path)?;
+    let mut h = blake3::Hasher::new();
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        let n = f.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        h.update(&buf[..n]);
+        if !each(n) {
+            return Ok(None);
+        }
+    }
+    Ok(Some(*h.finalize().as_bytes()))
+}
+
 pub fn truncate(full: &Full) -> Partial {
     full[..16].try_into().expect("16 bytes")
 }

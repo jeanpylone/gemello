@@ -16,6 +16,7 @@ use gemello_core::{Index, dupes, index::IndexError, report, twins};
 use rust_embed::RustEmbed;
 
 mod auth;
+mod background;
 mod browse;
 mod cart;
 mod files;
@@ -61,6 +62,8 @@ struct AppState {
     discovery: Option<Arc<gemello_proto::discovery::Browser>>,
     /// Keeps the hub's own folders up to date.
     autoscan: Option<Arc<gemello_core::autoscan::AutoScan>>,
+    /// Fingerprints and checks every file in the background.
+    background: Arc<gemello_core::background::Worker>,
     auth: auth::Auth,
 }
 
@@ -540,6 +543,13 @@ fn router(state: AppState) -> Router {
         .route("/api/ls", get(browse::list))
         .route("/api/entry/{id}", get(browse::entry))
         .route("/api/find", get(browse::find))
+        .route(
+            "/api/background",
+            get(background::status).put(background::configure),
+        )
+        .route("/api/damaged", get(background::damaged))
+        .route("/api/damaged/{id}/accept", post(background::accept))
+        .route("/api/have", post(background::have))
         .route("/api/find/count", get(browse::count))
         .route("/api/searches", get(browse::saved).put(browse::set_saved))
         .route("/api/elsewhere/{id}", get(files::elsewhere))
@@ -660,6 +670,7 @@ pub async fn serve(
         }
     };
     let pool = pool::Pool::new(index_path.clone(), index);
+    let autoscan = folders::start(&index_path, watch);
     let state = AppState {
         index: pool.clone(),
         results: results::Results::with_pool(pool),
@@ -677,7 +688,8 @@ pub async fn serve(
                 None
             }
         },
-        autoscan: folders::start(&index_path, watch),
+        background: background::start(&index_path, autoscan.clone()),
+        autoscan,
         auth,
     };
     nodes::spawn_periodic_sync(state.clone());

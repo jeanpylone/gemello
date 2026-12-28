@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { api } from '#lib/api.ts';
-	import { bytes, count } from '#lib/format.ts';
+	import { bytes, count, percent } from '#lib/format.ts';
 	import { t, type Key } from '#lib/i18n.svelte.ts';
 
 	/** What Gemello found worth a look, each with where to deal with it. */
 	type Card = {
 		id: string;
-		tone: 'dup' | 'unique' | 'plain';
+		tone: 'dup' | 'unique' | 'bad' | 'plain';
 		title: Key;
 		text: Key;
 		action: Key;
@@ -14,7 +14,7 @@
 		/** The figure, once known; null: nothing to do. */
 		value: string | null | undefined;
 	};
-	const UNBACKED = 'type:image,video copies:1';
+	const UNBACKED = 'type:image,video backup:no';
 	let cards = $state<Card[]>([
 		{
 			id: 'dup',
@@ -32,6 +32,15 @@
 			text: 'cleanup.unique_text',
 			action: 'cleanup.unique_go',
 			href: `/files?${new URLSearchParams({ q: UNBACKED })}`,
+			value: undefined
+		},
+		{
+			id: 'damaged',
+			tone: 'bad',
+			title: 'cleanup.damaged',
+			text: 'cleanup.damaged_text',
+			action: 'cleanup.damaged_go',
+			href: '/integrity',
 			value: undefined
 		},
 		{
@@ -106,6 +115,19 @@
 			)
 		)
 		.catch(failed('unique'));
+	api
+		.background()
+		.then((b) =>
+			set(
+				'damaged',
+				b.damaged
+					? t('cleanup.damaged_value', { n: b.damaged })
+					: b.hashed < b.files
+						? t('cleanup.damaged_progress', { pc: percent(b.hashed, b.files) })
+						: null
+			)
+		)
+		.catch(failed('damaged'));
 	api
 		.twins({ limit: 1 })
 		.then((p) => set('folders', p.total ? t('cleanup.folders_value', { n: p.total }) : null))
@@ -207,6 +229,10 @@
 	}
 	.unique .kicker {
 		color: var(--unique);
+	}
+	.bad:not(.quiet) .kicker,
+	.bad:not(.quiet) .value {
+		color: var(--bad);
 	}
 	.value {
 		font-size: 20px;

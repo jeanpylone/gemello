@@ -6,6 +6,7 @@
 pub mod actions;
 pub mod alerts;
 pub mod autoscan;
+pub mod background;
 pub mod big;
 pub mod browse;
 pub mod cart;
@@ -13,6 +14,7 @@ pub mod deleted;
 pub mod dupes;
 pub mod folders;
 pub mod hash;
+pub mod have;
 pub mod index;
 pub mod paths;
 pub mod plan;

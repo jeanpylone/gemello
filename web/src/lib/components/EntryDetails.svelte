@@ -127,6 +127,14 @@
 					<button class="link" onclick={() => (where = true)}>{t('explore.where')}</button>
 				</div>
 			{/if}
+		{/if}
+		{#if !d.dir && d.history.some((e) => e.kind === 'damaged')}
+			<div class="status damaged">
+				{t('files.damaged_long')} <a href="/integrity">{t('files.damaged_more')}</a>
+			</div>
+		{/if}
+		{#if d.dir}
+			<!-- shown above -->
 		{:else if d.copies === 1}
 			<div class="status unique">{t('files.unique_long')}</div>
 		{:else if d.copies && d.copies > 1}
@@ -181,6 +189,23 @@
 			</section>
 		{:else}
 			<p class="path"><PathLabel path={d.path} online={d.online} /></p>
+		{/if}
+
+		{#if d.history.length}
+			<section>
+				<h3>{t('files.history')}</h3>
+				<ul class="history">
+					{#each d.history as e, i (i)}
+						<li class={e.kind}>
+							<span class="when">{day(e.at * 1e9)}</span>
+							<span class="what">
+								{t(`files.event.${e.kind}` as Key, { size: bytes(e.size ?? 0) })}
+								{#if e.path}<PathLabel path={e.path} online={false} reveal={false} />{/if}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			</section>
 		{/if}
 
 		<section>
@@ -254,6 +279,42 @@
 		font-size: 15px;
 		font-weight: 600;
 		word-break: break-all;
+	}
+	.history {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 12px;
+	}
+	.history li {
+		display: flex;
+		gap: 10px;
+		padding: 4px 0;
+		border-bottom: 1px solid var(--border);
+	}
+	.history .when {
+		flex: none;
+		width: 92px;
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+	.history .what {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.history .damaged .what {
+		color: var(--bad);
+		font-weight: 600;
+	}
+	.history .checked .what {
+		color: var(--ok);
+	}
+	.status.damaged {
+		background: var(--bad-soft);
+		color: var(--bad);
+		font-weight: 600;
 	}
 	h3 {
 		margin: 0 0 6px;

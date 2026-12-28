@@ -755,7 +755,25 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
             index: cfg.index.clone(),
             scanning: svc.scanning.clone(),
         });
-        Some(autoscan::AutoScan::start(settings, hooks).context("starting automatic scans")?)
+        Some(Arc::new(
+            autoscan::AutoScan::start(settings, hooks).context("starting automatic scans")?,
+        ))
+    };
+    // Every file fingerprinted (and checked) while the agent is idle; the
+    // hubs get the fingerprints with the next sync.
+    let _fingerprints = {
+        let auto = _autoscan.clone();
+        let scanning = svc.scanning.clone();
+        gemello_core::background::Worker::start(
+            cfg.index.clone(),
+            Box::new(move || {
+                scanning.try_lock().is_ok()
+                    && auto.as_ref().is_none_or(|a| {
+                        let s = a.status();
+                        !s.analysing && s.activity.is_none()
+                    })
+            }),
+        )
     };
 
     if let Some(addr) = cfg.health {
