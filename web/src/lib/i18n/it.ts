@@ -26,11 +26,20 @@ const messages: Messages = {
 	'login.or_key': 'Oppure inserisci la chiave di accesso:',
 	'common.never': 'mai',
 	'common.loading': 'Caricamento…',
+	'options.title': 'Funzionamento',
+	'options.actions': 'Consenti la modifica dei file',
+	'options.actions_hint':
+		'Eseguire piani (quarantena, collegamenti fisici), rinominare, spostare e copiare file e cartelle. Disattivato: Gemello si limita a leggere i tuoi dischi.',
+	'options.watch': 'Osserva le modifiche nelle cartelle',
+	'options.watch_hint':
+		'Le modifiche si vedono appena avvengono; se disattivato, le cartelle vengono riscansionate ogni ora.',
+	'options.restart': 'Si applica al prossimo avvio di Gemello.',
+	'options.saved': 'Opzione salvata',
 	'ops.title': 'Operazioni',
 	'ops.intro':
 		'Rinominare, spostare e copiare file e cartelle, su un disco, tra dischi o tra computer. Viene eseguita un’operazione alla volta; ogni copia viene confrontata con ciò che è stato letto prima di essere messa al suo posto, nulla viene mai sostituito e le operazioni concluse si possono annullare.',
 	'ops.off':
-		'Le operazioni sui file sono disattivate su questo hub: avvia Gemello con --allow-actions per eseguirle. Le regole possono comunque proporne alcune.',
+		'Le operazioni sui file sono disattivate su questo hub: attiva «Consenti la modifica dei file» nella pagina Sistema per eseguirle. Le regole possono comunque proporne alcune.',
 	'ops.organise': 'Organizza',
 	'ops.rename': 'Rinomina',
 	'ops.move': 'Sposta',
@@ -607,7 +616,7 @@ const messages: Messages = {
 		other: 'elementi in {n} gruppi'
 	},
 	'plan.readonly':
-		'Hub in sola lettura: rivedi il piano qui, poi esegui <code class="mono">gemello plan apply {id}</code>, oppure riavvia l’hub con <code class="mono">--allow-actions</code> per applicarlo da questa pagina.',
+		'Hub in sola lettura: rivedi il piano qui, poi esegui <code class="mono">gemello plan apply {id}</code>, oppure attiva «Consenti la modifica dei file» nella pagina Sistema per applicarlo da questa pagina.',
 	'plan.confirm': 'Conferma',
 	'plan.retry': 'Riprova gli elementi rimanenti',
 	'plan.apply.quarantine': {
@@ -1032,7 +1041,7 @@ const messages: Messages = {
 	'cart.mode_forever':
 		'Le copie vanno in una cartella di quarantena sul loro disco, conservata finché non la svuoti: fino ad allora, tutto si può rimettere a posto.',
 	'cart.actions_off':
-		'Le azioni sono disattivate su questo hub: avvialo con --allow-actions (il servizio lo fa).',
+		'Le azioni sono disattivate su questo hub: attiva «Consenti la modifica dei file» nella pagina Sistema.',
 	'cart.execute': 'Sposta {size} in quarantena',
 	'cart.confirm': {
 		one: 'Spostare {n} copia ({size}) in quarantena, su {disks} disco/i? Ognuna viene confrontata byte per byte con la copia conservata subito prima.',

@@ -100,15 +100,15 @@ enum Command {
     Serve {
         #[arg(long, default_value = gemello_hub::DEFAULT_BIND)]
         bind: SocketAddr,
-        /// Allow executing plans from the web UI (read-only otherwise).
-        #[arg(long)]
+        /// Turn on file actions the first time (afterwards: System page).
+        #[arg(long, hide = true)]
         allow_actions: bool,
         /// On a QNAP: accept the session of a QTS administrator signed in
         /// on this NAS (QTS's web server, e.g. http://127.0.0.1:8080).
         #[arg(long, value_name = "URL")]
         qts_auth: Option<String>,
-        /// Do not watch folders for changes (rescan them every hour instead).
-        #[arg(long)]
+        /// Do not watch folders the first time (afterwards: System page).
+        #[arg(long, hide = true)]
         no_watch: bool,
     },
     /// Action plans: choose copies to keep, quarantine or hard-link the others.
@@ -178,7 +178,8 @@ enum Command {
         /// Accept unsigned releases (development only).
         #[arg(long, hide = true)]
         allow_unsigned: bool,
-        /// Allow executing plans (from the web UI, or from hubs for an agent).
+        /// Agent: let hubs change files. Hub: turn on file actions the first
+        /// time (afterwards: System page).
         #[arg(long)]
         allow_actions: bool,
         /// Arguments passed to the worker, e.g. `-- --root /share/Photos --name nas`.

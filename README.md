@@ -68,7 +68,7 @@ gemello plan undo 1       # put everything back…
 gemello plan purge 1      # …or free the space for good
 ```
 
-The web UI does the same (*Plans* page) when the hub runs with `--allow-actions`.
+The web UI does the same (*Plans* page) once *Allow changing files* is turned on in *Settings › System* (off by default: Gemello only reads your disks).
 
 ## Debian, Ubuntu, Raspberry Pi OS
 

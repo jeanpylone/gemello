@@ -104,7 +104,7 @@ pub async fn put_settings(State(s): State<AppState>, Json(v): Json<Settings>) ->
 /// Purges the quarantine of plans executed longer ago than the setting
 /// allows, one plan at a time (called regularly; a no-op most of the time).
 pub(crate) fn purge_expired(s: &AppState) -> Result<(), gemello_core::index::IndexError> {
-    if !s.allow_actions || BUSY.load(std::sync::atomic::Ordering::SeqCst) {
+    if !s.actions() || BUSY.load(std::sync::atomic::Ordering::SeqCst) {
         return Ok(());
     }
     let idx = s.index.get()?;

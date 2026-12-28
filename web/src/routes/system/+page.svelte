@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { api, type SystemAction, type SystemStatus } from '#lib/api.ts';
+	import { api, type HubOptions, type SystemAction, type SystemStatus } from '#lib/api.ts';
+	import { toast } from '#lib/cart.svelte.ts';
 	import { ago, bytes, duration, time } from '#lib/format.ts';
 	import { t, th, type Key } from '#lib/i18n.svelte.ts';
 	import en from '#lib/i18n/en.ts';
@@ -52,6 +53,21 @@
 		);
 	}
 	const now = () => Date.now() / 1000;
+
+	// How the hub works: settings, not start flags.
+	let options = $state<(HubOptions & { watching: boolean }) | null>(null);
+	api.options().then((o) => (options = o));
+	async function setOption(key: keyof HubOptions, value: boolean) {
+		if (!options) return;
+		const next = { actions: options.actions, watch: options.watch, [key]: value };
+		try {
+			await api.setOptions(next);
+			options = { ...options, ...next };
+			toast(t('options.saved'));
+		} catch (e) {
+			toast((e as Error).message, true);
+		}
+	}
 </script>
 
 <svelte:head><title>{t('system.title')} · Gemello</title></svelte:head>
@@ -60,6 +76,37 @@
 <p class="sub">{t('system.intro')}</p>
 
 {#if error}<p class="error">{error}</p>{/if}
+
+{#if options}
+	<section class="card options">
+		<h2>{t('options.title')}</h2>
+		<label class="option">
+			<input
+				type="checkbox"
+				checked={options.actions}
+				onchange={(e) => setOption('actions', e.currentTarget.checked)}
+			/>
+			<span>
+				<b>{t('options.actions')}</b>
+				<small class="muted">{t('options.actions_hint')}</small>
+			</span>
+		</label>
+		<label class="option">
+			<input
+				type="checkbox"
+				checked={options.watch}
+				onchange={(e) => setOption('watch', e.currentTarget.checked)}
+			/>
+			<span>
+				<b>{t('options.watch')}</b>
+				<small class="muted"
+					>{t('options.watch_hint')}{#if options.watch !== options.watching}
+						<b class="restart">{t('options.restart')}</b>{/if}</small
+				>
+			</span>
+		</label>
+	</section>
+{/if}
 
 {#if status && !status.supervised}
 	<div class="card">
@@ -226,6 +273,33 @@
 {/if}
 
 <style>
+	.options {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		margin-bottom: 16px;
+	}
+	.options h2 {
+		margin: 0;
+		font-size: 16px;
+	}
+	.option {
+		display: flex;
+		gap: 10px;
+		align-items: flex-start;
+		cursor: pointer;
+	}
+	.option input {
+		margin-top: 3px;
+	}
+	.option span {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.restart {
+		color: var(--dup-strong);
+	}
 	section {
 		margin-bottom: 20px;
 	}

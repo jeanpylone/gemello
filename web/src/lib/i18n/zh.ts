@@ -26,11 +26,19 @@ const messages: Messages = {
 	'login.or_key': '或输入访问密钥：',
 	'common.never': '从未',
 	'common.loading': '加载中…',
+	'options.title': '运行方式',
+	'options.actions': '允许更改文件',
+	'options.actions_hint':
+		'执行计划（隔离、硬链接），重命名、移动和复制文件及文件夹。关闭时：Gemello 只读取你的磁盘。',
+	'options.watch': '监视文件夹的更改',
+	'options.watch_hint': '更改发生时即可看到；关闭时，文件夹每小时重新扫描一次。',
+	'options.restart': '在 Gemello 下次启动时生效。',
+	'options.saved': '选项已保存',
 	'ops.title': '操作',
 	'ops.intro':
 		'在同一磁盘、不同磁盘或不同机器之间重命名、移动和复制文件及文件夹。一次只运行一个操作；每个副本在放到位之前都会与读取的内容核对，绝不覆盖任何内容，已完成的操作可以撤销。',
 	'ops.off':
-		'此中心已关闭文件操作：使用 --allow-actions 启动 Gemello 即可运行。规则仍可提出一些操作。',
+		'此中心已关闭文件操作：请在“系统”页面开启“允许更改文件”以运行它们。规则仍可提出一些操作。',
 	'ops.organise': '整理',
 	'ops.rename': '重命名',
 	'ops.move': '移动',
@@ -500,7 +508,7 @@ const messages: Messages = {
 	'plan.to_reclaim': '可释放',
 	'plan.items_in_groups': { other: '个项目，共 {n} 组' },
 	'plan.readonly':
-		'只读中心节点：请在此审核方案，然后运行 <code class="mono">gemello plan apply {id}</code>，或使用 <code class="mono">--allow-actions</code> 重启中心节点，以便在此页面执行。',
+		'只读中心：在此检查计划，然后运行 <code class="mono">gemello plan apply {id}</code>，或在“系统”页面开启“允许更改文件”以便从本页面应用它。',
 	'plan.confirm': '确认',
 	'plan.retry': '重试剩余项目',
 	'plan.apply.quarantine': { other: '执行：隔离 {n} 个项目' },
@@ -850,7 +858,7 @@ const messages: Messages = {
 	'cart.mode': '副本会移到各自磁盘上的隔离文件夹，保留 {days} 天：在此之前，一切都可以放回原处。',
 	'cart.mode_forever':
 		'副本会移到各自磁盘上的隔离文件夹，保留到你清除为止：在此之前，一切都可以放回原处。',
-	'cart.actions_off': '此中心已禁用操作：请使用 --allow-actions 启动（服务会这样做）。',
+	'cart.actions_off': '此中心已关闭操作：请在“系统”页面开启“允许更改文件”。',
 	'cart.execute': '将 {size} 移入隔离区',
 	'cart.confirm': {
 		other:

@@ -26,11 +26,19 @@ const messages: Messages = {
 	'login.or_key': '또는 액세스 키를 입력하세요:',
 	'common.never': '없음',
 	'common.loading': '불러오는 중…',
+	'options.title': '작동 방식',
+	'options.actions': '파일 변경 허용',
+	'options.actions_hint':
+		'계획 실행(격리, 하드 링크), 파일과 폴더의 이름 바꾸기, 이동, 복사. 꺼짐: Gemello는 디스크를 읽기만 합니다.',
+	'options.watch': '폴더 변경 감시',
+	'options.watch_hint': '변경이 일어나는 즉시 감지됩니다. 끄면 폴더를 매시간 다시 검사합니다.',
+	'options.restart': 'Gemello를 다음에 시작할 때 적용됩니다.',
+	'options.saved': '옵션 저장됨',
 	'ops.title': '작업',
 	'ops.intro':
 		'파일과 폴더의 이름 바꾸기, 이동, 복사를 한 디스크 안에서, 디스크 간에, 또는 컴퓨터 간에 수행합니다. 작업은 한 번에 하나씩 실행되며, 모든 사본은 제자리에 놓이기 전에 읽은 내용과 대조됩니다. 아무것도 덮어쓰지 않으며, 완료된 작업은 되돌릴 수 있습니다.',
 	'ops.off':
-		'이 허브에서는 파일 작업이 꺼져 있습니다: 실행하려면 Gemello를 --allow-actions로 시작하세요. 규칙은 여전히 작업을 제안할 수 있습니다.',
+		'이 허브에서는 파일 작업이 꺼져 있습니다: 실행하려면 시스템 페이지에서 “파일 변경 허용”을(를) 켜세요. 규칙은 여전히 작업을 제안할 수 있습니다.',
 	'ops.organise': '정리',
 	'ops.rename': '이름 바꾸기',
 	'ops.move': '이동',
@@ -510,7 +518,7 @@ const messages: Messages = {
 	'plan.to_reclaim': '확보 가능',
 	'plan.items_in_groups': { other: '개 항목, 그룹 {n}개' },
 	'plan.readonly':
-		'읽기 전용 허브입니다. 여기서 계획을 검토한 다음 <code class="mono">gemello plan apply {id}</code>를 실행하거나, <code class="mono">--allow-actions</code> 옵션으로 허브를 다시 시작하면 이 페이지에서 적용할 수 있습니다.',
+		'읽기 전용 허브: 여기서 계획을 검토한 뒤 <code class="mono">gemello plan apply {id}</code>을(를) 실행하거나, 이 페이지에서 적용하려면 시스템 페이지에서 “파일 변경 허용”을(를) 켜세요.',
 	'plan.confirm': '확인',
 	'plan.retry': '남은 항목 다시 시도',
 	'plan.apply.quarantine': { other: '적용: 항목 {n}개 격리' },
@@ -872,7 +880,7 @@ const messages: Messages = {
 	'cart.mode_forever':
 		'사본은 각자의 디스크에 있는 격리 폴더로 이동하며 영구 삭제할 때까지 보관됩니다. 그때까지는 모두 되돌릴 수 있습니다.',
 	'cart.actions_off':
-		'이 허브에서는 작업이 비활성화되어 있습니다. --allow-actions 옵션으로 시작하세요(서비스는 그렇게 합니다).',
+		'이 허브에서는 작업이 꺼져 있습니다: 시스템 페이지에서 “파일 변경 허용”을(를) 켜세요.',
 	'cart.execute': '{size} 격리로 이동',
 	'cart.confirm': {
 		other:

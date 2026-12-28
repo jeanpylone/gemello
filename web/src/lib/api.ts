@@ -908,6 +908,14 @@ export type HaveAnswer = {
 	deleted?: number;
 };
 
+/** How the hub works (System page). */
+export type HubOptions = {
+	/** Files may be changed: plans executed, files renamed, moved, copied. */
+	actions: boolean;
+	/** Folders are watched for changes (applies at the next start). */
+	watch: boolean;
+};
+
 /** File operations, queued and run one at a time by the hub. */
 export type OpKind = 'rename' | 'mkdir' | 'move' | 'copy' | 'undo';
 export type OpStatus =
@@ -1163,6 +1171,8 @@ export const api = {
 			'/api/find/count',
 			under === undefined ? { q } : { q, under }
 		),
+	options: () => get<HubOptions & { watching: boolean }>('/api/options'),
+	setOptions: (o: HubOptions) => send('PUT', '/api/options', o),
 	ops: () => get<OpsView>('/api/ops'),
 	addOp: async (op: NewOp) => (await send('POST', '/api/ops', op)).json() as Promise<number>,
 	decideOps: (ids: number[], approve: boolean) => post('/api/ops/decide', { ids, approve }),

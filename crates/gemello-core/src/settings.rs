@@ -16,6 +16,35 @@ use crate::plan::Rules;
 
 pub const GLOBAL: &str = "global";
 
+/// How the hub works, set from the web UI (`GLOBAL`, key [`HUB`]).
+pub const HUB: &str = "hub";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct HubOptions {
+    /// Files may be changed: plans executed, files renamed, moved, copied.
+    pub actions: bool,
+    /// Watch folders for changes (otherwise they are rescanned every hour).
+    pub watch: bool,
+}
+
+impl Default for HubOptions {
+    fn default() -> Self {
+        Self {
+            actions: false,
+            watch: true,
+        }
+    }
+}
+
+/// The hub's options, and whether they were ever saved.
+pub fn hub_options(index: &Index) -> Result<(HubOptions, bool), IndexError> {
+    Ok(match get::<HubOptions>(index, HUB)? {
+        Some(o) => (o, true),
+        None => (HubOptions::default(), false),
+    })
+}
+
 /// Days a plan's quarantine is kept before being purged automatically.
 pub const QUARANTINE_DAYS: &str = "quarantine_days";
 pub const DEFAULT_QUARANTINE_DAYS: u32 = 30;

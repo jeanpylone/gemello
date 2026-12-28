@@ -55,7 +55,7 @@ export default {
 	'plan.to_reclaim': 'to reclaim',
 	'plan.items_in_groups': { one: 'items in {n} group', other: 'items in {n} groups' },
 	'plan.readonly':
-		'Read-only hub: review the plan here, then run <code class="mono">gemello plan apply {id}</code>, or restart the hub with <code class="mono">--allow-actions</code> to apply it from this page.',
+		'Read-only hub: review the plan here, then run <code class="mono">gemello plan apply {id}</code>, or turn on “Allow changing files” on the System page to apply it from this page.',
 	'plan.confirm': 'Confirm',
 	'plan.retry': 'Retry remaining items',
 	'plan.apply.quarantine': {

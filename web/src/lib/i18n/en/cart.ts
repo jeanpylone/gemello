@@ -17,7 +17,7 @@ export default {
 	'cart.mode_forever':
 		'Copies go to a quarantine folder on their own disk, kept until you purge it: until then, everything can be put back.',
 	'cart.actions_off':
-		'Actions are disabled on this hub: start it with --allow-actions (the service does).',
+		'Actions are off on this hub: turn on “Allow changing files” on the System page.',
 	'cart.execute': 'Move {size} to quarantine',
 	'cart.confirm': {
 		one: 'Move {n} copy ({size}) to quarantine, on {disks} disk(s)? Each one is compared byte by byte with the kept copy just before.',

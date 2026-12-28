@@ -26,11 +26,20 @@ const messages: Messages = {
 	'login.or_key': 'Hoặc nhập khóa truy cập:',
 	'common.never': 'chưa bao giờ',
 	'common.loading': 'Đang tải…',
+	'options.title': 'Cách Gemello hoạt động',
+	'options.actions': 'Cho phép thay đổi tệp',
+	'options.actions_hint':
+		'Thực hiện kế hoạch (cách ly, liên kết cứng), đổi tên, di chuyển và sao chép tệp và thư mục. Tắt: Gemello chỉ đọc ổ đĩa của bạn.',
+	'options.watch': 'Theo dõi thay đổi trong thư mục',
+	'options.watch_hint':
+		'Thay đổi được nhận biết ngay khi xảy ra; nếu tắt, các thư mục được quét lại mỗi giờ.',
+	'options.restart': 'Có hiệu lực ở lần khởi động Gemello tiếp theo.',
+	'options.saved': 'Đã lưu tùy chọn',
 	'ops.title': 'Thao tác',
 	'ops.intro':
 		'Đổi tên, di chuyển và sao chép tệp và thư mục, trên một ổ đĩa, giữa các ổ đĩa hoặc giữa các máy. Mỗi lúc chỉ chạy một thao tác; mỗi bản sao được đối chiếu với dữ liệu đã đọc trước khi đặt vào chỗ, không bao giờ ghi đè thứ gì, và các thao tác đã xong có thể hoàn tác.',
 	'ops.off':
-		'Thao tác tệp đang tắt trên hub này: khởi động Gemello với --allow-actions để chạy chúng. Các quy tắc vẫn có thể đề xuất một số thao tác.',
+		'Thao tác tệp đang tắt trên hub này: hãy bật “Cho phép thay đổi tệp” trên trang Hệ thống để chạy chúng. Các quy tắc vẫn có thể đề xuất một số thao tác.',
 	'ops.organise': 'Sắp xếp',
 	'ops.rename': 'Đổi tên',
 	'ops.move': 'Di chuyển',
@@ -514,7 +523,7 @@ const messages: Messages = {
 	'plan.to_reclaim': 'có thể giải phóng',
 	'plan.items_in_groups': { other: 'mục trong {n} nhóm' },
 	'plan.readonly':
-		'Hub chỉ đọc: hãy xem lại kế hoạch ở đây, rồi chạy <code class="mono">gemello plan apply {id}</code>, hoặc khởi động lại hub với <code class="mono">--allow-actions</code> để áp dụng từ trang này.',
+		'Hub chỉ đọc: xem lại kế hoạch tại đây, rồi chạy <code class="mono">gemello plan apply {id}</code>, hoặc bật “Cho phép thay đổi tệp” trên trang Hệ thống để áp dụng từ trang này.',
 	'plan.confirm': 'Xác nhận',
 	'plan.retry': 'Thử lại các mục còn lại',
 	'plan.apply.quarantine': { other: 'Áp dụng: cách ly {n} mục' },
@@ -879,7 +888,7 @@ const messages: Messages = {
 	'cart.mode_forever':
 		'Các bản sao được chuyển vào thư mục cách ly trên chính ổ đĩa của chúng, giữ cho đến khi bạn dọn sạch: đến lúc đó, mọi thứ đều có thể đặt lại chỗ cũ.',
 	'cart.actions_off':
-		'Các thao tác bị tắt trên hub này: hãy khởi động nó với --allow-actions (dịch vụ làm vậy).',
+		'Các hành động đang tắt trên hub này: hãy bật “Cho phép thay đổi tệp” trên trang Hệ thống.',
 	'cart.execute': 'Chuyển {size} vào cách ly',
 	'cart.confirm': {
 		other:

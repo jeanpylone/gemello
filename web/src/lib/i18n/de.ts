@@ -26,11 +26,20 @@ const messages: Messages = {
 	'login.or_key': 'Oder den Zugangsschlüssel eingeben:',
 	'common.never': 'nie',
 	'common.loading': 'Wird geladen…',
+	'options.title': 'Funktionsweise',
+	'options.actions': 'Änderungen an Dateien erlauben',
+	'options.actions_hint':
+		'Pläne ausführen (Quarantäne, harte Links), Dateien und Ordner umbenennen, verschieben und kopieren. Aus: Gemello liest Ihre Datenträger nur.',
+	'options.watch': 'Ordner auf Änderungen überwachen',
+	'options.watch_hint':
+		'Änderungen werden erkannt, sobald sie geschehen; ausgeschaltet werden die Ordner stündlich neu gescannt.',
+	'options.restart': 'Wird beim nächsten Start von Gemello wirksam.',
+	'options.saved': 'Option gespeichert',
 	'ops.title': 'Vorgänge',
 	'ops.intro':
 		'Dateien und Ordner umbenennen, verschieben und kopieren, auf einem Datenträger, zwischen Datenträgern oder zwischen Rechnern. Es läuft immer nur ein Vorgang; jede Kopie wird mit dem Gelesenen verglichen, bevor sie an ihren Platz kommt, nichts wird je ersetzt, und abgeschlossene Vorgänge lassen sich rückgängig machen.',
 	'ops.off':
-		'Dateivorgänge sind auf diesem Hub ausgeschaltet: Starten Sie Gemello mit --allow-actions, um sie auszuführen. Regeln können trotzdem welche vorschlagen.',
+		'Dateivorgänge sind auf diesem Hub ausgeschaltet: Schalten Sie „Änderungen an Dateien erlauben“ auf der Seite System ein, um sie auszuführen. Regeln können trotzdem welche vorschlagen.',
 	'ops.organise': 'Organisieren',
 	'ops.rename': 'Umbenennen',
 	'ops.move': 'Verschieben',
@@ -555,7 +564,7 @@ const messages: Messages = {
 	'plan.to_reclaim': 'freizugeben',
 	'plan.items_in_groups': { one: 'Einträge in {n} Gruppe', other: 'Einträge in {n} Gruppen' },
 	'plan.readonly':
-		'Schreibgeschützter Hub: Plan hier prüfen und dann <code class="mono">gemello plan apply {id}</code> ausführen oder den Hub mit <code class="mono">--allow-actions</code> neu starten, um ihn auf dieser Seite anzuwenden.',
+		'Schreibgeschützter Hub: Prüfen Sie den Plan hier und führen Sie dann <code class="mono">gemello plan apply {id}</code> aus, oder schalten Sie „Änderungen an Dateien erlauben“ auf der Seite System ein, um ihn von dieser Seite aus anzuwenden.',
 	'plan.confirm': 'Bestätigen',
 	'plan.retry': 'Verbleibende Einträge erneut versuchen',
 	'plan.apply.quarantine': {
@@ -947,7 +956,7 @@ const messages: Messages = {
 	'cart.mode_forever':
 		'Kopien kommen in einen Quarantäneordner auf ihrem eigenen Laufwerk und bleiben dort, bis Sie ihn leeren: Bis dahin lässt sich alles zurücklegen.',
 	'cart.actions_off':
-		'Aktionen sind auf diesem Hub deaktiviert: Starten Sie ihn mit --allow-actions (der Dienst tut das).',
+		'Aktionen sind auf diesem Hub ausgeschaltet: Schalten Sie „Änderungen an Dateien erlauben“ auf der Seite System ein.',
 	'cart.execute': '{size} in Quarantäne verschieben',
 	'cart.confirm': {
 		one: '{n} Kopie ({size}) auf {disks} Laufwerk(en) in Quarantäne verschieben? Jede wird unmittelbar vorher Byte für Byte mit der behaltenen Kopie verglichen.',

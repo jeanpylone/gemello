@@ -26,11 +26,20 @@ const messages: Messages = {
 	'login.or_key': 'Ya da erişim anahtarını girin:',
 	'common.never': 'hiçbir zaman',
 	'common.loading': 'Yükleniyor…',
+	'options.title': 'Gemello nasıl çalışır',
+	'options.actions': 'Dosyaların değiştirilmesine izin ver',
+	'options.actions_hint':
+		'Planları yürütmek (karantina, sabit bağlantılar), dosya ve klasörleri yeniden adlandırmak, taşımak ve kopyalamak. Kapalı: Gemello disklerinizi yalnızca okur.',
+	'options.watch': 'Klasörlerdeki değişiklikleri izle',
+	'options.watch_hint':
+		'Değişiklikler olduğu anda görülür; kapalıyken klasörler her saat yeniden taranır.',
+	'options.restart': 'Gemello’nun bir sonraki başlatılışında geçerli olur.',
+	'options.saved': 'Seçenek kaydedildi',
 	'ops.title': 'İşlemler',
 	'ops.intro':
 		'Dosya ve klasörleri yeniden adlandırma, taşıma ve kopyalama: tek bir diskte, diskler arasında veya makineler arasında. Aynı anda tek işlem çalışır; her kopya yerine konmadan önce okunanla karşılaştırılır, hiçbir şeyin üzerine yazılmaz ve biten işlemler geri alınabilir.',
 	'ops.off':
-		'Bu merkezde dosya işlemleri kapalı: çalıştırmak için Gemello’yu --allow-actions ile başlatın. Kurallar yine de bazılarını önerebilir.',
+		'Bu merkezde dosya işlemleri kapalı: çalıştırmak için Sistem sayfasında “Dosyaların değiştirilmesine izin ver” seçeneğini açın. Kurallar yine de bazılarını önerebilir.',
 	'ops.organise': 'Düzenle',
 	'ops.rename': 'Yeniden adlandır',
 	'ops.move': 'Taşı',
@@ -542,7 +551,7 @@ const messages: Messages = {
 	'plan.to_reclaim': 'geri kazanılacak',
 	'plan.items_in_groups': { one: 'öğe, {n} grupta', other: 'öğe, {n} grupta' },
 	'plan.readonly':
-		'Salt okunur merkez: planı burada inceleyin, ardından <code class="mono">gemello plan apply {id}</code> komutunu çalıştırın ya da bu sayfadan uygulamak için merkezi <code class="mono">--allow-actions</code> ile yeniden başlatın.',
+		'Salt okunur merkez: planı burada inceleyin, sonra <code class="mono">gemello plan apply {id}</code> komutunu çalıştırın ya da bu sayfadan uygulamak için Sistem sayfasında “Dosyaların değiştirilmesine izin ver” seçeneğini açın.',
 	'plan.confirm': 'Onayla',
 	'plan.retry': 'Kalan öğeleri yeniden dene',
 	'plan.apply.quarantine': {
@@ -927,7 +936,7 @@ const messages: Messages = {
 	'cart.mode_forever':
 		'Kopyalar kendi diskindeki bir karantina klasörüne gider ve siz temizleyene kadar tutulur: o zamana kadar her şey yerine geri konabilir.',
 	'cart.actions_off':
-		'Bu hub’da eylemler devre dışı: hub’ı --allow-actions ile başlatın (hizmet bunu yapar).',
+		'Bu merkezde eylemler kapalı: Sistem sayfasında “Dosyaların değiştirilmesine izin ver” seçeneğini açın.',
 	'cart.execute': '{size} karantinaya taşı',
 	'cart.confirm': {
 		one: '{n} kopya ({size}), {disks} diskte karantinaya taşınsın mı? Her biri hemen önce tutulan kopyayla bayt bayt karşılaştırılır.',

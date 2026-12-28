@@ -4,7 +4,7 @@ export default {
 	'ops.intro':
 		'Renaming, moving and copying files and folders, on one disk, between disks or between machines. One operation runs at a time; every copy is checked against what was read before it is put in place, nothing is ever replaced, and finished operations can be undone.',
 	'ops.off':
-		'File operations are off on this hub: start Gemello with --allow-actions to run them. Rules can still propose some.',
+		'File operations are off on this hub: turn on “Allow changing files” on the System page to run them. Rules can still propose some.',
 	'ops.organise': 'Organise',
 	'ops.rename': 'Rename',
 	'ops.move': 'Move',
@@ -93,5 +93,13 @@ export default {
 	'auto.none': 'No rule yet. Start from an example above.',
 	'auto.template.sort_photos': 'Sort photos into folders by month',
 	'auto.template.backup': 'Back up photos and videos with no copy',
-	'auto.template.tag_big': 'Tag files over 1 GiB'
+	'auto.template.tag_big': 'Tag files over 1 GiB',
+	'options.title': 'How Gemello works',
+	'options.actions': 'Allow changing files',
+	'options.actions_hint':
+		'Executing plans (quarantine, hard links), renaming, moving and copying files and folders. Off: Gemello only reads your disks.',
+	'options.watch': 'Watch folders for changes',
+	'options.watch_hint': 'Changes are seen as they happen; off, folders are rescanned every hour.',
+	'options.restart': 'Applies at the next start of Gemello.',
+	'options.saved': 'Option saved'
 };

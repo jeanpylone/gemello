@@ -26,11 +26,20 @@ const messages: Messages = {
 	'login.or_key': 'Atau masukkan kunci akses:',
 	'common.never': 'belum pernah',
 	'common.loading': 'Memuat…',
+	'options.title': 'Cara kerja Gemello',
+	'options.actions': 'Izinkan mengubah file',
+	'options.actions_hint':
+		'Menjalankan rencana (karantina, tautan keras), mengganti nama, memindahkan, dan menyalin file serta folder. Mati: Gemello hanya membaca disk Anda.',
+	'options.watch': 'Pantau perubahan folder',
+	'options.watch_hint':
+		'Perubahan terlihat saat terjadi; jika mati, folder dipindai ulang setiap jam.',
+	'options.restart': 'Berlaku saat Gemello dijalankan berikutnya.',
+	'options.saved': 'Opsi disimpan',
 	'ops.title': 'Operasi',
 	'ops.intro':
 		'Mengganti nama, memindahkan, dan menyalin file serta folder, di satu disk, antar-disk, atau antar-mesin. Satu operasi berjalan pada satu waktu; setiap salinan diperiksa terhadap yang dibaca sebelum ditempatkan, tidak ada yang pernah ditimpa, dan operasi yang selesai dapat dibatalkan.',
 	'ops.off':
-		'Operasi file dimatikan di hub ini: jalankan Gemello dengan --allow-actions untuk menjalankannya. Aturan tetap dapat mengusulkan beberapa.',
+		'Operasi file dimatikan di hub ini: aktifkan “Izinkan mengubah file” di halaman Sistem untuk menjalankannya. Aturan tetap dapat mengusulkan beberapa.',
 	'ops.organise': 'Atur',
 	'ops.rename': 'Ganti nama',
 	'ops.move': 'Pindahkan',
@@ -516,7 +525,7 @@ const messages: Messages = {
 	'plan.to_reclaim': 'untuk dikosongkan',
 	'plan.items_in_groups': { other: 'item dalam {n} grup' },
 	'plan.readonly':
-		'Hub hanya-baca: tinjau rencana di sini, lalu jalankan <code class="mono">gemello plan apply {id}</code>, atau mulai ulang hub dengan <code class="mono">--allow-actions</code> untuk menerapkannya dari halaman ini.',
+		'Hub hanya-baca: tinjau rencana di sini, lalu jalankan <code class="mono">gemello plan apply {id}</code>, atau aktifkan “Izinkan mengubah file” di halaman Sistem untuk menerapkannya dari halaman ini.',
 	'plan.confirm': 'Konfirmasi',
 	'plan.retry': 'Coba lagi item yang tersisa',
 	'plan.apply.quarantine': { other: 'Terapkan: karantina {n} item' },
@@ -884,7 +893,7 @@ const messages: Messages = {
 	'cart.mode_forever':
 		'Salinan dipindahkan ke folder karantina di disknya sendiri, disimpan sampai Anda mengosongkannya: sampai saat itu, semuanya bisa dikembalikan.',
 	'cart.actions_off':
-		'Tindakan dinonaktifkan di hub ini: jalankan dengan --allow-actions (layanan melakukannya).',
+		'Tindakan dimatikan di hub ini: aktifkan “Izinkan mengubah file” di halaman Sistem.',
 	'cart.execute': 'Pindahkan {size} ke karantina',
 	'cart.confirm': {
 		other:

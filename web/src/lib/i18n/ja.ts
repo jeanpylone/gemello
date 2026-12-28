@@ -26,11 +26,20 @@ const messages: Messages = {
 	'login.or_key': 'またはアクセスキーを入力：',
 	'common.never': 'なし',
 	'common.loading': '読み込み中…',
+	'options.title': '動作設定',
+	'options.actions': 'ファイルの変更を許可',
+	'options.actions_hint':
+		'プランの実行（隔離、ハードリンク）、ファイルやフォルダーの名前変更・移動・コピー。オフ：Gemello はディスクを読み取るだけです。',
+	'options.watch': 'フォルダーの変更を監視',
+	'options.watch_hint':
+		'変更は発生した時点で検出されます。オフの場合、フォルダーは 1 時間ごとに再スキャンされます。',
+	'options.restart': 'Gemello の次回起動時に適用されます。',
+	'options.saved': 'オプションを保存しました',
 	'ops.title': '操作',
 	'ops.intro':
 		'ファイルやフォルダーの名前変更・移動・コピーを、1 台のディスク内、ディスク間、マシン間で行います。操作は一度に 1 つずつ実行されます。各コピーは配置前に読み取った内容と照合され、何も上書きされず、完了した操作は元に戻せます。',
 	'ops.off':
-		'このハブではファイル操作がオフです：実行するには Gemello を --allow-actions 付きで起動してください。ルールによる提案は引き続き可能です。',
+		'このハブではファイル操作がオフです：実行するには「システム」ページで「ファイルの変更を許可」をオンにしてください。ルールによる提案は引き続き可能です。',
 	'ops.organise': '整理',
 	'ops.rename': '名前を変更',
 	'ops.move': '移動',
@@ -517,7 +526,7 @@ const messages: Messages = {
 	'plan.to_reclaim': '解放可能',
 	'plan.items_in_groups': { other: '項目（{n} グループ）' },
 	'plan.readonly':
-		'読み取り専用のハブです。ここでプランを確認してから <code class="mono">gemello plan apply {id}</code> を実行するか、<code class="mono">--allow-actions</code> を付けてハブを再起動すると、このページから実行できます。',
+		'読み取り専用のハブ：ここでプランを確認してから <code class="mono">gemello plan apply {id}</code> を実行するか、「システム」ページで「ファイルの変更を許可」をオンにしてこのページから適用してください。',
 	'plan.confirm': '確認',
 	'plan.retry': '残りの項目を再試行',
 	'plan.apply.quarantine': { other: '実行：{n} 項目を隔離' },
@@ -881,7 +890,7 @@ const messages: Messages = {
 	'cart.mode_forever':
 		'コピーはそれぞれのディスク上の隔離フォルダーに移され、完全削除するまで保持されます。それまではすべて元に戻せます。',
 	'cart.actions_off':
-		'このハブでは操作が無効です。--allow-actions を付けて起動してください（サービスはそうしています）。',
+		'このハブでは操作がオフです：「システム」ページで「ファイルの変更を許可」をオンにしてください。',
 	'cart.execute': '{size} を隔離に移動',
 	'cart.confirm': {
 		other:

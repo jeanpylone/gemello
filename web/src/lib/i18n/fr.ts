@@ -26,11 +26,20 @@ const messages: Messages = {
 	'login.or_key': 'Ou saisissez la clé d’accès :',
 	'common.never': 'jamais',
 	'common.loading': 'Chargement…',
+	'options.title': 'Fonctionnement',
+	'options.actions': 'Autoriser la modification des fichiers',
+	'options.actions_hint':
+		'Exécuter des plans (quarantaine, liens physiques), renommer, déplacer et copier des fichiers et des dossiers. Désactivé : Gemello ne fait que lire vos disques.',
+	'options.watch': 'Surveiller les dossiers',
+	'options.watch_hint':
+		'Les changements sont vus au moment où ils arrivent ; sinon les dossiers sont réanalysés toutes les heures.',
+	'options.restart': 'Pris en compte au prochain démarrage de Gemello.',
+	'options.saved': 'Option enregistrée',
 	'ops.title': 'Opérations',
 	'ops.intro':
 		'Renommer, déplacer et copier des fichiers et des dossiers, sur un disque, d’un disque à l’autre ou d’une machine à l’autre. Une opération à la fois ; chaque copie est comparée à ce qui a été lu avant d’être mise en place, rien n’est jamais écrasé, et les opérations terminées peuvent être annulées.',
 	'ops.off':
-		'Les opérations sur les fichiers sont désactivées sur ce hub : lancez Gemello avec --allow-actions pour les exécuter. Les règles peuvent quand même en proposer.',
+		'Les opérations sur les fichiers sont désactivées sur ce hub : activez « Autoriser la modification des fichiers » dans la page Système pour les exécuter. Les règles peuvent quand même en proposer.',
 	'ops.organise': 'Ranger',
 	'ops.rename': 'Renommer',
 	'ops.move': 'Déplacer',
@@ -611,7 +620,7 @@ const messages: Messages = {
 		other: 'éléments dans {n} groupes'
 	},
 	'plan.readonly':
-		'Hub en lecture seule : vérifiez le plan ici, puis lancez <code class="mono">gemello plan apply {id}</code>, ou redémarrez le hub avec <code class="mono">--allow-actions</code> pour l’appliquer depuis cette page.',
+		'Hub en lecture seule : vérifiez le plan ici, puis lancez <code class="mono">gemello plan apply {id}</code>, ou activez « Autoriser la modification des fichiers » dans la page Système pour l’appliquer depuis cette page.',
 	'plan.confirm': 'Confirmer',
 	'plan.retry': 'Réessayer les éléments restants',
 	'plan.apply.quarantine': {
@@ -1036,7 +1045,7 @@ const messages: Messages = {
 	'cart.mode_forever':
 		'Les copies vont dans un dossier de quarantaine sur leur propre disque, gardé jusqu’à ce que vous le vidiez : jusque-là, tout peut être remis en place.',
 	'cart.actions_off':
-		'Les actions sont désactivées sur ce hub : démarrez-le avec --allow-actions (le service le fait).',
+		'Les actions sont désactivées sur ce hub : activez « Autoriser la modification des fichiers » dans la page Système.',
 	'cart.execute': 'Mettre {size} en quarantaine',
 	'cart.confirm': {
 		one: 'Mettre {n} copie ({size}) en quarantaine, sur {disks} disque(s) ? Chacune est comparée octet par octet avec la copie gardée juste avant.',

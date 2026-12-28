@@ -23,7 +23,7 @@ static RULES_NOW: AtomicBool = AtomicBool::new(true);
 /// Starts the worker: operations (when actions are allowed) and rules.
 pub(crate) fn start(
     index_path: std::path::PathBuf,
-    allow_actions: bool,
+    allow_actions: Arc<std::sync::atomic::AtomicBool>,
     autoscan: Option<Arc<gemello_core::autoscan::AutoScan>>,
 ) -> Arc<Progress> {
     let progress = Arc::new(Progress::default());
@@ -47,7 +47,7 @@ pub(crate) fn start(
                         Err(e) => tracing::warn!("rules: {e}"),
                     }
                 }
-                if !allow_actions {
+                if !allow_actions.load(Ordering::Relaxed) {
                     continue;
                 }
                 let mut ran = false;
@@ -124,7 +124,7 @@ struct OpsView {
 
 pub(crate) async fn list(State(s): State<AppState>) -> Response {
     let p = s.ops.clone();
-    let actions = s.allow_actions;
+    let actions = s.actions();
     blocking(s, move |idx| {
         let id = p.op.load(Ordering::Relaxed) as i64;
         Ok(OpsView {
@@ -139,13 +139,13 @@ pub(crate) async fn list(State(s): State<AppState>) -> Response {
 fn refused() -> Response {
     (
         StatusCode::FORBIDDEN,
-        "file operations are off: start Gemello with --allow-actions",
+        "file operations are off: turn them on in System",
     )
         .into_response()
 }
 
 pub(crate) async fn add(State(s): State<AppState>, Json(op): Json<NewOp>) -> Response {
-    if !s.allow_actions {
+    if !s.actions() {
         return refused();
     }
     blocking(s, move |idx| ops::queue(idx, &op, None, false)).await
@@ -170,7 +170,7 @@ pub(crate) async fn cancel(State(s): State<AppState>, Path(id): Path<i64>) -> Re
 }
 
 pub(crate) async fn undo(State(s): State<AppState>, Path(id): Path<i64>) -> Response {
-    if !s.allow_actions {
+    if !s.actions() {
         return refused();
     }
     blocking(s, move |idx| ops::undo(idx, id)).await

@@ -52,10 +52,12 @@ struct AppState {
     /// Excluded folders whose files are being removed from the index.
     removing: Arc<Mutex<Vec<String>>>,
     index_path: PathBuf,
-    /// Plans may be executed from the web UI (`--allow-actions`).
-    allow_actions: bool,
+    /// Files may be changed from the web UI (setting `hub.actions`).
+    allow_actions: Arc<std::sync::atomic::AtomicBool>,
     /// Files can be shown in this machine's file manager (loopback hub).
     reveal: bool,
+    /// Folders are watched (option read at start).
+    watching: bool,
     job: Arc<Mutex<Option<plans::Job>>>,
     nodes: nodes::Activity,
     similar: similar::Activity,
@@ -179,6 +181,47 @@ async fn system_request(Json(req): Json<SystemRequest>) -> Response {
     }
 }
 
+impl AppState {
+    /// Files may be changed (plans, operations).
+    fn actions(&self) -> bool {
+        self.allow_actions
+            .load(std::sync::atomic::Ordering::Relaxed)
+    }
+}
+
+/// The hub's options and the ones in use until the next start.
+#[derive(Serialize)]
+struct OptionsView {
+    #[serde(flatten)]
+    saved: gemello_core::settings::HubOptions,
+    /// Folders are watched now (a change applies at the next start).
+    watching: bool,
+}
+
+async fn options(State(s): State<AppState>) -> Response {
+    let watching = s.watching;
+    query(s, move |idx| {
+        Ok(OptionsView {
+            saved: gemello_core::settings::hub_options(idx)?.0,
+            watching,
+        })
+    })
+    .await
+}
+
+async fn set_options(
+    State(s): State<AppState>,
+    Json(o): Json<gemello_core::settings::HubOptions>,
+) -> Response {
+    s.allow_actions
+        .store(o.actions, std::sync::atomic::Ordering::SeqCst);
+    query(s, move |idx| {
+        gemello_core::settings::set(idx, gemello_core::settings::HUB, &o)?;
+        Ok(true)
+    })
+    .await
+}
+
 #[derive(Serialize)]
 struct Config {
     version: &'static str,
@@ -196,7 +239,7 @@ struct Config {
 async fn config(State(s): State<AppState>, headers: axum::http::HeaderMap) -> Json<Config> {
     Json(Config {
         version: gemello_core::VERSION,
-        allow_actions: s.allow_actions,
+        allow_actions: s.actions(),
         auth_required: s.auth.required(),
         authenticated: s.auth.authorize(&headers).await != auth::Access::Denied,
         qts_sso: s.auth.qts_enabled(),
@@ -553,6 +596,7 @@ fn router(state: AppState) -> Router {
         .route("/api/damaged", get(background::damaged))
         .route("/api/damaged/{id}/accept", post(background::accept))
         .route("/api/have", post(background::have))
+        .route("/api/options", get(options).put(set_options))
         .route("/api/ops", get(ops::list).post(ops::add))
         .route("/api/ops/decide", post(ops::decide))
         .route("/api/ops/{id}/cancel", post(ops::cancel))
@@ -679,15 +723,28 @@ pub async fn serve(
             None => a,
         }
     };
+    // Options are settings; the old flags only set them the first time.
+    let (mut options, saved) = gemello_core::settings::hub_options(&index)?;
+    if !saved {
+        options.actions |= allow_actions;
+        options.watch &= watch;
+        gemello_core::settings::set(&index, gemello_core::settings::HUB, &options)?;
+    } else if allow_actions || !watch {
+        tracing::warn!(
+            "--allow-actions and --no-watch are now settings (System page): flags ignored"
+        );
+    }
+    let actions = Arc::new(std::sync::atomic::AtomicBool::new(options.actions));
     let pool = pool::Pool::new(index_path.clone(), index);
-    let autoscan = folders::start(&index_path, watch);
+    let autoscan = folders::start(&index_path, options.watch);
     let state = AppState {
         index: pool.clone(),
         results: results::Results::with_pool(pool),
         removing: Arc::default(),
         index_path: index_path.clone(),
-        allow_actions,
+        allow_actions: actions.clone(),
         reveal: addr.ip().is_loopback(),
+        watching: options.watch,
         job: Arc::new(Mutex::new(None)),
         nodes: nodes::Activity::default(),
         similar: similar::Activity::default(),
@@ -699,13 +756,13 @@ pub async fn serve(
             }
         },
         background: background::start(&index_path, autoscan.clone()),
-        ops: ops::start(index_path.clone(), allow_actions, autoscan.clone()),
+        ops: ops::start(index_path.clone(), actions.clone(), autoscan.clone()),
         autoscan,
         auth,
     };
     nodes::spawn_periodic_sync(state.clone());
-    if allow_actions {
-        tracing::warn!("actions enabled: plans can be executed from the web UI");
+    if options.actions {
+        tracing::warn!("actions enabled: files can be changed from the web UI");
     }
     let listener = tokio::net::TcpListener::bind(addr).await?;
     tracing::info!(

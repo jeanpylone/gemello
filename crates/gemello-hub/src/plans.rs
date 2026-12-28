@@ -178,10 +178,10 @@ pub(crate) fn launch(s: &AppState, id: i64, kind: String) -> Response {
     if !matches!(kind.as_str(), "execute" | "undo" | "purge") {
         return StatusCode::NOT_FOUND.into_response();
     }
-    if !s.allow_actions {
+    if !s.actions() {
         return (
             StatusCode::FORBIDDEN,
-            "actions are disabled: start the hub with --allow-actions",
+            "actions are disabled: turn them on in System",
         )
             .into_response();
     }
