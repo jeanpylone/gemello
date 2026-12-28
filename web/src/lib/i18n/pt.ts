@@ -26,6 +26,40 @@ const messages: Messages = {
 	'login.or_key': 'Ou digite a chave de acesso:',
 	'common.never': 'nunca',
 	'common.loading': 'Carregando…',
+	'home2.title': 'Seus arquivos',
+	'home2.where': {
+		one: 'em {disks} disco, {machines} computador(es)',
+		many: 'em {disks} discos, {machines} computador(es)',
+		other: 'em {disks} discos, {machines} computador(es)'
+	},
+	'home2.files': 'Arquivos',
+	'home2.photos_etc': 'fotos · {tracks} músicas · {videos} vídeos',
+	'home2.prints': 'Com impressão digital',
+	'home2.prints_hint': '{hashed} arquivos · {checked} relidos e intactos',
+	'home2.attention': 'Vale uma olhada',
+	'home2.all_good':
+		'Nada precisa da sua atenção: nenhum arquivo danificado, cada foto e vídeo tem uma cópia em outro disco.',
+	'home2.damaged': {
+		one: '{n} arquivo danificado',
+		many: '{n} arquivos danificados',
+		other: '{n} arquivos danificados'
+	},
+	'home2.damaged_hint': 'O conteúdo mudou e a data não: veja as cópias intactas.',
+	'home2.unsaved': {
+		one: '{n} foto ou vídeo sem backup',
+		many: '{n} fotos e vídeos sem backup',
+		other: '{n} fotos e vídeos sem backup'
+	},
+	'home2.unsaved_hint': 'Nenhuma cópia em outro disco: se um disco falhar, eles se perdem.',
+	'home2.proposed': {
+		one: '{n} operação proposta pelas suas regras',
+		many: '{n} operações propostas pelas suas regras',
+		other: '{n} operações propostas pelas suas regras'
+	},
+	'home2.proposed_hint': 'Para aprovar ou recusar em Operações.',
+	'home2.offline': '{name} está offline',
+	'home2.offline_hint': 'Os arquivos dele continuam no catálogo; conecte-o para atualizá-los.',
+	'home2.duplicates': 'Duplicados',
 	'nav.library': 'Biblioteca',
 	'library.photos': 'Fotos',
 	'library.music': 'Música',
@@ -1139,7 +1173,7 @@ const messages: Messages = {
 	'cart.job.undo': 'Devolvendo ao lugar',
 	'cart.job.purge': 'Esvaziando a quarentena',
 	'cart.job.result': 'Concluído: {done} movidas, {skipped} ignoradas, {failed} com falha.',
-	'nav.rules': 'Regras',
+	'nav.rules': 'Papéis das pastas',
 	'role.sync': 'Sincronização',
 	'role.backup': 'Backup',
 	'role.reference': 'Referência',
@@ -1160,7 +1194,7 @@ const messages: Messages = {
 		'Um disco ou pasta de arquivo morto: conta como cópia de segurança, nunca é removido. O Gemello avisa quando ele guarda a única cópia de um arquivo.',
 	'role.peer_sync': 'Outro lado',
 	'role.peer_backup': 'Original',
-	'rules.title': 'Regras',
+	'rules.title': 'Papéis das pastas',
 	'rules.intro':
 		'Diga ao Gemello para que servem suas pastas. As duplicatas desejadas (sincronizações, backups) deixam de contar como recuperáveis, e o Gemello cuida delas.',
 	'rules.roles': 'Papéis das pastas',

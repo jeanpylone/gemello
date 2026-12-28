@@ -1,6 +1,6 @@
 // Folder roles, alerts, suggestions, recommendations and keep rules.
 export default {
-	'nav.rules': 'Rules',
+	'nav.rules': 'Folder roles',
 
 	'role.sync': 'Sync',
 	'role.backup': 'Backup',
@@ -23,7 +23,7 @@ export default {
 	'role.peer_sync': 'Other side',
 	'role.peer_backup': 'Original',
 
-	'rules.title': 'Rules',
+	'rules.title': 'Folder roles',
 	'rules.intro':
 		'Tell Gemello what your folders are for. Wanted duplicates (syncs, backups) leave the reclaimable figure, and Gemello watches over them.',
 	'rules.roles': 'Folder roles',

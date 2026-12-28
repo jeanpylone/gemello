@@ -26,6 +26,36 @@ const messages: Messages = {
 	'login.or_key': 'Oder den Zugangsschlüssel eingeben:',
 	'common.never': 'nie',
 	'common.loading': 'Wird geladen…',
+	'home2.title': 'Ihre Dateien',
+	'home2.where': {
+		one: 'auf {disks} Datenträger, {machines} Rechner(n)',
+		other: 'auf {disks} Datenträgern, {machines} Rechner(n)'
+	},
+	'home2.files': 'Dateien',
+	'home2.photos_etc': 'Fotos · {tracks} Titel · {videos} Videos',
+	'home2.prints': 'Mit Fingerabdruck',
+	'home2.prints_hint': '{hashed} Dateien · {checked} erneut gelesen und intakt',
+	'home2.attention': 'Einen Blick wert',
+	'home2.all_good':
+		'Nichts braucht Ihre Aufmerksamkeit: keine beschädigte Datei, jedes Foto und Video hat eine Kopie auf einem anderen Datenträger.',
+	'home2.damaged': { one: '{n} beschädigte Datei', other: '{n} beschädigte Dateien' },
+	'home2.damaged_hint':
+		'Ihr Inhalt hat sich geändert, ihr Datum nicht: Sehen Sie sich die intakten Kopien an.',
+	'home2.unsaved': {
+		one: '{n} Foto oder Video ohne Backup',
+		other: '{n} Fotos und Videos ohne Backup'
+	},
+	'home2.unsaved_hint':
+		'Keine Kopie auf einem anderen Datenträger: Fällt ein Datenträger aus, sind sie weg.',
+	'home2.proposed': {
+		one: '{n} Vorgang von Ihren Regeln vorgeschlagen',
+		other: '{n} Vorgänge von Ihren Regeln vorgeschlagen'
+	},
+	'home2.proposed_hint': 'Unter Vorgänge bestätigen oder ablehnen.',
+	'home2.offline': '{name} ist offline',
+	'home2.offline_hint':
+		'Seine Dateien bleiben im Katalog; schließen Sie ihn an, um sie zu aktualisieren.',
+	'home2.duplicates': 'Duplikate',
 	'nav.library': 'Mediathek',
 	'library.photos': 'Fotos',
 	'library.music': 'Musik',
@@ -1054,7 +1084,7 @@ const messages: Messages = {
 	'cart.job.undo': 'Zurücklegen',
 	'cart.job.purge': 'Leeren der Quarantäne',
 	'cart.job.result': 'Fertig: {done} verschoben, {skipped} übersprungen, {failed} fehlgeschlagen.',
-	'nav.rules': 'Regeln',
+	'nav.rules': 'Ordnerrollen',
 	'role.sync': 'Sync',
 	'role.backup': 'Backup',
 	'role.reference': 'Referenz',
@@ -1075,7 +1105,7 @@ const messages: Messages = {
 		'Ein Archivlaufwerk oder -ordner: zählt als Sicherheitskopie, wird nie entfernt. Gemello warnt, wenn es die einzige Kopie einer Datei enthält.',
 	'role.peer_sync': 'Andere Seite',
 	'role.peer_backup': 'Original',
-	'rules.title': 'Regeln',
+	'rules.title': 'Ordnerrollen',
 	'rules.intro':
 		'Sagen Sie Gemello, wofür Ihre Ordner da sind. Gewollte Duplikate (Syncs, Backups) zählen nicht mehr zum freigebbaren Platz, und Gemello behält sie im Auge.',
 	'rules.roles': 'Ordnerrollen',

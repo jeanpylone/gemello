@@ -26,6 +26,33 @@ const messages: Messages = {
 	'login.or_key': 'Ya da erişim anahtarını girin:',
 	'common.never': 'hiçbir zaman',
 	'common.loading': 'Yükleniyor…',
+	'home2.title': 'Dosyalarınız',
+	'home2.where': {
+		one: '{disks} diskte, {machines} makinede',
+		other: '{disks} diskte, {machines} makinede'
+	},
+	'home2.files': 'Dosyalar',
+	'home2.photos_etc': 'fotoğraf · {tracks} şarkı · {videos} video',
+	'home2.prints': 'Parmak izi alınmış',
+	'home2.prints_hint': '{hashed} dosya · {checked} yeniden okundu, sağlam',
+	'home2.attention': 'Göz atmaya değer',
+	'home2.all_good':
+		'Dikkatinizi gerektiren bir şey yok: hasarlı dosya yok, her fotoğraf ve videonun başka bir diskte kopyası var.',
+	'home2.damaged': { one: '{n} hasarlı dosya', other: '{n} hasarlı dosya' },
+	'home2.damaged_hint': 'İçeriği değişti ama tarihi değişmedi: sağlam kopyalara bakın.',
+	'home2.unsaved': {
+		one: 'Yedeği olmayan {n} fotoğraf veya video',
+		other: 'Yedeği olmayan {n} fotoğraf ve video'
+	},
+	'home2.unsaved_hint': 'Başka diskte kopyası yok: bir disk arızasında kaybolurlar.',
+	'home2.proposed': {
+		one: 'Kurallarınızın önerdiği {n} işlem',
+		other: 'Kurallarınızın önerdiği {n} işlem'
+	},
+	'home2.proposed_hint': 'İşlemler’de onaylayın veya reddedin.',
+	'home2.offline': '{name} çevrimdışı',
+	'home2.offline_hint': 'Dosyaları katalogda kalır; güncellemek için bağlayın.',
+	'home2.duplicates': 'Yinelenenler',
 	'nav.library': 'Medya',
 	'library.photos': 'Fotoğraflar',
 	'library.music': 'Müzik',
@@ -1031,7 +1058,7 @@ const messages: Messages = {
 	'cart.job.undo': 'Yerine geri konuyor',
 	'cart.job.purge': 'Karantina temizleniyor',
 	'cart.job.result': 'Bitti: {done} taşındı, {skipped} atlandı, {failed} başarısız.',
-	'nav.rules': 'Kurallar',
+	'nav.rules': 'Klasör rolleri',
 	'role.sync': 'Eşitleme',
 	'role.backup': 'Yedek',
 	'role.reference': 'Referans',
@@ -1052,7 +1079,7 @@ const messages: Messages = {
 		'Bir arşiv diski veya klasörü: güvenlik kopyası sayılır, asla kaldırılmaz. Bir dosyanın tek kopyasını barındırdığında Gemello uyarır.',
 	'role.peer_sync': 'Diğer taraf',
 	'role.peer_backup': 'Orijinal',
-	'rules.title': 'Kurallar',
+	'rules.title': 'Klasör rolleri',
 	'rules.intro':
 		'Klasörlerinizin ne işe yaradığını Gemello’ya söyleyin. İstenen kopyalar (eşitlemeler, yedekler) geri kazanılabilir alandan çıkar ve Gemello onlara göz kulak olur.',
 	'rules.roles': 'Klasör rolleri',

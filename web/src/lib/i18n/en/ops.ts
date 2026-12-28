@@ -150,5 +150,32 @@ export default {
 	'files.help.14': 'taken with a Canon camera',
 	'files.help.15': 'songs by an artist (album: works the same way)',
 	'files.help.16': 'videos and songs longer than 10 minutes',
-	'files.help.17': 'photos and videos with a place (place:no for the others)'
+	'files.help.17': 'photos and videos with a place (place:no for the others)',
+	'home2.title': 'Your files',
+	'home2.where': {
+		one: 'on {disks} disk, {machines} machine(s)',
+		other: 'on {disks} disks, {machines} machine(s)'
+	},
+	'home2.files': 'Files',
+	'home2.photos_etc': 'photos · {tracks} songs · {videos} videos',
+	'home2.prints': 'Fingerprinted',
+	'home2.prints_hint': '{hashed} files · {checked} read again intact',
+	'home2.attention': 'Worth a look',
+	'home2.all_good':
+		'Nothing needs your attention: no damaged file, every photo and video has a copy on another disk.',
+	'home2.damaged': { one: '{n} damaged file', other: '{n} damaged files' },
+	'home2.damaged_hint': 'Its contents changed while its date did not: see the intact copies.',
+	'home2.unsaved': {
+		one: '{n} photo or video with no backup',
+		other: '{n} photos and videos with no backup'
+	},
+	'home2.unsaved_hint': 'No copy on another disk: one disk failure and they are gone.',
+	'home2.proposed': {
+		one: '{n} operation proposed by your rules',
+		other: '{n} operations proposed by your rules'
+	},
+	'home2.proposed_hint': 'To approve or refuse in Operations.',
+	'home2.offline': '{name} is offline',
+	'home2.offline_hint': 'Its files stay in the catalogue; plug it in to update them.',
+	'home2.duplicates': 'Duplicates'
 };

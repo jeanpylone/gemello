@@ -26,6 +26,40 @@ const messages: Messages = {
 	'login.or_key': 'O introduce la clave de acceso:',
 	'common.never': 'nunca',
 	'common.loading': 'Cargando…',
+	'home2.title': 'Sus archivos',
+	'home2.where': {
+		one: 'en {disks} disco, {machines} equipo(s)',
+		many: 'en {disks} discos, {machines} equipo(s)',
+		other: 'en {disks} discos, {machines} equipo(s)'
+	},
+	'home2.files': 'Archivos',
+	'home2.photos_etc': 'fotos · {tracks} canciones · {videos} vídeos',
+	'home2.prints': 'Con huella',
+	'home2.prints_hint': '{hashed} archivos · {checked} releídos e intactos',
+	'home2.attention': 'Para revisar',
+	'home2.all_good':
+		'Nada requiere su atención: ningún archivo dañado, cada foto y vídeo tiene una copia en otro disco.',
+	'home2.damaged': {
+		one: '{n} archivo dañado',
+		many: '{n} archivos dañados',
+		other: '{n} archivos dañados'
+	},
+	'home2.damaged_hint': 'Su contenido cambió y su fecha no: vea las copias intactas.',
+	'home2.unsaved': {
+		one: '{n} foto o vídeo sin copia de seguridad',
+		many: '{n} fotos y vídeos sin copia de seguridad',
+		other: '{n} fotos y vídeos sin copia de seguridad'
+	},
+	'home2.unsaved_hint': 'Sin copia en otro disco: si falla un disco, se pierden.',
+	'home2.proposed': {
+		one: '{n} operación propuesta por sus reglas',
+		many: '{n} operaciones propuestas por sus reglas',
+		other: '{n} operaciones propuestas por sus reglas'
+	},
+	'home2.proposed_hint': 'Para aprobar o rechazar en Operaciones.',
+	'home2.offline': '{name} está desconectado',
+	'home2.offline_hint': 'Sus archivos permanecen en el catálogo; conéctelo para actualizarlos.',
+	'home2.duplicates': 'Duplicados',
 	'nav.library': 'Biblioteca',
 	'library.photos': 'Fotos',
 	'library.music': 'Música',
@@ -1138,7 +1172,7 @@ const messages: Messages = {
 	'cart.job.undo': 'Devolviendo a su sitio',
 	'cart.job.purge': 'Vaciando la cuarentena',
 	'cart.job.result': 'Hecho: {done} movidas, {skipped} omitidas, {failed} con error.',
-	'nav.rules': 'Reglas',
+	'nav.rules': 'Roles de las carpetas',
 	'role.sync': 'Sincronización',
 	'role.backup': 'Copia de seguridad',
 	'role.reference': 'Referencia',
@@ -1159,7 +1193,7 @@ const messages: Messages = {
 		'Un disco o carpeta de archivo histórico: cuenta como copia de seguridad, nunca se quita. Gemello avisa cuando contiene la única copia de un archivo.',
 	'role.peer_sync': 'Otro lado',
 	'role.peer_backup': 'Original',
-	'rules.title': 'Reglas',
+	'rules.title': 'Roles de las carpetas',
 	'rules.intro':
 		'Dile a Gemello para qué sirven tus carpetas. Los duplicados deseados (sincronizaciones, copias de seguridad) dejan de contar como recuperables, y Gemello vela por ellos.',
 	'rules.roles': 'Roles de carpetas',

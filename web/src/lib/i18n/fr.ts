@@ -26,6 +26,42 @@ const messages: Messages = {
 	'login.or_key': 'Ou saisissez la clé d’accès :',
 	'common.never': 'jamais',
 	'common.loading': 'Chargement…',
+	'home2.title': 'Vos fichiers',
+	'home2.where': {
+		one: 'sur {disks} disque, {machines} machine(s)',
+		many: 'sur {disks} de disques, {machines} machine(s)',
+		other: 'sur {disks} disques, {machines} machine(s)'
+	},
+	'home2.files': 'Fichiers',
+	'home2.photos_etc': 'photos · {tracks} morceaux · {videos} vidéos',
+	'home2.prints': 'Empreintes',
+	'home2.prints_hint': '{hashed} fichiers · {checked} relus intacts',
+	'home2.attention': 'À regarder',
+	'home2.all_good':
+		'Rien ne demande votre attention : aucun fichier abîmé, chaque photo et vidéo a une copie sur un autre disque.',
+	'home2.damaged': {
+		one: '{n} fichier abîmé',
+		many: '{n} de fichiers abîmés',
+		other: '{n} fichiers abîmés'
+	},
+	'home2.damaged_hint': 'Son contenu a changé sans que sa date bouge : voyez les copies intactes.',
+	'home2.unsaved': {
+		one: '{n} photo ou vidéo sans sauvegarde',
+		many: '{n} de photos et vidéos sans sauvegarde',
+		other: '{n} photos et vidéos sans sauvegarde'
+	},
+	'home2.unsaved_hint':
+		'Aucune copie sur un autre disque : une panne de disque et elles sont perdues.',
+	'home2.proposed': {
+		one: '{n} opération proposée par vos règles',
+		many: '{n} d’opérations proposées par vos règles',
+		other: '{n} opérations proposées par vos règles'
+	},
+	'home2.proposed_hint': 'À accepter ou refuser dans Opérations.',
+	'home2.offline': '{name} est hors ligne',
+	'home2.offline_hint':
+		'Ses fichiers restent dans le catalogue ; branchez-le pour les mettre à jour.',
+	'home2.duplicates': 'Doublons',
 	'nav.library': 'Médiathèque',
 	'library.photos': 'Photos',
 	'library.music': 'Musique',
@@ -1154,7 +1190,7 @@ const messages: Messages = {
 	'cart.job.undo': 'Remise en place',
 	'cart.job.purge': 'Vidage de la quarantaine',
 	'cart.job.result': 'Terminé : {done} déplacés, {skipped} ignorés, {failed} en échec.',
-	'nav.rules': 'Règles',
+	'nav.rules': 'Rôles des dossiers',
 	'role.sync': 'Synchro',
 	'role.backup': 'Sauvegarde',
 	'role.reference': 'Référence',
@@ -1175,7 +1211,7 @@ const messages: Messages = {
 		'Un disque ou un dossier d’archive : compte comme copie de sécurité, jamais retiré. Gemello prévient quand il détient la seule copie d’un fichier.',
 	'role.peer_sync': 'Autre côté',
 	'role.peer_backup': 'Original',
-	'rules.title': 'Règles',
+	'rules.title': 'Rôles des dossiers',
 	'rules.intro':
 		'Dites à Gemello à quoi servent vos dossiers. Les doublons voulus (synchros, sauvegardes) sortent du récupérable, et Gemello veille sur eux.',
 	'rules.roles': 'Rôles des dossiers',

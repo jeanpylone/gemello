@@ -26,6 +26,33 @@ const messages: Messages = {
 	'login.or_key': 'অথবা অ্যাক্সেস কী লিখুন:',
 	'common.never': 'কখনও না',
 	'common.loading': 'লোড হচ্ছে…',
+	'home2.title': 'আপনার ফাইল',
+	'home2.where': {
+		one: '{disks}টি ডিস্কে, {machines}টি মেশিনে',
+		other: '{disks}টি ডিস্কে, {machines}টি মেশিনে'
+	},
+	'home2.files': 'ফাইল',
+	'home2.photos_etc': 'ছবি · {tracks}টি গান · {videos}টি ভিডিও',
+	'home2.prints': 'ফিঙ্গারপ্রিন্ট হয়েছে',
+	'home2.prints_hint': '{hashed}টি ফাইল · {checked}টি আবার পড়ে অক্ষত',
+	'home2.attention': 'দেখার মতো',
+	'home2.all_good':
+		'মনোযোগ দেওয়ার মতো কিছু নেই: কোনো ক্ষতিগ্রস্ত ফাইল নেই, প্রতিটি ছবি ও ভিডিওর অন্য ডিস্কে কপি আছে।',
+	'home2.damaged': { one: '{n}টি ক্ষতিগ্রস্ত ফাইল', other: '{n}টি ক্ষতিগ্রস্ত ফাইল' },
+	'home2.damaged_hint': 'তারিখ না বদলালেও বিষয়বস্তু বদলেছে: অক্ষত কপিগুলো দেখুন।',
+	'home2.unsaved': {
+		one: 'ব্যাকআপ ছাড়া {n}টি ছবি বা ভিডিও',
+		other: 'ব্যাকআপ ছাড়া {n}টি ছবি ও ভিডিও'
+	},
+	'home2.unsaved_hint': 'অন্য ডিস্কে কোনো কপি নেই: একটি ডিস্ক নষ্ট হলেই সেগুলো হারাবে।',
+	'home2.proposed': {
+		one: 'আপনার নিয়মের প্রস্তাবিত {n}টি অপারেশন',
+		other: 'আপনার নিয়মের প্রস্তাবিত {n}টি অপারেশন'
+	},
+	'home2.proposed_hint': 'অপারেশনে অনুমোদন বা প্রত্যাখ্যান করুন।',
+	'home2.offline': '{name} অফলাইন',
+	'home2.offline_hint': 'এর ফাইলগুলো ক্যাটালগে থাকে; হালনাগাদ করতে এটি যুক্ত করুন।',
+	'home2.duplicates': 'ডুপ্লিকেট',
 	'nav.library': 'মিডিয়া',
 	'library.photos': 'ছবি',
 	'library.music': 'সংগীত',
@@ -1019,7 +1046,7 @@ const messages: Messages = {
 	'cart.job.undo': 'আগের জায়গায় ফেরানো হচ্ছে',
 	'cart.job.purge': 'কোয়ারেন্টাইন খালি করা হচ্ছে',
 	'cart.job.result': 'সম্পন্ন: {done}টি সরানো, {skipped}টি বাদ, {failed}টি ব্যর্থ।',
-	'nav.rules': 'নিয়ম',
+	'nav.rules': 'ফোল্ডারের ভূমিকা',
 	'role.sync': 'সিঙ্ক',
 	'role.backup': 'ব্যাকআপ',
 	'role.reference': 'রেফারেন্স',
@@ -1039,7 +1066,7 @@ const messages: Messages = {
 		'একটি আর্কাইভ ডিস্ক বা ফোল্ডার: নিরাপত্তা কপি হিসেবে গণ্য, কখনো সরানো হয় না। কোনো ফাইলের একমাত্র কপি এতে থাকলে Gemello সতর্ক করে।',
 	'role.peer_sync': 'অন্য দিক',
 	'role.peer_backup': 'মূল',
-	'rules.title': 'নিয়ম',
+	'rules.title': 'ফোল্ডারের ভূমিকা',
 	'rules.intro':
 		'আপনার ফোল্ডারগুলো কীসের জন্য, তা Gemello-কে জানান। ইচ্ছাকৃত ডুপ্লিকেট (সিঙ্ক, ব্যাকআপ) খালি করা যাবে এমন জায়গার হিসাব থেকে বাদ পড়ে, আর Gemello সেগুলোর ওপর নজর রাখে।',
 	'rules.roles': 'ফোল্ডারের ভূমিকা',

@@ -1,13 +1,25 @@
 <script lang="ts">
-	import { api, type FileKind, type Overview, type Volume } from '#lib/api.ts';
-	import { ago, bytes, percent } from '#lib/format.ts';
+	import {
+		api,
+		type BackgroundView,
+		type FileKind,
+		type LibrarySummary,
+		type Overview,
+		type Volume
+	} from '#lib/api.ts';
+	import { ago, bytes, count, percent } from '#lib/format.ts';
 	import { t, th, type Key } from '#lib/i18n.svelte.ts';
 	import Advice from '#lib/components/Advice.svelte';
 
 	let ov = $state<Overview | null>(null);
 	let error = $state<string | null>(null);
+	// The rest of the catalogue: library, fingerprints, what needs a look.
+	let library = $state<LibrarySummary | null>(null);
+	let prints = $state<BackgroundView | null>(null);
+	let unsaved = $state<number | null>(null);
+	let proposed = $state(0);
 	$effect(() => {
-		const load = () =>
+		const load = () => {
 			api
 				.overview()
 				.then((o) => {
@@ -15,11 +27,29 @@
 					error = null;
 				})
 				.catch((e: Error) => (error = e.message));
+			api
+				.library()
+				.then((l) => (library = l))
+				.catch(() => {});
+			api
+				.background()
+				.then((b) => (prints = b))
+				.catch(() => {});
+			api
+				.findCount(UNSAVED)
+				.then((c) => (unsaved = c.items))
+				.catch(() => {});
+			api
+				.ops()
+				.then((v) => (proposed = v.ops.filter((o) => o.status === 'proposed').length))
+				.catch(() => {});
+		};
 		load();
 		// Figures follow the analyses that the watched folders trigger.
 		const timer = setInterval(load, 30_000);
 		return () => clearInterval(timer);
 	});
+	const UNSAVED = 'type:image,video backup:no';
 
 	// One colour per kind, from the most to the least "duplicated" hue.
 	const KIND_COLOR: Record<FileKind, string> = {
@@ -31,15 +61,6 @@
 		other: 'var(--tile)'
 	};
 	const kinds = $derived((ov?.reclaim.by_kind ?? []).filter((k) => k.reclaimable > 0));
-	const sizes = $derived(ov?.reclaim.by_size ?? []);
-	const maxSize = $derived(Math.max(1, ...sizes.map((s) => s.reclaimable)));
-
-	function sizeLabel(i: number): string {
-		const s = sizes[i];
-		return s.key > 0
-			? t('home.size_at_least', { size: bytes(s.key) })
-			: t('home.size_below', { size: bytes(sizes[i - 1]?.key ?? 0) });
-	}
 
 	const name = (v: Volume) => v.label ?? v.mount_hint ?? v.fs_uuid;
 	const disks = $derived(
@@ -47,6 +68,44 @@
 			(a, b) => Number(a.remote) - Number(b.remote) || b.bytes - a.bytes
 		)
 	);
+	const files = $derived((ov?.volumes ?? []).reduce((a, v) => a + v.files, 0));
+	const machines = $derived(new Set((ov?.volumes ?? []).map((v) => v.node)).size);
+	const offline = $derived((ov?.volumes ?? []).filter((v) => !v.online));
+
+	// What needs a look, most serious first; nothing listed when all is well.
+	type Item = { href: string; tone: 'bad' | 'unique' | 'acc' | 'off'; text: string; hint: string };
+	const attention = $derived.by(() => {
+		const out: Item[] = [];
+		if (prints && prints.damaged > 0)
+			out.push({
+				href: '/integrity',
+				tone: 'bad',
+				text: t('home2.damaged', { n: prints.damaged }),
+				hint: t('home2.damaged_hint')
+			});
+		if (unsaved)
+			out.push({
+				href: `/files?q=${encodeURIComponent(UNSAVED)}`,
+				tone: 'unique',
+				text: t('home2.unsaved', { n: unsaved }),
+				hint: t('home2.unsaved_hint')
+			});
+		if (proposed)
+			out.push({
+				href: '/operations',
+				tone: 'acc',
+				text: t('home2.proposed', { n: proposed }),
+				hint: t('home2.proposed_hint')
+			});
+		for (const v of offline)
+			out.push({
+				href: '/folders',
+				tone: 'off',
+				text: t('home2.offline', { name: name(v) }),
+				hint: v.remote ? t('home.remote', { node: v.node }) : t('home2.offline_hint')
+			});
+		return out;
+	});
 
 	const next: { href: string; title: Key; hint: Key }[] = [
 		{ href: '/triage?which=folders', title: 'home.next_twins', hint: 'home.next_twins_hint' },
@@ -66,10 +125,76 @@
 		<a class="cta" href="/folders">{t('overview.empty_cta')}</a>
 	</div>
 {:else if ov}
-	<section class="hero">
-		<div class="card main">
-			<span class="label">{t('home.reclaimable')}</span>
+	<header class="intro">
+		<h1>{t('home2.title')}</h1>
+		<p class="meta num">
+			{t('home2.where', { disks: ov.volumes.length, machines })} ·
+			{ov.last_analysis
+				? t('home.analysed', { when: ago(ov.last_analysis) })
+				: t('home.never_analysed')}
+		</p>
+	</header>
+
+	<section class="tiles">
+		<a class="card tile" href="/files">
+			<span class="label">{t('home2.files')}</span>
+			<span class="big num">{count(files)}</span>
+			<span class="hint num">{bytes(ov.bytes)}</span>
+		</a>
+		<a class="card tile" href="/library">
+			<span class="label">{t('nav.library')}</span>
+			{#if library}
+				<span class="big num">{count(library.photos)}</span>
+				<span class="hint num"
+					>{t('home2.photos_etc', {
+						photos: count(library.photos),
+						tracks: count(library.tracks),
+						videos: count(library.videos)
+					})}</span
+				>
+			{:else}<span class="big num">…</span>{/if}
+		</a>
+		<a class="card tile" href="/integrity">
+			<span class="label">{t('home2.prints')}</span>
+			{#if prints}
+				<span class="big num">{percent(prints.hashed, Math.max(1, prints.files))}</span>
+				<span class="hint num"
+					>{t('home2.prints_hint', {
+						hashed: count(prints.hashed),
+						checked: count(prints.checked)
+					})}</span
+				>
+			{:else}<span class="big num">…</span>{/if}
+		</a>
+		<a class="card tile dup" href="/cleanup" title={t('home.reclaimable')}>
+			<span class="label">{t('home2.duplicates')}</span>
 			<span class="big num">{bytes(ov.reclaim.reclaimable)}</span>
+			<span class="hint num">{t('home.groups', { n: ov.reclaim.groups })}</span>
+		</a>
+	</section>
+
+	<section>
+		<h2>{t('home2.attention')}</h2>
+		{#if attention.length}
+			<ul class="card attention">
+				{#each attention as a (a.text)}
+					<li>
+						<a href={a.href} class={['att', a.tone]}>
+							<span class="dot" aria-hidden="true"></span>
+							<span class="what"><b>{a.text}</b><small>{a.hint}</small></span>
+							<span class="go" aria-hidden="true">›</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="card allgood">✓ {t('home2.all_good')}</p>
+		{/if}
+	</section>
+
+	<section>
+		<h2>{t('home2.duplicates')}</h2>
+		<div class="card dups">
 			<div class="stack" role="img" aria-label={t('home.by_kind')}>
 				{#each kinds as k (k.key)}
 					<i
@@ -94,45 +219,22 @@
 					<a href="/rules">{t('nav.rules')}</a>
 				</p>
 			{/if}
-			<p class="meta num">
-				{t('home.groups', { n: ov.reclaim.groups })} ·
-				{t('home.indexed', { bytes: bytes(ov.bytes), n: ov.volumes.length })} ·
-				{ov.last_analysis
-					? t('home.analysed', { when: ago(ov.last_analysis) })
-					: t('home.never_analysed')}
-			</p>
+			<div class="next">
+				{#each next as n (n.href)}
+					<a class="step" href={n.href}>
+						<b>{t(n.title)}</b><span>{t(n.hint)}</span>
+					</a>
+				{/each}
+			</div>
 		</div>
-		<div class="card sizes">
-			<h2>{t('home.by_size')}</h2>
-			{#each sizes as s, i (s.key)}
-				<div class="srow">
-					<span>{sizeLabel(i)}</span>
-					<span class="bar"><i style:width="{(100 * s.reclaimable) / maxSize}%"></i></span>
-					<b class="num">{bytes(s.reclaimable)}</b>
-					<small class="num">{t('home.files', { n: s.groups })}</small>
-				</div>
-			{/each}
-		</div>
-	</section>
-
-	<Advice />
-
-	<section>
-		<h2>{t('home.next')}</h2>
-		<div class="next">
-			{#each next as n (n.href)}
-				<a class="card step" href={n.href}>
-					<b>{t(n.title)}</b><span>{t(n.hint)}</span>
-				</a>
-			{/each}
-		</div>
+		<Advice />
 	</section>
 
 	<section>
 		<h2>{t('home.disks')}</h2>
 		<div class="card disks">
 			{#each disks as v (v.id)}
-				<a class={['disk', !v.online && 'off']} href="/tree">
+				<a class={['disk', !v.online && 'off']} href="/files">
 					<span class="dname">
 						<b>{name(v)}</b>
 						<small>
@@ -164,30 +266,101 @@
 		font-size: 15px;
 		margin: 0 0 10px;
 	}
-	.hero {
-		display: grid;
-		grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-		gap: 16px;
-	}
-	@media (max-width: 860px) {
-		.hero {
-			grid-template-columns: 1fr;
-		}
-	}
-	.main {
-		display: flex;
-		flex-direction: column;
-	}
 	.label {
 		color: var(--muted);
 		font-size: 13.5px;
 	}
+	.intro {
+		margin-bottom: 16px;
+	}
+	h1 {
+		margin: 0;
+		font-size: 22px;
+	}
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+		gap: 12px;
+	}
+	.tile {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		color: var(--text);
+	}
+	.tile:hover {
+		border-color: var(--accent);
+	}
+	.tile .hint {
+		font-size: 12.5px;
+		color: var(--muted);
+	}
+	.tile.dup .big {
+		color: var(--dup);
+	}
 	.big {
-		font-size: 52px;
-		font-weight: 800;
-		line-height: 1.05;
-		letter-spacing: -0.02em;
-		margin: 4px 0 12px;
+		font-size: 30px;
+		font-weight: 700;
+		line-height: 1.15;
+		letter-spacing: -0.01em;
+	}
+	.attention {
+		list-style: none;
+		margin: 0;
+		padding: 4px 0;
+	}
+	.attention li + li {
+		border-top: 1px solid var(--border);
+	}
+	.att {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 10px 16px;
+		color: var(--text);
+	}
+	.att:hover {
+		background: var(--surface-2);
+	}
+	.att .dot {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		flex: none;
+	}
+	.att.bad .dot {
+		background: var(--bad);
+	}
+	.att.unique .dot {
+		background: var(--unique);
+	}
+	.att.acc .dot {
+		background: var(--accent);
+	}
+	.att.off .dot {
+		background: var(--muted);
+	}
+	.att .what {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.att small {
+		color: var(--muted);
+		font-size: 12.5px;
+	}
+	.att .go {
+		color: var(--muted);
+		font-size: 18px;
+	}
+	.allgood {
+		margin: 0;
+		color: var(--ok);
+		font-weight: 600;
+	}
+	.dups {
+		margin-bottom: 12px;
 	}
 	.stack {
 		display: flex;
@@ -233,31 +406,12 @@
 		color: var(--muted);
 		margin: 8px 0 0;
 	}
-	.sizes h2 {
-		margin-bottom: 6px;
-	}
-	.srow {
-		display: grid;
-		grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) auto;
-		gap: 2px 10px;
-		align-items: center;
-		padding: 8px 0;
-		border-top: 1px solid var(--border);
-		font-size: 13px;
-	}
-	.srow small {
-		grid-column: 2 / 4;
-		color: var(--muted);
-		font-size: 12px;
-	}
-	.bar,
 	.dbar {
 		height: 8px;
 		border-radius: 4px;
 		background: var(--surface-2);
 		overflow: hidden;
 	}
-	.bar i,
 	.dbar i {
 		display: block;
 		height: 100%;
@@ -265,8 +419,9 @@
 	}
 	.next {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-		gap: 12px;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+		gap: 8px;
+		margin-top: 14px;
 	}
 	.step {
 		display: flex;
@@ -281,8 +436,13 @@
 		color: var(--muted);
 		font-size: 13px;
 	}
+	.step {
+		padding: 10px 12px;
+		border-radius: 8px;
+		background: var(--surface-2);
+	}
 	.step:hover {
-		border-color: var(--accent);
+		background: var(--accent-soft);
 	}
 	.disks {
 		padding-block: 4px;

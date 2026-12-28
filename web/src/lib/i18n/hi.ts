@@ -26,6 +26,33 @@ const messages: Messages = {
 	'login.or_key': 'या एक्सेस की दर्ज करें:',
 	'common.never': 'कभी नहीं',
 	'common.loading': 'लोड हो रहा है…',
+	'home2.title': 'आपकी फ़ाइलें',
+	'home2.where': {
+		one: '{disks} डिस्क पर, {machines} मशीन(ों) पर',
+		other: '{disks} डिस्कों पर, {machines} मशीन(ों) पर'
+	},
+	'home2.files': 'फ़ाइलें',
+	'home2.photos_etc': 'फ़ोटो · {tracks} गाने · {videos} वीडियो',
+	'home2.prints': 'फ़िंगरप्रिंट बने',
+	'home2.prints_hint': '{hashed} फ़ाइलें · {checked} दोबारा पढ़ी गईं, सही',
+	'home2.attention': 'देखने लायक',
+	'home2.all_good':
+		'कुछ भी ध्यान देने लायक नहीं: कोई क्षतिग्रस्त फ़ाइल नहीं, हर फ़ोटो और वीडियो की किसी दूसरी डिस्क पर कॉपी है।',
+	'home2.damaged': { one: '{n} क्षतिग्रस्त फ़ाइल', other: '{n} क्षतिग्रस्त फ़ाइलें' },
+	'home2.damaged_hint': 'इसकी सामग्री बदल गई पर तारीख नहीं: सही कॉपियाँ देखें।',
+	'home2.unsaved': {
+		one: 'बिना बैकअप की {n} फ़ोटो या वीडियो',
+		other: 'बिना बैकअप की {n} फ़ोटो और वीडियो'
+	},
+	'home2.unsaved_hint': 'किसी दूसरी डिस्क पर कॉपी नहीं: एक डिस्क ख़राब हुई और वे गईं।',
+	'home2.proposed': {
+		one: 'आपके नियमों द्वारा प्रस्तावित {n} कार्रवाई',
+		other: 'आपके नियमों द्वारा प्रस्तावित {n} कार्रवाइयाँ'
+	},
+	'home2.proposed_hint': 'कार्रवाइयों में स्वीकार या अस्वीकार करें।',
+	'home2.offline': '{name} ऑफ़लाइन है',
+	'home2.offline_hint': 'इसकी फ़ाइलें कैटलॉग में बनी रहती हैं; अपडेट करने के लिए इसे जोड़ें।',
+	'home2.duplicates': 'डुप्लिकेट',
 	'nav.library': 'मीडिया',
 	'library.photos': 'फ़ोटो',
 	'library.music': 'संगीत',
@@ -1020,7 +1047,7 @@ const messages: Messages = {
 	'cart.job.undo': 'वापस रखा जा रहा है',
 	'cart.job.purge': 'क्वारंटीन खाली किया जा रहा है',
 	'cart.job.result': 'पूरा हुआ: {done} ले जाई गईं, {skipped} छोड़ी गईं, {failed} विफल।',
-	'nav.rules': 'नियम',
+	'nav.rules': 'फ़ोल्डर भूमिकाएँ',
 	'role.sync': 'सिंक',
 	'role.backup': 'बैकअप',
 	'role.reference': 'संदर्भ',
@@ -1041,7 +1068,7 @@ const messages: Messages = {
 		'एक आर्काइव डिस्क या फ़ोल्डर: सुरक्षा कॉपी माना जाता है, कभी हटाया नहीं जाता। किसी फ़ाइल की इकलौती कॉपी इसमें होने पर Gemello चेतावनी देता है।',
 	'role.peer_sync': 'दूसरी तरफ़',
 	'role.peer_backup': 'मूल',
-	'rules.title': 'नियम',
+	'rules.title': 'फ़ोल्डर भूमिकाएँ',
 	'rules.intro':
 		'Gemello को बताएँ कि आपके फ़ोल्डर किस काम के हैं। जानबूझकर रखे डुप्लिकेट (सिंक, बैकअप) वापस पाने योग्य जगह में नहीं गिने जाते, और Gemello उन पर नज़र रखता है।',
 	'rules.roles': 'फ़ोल्डर की भूमिकाएँ',
