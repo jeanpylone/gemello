@@ -134,7 +134,7 @@ export default {
 	'library.length': 'Length',
 	'library.pick': 'Choose a photo, a song or a video to see its details and its copies.',
 	'library.note':
-		'Read from the files of this machine. Files on another machine (agent) are not in the library yet.',
+		'Read from the files themselves, on this machine and on the agents (version 0.1.26 or later), in the background.',
 	'meta.title': 'Contents',
 	'meta.song': 'Title',
 	'meta.artist': 'Artist',

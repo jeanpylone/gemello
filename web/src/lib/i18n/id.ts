@@ -63,7 +63,8 @@ const messages: Messages = {
 	'library.title': 'Judul',
 	'library.length': 'Durasi',
 	'library.pick': 'Pilih foto, lagu, atau video untuk melihat detail dan salinannya.',
-	'library.note': 'Dibaca dari file mesin ini. File di mesin lain (agen) belum ada di pustaka.',
+	'library.note':
+		'Dibaca dari file itu sendiri, di mesin ini dan di agen (versi 0.1.26 atau lebih baru), di latar belakang.',
 	'meta.title': 'Isi',
 	'meta.song': 'Judul',
 	'meta.artist': 'Artis',

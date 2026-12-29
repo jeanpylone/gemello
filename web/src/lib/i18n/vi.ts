@@ -64,7 +64,8 @@ const messages: Messages = {
 	'library.title': 'Tiêu đề',
 	'library.length': 'Thời lượng',
 	'library.pick': 'Chọn một ảnh, bài hát hoặc video để xem chi tiết và các bản sao.',
-	'library.note': 'Đọc từ các tệp của máy này. Tệp trên máy khác (agent) chưa có trong thư viện.',
+	'library.note':
+		'Đọc từ chính các tệp, trên máy này và trên các agent (phiên bản 0.1.26 trở lên), ở chế độ nền.',
 	'meta.title': 'Nội dung',
 	'meta.song': 'Tiêu đề',
 	'meta.artist': 'Nghệ sĩ',

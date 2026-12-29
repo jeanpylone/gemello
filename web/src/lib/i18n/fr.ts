@@ -87,7 +87,7 @@ const messages: Messages = {
 	'library.pick':
 		'Choisissez une photo, un morceau ou une vidéo pour voir ses détails et ses copies.',
 	'library.note':
-		'Lu dans les fichiers de cette machine. Les fichiers d’une autre machine (agent) ne sont pas encore dans la médiathèque.',
+		'Lu dans les fichiers eux-mêmes, sur cette machine et sur les agents (version 0.1.26 ou plus), en arrière-plan.',
 	'meta.title': 'Contenu',
 	'meta.song': 'Titre',
 	'meta.artist': 'Artiste',

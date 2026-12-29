@@ -570,6 +570,26 @@ fn to_proto(e: sync::SyncEntry) -> v1::Entry {
         nlink: e.nlink,
         partial: e.partial.unwrap_or_default(),
         full: e.full.unwrap_or_default(),
+        media: e.media.map(|(kind, m)| v1::Media {
+            kind: kind as u32,
+            taken: m.taken,
+            camera: m.camera,
+            width: m.width,
+            height: m.height,
+            duration: m.duration,
+            artist: m.artist,
+            album: m.album,
+            title: m.title,
+            year: m.year,
+            track: m.track,
+            lat: m.lat,
+            lon: m.lon,
+        }),
+        damage: e.damage.map(|d| v1::Damage {
+            expected: d.expected,
+            found: d.found,
+            seen: d.seen,
+        }),
     }
 }
 

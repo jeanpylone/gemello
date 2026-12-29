@@ -63,7 +63,7 @@ const messages: Messages = {
 	'library.title': '标题',
 	'library.length': '时长',
 	'library.pick': '选择一张照片、一首歌曲或一个视频，查看其详情和副本。',
-	'library.note': '读取自本机的文件。其他机器（代理）上的文件尚未加入媒体库。',
+	'library.note': '在后台从文件本身读取，范围包括本机和各代理（0.1.26 或更高版本）。',
 	'meta.title': '内容',
 	'meta.song': '标题',
 	'meta.artist': '艺术家',

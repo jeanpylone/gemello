@@ -80,7 +80,7 @@ const messages: Messages = {
 	'library.length': 'Duração',
 	'library.pick': 'Escolha uma foto, uma música ou um vídeo para ver seus detalhes e suas cópias.',
 	'library.note':
-		'Lido dos arquivos deste computador. Arquivos de outro computador (agente) ainda não estão na biblioteca.',
+		'Lido dos próprios arquivos, neste computador e nos agentes (versão 0.1.26 ou posterior), em segundo plano.',
 	'meta.title': 'Conteúdo',
 	'meta.song': 'Título',
 	'meta.artist': 'Artista',

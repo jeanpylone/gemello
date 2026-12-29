@@ -4,7 +4,8 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 use gemello_core::Index;
-use gemello_core::sync::{self, ApplyStats, RemoteVolume, SyncEntry};
+use gemello_core::media::Meta;
+use gemello_core::sync::{self, ApplyStats, Damage, RemoteVolume, SyncEntry};
 use gemello_proto::tls::{self, DeviceId, Identity};
 use gemello_proto::v1::{self, agent_client::AgentClient};
 use serde::Serialize;
@@ -249,6 +250,30 @@ fn from_proto(e: v1::Entry) -> SyncEntry {
         nlink: e.nlink,
         partial: (!e.partial.is_empty()).then_some(e.partial),
         full: (!e.full.is_empty()).then_some(e.full),
+        media: e.media.map(|m| {
+            (
+                m.kind as i64,
+                Meta {
+                    taken: m.taken,
+                    camera: m.camera,
+                    width: m.width,
+                    height: m.height,
+                    duration: m.duration,
+                    artist: m.artist,
+                    album: m.album,
+                    title: m.title,
+                    year: m.year,
+                    track: m.track,
+                    lat: m.lat,
+                    lon: m.lon,
+                },
+            )
+        }),
+        damage: e.damage.map(|d| Damage {
+            expected: d.expected,
+            found: d.found,
+            seen: d.seen,
+        }),
     }
 }
 

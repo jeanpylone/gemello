@@ -73,7 +73,7 @@ const messages: Messages = {
 	'library.length': 'Süre',
 	'library.pick': 'Ayrıntılarını ve kopyalarını görmek için bir fotoğraf, şarkı veya video seçin.',
 	'library.note':
-		'Bu makinenin dosyalarından okundu. Başka bir makinedeki (ajan) dosyalar henüz medyada değil.',
+		'Dosyaların kendisinden, bu makinede ve ajanlarda (sürüm 0.1.26 veya üstü), arka planda okunur.',
 	'meta.title': 'İçerik',
 	'meta.song': 'Başlık',
 	'meta.artist': 'Sanatçı',

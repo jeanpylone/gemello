@@ -77,7 +77,7 @@ const messages: Messages = {
 	'library.pick':
 		'Wählen Sie ein Foto, einen Titel oder ein Video, um Details und Kopien zu sehen.',
 	'library.note':
-		'Aus den Dateien dieses Rechners gelesen. Dateien auf einem anderen Rechner (Agent) sind noch nicht in der Mediathek.',
+		'Aus den Dateien selbst gelesen, auf diesem Rechner und auf den Agenten (Version 0.1.26 oder neuer), im Hintergrund.',
 	'meta.title': 'Inhalt',
 	'meta.song': 'Titel',
 	'meta.artist': 'Interpret',

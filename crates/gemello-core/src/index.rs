@@ -397,8 +397,39 @@ impl Index {
              END;
              -- Entries indexed before tracking was enabled.
              UPDATE entries SET seq = 1 WHERE seq = 0;
-             UPDATE counters SET value = max(value, 1) WHERE name = 'seq';",
+             UPDATE counters SET value = max(value, 1) WHERE name = 'seq';
+             -- What a file says of itself, and damage, travel with the entry.
+             CREATE TRIGGER IF NOT EXISTS meta_seq AFTER INSERT ON meta WHEN NEW.kind > 0 BEGIN
+               UPDATE counters SET value = value + 1 WHERE name = 'seq';
+               UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq') WHERE id = NEW.entry_id;
+             END;
+             CREATE TRIGGER IF NOT EXISTS integrity_seq_ins AFTER INSERT ON integrity BEGIN
+               UPDATE counters SET value = value + 1 WHERE name = 'seq';
+               UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq') WHERE id = NEW.entry_id;
+             END;
+             CREATE TRIGGER IF NOT EXISTS integrity_seq_del AFTER DELETE ON integrity BEGIN
+               UPDATE counters SET value = value + 1 WHERE name = 'seq';
+               UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq') WHERE id = OLD.entry_id;
+             END;
+             -- Read before these triggers existed (0.1.25): send them once.
+             INSERT OR IGNORE INTO counters VALUES ('meta_sent', 0);",
         )?;
+        let sent: i64 = self.conn.query_row(
+            "SELECT value FROM counters WHERE name = 'meta_sent'",
+            [],
+            |r| r.get(0),
+        )?;
+        if sent == 0 {
+            self.conn.execute_batch(
+                "BEGIN;
+                 UPDATE counters SET value = value + 1 WHERE name = 'seq';
+                 UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq')
+                  WHERE id IN (SELECT entry_id FROM meta WHERE kind > 0
+                               UNION SELECT entry_id FROM integrity);
+                 UPDATE counters SET value = 1 WHERE name = 'meta_sent';
+                 COMMIT;",
+            )?;
+        }
         Ok(())
     }
 

@@ -80,7 +80,7 @@ const messages: Messages = {
 	'library.length': 'Durata',
 	'library.pick': 'Scegli una foto, un brano o un video per vederne i dettagli e le copie.',
 	'library.note':
-		'Letto dai file di questo computer. I file di un altro computer (agente) non sono ancora nella mediateca.',
+		'Letto dai file stessi, su questo computer e sugli agenti (versione 0.1.26 o successiva), in background.',
 	'meta.title': 'Contenuto',
 	'meta.song': 'Titolo',
 	'meta.artist': 'Artista',

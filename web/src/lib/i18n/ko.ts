@@ -64,7 +64,7 @@ const messages: Messages = {
 	'library.length': '길이',
 	'library.pick': '사진, 곡 또는 동영상을 선택하면 세부 정보와 사본을 볼 수 있습니다.',
 	'library.note':
-		'이 컴퓨터의 파일에서 읽었습니다. 다른 컴퓨터(에이전트)의 파일은 아직 라이브러리에 없습니다.',
+		'파일 자체에서 읽으며, 이 컴퓨터와 에이전트(버전 0.1.26 이상)에서 백그라운드로 진행됩니다.',
 	'meta.title': '내용',
 	'meta.song': '제목',
 	'meta.artist': '아티스트',

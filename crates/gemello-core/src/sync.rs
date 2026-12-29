@@ -14,6 +14,7 @@ use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
 use crate::index::{Index, IndexError};
+use crate::media::Meta;
 use crate::scan::delete_subtree;
 use crate::util::now_secs;
 
@@ -32,6 +33,18 @@ pub struct SyncEntry {
     pub nlink: Option<i64>,
     pub partial: Option<Vec<u8>>,
     pub full: Option<Vec<u8>>,
+    /// What a photo, song or video says of itself (kind 1, 2 or 3), when read.
+    pub media: Option<(i64, Meta)>,
+    /// Contents that changed although size and date did not.
+    pub damage: Option<Damage>,
+}
+
+/// A damaged file as the agent saw it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Damage {
+    pub expected: Vec<u8>,
+    pub found: Vec<u8>,
+    pub seen: i64,
 }
 
 /// A remote file system as described by its agent.
@@ -78,8 +91,15 @@ pub fn read_changes(
             }
         }
         let mut stmt = conn.prepare(
-            "SELECT id, volume_id, parent_id, name, kind, size, mtime, inode, dev, nlink, partial_h, full_h
-             FROM entries WHERE seq > ?1 ORDER BY id",
+            "SELECT e.id, e.volume_id, e.parent_id, e.name, e.kind, e.size, e.mtime, e.inode, e.dev,
+                    e.nlink, e.partial_h, e.full_h,
+                    m.kind, m.taken, m.camera, m.width, m.height, m.duration, m.artist, m.album,
+                    m.title, m.year, m.track, m.lat, m.lon,
+                    i.expected, i.found, i.seen
+             FROM entries e
+             LEFT JOIN meta m ON m.entry_id = e.id AND m.kind > 0 AND m.mtime = e.mtime
+             LEFT JOIN integrity i ON i.entry_id = e.id
+             WHERE e.seq > ?1 ORDER BY e.id",
         )?;
         let mut rows = stmt.query([since as i64])?;
         let mut buf = Vec::with_capacity(batch);
@@ -97,6 +117,34 @@ pub fn read_changes(
                 nlink: r.get(9)?,
                 partial: r.get(10)?,
                 full: r.get(11)?,
+                media: match r.get::<_, Option<i64>>(12)? {
+                    None => None,
+                    Some(k) => Some((
+                        k,
+                        Meta {
+                            taken: r.get(13)?,
+                            camera: r.get(14)?,
+                            width: r.get(15)?,
+                            height: r.get(16)?,
+                            duration: r.get(17)?,
+                            artist: r.get(18)?,
+                            album: r.get(19)?,
+                            title: r.get(20)?,
+                            year: r.get(21)?,
+                            track: r.get(22)?,
+                            lat: r.get(23)?,
+                            lon: r.get(24)?,
+                        },
+                    )),
+                },
+                damage: match r.get::<_, Option<Vec<u8>>>(25)? {
+                    None => None,
+                    Some(expected) => Some(Damage {
+                        expected,
+                        found: r.get(26)?,
+                        seen: r.get(27)?,
+                    }),
+                },
             });
             if buf.len() >= batch && !emit(Vec::new(), std::mem::take(&mut buf)) {
                 return Ok(seq);
@@ -356,6 +404,40 @@ pub fn apply_changes(
                 None => return Err(err.into()),
             }
         }
+        let id: i64 = tx
+            .prepare_cached("SELECT id FROM entries WHERE volume_id = ?1 AND remote_id = ?2")?
+            .query_row(params![vol, e.id], |r| r.get(0))?;
+        match &e.media {
+            Some((kind, m)) => {
+                tx.prepare_cached(
+                    "INSERT OR REPLACE INTO meta
+                       (entry_id, mtime, kind, taken, camera, width, height, duration,
+                        artist, album, title, year, track, lat, lon)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                )?
+                .execute(params![
+                    id, e.mtime, kind, m.taken, m.camera, m.width, m.height, m.duration, m.artist,
+                    m.album, m.title, m.year, m.track, m.lat, m.lon
+                ])?;
+            }
+            None => {
+                tx.prepare_cached("DELETE FROM meta WHERE entry_id = ?1")?
+                    .execute([id])?;
+            }
+        }
+        match &e.damage {
+            Some(d) => {
+                tx.prepare_cached(
+                    "INSERT OR REPLACE INTO integrity (entry_id, expected, found, seen)
+                     VALUES (?1, ?2, ?3, ?4)",
+                )?
+                .execute(params![id, d.expected, d.found, d.seen])?;
+            }
+            None => {
+                tx.prepare_cached("DELETE FROM integrity WHERE entry_id = ?1")?
+                    .execute([id])?;
+            }
+        }
         stats.upserted += 1;
     }
     tx.commit()?;
@@ -464,6 +546,94 @@ mod tests {
                 [vol],
                 |r| r.get(0),
             )
+            .unwrap();
+        assert_eq!(left, 0);
+    }
+
+    #[test]
+    fn media_and_damage_travel() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = tmp.path().join("data");
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::write(data.join("song.mp3"), b"not really a song").unwrap();
+        std::fs::write(data.join("notes.txt"), b"hello").unwrap();
+
+        let mut agent = Index::open(tmp.path().join("agent.db")).unwrap();
+        agent.enable_sync_tracking().unwrap();
+        scan_dir(&mut agent, &data);
+        let hub = Index::open(tmp.path().join("hub.db")).unwrap();
+        let node = upsert_node(&hub, "AAAA-BBBB", "nas", "127.0.0.1:1").unwrap();
+        let (seq1, _) = pull(&agent, &hub, node, 0);
+
+        let id_of = |idx: &Index, name: &str| -> i64 {
+            idx.conn
+                .query_row(
+                    "SELECT id FROM entries WHERE name = ?1",
+                    [name.as_bytes()],
+                    |r| r.get(0),
+                )
+                .unwrap()
+        };
+        let (song, notes) = (id_of(&agent, "song.mp3"), id_of(&agent, "notes.txt"));
+        let mtime: i64 = agent
+            .conn
+            .query_row("SELECT mtime FROM entries WHERE id = ?1", [song], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        // The agent reads the song's tags, finds nothing in the text file,
+        // and sees the text file damaged.
+        agent
+            .conn
+            .execute_batch(&format!(
+                "INSERT INTO meta (entry_id, mtime, kind, artist, album, duration)
+                   VALUES ({song}, {mtime}, 2, 'Miles Davis', 'Kind of Blue', 545.5);
+                 INSERT INTO meta (entry_id, mtime, kind)
+                   SELECT {notes}, mtime, 0 FROM entries WHERE id = {notes};
+                 INSERT INTO integrity VALUES ({notes}, x'01', x'02', 42);"
+            ))
+            .unwrap();
+        let (seq2, s2) = pull(&agent, &hub, node, seq1);
+        assert_eq!(s2.upserted, 2, "only the song and the damaged file");
+
+        let (hsong, hnotes) = (id_of(&hub, "song.mp3"), id_of(&hub, "notes.txt"));
+        let row: (i64, String, f64) = hub
+            .conn
+            .query_row(
+                "SELECT kind, artist, duration FROM meta WHERE entry_id = ?1",
+                [hsong],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(row, (2, "Miles Davis".into(), 545.5));
+        let none: i64 = hub
+            .conn
+            .query_row(
+                "SELECT count(*) FROM meta WHERE entry_id = ?1",
+                [hnotes],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(none, 0, "files that are not media stay on the agent");
+        let seen: i64 = hub
+            .conn
+            .query_row(
+                "SELECT seen FROM integrity WHERE entry_id = ?1",
+                [hnotes],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(seen, 42);
+
+        // The damage is cleared on the agent: the hub follows.
+        agent
+            .conn
+            .execute("DELETE FROM integrity WHERE entry_id = ?1", [notes])
+            .unwrap();
+        pull(&agent, &hub, node, seq2);
+        let left: i64 = hub
+            .conn
+            .query_row("SELECT count(*) FROM integrity", [], |r| r.get(0))
             .unwrap();
         assert_eq!(left, 0);
     }
