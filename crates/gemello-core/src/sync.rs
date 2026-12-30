@@ -63,7 +63,8 @@ pub struct RemoteVolume {
 // ---------------------------------------------------------------------------
 // Agent side
 
-/// Calls `emit(tombstones, entries)` with batches of changes after `since`,
+/// Calls `emit(tombstones, entries)` with batches of changes to this
+/// machine's own files after `since` (never what other machines sent it),
 /// all from one consistent snapshot; returns the snapshot's sequence.
 /// Stops early when `emit` returns `false`.
 pub fn read_changes(
@@ -99,7 +100,7 @@ pub fn read_changes(
              FROM entries e
              LEFT JOIN meta m ON m.entry_id = e.id AND m.kind > 0 AND m.mtime = e.mtime
              LEFT JOIN integrity i ON i.entry_id = e.id
-             WHERE e.seq > ?1 ORDER BY e.id",
+             WHERE e.seq > ?1 AND e.remote_id IS NULL ORDER BY e.id",
         )?;
         let mut rows = stmt.query([since as i64])?;
         let mut buf = Vec::with_capacity(batch);
@@ -459,6 +460,7 @@ mod tests {
             .volumes()
             .unwrap()
             .into_iter()
+            .filter(|v| !v.remote)
             .map(|v| RemoteVolume {
                 remote_id: v.id,
                 fs_uuid: v.fs_uuid,
@@ -491,6 +493,50 @@ mod tests {
             .collect();
         v.sort();
         v
+    }
+
+    /// Two machines showing each other's files: each passes on its own only.
+    #[test]
+    fn mutual_pull_does_not_echo() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut idx = Vec::new();
+        for n in ["a", "b"] {
+            let data = tmp.path().join(n);
+            std::fs::create_dir_all(&data).unwrap();
+            std::fs::write(data.join(format!("of-{n}")), n).unwrap();
+            let mut i = Index::open(tmp.path().join(format!("{n}.db"))).unwrap();
+            i.enable_sync_tracking().unwrap();
+            scan_dir(&mut i, &data);
+            idx.push(i);
+        }
+        let (a, b) = (&idx[0], &idx[1]);
+        let node_b = upsert_node(a, "BBBB", "b", "127.0.0.1:1").unwrap();
+        let node_a = upsert_node(b, "AAAA", "a", "127.0.0.1:2").unwrap();
+        let files = |i: &Index, since: u64| {
+            let (mut out, mut gone) = (Vec::new(), 0);
+            read_changes(i, since, 100, |t, e| {
+                gone += t.len();
+                out.extend(e.into_iter().filter(|e| e.kind == 0).map(|e| e.name));
+                true
+            })
+            .unwrap();
+            (out, gone)
+        };
+
+        let before = b.seq().unwrap();
+        pull(a, b, node_a, 0);
+        assert_eq!(b.seq().unwrap(), before, "received files are not changes");
+        pull(b, a, node_b, 0);
+        assert_eq!(files(a, 0), (vec![b"of-a".to_vec()], 0));
+        assert_eq!(files(b, 0), (vec![b"of-b".to_vec()], 0));
+
+        // Forgetting a machine tells the others nothing.
+        remove_node(b, node_a).unwrap();
+        assert_eq!(b.seq().unwrap(), before);
+        assert_eq!(files(b, before), (Vec::new(), 0));
+        // Restarting neither.
+        b.enable_sync_tracking().unwrap();
+        assert_eq!(files(b, before), (Vec::new(), 0));
     }
 
     #[test]

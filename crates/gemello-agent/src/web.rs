@@ -20,7 +20,7 @@ use gemello_core::util::now_secs;
 use serde::Deserialize;
 
 use crate::qts::Qts;
-use crate::server::Options;
+use crate::server::{Machine, Options};
 
 pub struct Root {
     pub path: PathBuf,
@@ -29,21 +29,10 @@ pub struct Root {
     pub error: Option<String>,
 }
 
-pub struct Hub {
-    pub id: String,
-    pub name: String,
-}
-
-pub struct Asker {
-    pub id: String,
-    pub name: String,
-    pub from: String,
-}
-
 pub struct Status {
     pub options: Options,
-    pub hubs: Vec<Hub>,
-    pub asking: Vec<Asker>,
+    pub hubs: Vec<Machine>,
+    pub asking: Vec<Machine>,
     pub busy: bool,
     pub roots: Vec<Root>,
 }
@@ -410,7 +399,7 @@ fn home_body(s: &Status, secret: &str, l: Lang) -> String {
             escape(&a.name),
             l.t("demande à s’associer", "asks to pair"),
             l.t("depuis", "from"),
-            escape(&a.from),
+            escape(a.from.as_deref().unwrap_or_default()),
             escape(&fingerprint(&a.id)),
             l.t(
                 "N’acceptez que si vous venez de le demander et si le même identifiant s’affiche sur l’autre écran. Ce hub pourra lire l’index et le contenu des fichiers.",
@@ -628,14 +617,15 @@ mod tests {
         fn state(&self) -> Status {
             let options = self.0.lock().unwrap().clone();
             Status {
-                hubs: vec![Hub {
+                hubs: vec![Machine {
+                    from: None,
                     id: "AAAA-BBBB".into(),
                     name: "desk".into(),
                 }],
-                asking: vec![Asker {
+                asking: vec![Machine {
                     id: "CCCC-DDDD-EEEE-FFFF-GGGG".into(),
                     name: "<laptop>".into(),
-                    from: "192.0.2.7".into(),
+                    from: Some("192.0.2.7".into()),
                 }],
                 busy: false,
                 roots: options

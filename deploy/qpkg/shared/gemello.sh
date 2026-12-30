@@ -13,6 +13,11 @@ export GEMELLO_DATA="$QPKG_ROOT/data"
 # shellcheck disable=SC1090
 . "$SETTINGS"
 
+# Both modes work on the same data, in "agent". Only a NAS that was a hub
+# before 0.1.31 has its data one level up, and keeps it there.
+HUB_DATA="$GEMELLO_DATA/agent"
+[ "$ROLE" != "agent" ] && [ -f "$GEMELLO_DATA/index.db" ] && HUB_DATA="$GEMELLO_DATA"
+
 qts_log() {
 	[ -x /sbin/log_tool ] && /sbin/log_tool -t "${2:-0}" -N "Gemello" -G "Service" -a "$1" >/dev/null 2>&1
 }
@@ -40,37 +45,37 @@ start() {
 	[ -n "$UPDATE_SOURCE" ] && set -- "$@" --source "$UPDATE_SOURCE"
 	[ "$ALLOW_ACTIONS" = "yes" ] && set -- "$@" --allow-actions
 
-	# "Open" in App Center: the web UI of a hub, the status page of an agent.
+	# "Open" in App Center.
 	/sbin/setcfg $QPKG_NAME WebUI "/" -f $CONF
 	/sbin/setcfg $QPKG_NAME Web_Port "$WEB_PORT" -f $CONF
 	QTS_PORT=$(/sbin/getcfg System "Web Access Port" -d 8080)
 
-	if [ "$ROLE" = "hub" ]; then
-		set -- "$@" --role hub --bind "0.0.0.0:$WEB_PORT" --
-		# QTS administrators signed in on this NAS skip the access key.
-		if [ "$QTS_SSO" != "no" ]; then
-			set -- "$@" --qts-auth "http://127.0.0.1:$QTS_PORT"
-		fi
-		[ "$WATCH" = "no" ] && set -- "$@" --no-watch
-	else
+	if [ "$INTERFACE" = "no" ]; then
 		set -- "$@" --role agent --bind 127.0.0.1:7462 -- \
-			--bind "0.0.0.0:$AGENT_PORT" --name "$NAME" --rescan-hours "$RESCAN_HOURS" \
+			--bind "0.0.0.0:$AGENT_PORT" --rescan-hours "${RESCAN_HOURS:-6}" \
 			--web "0.0.0.0:$WEB_PORT"
-		[ "$QTS_SSO" != "no" ] && set -- "$@" --qts-auth "http://127.0.0.1:$QTS_PORT"
-		[ -n "$ADVERTISE" ] && set -- "$@" --advertise "$ADVERTISE"
-		[ "$WATCH" = "no" ] && set -- "$@" --no-watch
-		# Settings saved on the page win over ROOTS and the others.
 		SAVED="$GEMELLO_DATA/agent/agent/options.json"
-		for r in $ROOTS; do
-			if [ -d "$r" ]; then
-				set -- "$@" --root "$r"
-				FOUND=yes
-			elif [ ! -f "$SAVED" ]; then
-				qts_log "Folder $r does not exist: not indexed. Choose folders on Gemello's page (Open in App Center)." 1
-			fi
-		done
-		[ -n "$FOUND" ] || [ -f "$SAVED" ] || qts_log "No folder to index: choose some on Gemello's page (Open in App Center)." 1
+	else
+		export GEMELLO_DATA="$HUB_DATA"
+		mkdir -p "$GEMELLO_DATA"
+		set -- "$@" --role hub --bind "0.0.0.0:$WEB_PORT" -- --share "0.0.0.0:$AGENT_PORT"
+		SAVED="$GEMELLO_DATA/index.db"
 	fi
+	set -- "$@" --name "${NAME:-nas}"
+	# QTS administrators signed in on this NAS skip the access key.
+	[ "$QTS_SSO" != "no" ] && set -- "$@" --qts-auth "http://127.0.0.1:$QTS_PORT"
+	[ -n "$ADVERTISE" ] && set -- "$@" --advertise "$ADVERTISE"
+	[ "$WATCH" = "no" ] && set -- "$@" --no-watch
+	# ROOTS is only read the first time.
+	for r in $ROOTS; do
+		if [ -d "$r" ]; then
+			set -- "$@" --root "$r"
+			FOUND=yes
+		elif [ ! -f "$SAVED" ]; then
+			qts_log "Folder $r does not exist: not indexed. Choose folders in Gemello (Open in App Center)." 1
+		fi
+	done
+	[ -n "$FOUND" ] || [ -f "$SAVED" ] || qts_log "No folder to index: choose some in Gemello (Open in App Center)." 1
 
 	# A fresh log per start: the lines looked for below are this start's.
 	[ -f "$LOG" ] && mv -f "$LOG" "$LOG.old"
@@ -78,13 +83,13 @@ start() {
 	"$BIN" "$@" >>"$LOG" 2>&1 &
 	echo $! >"$PIDFILE"
 
-	# Hand secrets to administrators only (QTS > System Logs): the pairing
-	# line of an agent, or the access key of a hub reachable from the LAN.
+	# Hand secrets to administrators only (QTS > System Logs): the access key,
+	# or the pairing line of an agent without a page.
 	(
 		i=0
 		READY=
 		while [ $i -lt 30 ]; do
-			if [ "$ROLE" = "hub" ]; then
+			if [ "$INTERFACE" != "no" ]; then
 				KEY=$(grep -o 'access key: [a-z0-9]*' "$LOG" | tail -n 1 | cut -d' ' -f3)
 				[ -n "$KEY" ] && { qts_log "Gemello is ready on port $WEB_PORT. Access key: $KEY"; READY=yes; break; }
 			else
@@ -104,7 +109,7 @@ start() {
 			qts_log "Gemello did not start properly. ${WHY:-No error message.} See $LOG" 2
 		fi
 	) &
-	echo "$QPKG_NAME started ($ROLE)."
+	echo "$QPKG_NAME started."
 }
 
 stop() {

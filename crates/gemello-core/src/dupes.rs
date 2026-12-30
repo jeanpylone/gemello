@@ -452,9 +452,12 @@ pub fn hash_entries(
         let row: Option<(i64, i64, Vec<u8>, i64, i64)> = index
             .conn
             .prepare_cached(
-                "SELECT volume_id, parent_id, name, size, mtime FROM entries WHERE id = ?1 AND kind = 0",
+                "SELECT volume_id, parent_id, name, size, mtime FROM entries
+                 WHERE id = ?1 AND kind = 0 AND remote_id IS NULL",
             )?
-            .query_row([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))
+            .query_row([id], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+            })
             .optional()?;
         let fail = |e: &str| RemoteDigest {
             remote_id: id,

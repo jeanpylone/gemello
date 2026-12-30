@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{AppState, HEAVY, SYNCING};
 
-struct HubHooks {
-    index_path: PathBuf,
+pub(crate) struct HubHooks {
+    pub(crate) index_path: PathBuf,
 }
 
 impl Hooks for HubHooks {

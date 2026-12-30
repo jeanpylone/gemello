@@ -110,6 +110,8 @@ pub async fn list(State(s): State<AppState>) -> Response {
         Ok(Ok((hub, nodes))) => Json(NodesView {
             discovered: heard
                 .into_iter()
+                // Nor this machine itself, when it shares its files.
+                .filter(|d| d.device_id != hub)
                 .filter(|d| !nodes.iter().any(|n| n.device_id == d.device_id))
                 .map(|d| DiscoveredView {
                     name: d.name,

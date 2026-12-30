@@ -114,6 +114,21 @@ enum Command {
         /// running the hub (needed behind a reverse proxy).
         #[arg(long)]
         any_user: bool,
+        /// Also show this machine's own files to other machines, on this
+        /// address (e.g. 0.0.0.0:7461). Each one is approved in the web UI.
+        #[arg(long, value_name = "ADDR")]
+        share: Option<SocketAddr>,
+        /// Address other machines should use, e.g. nas.local:7461.
+        #[arg(long, requires = "share")]
+        advertise: Option<String>,
+        /// Name shown to other machines the first time (afterwards: Nodes
+        /// page) [default: host name].
+        #[arg(long, requires = "share")]
+        name: Option<String>,
+        /// Folder to index the first time (repeatable; afterwards: Sources
+        /// page).
+        #[arg(long = "root", requires = "share")]
+        roots: Vec<PathBuf>,
     },
     /// Action plans: choose copies to keep, quarantine or hard-link the others.
     Plan {
@@ -362,7 +377,17 @@ async fn main() -> anyhow::Result<()> {
             qts_auth,
             no_watch,
             any_user,
+            share,
+            advertise,
+            name,
+            roots,
         } => {
+            let share = share.map(|bind| gemello_hub::ShareArgs {
+                bind,
+                advertise,
+                name: name.unwrap_or_else(host_name),
+                roots,
+            });
             gemello_hub::serve(
                 bind,
                 index_path,
@@ -370,6 +395,7 @@ async fn main() -> anyhow::Result<()> {
                 qts_auth,
                 !no_watch,
                 any_user,
+                share,
             )
             .await
         }

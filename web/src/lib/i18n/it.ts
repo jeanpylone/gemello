@@ -812,7 +812,20 @@ const messages: Messages = {
 	'nodes.pairing': 'Associazione…',
 	'nodes.encrypted':
 		'La connessione è cifrata ed entrambe le macchine sono autenticate tramite il loro ID dispositivo.',
-	'nodes.hub': 'Questo hub',
+	'nodes.hub': 'Questa macchina',
+	'share.asks': '{name} ({from}) chiede di vedere i file di questa macchina',
+	'share.check': 'Accettare solo se mostra questo codice:',
+	'share.accept': 'Accetta',
+	'share.refuse': 'Rifiuta',
+	'share.title': 'Visibile ad altre macchine',
+	'share.intro':
+		'Queste macchine vedono nome, dimensione e impronta dei file indicizzati qui e possono aprirne le anteprime. Modificano i file solo se le azioni sui file sono attive.',
+	'share.none':
+		'Nessuna per ora. In Gemello sull’altro computer, aprire Impostazioni › Nodi e fare clic su Associa: la richiesta apparirà qui.',
+	'share.name': 'Nome mostrato alle altre macchine',
+	'share.remove': 'Non condividere più',
+	'share.confirm': 'Non mostrare più i file di questa macchina a {name}?',
+	'share.error': 'I file di questa macchina non sono condivisi: {msg}',
 	'nodes.device_id': 'ID dispositivo',
 	'nodes.hub_hint':
 		'Gli agent rispondono solo agli hub associati con il loro token. I nodi vengono sincronizzati ogni 15 minuti.',

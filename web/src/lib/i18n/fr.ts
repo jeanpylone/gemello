@@ -819,7 +819,20 @@ const messages: Messages = {
 	'nodes.pairing': 'Association…',
 	'nodes.encrypted':
 		'La connexion est chiffrée et les deux machines sont authentifiées par leur identifiant d’appareil.',
-	'nodes.hub': 'Ce hub',
+	'nodes.hub': 'Cette machine',
+	'share.asks': '{name} ({from}) demande à voir les fichiers de cette machine',
+	'share.check': 'N’acceptez que si elle affiche ce code :',
+	'share.accept': 'Accepter',
+	'share.refuse': 'Refuser',
+	'share.title': 'Visible par d’autres machines',
+	'share.intro':
+		'Ces machines voient le nom, la taille et l’empreinte des fichiers indexés ici, et peuvent en afficher un aperçu. Elles ne modifient des fichiers que si les actions sur les fichiers sont activées.',
+	'share.none':
+		'Aucune pour l’instant. Dans Gemello sur l’autre ordinateur, ouvrez Réglages › Nœuds et cliquez sur Associer : la demande apparaîtra ici.',
+	'share.name': 'Nom affiché aux autres machines',
+	'share.remove': 'Ne plus partager',
+	'share.confirm': 'Ne plus montrer les fichiers de cette machine à {name} ?',
+	'share.error': 'Les fichiers de cette machine ne sont pas partagés : {msg}',
 	'nodes.device_id': 'Identifiant d’appareil',
 	'nodes.hub_hint':
 		'Les agents ne répondent qu’aux hubs associés avec leur jeton. Les nœuds sont synchronisés toutes les 15 minutes.',

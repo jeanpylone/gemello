@@ -679,7 +679,20 @@ const messages: Messages = {
 	'nodes.pair': 'Pasangkan',
 	'nodes.pairing': 'Memasangkan…',
 	'nodes.encrypted': 'Koneksi dienkripsi dan kedua mesin diautentikasi dengan ID perangkatnya.',
-	'nodes.hub': 'Hub ini',
+	'nodes.hub': 'Mesin ini',
+	'share.asks': '{name} ({from}) ingin melihat file di mesin ini',
+	'share.check': 'Terima hanya jika kode ini ditampilkan di sana:',
+	'share.accept': 'Terima',
+	'share.refuse': 'Tolak',
+	'share.title': 'Terlihat oleh mesin lain',
+	'share.intro':
+		'Mesin-mesin ini melihat nama, ukuran, dan sidik file yang diindeks di sini, serta dapat membuka pratinjaunya. Mereka hanya mengubah file jika tindakan file diaktifkan.',
+	'share.none':
+		'Belum ada. Di Gemello pada komputer lain, buka Pengaturan › Node lalu klik Pasangkan: permintaannya akan muncul di sini.',
+	'share.name': 'Nama yang dilihat mesin lain',
+	'share.remove': 'Berhenti berbagi',
+	'share.confirm': 'Berhenti menampilkan file mesin ini ke {name}?',
+	'share.error': 'File mesin ini tidak dibagikan: {msg}',
 	'nodes.device_id': 'ID perangkat',
 	'nodes.hub_hint':
 		'Agent hanya menjawab hub yang telah dipasangkan dengan token-nya. Node disinkronkan setiap 15 menit.',

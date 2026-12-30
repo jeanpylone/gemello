@@ -778,6 +778,17 @@ async function get<T>(path: string, params: Record<string, string | number> = {}
 	return r.json();
 }
 
+/** This machine's own files, shown to other machines. */
+export type Machine = { id: string; name: string; from?: string };
+export type ShareView = {
+	on: boolean;
+	error: string | null;
+	name: string;
+	address: string | null;
+	machines: Machine[];
+	asking: Machine[];
+};
+
 async function send(method: string, path: string, body?: unknown): Promise<Response> {
 	const r = await fetch(path, {
 		method,
@@ -1203,6 +1214,10 @@ export const api = {
 	nodeAction: (id: number, action: 'sync' | 'scan' | 'update') =>
 		post(`/api/nodes/${id}/${action}`),
 	removeNode: (id: number) => send('DELETE', `/api/nodes/${id}`),
+	share: () => get<ShareView>('/api/share'),
+	renameShare: (name: string) => send('PUT', '/api/share', { name }),
+	answerShare: (id: string, accept: boolean) => post('/api/share/answer', { id, accept }),
+	unpairShare: (id: string) => send('DELETE', `/api/share/machines/${encodeURIComponent(id)}`),
 	folders: () => get<FoldersView>('/api/folders'),
 	addFolder: async (path: string) => {
 		const r = await fetch('/api/folders', {

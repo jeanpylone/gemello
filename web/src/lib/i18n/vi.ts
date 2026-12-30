@@ -678,7 +678,20 @@ const messages: Messages = {
 	'nodes.pair': 'Ghép nối',
 	'nodes.pairing': 'Đang ghép nối…',
 	'nodes.encrypted': 'Kết nối được mã hóa và cả hai máy được xác thực bằng ID thiết bị.',
-	'nodes.hub': 'Hub này',
+	'nodes.hub': 'Máy này',
+	'share.asks': '{name} ({from}) muốn xem các tệp của máy này',
+	'share.check': 'Chỉ chấp nhận nếu máy đó hiển thị mã này:',
+	'share.accept': 'Chấp nhận',
+	'share.refuse': 'Từ chối',
+	'share.title': 'Hiển thị với các máy khác',
+	'share.intro':
+		'Các máy này thấy tên, kích thước và dấu vân tay của các tệp được lập chỉ mục tại đây, và có thể mở bản xem trước. Chúng chỉ thay đổi tệp nếu thao tác trên tệp được bật.',
+	'share.none':
+		'Chưa có. Trong Gemello trên máy tính kia, mở Cài đặt › Nút rồi nhấp Ghép nối: yêu cầu sẽ xuất hiện ở đây.',
+	'share.name': 'Tên hiển thị với các máy khác',
+	'share.remove': 'Ngừng chia sẻ',
+	'share.confirm': 'Ngừng hiển thị tệp của máy này cho {name}?',
+	'share.error': 'Tệp của máy này không được chia sẻ: {msg}',
 	'nodes.device_id': 'ID thiết bị',
 	'nodes.hub_hint':
 		'Agent chỉ phản hồi các hub đã ghép nối bằng token của nó. Các nút được đồng bộ 15 phút một lần.',

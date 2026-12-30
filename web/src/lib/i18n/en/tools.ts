@@ -23,7 +23,20 @@ export default {
 	'nodes.pairing': 'Pairing…',
 	'nodes.encrypted':
 		'The connection is encrypted and both machines are authenticated by their device ID.',
-	'nodes.hub': 'This hub',
+	'nodes.hub': 'This machine',
+	'share.asks': '{name} ({from}) wants to see this machine’s files',
+	'share.check': 'Accept only if it shows this code:',
+	'share.accept': 'Accept',
+	'share.refuse': 'Refuse',
+	'share.title': 'Shown to other machines',
+	'share.intro':
+		'These machines see the names, sizes and fingerprints of the files indexed here, and open them for previews. They only change files if file actions are turned on.',
+	'share.none':
+		'None yet. In Gemello on the other computer, open Settings › Nodes and click Pair: the request will show up here.',
+	'share.name': 'Name shown to other machines',
+	'share.remove': 'Stop sharing',
+	'share.confirm': 'Stop showing this machine’s files to {name}?',
+	'share.error': 'This machine’s files are not shared: {msg}',
 	'nodes.device_id': 'Device ID',
 	'nodes.hub_hint':
 		'Agents only answer hubs that paired with their token. Nodes are synchronised every 15 minutes.',

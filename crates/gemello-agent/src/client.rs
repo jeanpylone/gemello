@@ -117,7 +117,7 @@ pub async fn push_update(index_path: &Path, node_id: i64, sources: &[String]) ->
     let mut c = client(&id, &addr, &device).await?;
     let info = c
         .hello(v1::HelloRequest {
-            hub_name: hub_name(),
+            hub_name: hub_name(index_path),
             hub_version: gemello_core::VERSION.into(),
         })
         .await
@@ -191,7 +191,15 @@ pub fn identity(index_path: &Path) -> Result<Identity> {
     Identity::load_or_create(&dir.join("identity"))
 }
 
-fn hub_name() -> String {
+/// How this machine introduces itself: the name it shares its files under,
+/// if it does, or the host name.
+fn hub_name(index_path: &Path) -> String {
+    use gemello_core::settings::{self, SHARE, ShareOptions};
+    if let Ok(Some(o)) =
+        Index::open(index_path).and_then(|i| settings::get::<ShareOptions>(&i, SHARE))
+    {
+        return o.name;
+    }
     std::fs::read_to_string("/etc/hostname")
         .ok()
         .map(|s| s.trim().to_string())
@@ -217,7 +225,7 @@ pub async fn pair(index_path: &Path, line: &str) -> Result<(i64, v1::NodeInfo)> 
     let info = c
         .pair(v1::PairRequest {
             token: p.token,
-            hub_name: hub_name(),
+            hub_name: hub_name(index_path),
         })
         .await
         .map_err(|s| anyhow::anyhow!("pairing refused: {}", s.message()))?
@@ -258,7 +266,7 @@ pub async fn ask_pairing(
     let mut c = client(&id, addr, &device).await?;
     let r = match c
         .ask_pairing(v1::AskPairingRequest {
-            hub_name: hub_name(),
+            hub_name: hub_name(index_path),
             start,
         })
         .await
@@ -352,7 +360,7 @@ pub async fn sync_node(index_path: &Path, node_id: i64) -> Result<SyncReport> {
         let mut c = client(&id, &addr, &device).await?;
         let info = c
             .hello(v1::HelloRequest {
-                hub_name: hub_name(),
+                hub_name: hub_name(index_path),
                 hub_version: gemello_core::VERSION.into(),
             })
             .await

@@ -1,48 +1,41 @@
 # Gemello settings — edit, then restart Gemello in App Center.
+#
+# The Open button in App Center shows Gemello: browse, find duplicates, and
+# let other machines (your computer) see the files of this NAS.
 
-# agent: this NAS indexes its shares for a hub (e.g. on your computer). Pair
-#        it, choose folders and change settings on its page: Open button.
-# hub:   the whole application runs here; web UI on WEB_PORT (Open button).
-ROLE=agent
+# no: only index the shares for another machine, which does the rest. Open then
+#     shows a small page to approve machines and choose folders. Lighter.
+INTERFACE=yes
 
-# Agent: NAME, ROOTS, WATCH, RESCAN_HOURS and ALLOW_ACTIONS below only apply
-# until something is saved on its page (Open button); then the page wins.
-
+# The first time only; afterwards use Settings in Gemello.
 # Shared folders to index (space-separated, no spaces inside paths).
 ROOTS="/share/Multimedia /share/Public"
-
-# Name shown on hubs.
+# Name shown to other machines.
 NAME=nas
+# Watch the shares for changes and index them as they happen (yes/no).
+WATCH=yes
+# Allow quarantine, hard links, renaming, moving and copying on this NAS
+# (no: Gemello only reads).
+ALLOW_ACTIONS=no
 
-# Agent port (hubs connect here) and the address hubs should use.
+# Port of the Open button.
+WEB_PORT=7460
+# Port other machines connect to, and the address they should use (empty:
+# found automatically).
 AGENT_PORT=7461
 ADVERTISE=""
 
-# Port of the Open button: hub web UI, or status page of an agent.
-WEB_PORT=7460
-
 # QTS administrators signed in on this NAS open Gemello without the access
-# key (hub) or see the whole status page (agent) (yes/no).
+# key (yes/no).
 QTS_SSO=yes
 
-# Watch the shares for changes and index them as they happen (yes/no).
-# Shares with too many folders for the system's watch limit are rescanned
-# every RESCAN_HOURS instead. Hub: only read the first time; afterwards
-# use Settings > System in the web UI.
-WATCH=yes
-
-# Agent: rescan every N hours (a safety net when watching).
+# With INTERFACE=no: rescan every N hours (a safety net when watching).
 RESCAN_HOURS=6
 
 # Signed updates of the Gemello program: a folder or an https:// feed.
 # Leave empty to only update through App Center. Example:
 #   UPDATE_SOURCE="https://github.com/jeanpylone/gemello/releases/latest/download/"
 UPDATE_SOURCE=""
-# notify (default: shown in the hub's System page) | auto | off
-# Hub: once changed in the web UI (Settings > System), the web UI wins.
+# notify (shown in Settings > System) | auto | off. Once changed there, the
+# web UI wins.
 UPDATE_POLICY=notify
-
-# Allow quarantine, hard links, renaming, moving and copying on this NAS
-# (no: Gemello only reads). Hub: only read the first time; afterwards use
-# Settings > System in the web UI.
-ALLOW_ACTIONS=no

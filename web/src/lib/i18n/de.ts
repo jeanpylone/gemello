@@ -746,7 +746,20 @@ const messages: Messages = {
 	'nodes.pairing': 'Wird gekoppelt…',
 	'nodes.encrypted':
 		'Die Verbindung ist verschlüsselt, und beide Geräte werden über ihre Geräte-ID authentifiziert.',
-	'nodes.hub': 'Dieser Hub',
+	'nodes.hub': 'Dieser Rechner',
+	'share.asks': '{name} ({from}) möchte die Dateien dieses Rechners sehen',
+	'share.check': 'Nur annehmen, wenn dort dieser Code angezeigt wird:',
+	'share.accept': 'Annehmen',
+	'share.refuse': 'Ablehnen',
+	'share.title': 'Für andere Rechner sichtbar',
+	'share.intro':
+		'Diese Rechner sehen Namen, Größen und Prüfsummen der hier indizierten Dateien und können Vorschauen öffnen. Sie ändern Dateien nur, wenn Dateiaktionen eingeschaltet sind.',
+	'share.none':
+		'Noch keine. Öffnen Sie in Gemello auf dem anderen Rechner Einstellungen › Knoten und klicken Sie auf Koppeln: Die Anfrage erscheint hier.',
+	'share.name': 'Name für andere Rechner',
+	'share.remove': 'Nicht mehr teilen',
+	'share.confirm': 'Dateien dieses Rechners nicht mehr für {name} anzeigen?',
+	'share.error': 'Die Dateien dieses Rechners werden nicht geteilt: {msg}',
 	'nodes.device_id': 'Geräte-ID',
 	'nodes.hub_hint':
 		'Agents antworten nur Hubs, die mit ihrem Token gekoppelt wurden. Knoten werden alle 15 Minuten synchronisiert.',

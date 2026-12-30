@@ -31,12 +31,15 @@ mod pool;
 mod results;
 mod reveal;
 mod rules;
+mod share;
 mod similar;
 mod tags;
 mod triage;
 use serde::{Deserialize, Serialize};
 
 /// Default address of the hub: loopback only until authentication exists.
+pub use share::ShareArgs;
+
 pub const DEFAULT_BIND: &str = "127.0.0.1:7460";
 
 /// Compiled web UI (`web/build`). Missing in a fresh checkout until
@@ -71,6 +74,8 @@ struct AppState {
     background: Arc<gemello_core::background::Worker>,
     /// The file operation running, if any.
     ops: Arc<gemello_core::ops::Progress>,
+    /// This machine's own files, served to others.
+    share: Arc<share::Sharing>,
     auth: auth::Auth,
 }
 
@@ -721,6 +726,12 @@ fn router(state: AppState) -> Router {
         .route("/api/nodes/ask", post(nodes::ask))
         .route("/api/nodes/{id}", axum::routing::delete(nodes::remove))
         .route("/api/nodes/{id}/{action}", post(nodes::action))
+        .route("/api/share", get(share::view).put(share::rename))
+        .route("/api/share/answer", post(share::answer))
+        .route(
+            "/api/share/machines/{id}",
+            axum::routing::delete(share::unpair),
+        )
         .route("/api/login", post(auth::login))
         .route("/api/logout", post(auth::logout))
         .fallback(static_handler)
@@ -739,6 +750,7 @@ pub async fn serve(
     qts_auth: Option<String>,
     watch: bool,
     any_user: bool,
+    share: Option<ShareArgs>,
 ) -> anyhow::Result<()> {
     STARTED.get_or_init(std::time::Instant::now);
     let index = Index::open(&index_path)?;
@@ -758,6 +770,10 @@ pub async fn serve(
             None => a,
         }
     };
+    let share_name = match &share {
+        Some(a) => share::first_time(&index, &index_path, a)?,
+        None => String::new(),
+    };
     // Options are settings; the old flags only set them the first time.
     let (mut options, saved) = gemello_core::settings::hub_options(&index)?;
     if !saved {
@@ -772,7 +788,9 @@ pub async fn serve(
     let actions = Arc::new(std::sync::atomic::AtomicBool::new(options.actions));
     let pool = pool::Pool::new(index_path.clone(), index);
     let autoscan = folders::start(&index_path, options.watch);
+    let share = share::start(share, share_name, &index_path, addr.port(), actions.clone()).await;
     let state = AppState {
+        share: Arc::new(share),
         index: pool.clone(),
         results: results::Results::with_pool(pool),
         removing: Arc::default(),

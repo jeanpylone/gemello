@@ -1,4 +1,7 @@
-//! The agent service (`gemello agent`).
+//! The agent service: serves this machine's own files to paired machines.
+//!
+//! Run by `gemello agent` alone ([`run`]), or inside a hub that shares its
+//! files too ([`share`]); [`Host`] is what differs between them.
 
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
@@ -210,7 +213,8 @@ impl Options {
         data.join("agent").join("options.json")
     }
 
-    fn load(data: &Path) -> Option<Self> {
+    /// What an agent working in `data` was told on its page.
+    pub fn load(data: &Path) -> Option<Self> {
         let raw = std::fs::read(Self::path(data)).ok()?;
         serde_json::from_slice(&raw)
             .inspect_err(|e| tracing::warn!("options.json ignored: {e}"))
@@ -282,37 +286,54 @@ impl Asking {
         Some(r.answer)
     }
 
-    fn waiting(&mut self, now: i64) -> Vec<crate::web::Asker> {
+    fn waiting(&mut self, now: i64) -> Vec<Machine> {
         self.expire(now);
         self.0
             .iter()
             .filter(|(_, r)| r.answer == Answer::Waiting)
-            .map(|(id, r)| crate::web::Asker {
+            .map(|(id, r)| Machine {
                 id: id.clone(),
                 name: r.name.clone(),
-                from: r.from.to_string(),
+                from: Some(r.from.to_string()),
             })
             .collect()
     }
 }
 
+/// The program around the service: the agent alone, or a hub. Its
+/// [`autoscan::Hooks`] tell which folders are served and how to scan them.
+pub trait Host: autoscan::Hooks {
+    /// Name shown to other machines.
+    fn name(&self) -> String;
+    /// Paired machines may change files here.
+    fn allow_actions(&self) -> bool;
+}
+
 #[derive(Clone)]
 struct Service {
-    cfg: Arc<AgentConfig>,
+    host: Arc<dyn Host>,
+    index: PathBuf,
     data: PathBuf,
+    bind: SocketAddr,
+    /// Address to tell others, when given.
+    given_address: Option<String>,
+    discovery: bool,
     identity: Identity,
     trust: Arc<Mutex<Trust>>,
-    /// What the agent's page can change, in force now.
-    options: Arc<RwLock<Options>>,
-    /// Hubs waiting for an answer on the agent's page.
+    /// Machines waiting for an answer on the page.
     asking: Arc<Mutex<Asking>>,
     /// Port of the page where pairings are approved; `None`: by code only.
     page_port: Option<u16>,
     advertise: String,
-    auto: Arc<Mutex<Option<autoscan::AutoScan>>>,
     announcement: Arc<Mutex<Option<gemello_proto::discovery::Announcement>>>,
-    /// One scan at a time (requested or periodic).
-    scanning: Arc<tokio::sync::Mutex<()>>,
+}
+
+/// The agent alone.
+#[derive(Clone)]
+struct Standalone {
+    svc: Service,
+    host: Arc<AgentHost>,
+    auto: Arc<Mutex<Option<autoscan::AutoScan>>>,
 }
 
 impl Service {
@@ -336,15 +357,13 @@ impl Service {
         }
     }
 
-    pub(crate) fn options(&self) -> Options {
-        self.options
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone()
+    /// The folders served.
+    fn roots(&self) -> Vec<PathBuf> {
+        self.host.roots().into_iter().map(|r| r.path).collect()
     }
 
     fn open(&self) -> Result<Index, Status> {
-        Index::open(&self.cfg.index).map_err(|e| Status::internal(e.to_string()))
+        Index::open(&self.index).map_err(|e| Status::internal(e.to_string()))
     }
 
     fn info(&self) -> Result<v1::NodeInfo, Status> {
@@ -352,17 +371,16 @@ impl Service {
             .open()?
             .seq()
             .map_err(|e| Status::internal(e.to_string()))?;
-        let options = self.options();
         Ok(v1::NodeInfo {
             device_id: self.identity.device_id.to_string(),
-            name: options.name.clone(),
+            name: self.host.name(),
             version: gemello_core::VERSION.into(),
             os: std::env::consts::OS.into(),
             arch: std::env::consts::ARCH.into(),
-            actions_allowed: options.allow_actions,
+            actions_allowed: self.host.allow_actions(),
             seq,
-            roots: options
-                .roots
+            roots: self
+                .roots()
                 .iter()
                 .map(|r| r.display().to_string())
                 .collect(),
@@ -475,6 +493,8 @@ impl agent_server::Agent for Service {
             .volumes()
             .map_err(|e| Status::internal(e.to_string()))?
             .into_iter()
+            // Never what other machines sent.
+            .filter(|v| !v.remote)
             .map(|v| {
                 // Where the volume is mounted here, and which subtree it shows.
                 let m = mounted
@@ -514,27 +534,31 @@ impl agent_server::Agent for Service {
             .into_iter()
             .map(PathBuf::from)
             .collect();
-        let known = self.options().roots;
+        let known = self.host.roots();
         let roots = if wanted.is_empty() {
             known
         } else {
             // Only folders inside the configured roots.
-            for w in &wanted {
-                if !known.iter().any(|r| w.starts_with(r)) {
+            let mut roots = Vec::new();
+            for w in wanted {
+                let Some(r) = known.iter().find(|r| w.starts_with(&r.path)) else {
                     return Err(Status::permission_denied(format!(
                         "{} is outside this agent's roots",
                         w.display()
                     )));
-                }
+                };
+                roots.push(autoscan::Root {
+                    path: w,
+                    ..r.clone()
+                });
             }
-            wanted
+            roots
         };
         let (tx, rx) = tokio::sync::mpsc::channel(16);
         let svc = self.clone();
-        tokio::spawn(async move {
-            let _guard = svc.scanning.lock().await;
-            let cfg = svc.cfg.clone();
-            let _ = tokio::task::spawn_blocking(move || run_scans(&cfg, &roots, Some(&tx))).await;
+        tokio::task::spawn_blocking(move || {
+            svc.host
+                .exclusive(&mut || run_scans(&*svc.host, &svc.index, &roots, &tx));
         });
         Ok(Response::new(ReceiverStream::new(rx)))
     }
@@ -548,7 +572,7 @@ impl agent_server::Agent for Service {
         if ids.len() > 5000 {
             return Err(Status::invalid_argument("at most 5000 ids per request"));
         }
-        let path = self.cfg.index.clone();
+        let path = self.index.clone();
         let results = tokio::task::spawn_blocking(move || {
             let idx = Index::open(&path)?;
             dupes::hash_entries(&idx, &ids, full)
@@ -581,7 +605,7 @@ impl agent_server::Agent for Service {
                 "at most {most} ids per request"
             )));
         }
-        let path = self.cfg.index.clone();
+        let path = self.index.clone();
         let results = tokio::task::spawn_blocking(move || {
             let idx = Index::open(&path)?;
             gemello_core::similar::pictures_of(&idx, &ids, thumbnail.min(2048))
@@ -625,15 +649,15 @@ impl agent_server::Agent for Service {
 
     async fn act(&self, req: Request<v1::ActMessage>) -> Result<Response<v1::ActMessage>, Status> {
         let peer = self.authorize(&req)?;
-        let options = self.options();
-        if !options.allow_actions {
+        if !self.host.allow_actions() {
             return Err(Status::permission_denied(
-                "this agent is read-only (allow changes on its page, or start it with --allow-actions)",
+                "this machine is read-only (allow changes on its page, or start it with --allow-actions)",
             ));
         }
         let act: gemello_core::actions::ActRequest = serde_json::from_str(&req.get_ref().json)
             .map_err(|e| Status::invalid_argument(format!("bad request: {e}")))?;
         // Every path must sit inside one of this agent's roots.
+        let roots = self.roots();
         let mut limit: Option<PathBuf> = None;
         for p in act.paths() {
             if p.components()
@@ -645,7 +669,7 @@ impl agent_server::Agent for Service {
                     p.display()
                 )));
             }
-            let Some(root) = options.roots.iter().find(|r| p.starts_with(r)) else {
+            let Some(root) = roots.iter().find(|r| p.starts_with(r)) else {
                 return Err(Status::permission_denied(format!(
                     "{} is outside this agent's roots",
                     p.display()
@@ -692,7 +716,7 @@ impl agent_server::Agent for Service {
                 .min()
                 .unwrap_or(0)
         };
-        let path = self.cfg.index.clone();
+        let path = self.index.clone();
         let (tx, rx) = tokio::sync::mpsc::channel(4);
         tokio::task::spawn_blocking(move || {
             let res = Index::open(&path)
@@ -769,18 +793,17 @@ fn to_proto(e: sync::SyncEntry) -> v1::Entry {
     }
 }
 
-/// Scans `roots`, then hashes local candidates. Progress goes to `tx`.
+/// Scans `roots`, then does what follows changes. Progress goes to `tx`.
 fn run_scans(
-    cfg: &AgentConfig,
-    roots: &[PathBuf],
-    tx: Option<&tokio::sync::mpsc::Sender<Result<v1::ScanEvent, Status>>>,
+    host: &dyn Host,
+    index: &Path,
+    roots: &[autoscan::Root],
+    tx: &tokio::sync::mpsc::Sender<Result<v1::ScanEvent, Status>>,
 ) {
     let send = |ev: v1::ScanEvent| {
-        if let Some(tx) = tx {
-            let _ = tx.blocking_send(Ok(ev));
-        }
+        let _ = tx.blocking_send(Ok(ev));
     };
-    let mut idx = match Index::open(&cfg.index) {
+    let mut idx = match Index::open(index) {
         Ok(i) => i,
         Err(e) => {
             send(v1::ScanEvent {
@@ -794,12 +817,16 @@ fn run_scans(
     for root in roots {
         let progress = ScanProgress::default();
         let done = std::sync::atomic::AtomicBool::new(false);
+        let options = ScanOptions {
+            skip: root.excludes.clone(),
+            ..ScanOptions::default()
+        };
         let r = std::thread::scope(|s| {
             s.spawn(|| {
                 while !done.load(std::sync::atomic::Ordering::Relaxed) {
                     let st = progress.snapshot();
                     send(v1::ScanEvent {
-                        root: root.display().to_string(),
+                        root: root.path.display().to_string(),
                         dirs: st.dirs,
                         files: st.files,
                         bytes: st.bytes,
@@ -808,13 +835,13 @@ fn run_scans(
                     std::thread::sleep(Duration::from_millis(500));
                 }
             });
-            let r = scan::scan(&mut idx, root, &ScanOptions::default(), &progress);
+            let r = scan::scan(&mut idx, &root.path, &options, &progress);
             done.store(true, std::sync::atomic::Ordering::Relaxed);
             r
         });
         let st = progress.snapshot();
         send(v1::ScanEvent {
-            root: root.display().to_string(),
+            root: root.path.display().to_string(),
             dirs: st.dirs,
             files: st.files,
             bytes: st.bytes,
@@ -822,29 +849,52 @@ fn run_scans(
             finished: false,
         });
     }
-    let r = dupes::hash_candidates(&mut idx, &HashOptions::default(), &HashProgress::default());
+    drop(idx);
+    let r = host.after_changes(&HashProgress::default());
     send(v1::ScanEvent {
         finished: true,
-        error: r.err().map(|e| e.to_string()).unwrap_or_default(),
+        error: r.err().unwrap_or_default(),
         ..Default::default()
     });
 }
 
-/// Autoscan hooks: the agent's roots, scans serialised with hub requests.
-struct AgentHooks {
-    roots: Vec<PathBuf>,
+/// The agent alone, as [`Host`]: folders and options of its page.
+struct AgentHost {
     index: PathBuf,
-    scanning: Arc<tokio::sync::Mutex<()>>,
+    /// What the agent's page can change, in force now.
+    options: RwLock<Options>,
+    /// One scan at a time (requested or automatic).
+    scanning: tokio::sync::Mutex<()>,
 }
 
-impl autoscan::Hooks for AgentHooks {
+impl AgentHost {
+    fn options(&self) -> Options {
+        self.options
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+}
+
+impl Host for AgentHost {
+    fn name(&self) -> String {
+        self.options().name
+    }
+
+    fn allow_actions(&self) -> bool {
+        self.options().allow_actions
+    }
+}
+
+impl autoscan::Hooks for AgentHost {
     fn roots(&self) -> Vec<autoscan::Root> {
-        self.roots
-            .iter()
+        self.options()
+            .roots
+            .into_iter()
             .enumerate()
-            .map(|(i, p)| autoscan::Root {
+            .map(|(i, path)| autoscan::Root {
                 key: i as i64,
-                path: p.clone(),
+                path,
                 fs_uuid: None,
                 excludes: Vec::new(),
             })
@@ -858,6 +908,7 @@ impl autoscan::Hooks for AgentHooks {
 
     fn scanned(&self, key: i64, result: Result<&scan::ScanStats, &str>) {
         let root = self
+            .options()
             .roots
             .get(key as usize)
             .map(|p| p.display().to_string());
@@ -877,6 +928,107 @@ impl autoscan::Hooks for AgentHooks {
         dupes::hash_candidates(&mut idx, &HashOptions::default(), progress)
             .map(|_| ())
             .map_err(|e| e.to_string())
+    }
+}
+
+/// How a hub shares its own files.
+pub struct ShareConfig {
+    pub index: PathBuf,
+    pub bind: SocketAddr,
+    /// Address to tell others (defaults to `bind`).
+    pub advertise: Option<String>,
+    /// Port of the web UI, where pairings are approved.
+    pub page_port: u16,
+    pub discovery: bool,
+}
+
+/// A machine allowed to see this one's files, or asking to.
+#[derive(Debug, Clone, Serialize)]
+pub struct Machine {
+    pub id: String,
+    pub name: String,
+    /// Where the request comes from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+}
+
+/// The service running inside a hub.
+#[derive(Clone)]
+pub struct Share(Service);
+
+/// Serves this machine's own files from the index of a hub, until the
+/// program ends.
+pub async fn share(cfg: ShareConfig, host: Arc<dyn Host>) -> Result<Share> {
+    let data = cfg
+        .index
+        .parent()
+        .context("index path has no parent directory")?
+        .to_path_buf();
+    let index = cfg.index.clone();
+    tokio::task::spawn_blocking(move || Index::open(&index)?.enable_sync_tracking()).await??;
+    let identity = Identity::load_or_create(&data.join("identity"))?;
+    let listener = tokio::net::TcpListener::bind(cfg.bind)
+        .await
+        .with_context(|| format!("binding {}", cfg.bind))?;
+    let svc = Service {
+        host,
+        trust: Arc::new(Mutex::new(Trust::load(&data)?)),
+        data,
+        advertise: cfg
+            .advertise
+            .clone()
+            .unwrap_or_else(|| advertised_addr(cfg.bind)),
+        index: cfg.index,
+        bind: cfg.bind,
+        given_address: cfg.advertise,
+        discovery: cfg.discovery,
+        identity,
+        asking: Arc::default(),
+        page_port: Some(cfg.page_port),
+        announcement: Arc::default(),
+    };
+    svc.announce();
+    tracing::info!("sharing this machine's files on {}", listener.local_addr()?);
+    let served = svc.clone();
+    tokio::spawn(async move {
+        if let Err(e) = served.serve(listener, std::future::pending()).await {
+            tracing::warn!("files are not shared any more: {e:#}");
+        }
+    });
+    Ok(Share(svc))
+}
+
+impl Share {
+    pub fn device_id(&self) -> String {
+        self.0.identity.device_id.to_string()
+    }
+
+    /// Where other machines connect.
+    pub fn address(&self) -> &str {
+        &self.0.advertise
+    }
+
+    /// Machines allowed to see this one's files.
+    pub fn machines(&self) -> Vec<Machine> {
+        self.0.machines()
+    }
+
+    /// Machines waiting for an answer.
+    pub fn asking(&self) -> Vec<Machine> {
+        self.0.waiting()
+    }
+
+    pub fn answer(&self, id: &str, accept: bool) -> Result<()> {
+        self.0.answer(id, accept)
+    }
+
+    pub fn unpair(&self, id: &str) -> Result<()> {
+        self.0.unpair(id)
+    }
+
+    /// The host's name changed.
+    pub fn renamed(&self) {
+        self.0.announce();
     }
 }
 
@@ -933,31 +1085,42 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
         None => print_pairing(&advertise, &identity.device_id, &trust.token),
     }
 
+    let host = Arc::new(AgentHost {
+        index: cfg.index.clone(),
+        options: RwLock::new(options),
+        scanning: tokio::sync::Mutex::new(()),
+    });
     let svc = Service {
-        cfg: Arc::new(cfg.clone()),
+        host: host.clone(),
+        index: cfg.index.clone(),
         data,
-        identity: identity.clone(),
+        bind: cfg.bind,
+        given_address: cfg.advertise.clone(),
+        discovery: cfg.discovery,
+        identity,
         trust: Arc::new(Mutex::new(trust)),
-        options: Arc::new(RwLock::new(options)),
         asking: Arc::default(),
         page_port,
         advertise,
-        auto: Arc::default(),
         announcement: Arc::default(),
-        scanning: Arc::new(tokio::sync::Mutex::new(())),
     };
     svc.announce();
+    let agent = Standalone {
+        svc: svc.clone(),
+        host: host.clone(),
+        auto: Arc::default(),
+    };
     // A scan right away, then changes as they happen (or periodic rescans).
-    svc.start_autoscan()?;
+    agent.start_autoscan()?;
     // Every file fingerprinted (and checked) while the agent is idle; the
     // hubs get the fingerprints with the next sync.
     let _fingerprints = {
-        let auto = svc.auto.clone();
-        let scanning = svc.scanning.clone();
+        let auto = agent.auto.clone();
+        let host = host.clone();
         gemello_core::background::Worker::start(
             cfg.index.clone(),
             Box::new(move || {
-                scanning.try_lock().is_ok()
+                host.scanning.try_lock().is_ok()
                     && auto
                         .lock()
                         .unwrap_or_else(|e| e.into_inner())
@@ -972,29 +1135,22 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
 
     if let Some((l, addr)) = page {
         tracing::info!("page on {addr}");
-        let page = crate::web::Page::new(cfg.qts_auth.as_deref(), Arc::new(svc.clone()))?;
+        let page = crate::web::Page::new(cfg.qts_auth.as_deref(), Arc::new(agent.clone()))?;
         tokio::spawn(crate::web::serve(l, page));
     }
 
     if let Some(addr) = cfg.health {
-        let scanning = svc.scanning.clone();
         let l = tokio::net::TcpListener::bind(addr)
             .await
             .with_context(|| format!("binding health endpoint {addr}"))?;
-        tokio::spawn(serve_health(l, scanning));
+        tokio::spawn(serve_health(l, host.clone()));
     }
 
     let listener = tokio::net::TcpListener::bind(cfg.bind)
         .await
         .with_context(|| format!("binding {}", cfg.bind))?;
     tracing::info!("agent listening on {}", listener.local_addr()?);
-    let incoming = tls::incoming(listener, &identity)?;
-    tonic::transport::Server::builder()
-        // Releases (`Update`) are some ten megabytes.
-        .add_service(agent_server::AgentServer::new(svc).max_decoding_message_size(256 << 20))
-        .serve_with_incoming_shutdown(incoming, shutdown_signal())
-        .await?;
-    Ok(())
+    svc.serve(listener, shutdown_signal()).await
 }
 
 fn print_pairing(advertise: &str, id: &DeviceId, token: &str) {
@@ -1003,19 +1159,33 @@ fn print_pairing(advertise: &str, id: &DeviceId, token: &str) {
 }
 
 impl Service {
+    async fn serve(
+        self,
+        listener: tokio::net::TcpListener,
+        until: impl Future<Output = ()>,
+    ) -> Result<()> {
+        let incoming = tls::incoming(listener, &self.identity)?;
+        tonic::transport::Server::builder()
+            // Releases (`Update`) are some ten megabytes.
+            .add_service(agent_server::AgentServer::new(self).max_decoding_message_size(256 << 20))
+            .serve_with_incoming_shutdown(incoming, until)
+            .await?;
+        Ok(())
+    }
+
     /// Hubs on the local network list this agent; they still need to pair.
     fn announce(&self) {
-        if !self.cfg.discovery {
+        if !self.discovery {
             return;
         }
         let mut slot = self.announcement.lock().unwrap_or_else(|e| e.into_inner());
         // The former name is withdrawn first.
         *slot = None;
         match gemello_proto::discovery::announce(
-            &self.options().name,
+            &self.host.name(),
             &self.identity.device_id.to_string(),
-            self.cfg.bind.port(),
-            self.cfg.advertise.as_deref(),
+            self.bind.port(),
+            self.given_address.as_deref(),
             gemello_core::VERSION,
         ) {
             Ok(a) => *slot = Some(a),
@@ -1023,76 +1193,27 @@ impl Service {
         }
     }
 
-    /// (Re)starts the automatic scans with the options in force.
-    fn start_autoscan(&self) -> Result<()> {
-        let o = self.options();
-        let mut slot = self.auto.lock().unwrap_or_else(|e| e.into_inner());
-        *slot = None;
-        if o.roots.is_empty() {
-            tracing::warn!("no folder to index");
-            return Ok(());
-        }
-        let mut settings = autoscan::Settings::new(self.cfg.index.clone());
-        settings.ignore.push(self.data.clone());
-        settings.watch = o.watch;
-        let every = (o.rescan_hours > 0).then(|| Duration::from_secs(o.rescan_hours * 3600));
-        settings.poll_every = every;
-        settings.full_every = every;
-        let hooks = Arc::new(AgentHooks {
-            roots: o.roots,
-            index: self.cfg.index.clone(),
-            scanning: self.scanning.clone(),
-        });
-        *slot =
-            Some(autoscan::AutoScan::start(settings, hooks).context("starting automatic scans")?);
-        Ok(())
+    /// Machines allowed to see this one's files.
+    fn machines(&self) -> Vec<Machine> {
+        self.trust
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .peers
+            .iter()
+            .map(|(id, p)| Machine {
+                id: id.clone(),
+                name: p.name.clone(),
+                from: None,
+            })
+            .collect()
     }
-}
 
-/// What the agent's page shows and changes.
-impl crate::web::Agent for Service {
-    fn state(&self) -> crate::web::Status {
-        let auto = self
-            .auto
+    /// Machines waiting for an answer.
+    fn waiting(&self) -> Vec<Machine> {
+        self.asking
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
-            .map(|a| a.status())
-            .unwrap_or_default();
-        let options = self.options();
-        let asking = self
-            .asking
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .waiting(now_secs());
-        let trust = self.trust.lock().unwrap_or_else(|e| e.into_inner());
-        crate::web::Status {
-            busy: auto.activity.is_some() || auto.analysing,
-            hubs: trust
-                .peers
-                .iter()
-                .map(|(id, p)| crate::web::Hub {
-                    id: id.clone(),
-                    name: p.name.clone(),
-                })
-                .collect(),
-            asking,
-            roots: options
-                .roots
-                .iter()
-                .enumerate()
-                .map(|(i, p)| {
-                    let s = auto.roots.iter().find(|r| r.key == i as i64);
-                    crate::web::Root {
-                        path: p.clone(),
-                        mode: s.map_or(autoscan::Mode::Pending, |s| s.mode),
-                        scanned: s.and_then(|s| s.last_change_scan),
-                        error: s.and_then(|s| s.last_error.clone()),
-                    }
-                })
-                .collect(),
-            options,
-        }
+            .waiting(now_secs())
     }
 
     fn answer(&self, hub: &str, accept: bool) -> Result<()> {
@@ -1142,17 +1263,83 @@ impl crate::web::Agent for Service {
         }
         Ok(())
     }
+}
+
+impl Standalone {
+    /// (Re)starts the automatic scans with the options in force.
+    fn start_autoscan(&self) -> Result<()> {
+        let o = self.host.options();
+        let mut slot = self.auto.lock().unwrap_or_else(|e| e.into_inner());
+        *slot = None;
+        if o.roots.is_empty() {
+            tracing::warn!("no folder to index");
+            return Ok(());
+        }
+        let mut settings = autoscan::Settings::new(self.svc.index.clone());
+        settings.ignore.push(self.svc.data.clone());
+        settings.watch = o.watch;
+        let every = (o.rescan_hours > 0).then(|| Duration::from_secs(o.rescan_hours * 3600));
+        settings.poll_every = every;
+        settings.full_every = every;
+        *slot = Some(
+            autoscan::AutoScan::start(settings, self.host.clone())
+                .context("starting automatic scans")?,
+        );
+        Ok(())
+    }
+}
+
+/// What the agent's page shows and changes.
+impl crate::web::Agent for Standalone {
+    fn state(&self) -> crate::web::Status {
+        let auto = self
+            .auto
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map(|a| a.status())
+            .unwrap_or_default();
+        let options = self.host.options();
+        crate::web::Status {
+            busy: auto.activity.is_some() || auto.analysing,
+            hubs: self.svc.machines(),
+            asking: self.svc.waiting(),
+            roots: options
+                .roots
+                .iter()
+                .enumerate()
+                .map(|(i, p)| {
+                    let s = auto.roots.iter().find(|r| r.key == i as i64);
+                    crate::web::Root {
+                        path: p.clone(),
+                        mode: s.map_or(autoscan::Mode::Pending, |s| s.mode),
+                        scanned: s.and_then(|s| s.last_change_scan),
+                        error: s.and_then(|s| s.last_error.clone()),
+                    }
+                })
+                .collect(),
+            options,
+        }
+    }
+
+    fn answer(&self, hub: &str, accept: bool) -> Result<()> {
+        self.svc.answer(hub, accept)
+    }
+
+    fn unpair(&self, hub: &str) -> Result<()> {
+        self.svc.unpair(hub)
+    }
 
     fn change(&self, f: &mut dyn FnMut(&mut Options) -> Result<()>) -> Result<()> {
         let (old, new) = {
-            let mut o = self.options.write().unwrap_or_else(|e| e.into_inner());
+            let mut o = self.host.options.write().unwrap_or_else(|e| e.into_inner());
             let mut new = o.clone();
             f(&mut new)?;
-            new.save(&self.data)?;
+            new.save(&self.svc.data)?;
             (std::mem::replace(&mut *o, new.clone()), new)
         };
         if old.name != new.name {
-            self.announce();
+            self.svc.announce();
         }
         // Folders not followed any more leave the index (and the hubs).
         let dropped: Vec<PathBuf> = old
@@ -1172,15 +1359,15 @@ impl crate::web::Agent for Service {
     }
 }
 
-impl Service {
+impl Standalone {
     fn forget(&self, dropped: &[PathBuf]) {
-        let _guard = self.scanning.blocking_lock();
+        let _guard = self.host.scanning.blocking_lock();
         for p in dropped {
             // Followed again in the meantime?
-            if self.options().roots.iter().any(|r| p.starts_with(r)) {
+            if self.host.options().roots.iter().any(|r| p.starts_with(r)) {
                 continue;
             }
-            let r = Index::open(&self.cfg.index)
+            let r = Index::open(&self.svc.index)
                 .and_then(|i| gemello_core::folders::forget_path(&i, p));
             match r {
                 Ok(n) => tracing::info!("{} left the index: {n} entries", p.display()),
@@ -1189,6 +1376,7 @@ impl Service {
         }
         // A folder still followed inside a dropped one left with it.
         if self
+            .host
             .options()
             .roots
             .iter()
@@ -1219,14 +1407,14 @@ fn advertised_addr(bind: SocketAddr) -> String {
 }
 
 /// Minimal HTTP/1.1 liveness answer, same shape as the hub's `/api/health`.
-async fn serve_health(listener: tokio::net::TcpListener, scanning: Arc<tokio::sync::Mutex<()>>) {
+async fn serve_health(listener: tokio::net::TcpListener, host: Arc<AgentHost>) {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let started = std::time::Instant::now();
     loop {
         let Ok((mut sock, _)) = listener.accept().await else {
             continue;
         };
-        let busy = scanning.try_lock().is_err();
+        let busy = host.scanning.try_lock().is_err();
         tokio::spawn(async move {
             let mut buf = [0u8; 1024];
             let _ = tokio::time::timeout(Duration::from_secs(2), sock.read(&mut buf)).await;

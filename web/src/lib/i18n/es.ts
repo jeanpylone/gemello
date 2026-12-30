@@ -806,7 +806,20 @@ const messages: Messages = {
 	'nodes.pairing': 'Vinculando…',
 	'nodes.encrypted':
 		'La conexión está cifrada y ambas máquinas se autentican con su ID de dispositivo.',
-	'nodes.hub': 'Este hub',
+	'nodes.hub': 'Esta máquina',
+	'share.asks': '{name} ({from}) quiere ver los archivos de esta máquina',
+	'share.check': 'Acepte solo si muestra este código:',
+	'share.accept': 'Aceptar',
+	'share.refuse': 'Rechazar',
+	'share.title': 'Visible para otras máquinas',
+	'share.intro':
+		'Estas máquinas ven el nombre, el tamaño y la huella de los archivos indexados aquí, y pueden abrir vistas previas. Solo modifican archivos si las acciones sobre archivos están activadas.',
+	'share.none':
+		'Ninguna todavía. En Gemello, en el otro ordenador, abra Ajustes › Nodos y haga clic en Vincular: la solicitud aparecerá aquí.',
+	'share.name': 'Nombre que ven las otras máquinas',
+	'share.remove': 'Dejar de compartir',
+	'share.confirm': '¿Dejar de mostrar los archivos de esta máquina a {name}?',
+	'share.error': 'Los archivos de esta máquina no se comparten: {msg}',
 	'nodes.device_id': 'ID de dispositivo',
 	'nodes.hub_hint':
 		'Los agentes solo responden a los hubs vinculados con su token. Los nodos se sincronizan cada 15 minutos.',

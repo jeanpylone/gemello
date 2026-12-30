@@ -670,7 +670,20 @@ const messages: Messages = {
 	'nodes.pair': '페어링',
 	'nodes.pairing': '페어링 중…',
 	'nodes.encrypted': '연결은 암호화되며 두 기기 모두 기기 ID로 인증됩니다.',
-	'nodes.hub': '이 허브',
+	'nodes.hub': '이 컴퓨터',
+	'share.asks': '{name}({from})이(가) 이 컴퓨터의 파일을 보려고 합니다',
+	'share.check': '상대 화면에 이 코드가 표시될 때만 수락하세요:',
+	'share.accept': '수락',
+	'share.refuse': '거부',
+	'share.title': '다른 컴퓨터에 공개',
+	'share.intro':
+		'이 컴퓨터들은 여기에서 색인된 파일의 이름, 크기, 지문을 보고 미리 보기를 열 수 있습니다. 파일 작업이 켜져 있을 때만 파일을 변경합니다.',
+	'share.none':
+		'아직 없습니다. 다른 컴퓨터의 Gemello에서 설정 › 노드를 열고 페어링을 클릭하면 요청이 여기에 표시됩니다.',
+	'share.name': '다른 컴퓨터에 표시할 이름',
+	'share.remove': '공유 중지',
+	'share.confirm': '{name}에 이 컴퓨터의 파일을 더 이상 표시하지 않을까요?',
+	'share.error': '이 컴퓨터의 파일이 공유되지 않습니다: {msg}',
 	'nodes.device_id': '기기 ID',
 	'nodes.hub_hint':
 		'에이전트는 자신의 토큰으로 페어링한 허브에만 응답합니다. 노드는 15분마다 동기화됩니다.',

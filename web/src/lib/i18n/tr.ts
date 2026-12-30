@@ -726,7 +726,20 @@ const messages: Messages = {
 	'nodes.pair': 'Eşleştir',
 	'nodes.pairing': 'Eşleştiriliyor…',
 	'nodes.encrypted': 'Bağlantı şifrelidir ve her iki makine de cihaz kimlikleriyle doğrulanır.',
-	'nodes.hub': 'Bu merkez',
+	'nodes.hub': 'Bu makine',
+	'share.asks': '{name} ({from}) bu makinenin dosyalarını görmek istiyor',
+	'share.check': 'Yalnızca orada bu kod görünüyorsa kabul edin:',
+	'share.accept': 'Kabul et',
+	'share.refuse': 'Reddet',
+	'share.title': 'Diğer makinelere görünür',
+	'share.intro':
+		'Bu makineler burada dizinlenen dosyaların adını, boyutunu ve parmak izini görür, önizlemelerini açabilir. Dosyaları yalnızca dosya işlemleri açıksa değiştirirler.',
+	'share.none':
+		'Henüz yok. Diğer bilgisayardaki Gemello’da Ayarlar › Düğümler’i açıp Eşleştir’e tıklayın: istek burada görünür.',
+	'share.name': 'Diğer makinelere gösterilen ad',
+	'share.remove': 'Paylaşımı durdur',
+	'share.confirm': 'Bu makinenin dosyaları artık {name} için gösterilmesin mi?',
+	'share.error': 'Bu makinenin dosyaları paylaşılmıyor: {msg}',
 	'nodes.device_id': 'Cihaz kimliği',
 	'nodes.hub_hint':
 		'Ajanlar yalnızca kendi belirteçleriyle eşleşmiş merkezlere yanıt verir. Düğümler 15 dakikada bir eşitlenir.',

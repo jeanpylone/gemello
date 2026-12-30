@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ShareCard from '#lib/components/ShareCard.svelte';
 	import { api, type Asked, type Discovered, type NodesView } from '#lib/api.ts';
 	import { ago, bytes } from '#lib/format.ts';
 	import { t, th, type Key } from '#lib/i18n.svelte.ts';
@@ -237,6 +238,8 @@
 		<p class="hint">{t('nodes.hub_hint')}</p>
 	</div>
 </section>
+
+<ShareCard />
 
 {#if message}<p class="ok-line">✓ {message}</p>{/if}
 {#if error}<p class="error">{error}</p>{/if}

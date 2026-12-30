@@ -376,43 +376,58 @@ fn hostname() -> String {
 }
 
 impl Index {
-    /// Agent mode: every change to `entries` gets a sequence number and
-    /// deletions leave tombstones, so hubs can pull deltas. Costs a little
-    /// write throughput, hence off for plain hubs.
+    /// For a machine sharing its files: every change to its own `entries`
+    /// gets a sequence number and deletions leave tombstones, so others can
+    /// pull deltas. Entries received from other machines are not counted:
+    /// they are never passed on. Costs a little write throughput, hence off
+    /// when nothing is shared.
     pub fn enable_sync_tracking(&self) -> Result<(), IndexError> {
         self.conn.execute_batch(
-            "CREATE TRIGGER IF NOT EXISTS entries_seq_ins AFTER INSERT ON entries BEGIN
+            // Dropped first: those created before 0.1.31 count every entry.
+            "BEGIN IMMEDIATE;
+             DROP TRIGGER IF EXISTS entries_seq_ins;
+             DROP TRIGGER IF EXISTS entries_seq_upd;
+             DROP TRIGGER IF EXISTS entries_seq_del;
+             DROP TRIGGER IF EXISTS meta_seq;
+             DROP TRIGGER IF EXISTS integrity_seq_ins;
+             DROP TRIGGER IF EXISTS integrity_seq_del;
+             CREATE TRIGGER entries_seq_ins AFTER INSERT ON entries WHEN NEW.remote_id IS NULL BEGIN
                UPDATE counters SET value = value + 1 WHERE name = 'seq';
                UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq') WHERE id = NEW.id;
              END;
-             CREATE TRIGGER IF NOT EXISTS entries_seq_upd
+             CREATE TRIGGER entries_seq_upd
              AFTER UPDATE OF parent_id, name, kind, size, mtime, inode, dev, nlink, partial_h, full_h ON entries
+             WHEN NEW.remote_id IS NULL
              BEGIN
                UPDATE counters SET value = value + 1 WHERE name = 'seq';
                UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq') WHERE id = NEW.id;
              END;
-             CREATE TRIGGER IF NOT EXISTS entries_seq_del AFTER DELETE ON entries BEGIN
+             CREATE TRIGGER entries_seq_del AFTER DELETE ON entries WHEN OLD.remote_id IS NULL BEGIN
                UPDATE counters SET value = value + 1 WHERE name = 'seq';
                INSERT INTO tombstones (id, seq) VALUES (OLD.id, (SELECT value FROM counters WHERE name = 'seq'));
              END;
              -- Entries indexed before tracking was enabled.
-             UPDATE entries SET seq = 1 WHERE seq = 0;
+             UPDATE entries SET seq = 1 WHERE seq = 0 AND remote_id IS NULL;
              UPDATE counters SET value = max(value, 1) WHERE name = 'seq';
              -- What a file says of itself, and damage, travel with the entry.
-             CREATE TRIGGER IF NOT EXISTS meta_seq AFTER INSERT ON meta WHEN NEW.kind > 0 BEGIN
+             CREATE TRIGGER meta_seq AFTER INSERT ON meta
+             WHEN NEW.kind > 0 AND (SELECT remote_id IS NULL FROM entries WHERE id = NEW.entry_id) BEGIN
                UPDATE counters SET value = value + 1 WHERE name = 'seq';
                UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq') WHERE id = NEW.entry_id;
              END;
-             CREATE TRIGGER IF NOT EXISTS integrity_seq_ins AFTER INSERT ON integrity BEGIN
+             CREATE TRIGGER integrity_seq_ins AFTER INSERT ON integrity
+             WHEN (SELECT remote_id IS NULL FROM entries WHERE id = NEW.entry_id) BEGIN
                UPDATE counters SET value = value + 1 WHERE name = 'seq';
                UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq') WHERE id = NEW.entry_id;
              END;
-             CREATE TRIGGER IF NOT EXISTS integrity_seq_del AFTER DELETE ON integrity BEGIN
+             CREATE TRIGGER integrity_seq_del AFTER DELETE ON integrity
+             WHEN (SELECT remote_id IS NULL FROM entries WHERE id = OLD.entry_id) BEGIN
                UPDATE counters SET value = value + 1 WHERE name = 'seq';
                UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq') WHERE id = OLD.entry_id;
              END;
              -- Read before these triggers existed (0.1.25): send them once.
-             INSERT OR IGNORE INTO counters VALUES ('meta_sent', 0);",
+             INSERT OR IGNORE INTO counters VALUES ('meta_sent', 0);
+             COMMIT;",
         )?;
         let sent: i64 = self.conn.query_row(
             "SELECT value FROM counters WHERE name = 'meta_sent'",
@@ -424,7 +439,8 @@ impl Index {
                 "BEGIN;
                  UPDATE counters SET value = value + 1 WHERE name = 'seq';
                  UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq')
-                  WHERE id IN (SELECT entry_id FROM meta WHERE kind > 0
+                  WHERE remote_id IS NULL
+                    AND id IN (SELECT entry_id FROM meta WHERE kind > 0
                                UNION SELECT entry_id FROM integrity);
                  UPDATE counters SET value = 1 WHERE name = 'meta_sent';
                  COMMIT;",

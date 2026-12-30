@@ -5,6 +5,7 @@
 	import { api } from '#lib/api.ts';
 	import { LANGS, lang, setLang, t, th, type Key, type Lang } from '#lib/i18n.svelte.ts';
 	import CommandPalette from '#lib/components/CommandPalette.svelte';
+	import ShareRequests from '#lib/components/ShareRequests.svelte';
 	import { cart } from '#lib/cart.svelte.ts';
 	import { bytes } from '#lib/format.ts';
 	import type { LayoutProps } from './$types';
@@ -187,6 +188,7 @@
 				<button class="primary" disabled={key.trim().length < 8}>{t('login.open')}</button>
 			</form>
 		{:else if gate === 'open'}
+			<ShareRequests />
 			{#if inSettings}
 				<div class="sub-nav" role="navigation" aria-label={t('nav.settings')}>
 					{#each settings as l (l.href)}

@@ -808,7 +808,20 @@ const messages: Messages = {
 	'nodes.pairing': 'Pareando…',
 	'nodes.encrypted':
 		'A conexão é criptografada e as duas máquinas são autenticadas pelo ID do dispositivo.',
-	'nodes.hub': 'Este hub',
+	'nodes.hub': 'Esta máquina',
+	'share.asks': '{name} ({from}) quer ver os arquivos desta máquina',
+	'share.check': 'Aceite somente se ela mostrar este código:',
+	'share.accept': 'Aceitar',
+	'share.refuse': 'Recusar',
+	'share.title': 'Visível para outras máquinas',
+	'share.intro':
+		'Essas máquinas veem o nome, o tamanho e a impressão digital dos arquivos indexados aqui e podem abrir prévias. Só alteram arquivos se as ações em arquivos estiverem ativadas.',
+	'share.none':
+		'Nenhuma ainda. No Gemello do outro computador, abra Configurações › Nós e clique em Parear: o pedido aparecerá aqui.',
+	'share.name': 'Nome mostrado às outras máquinas',
+	'share.remove': 'Parar de compartilhar',
+	'share.confirm': 'Parar de mostrar os arquivos desta máquina a {name}?',
+	'share.error': 'Os arquivos desta máquina não são compartilhados: {msg}',
 	'nodes.device_id': 'ID do dispositivo',
 	'nodes.hub_hint':
 		'Os agentes só respondem a hubs pareados com o token deles. Os nós são sincronizados a cada 15 minutos.',

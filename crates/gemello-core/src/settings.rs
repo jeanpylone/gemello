@@ -37,6 +37,16 @@ impl Default for HubOptions {
     }
 }
 
+/// Sharing this machine's files with others (`GLOBAL`, key [`SHARE`]); absent
+/// until shared a first time.
+pub const SHARE: &str = "share";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ShareOptions {
+    /// Name shown to other machines.
+    pub name: String,
+}
+
 /// Updates of a supervised hub (`gemello daemon`), key [`UPDATES`]. When
 /// absent, the daemon's flags apply.
 pub const UPDATES: &str = "updates";
