@@ -2,7 +2,10 @@
 export default {
 	'ops.title': 'Operations',
 	'ops.intro':
-		'Renaming, moving and copying files and folders, on one disk, between disks or between machines. One operation runs at a time; every copy is checked against what was read before it is put in place, nothing is ever replaced, and finished operations can be undone.',
+		'Everything Gemello does to your files, in one place. What you put in the cart waits for your go-ahead; then one thing runs at a time. Nothing is ever replaced, and what is done can be undone.',
+	'ops.waits': 'Waits for the operation under way to finish.',
+	'files.view': 'View',
+	'files.view.list': 'List',
 	'ops.off':
 		'File operations are off on this hub: turn on “Allow changing files” on the System page to run them. Rules can still propose some.',
 	'ops.organise': 'Organise',

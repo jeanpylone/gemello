@@ -1,15 +1,9 @@
 // The cart and its history.
 export default {
 	'cart.title': 'Cart',
-	'cart.intro':
-		'Everything you decided to remove, from any page. Nothing moves until you execute the cart; then everything can be put back from the history.',
-	'cart.add': 'Add to cart',
-	'cart.in_cart': 'In the cart',
 	'cart.added': 'Added to the cart: {size} to free',
 	'cart.not_added': 'Not added: {reason}',
 	'cart.empty': 'The cart is empty',
-	'cart.empty_hint':
-		'Add identical folders or duplicate files from their pages with “Add to cart”. You review everything here before anything moves.',
 	'cart.groups': { one: '{n} group', other: '{n} groups' },
 	'cart.removals': { one: '{n} copy to remove', other: '{n} copies to remove' },
 	'cart.mode':
@@ -47,8 +41,6 @@ export default {
 	'cart.keep_this': 'Keep this one',
 	'cart.remove': 'Take out of the cart',
 	'cart.more': { one: 'Show {n} more group', other: 'Show {n} more groups' },
-	'cart.history': 'History',
-	'cart.no_history': 'Nothing executed yet.',
 	'cart.purged_on': 'quarantine emptied on {date}',
 	'cart.undo': 'Put back',
 	'cart.purge': 'Empty quarantine now',

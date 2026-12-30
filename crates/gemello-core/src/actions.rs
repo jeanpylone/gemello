@@ -579,9 +579,7 @@ pub fn execute_with(
     plan::set_status(index, plan_id, "executing")?;
     // A cart being executed becomes a plan of the history; the next
     // additions start a new cart.
-    index
-        .conn
-        .execute("UPDATE plans SET cart = 0 WHERE id = ?1", [plan_id])?;
+    plan::close_cart(index, plan_id)?;
     let qname = plan::quarantine_name(index, plan_id)?;
     let items = plan::items(index, plan_id)?;
     let keepers = plan::keepers(&items);

@@ -108,9 +108,9 @@
 	});
 
 	const next: { href: string; title: Key; hint: Key }[] = [
-		{ href: '/triage?which=folders', title: 'home.next_twins', hint: 'home.next_twins_hint' },
-		{ href: '/triage?which=files', title: 'home.next_dupes', hint: 'home.next_dupes_hint' },
-		{ href: '/triage?which=photos', title: 'home.next_similar', hint: 'home.next_similar_hint' }
+		{ href: '/cleanup/folders', title: 'home.next_twins', hint: 'home.next_twins_hint' },
+		{ href: '/cleanup/files', title: 'home.next_dupes', hint: 'home.next_dupes_hint' },
+		{ href: '/cleanup/photos', title: 'home.next_similar', hint: 'home.next_similar_hint' }
 	];
 </script>
 

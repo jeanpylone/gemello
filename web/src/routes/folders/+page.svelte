@@ -383,7 +383,7 @@
 						{/if}
 					</span>
 				</div>
-				<a class="button" href="/tree">{t('sources.explore')}</a>
+				<a class="button" href="/files?view=sizes">{t('sources.explore')}</a>
 				<button onclick={() => settingsForm?.choose({ kind: 'volume', id: v.id }, volName(v))}
 					>{t('sources.settings')}</button
 				>

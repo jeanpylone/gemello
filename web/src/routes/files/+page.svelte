@@ -19,6 +19,7 @@
 	import { locale, t, type Key } from '#lib/i18n.svelte.ts';
 	import { extLabel, fileKind } from '#lib/kinds.ts';
 	import { tags } from '#lib/tags.svelte.ts';
+	import FolderSizes from '#lib/components/FolderSizes.svelte';
 	import EntryDetails from '#lib/components/EntryDetails.svelte';
 	import TagChips from '#lib/components/TagChips.svelte';
 	import { opsAllowed, queueOp } from '#lib/ops.ts';
@@ -39,6 +40,8 @@
 	const q = $derived(params.get('q')?.trim() ?? '');
 	const inside = $derived(Number(params.get('in')) || null);
 	const searching = $derived(q !== '');
+	/** The sizes of the folders of every disk, instead of one folder's list. */
+	const sizes = $derived(params.get('view') === 'sizes' && !searching);
 	function go(change: Record<string, string | number | null>, replace = false) {
 		const u = new URL(page.url.href);
 		for (const [k, v] of Object.entries(change)) {
@@ -69,7 +72,7 @@
 	});
 	// No folder chosen: the largest disk of this machine.
 	$effect(() => {
-		if (node !== null || !summary) return;
+		if (node !== null || sizes || !summary) return;
 		const first = machines[0]?.volumes.find((v) => v.online) ?? machines[0]?.volumes[0];
 		if (first?.root_entry) untrack(() => go({ node: first.root_entry }, true));
 	});
@@ -133,7 +136,7 @@
 	let help = $state(false);
 	function search(e?: Event) {
 		e?.preventDefault();
-		go({ q: typed.trim(), in: here && node !== null ? node : null, sel: null });
+		go({ view: null, q: typed.trim(), in: here && node !== null ? node : null, sel: null });
 	}
 	let terms = $state<FindTerm[]>([]);
 	let more = $state(false);
@@ -214,6 +217,7 @@
 		else go({ sel: it.entry_id }, true);
 	}
 	function onkey(e: KeyboardEvent) {
+		if (sizes) return;
 		if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
 		const at = items.findIndex((i) => i.entry_id === sel);
 		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -241,7 +245,7 @@
 		});
 	const FILTERS: ListFilter[] = ['all', 'dup', 'unique'];
 	const SORTS: ListSort[] = ['name', 'size', 'date'];
-	const volActive = (v: Volume) => !searching && listing?.volume_id === v.id;
+	const volActive = (v: Volume) => !searching && !sizes && listing?.volume_id === v.id;
 	const selHit = $derived(
 		searching ? (items.find((i) => i.entry_id === sel) as FindHit | undefined) : undefined
 	);
@@ -360,8 +364,7 @@
 			<a href="/automations" class="place"><span class="label">{t('auto.title')}</span></a>
 			<a href="/have" class="place"><span class="label">{t('have.title')}</span></a>
 			<a href="/integrity" class="place"><span class="label">{t('integrity.title')}</span></a>
-			<a href="/tree" class="place"><span class="label">{t('files.tool_sizes')}</span></a>
-			<a href="/empty" class="place"><span class="label">{t('nav.empty')}</span></a>
+			<a href="/cleanup/empty" class="place"><span class="label">{t('nav.empty')}</span></a>
 			<a href="/deleted" class="place"><span class="label">{t('nav.deleted')}</span></a>
 		</section>
 	</nav>
@@ -407,6 +410,16 @@
 				</ul>
 			</div>
 		{/if}
+		{#snippet views()}
+			<div class="seg" role="group" aria-label={t('files.view')}>
+				<button aria-pressed={!sizes} onclick={() => go({ view: null, order: null })}
+					>{t('files.view.list')}</button
+				>
+				<button aria-pressed={sizes} onclick={() => go({ view: 'sizes', sel: null })}
+					>{t('files.tool_sizes')}</button
+				>
+			</div>
+		{/snippet}
 		{#if searching}
 			<div class="toolbar">
 				<div class="terms">
@@ -450,8 +463,12 @@
 			<p class="note">
 				{more ? t('files.found_more', { n: items.length }) : t('files.found', { n: items.length })}
 			</p>
+		{:else if sizes}
+			<div class="toolbar">{@render views()}</div>
+			<FolderSizes />
 		{:else}
 			<div class="toolbar">
+				{@render views()}
 				<ol class="crumbs" aria-label={t('files.where_am_i')}>
 					{#each crumbs as c (c.id)}
 						<li>
@@ -508,7 +525,7 @@
 				</label>
 			</div>
 		{/if}
-		{#if listing && !searching}
+		{#if listing && !searching && !sizes}
 			<p class="note">
 				{t('files.items', { n: listing.total })}
 				{#if !listing.online && !listing.remote}
@@ -526,7 +543,9 @@
 			</p>
 		{/if}
 
-		{#if failed}
+		{#if sizes}
+			<!-- the sizes above -->
+		{:else if failed}
 			<p class="empty">{failed}</p>
 		{:else if searching && items.length === 0 && !loading}
 			<p class="empty">{t('files.found_none')}</p>
@@ -601,13 +620,13 @@
 		{/if}
 	</main>
 
-	<aside class="pane" aria-label={t('files.details')}>
-		{#if sel}
-			<EntryDetails id={sel} folder={selHit?.parent} onchange={() => load()} />
-		{:else}
-			<p class="muted pick">{t('files.pick')}</p>
-		{/if}
-	</aside>
+	{#if !sizes}<aside class="pane" aria-label={t('files.details')}>
+			{#if sel}
+				<EntryDetails id={sel} folder={selHit?.parent} onchange={() => load()} />
+			{:else}
+				<p class="muted pick">{t('files.pick')}</p>
+			{/if}
+		</aside>{/if}
 </div>
 
 <style>

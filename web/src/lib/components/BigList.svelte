@@ -370,7 +370,7 @@
 		{#if last}
 			<button disabled={busy} onclick={undo}><span class="k">Z</span> {t('triage.undo')}</button>
 		{/if}
-		{#if cart.count}<a class="cart" href="/cart">{t('triage.open_cart')} →</a>{/if}
+		{#if cart.count}<a class="cart" href="/operations">{t('triage.open_cart')} →</a>{/if}
 	</div>
 {/if}
 

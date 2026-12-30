@@ -1,17 +1,9 @@
 // Shell (header, navigation, login) and shared words.
 export default {
 	'nav.overview': 'Overview',
-	'nav.tree': 'Tree',
-	'nav.map': 'Duplication map',
-	'nav.twins': 'Twin folders',
-	'nav.dupes': 'Duplicate files',
-	'nav.similar': 'Similar photos',
-	'nav.plans': 'Plans',
 	'nav.nodes': 'Nodes',
 	'nav.system': 'System',
 	'nav.update_available': 'Update available',
-	'search.placeholder': 'Search files and folders…',
-	'search.label': 'Search',
 	'lang.label': 'Language',
 	'login.intro':
 		'This hub is reachable from the network: enter its access key. It is printed when the hub starts (on a QNAP: <em>QTS › System Logs</em>).',
@@ -29,9 +21,6 @@ export default {
 	'reveal.copied': 'Path copied: {path}',
 	'reveal.copy_failed': 'The path could not be copied',
 	'common.cancel': 'Cancel',
-	'common.close': 'Close',
 	'common.save': 'Save',
-	'common.retry': 'Retry',
-	'common.files': { one: '{n} file', other: '{n} files' },
-	'common.folders': { one: '{n} folder', other: '{n} folders' }
+	'common.files': { one: '{n} file', other: '{n} files' }
 };

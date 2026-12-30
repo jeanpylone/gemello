@@ -22,7 +22,7 @@
 			title: 'cleanup.dup',
 			text: 'cleanup.dup_text',
 			action: 'cleanup.dup_go',
-			href: '/triage?which=files',
+			href: '/cleanup/files',
 			value: undefined
 		},
 		{
@@ -49,7 +49,7 @@
 			title: 'cleanup.folders',
 			text: 'cleanup.folders_text',
 			action: 'cleanup.folders_go',
-			href: '/triage?which=folders',
+			href: '/cleanup/folders',
 			value: undefined
 		},
 		{
@@ -58,7 +58,7 @@
 			title: 'cleanup.big',
 			text: 'cleanup.big_text',
 			action: 'cleanup.big_go',
-			href: '/triage?which=big',
+			href: '/cleanup/big',
 			value: undefined
 		},
 		{
@@ -67,7 +67,7 @@
 			title: 'cleanup.photos',
 			text: 'cleanup.photos_text',
 			action: 'cleanup.photos_go',
-			href: '/triage?which=photos',
+			href: '/cleanup/photos',
 			value: undefined
 		},
 		{
@@ -76,7 +76,7 @@
 			title: 'cleanup.empty',
 			text: 'cleanup.empty_text',
 			action: 'cleanup.empty_go',
-			href: '/empty',
+			href: '/cleanup/empty',
 			value: undefined
 		},
 		{
@@ -85,7 +85,7 @@
 			title: 'cleanup.back',
 			text: 'cleanup.back_text',
 			action: 'cleanup.back_go',
-			href: '/triage?which=deleted',
+			href: '/cleanup/deleted',
 			value: undefined
 		}
 	]);
@@ -169,7 +169,6 @@
 		.catch(failed('back'));
 </script>
 
-<h1>{t('cleanup.title')}</h1>
 <p class="sub">{t('cleanup.intro')}</p>
 
 <div class="cards">
@@ -188,10 +187,6 @@
 </div>
 
 <style>
-	h1 {
-		margin: 0;
-		font-size: 22px;
-	}
 	.sub {
 		margin: 4px 0 20px;
 		color: var(--muted);

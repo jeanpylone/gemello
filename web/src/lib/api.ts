@@ -655,6 +655,8 @@ export type JobView = {
 	plan_id: number;
 	started: number;
 	finished: number | null;
+	/** Its turn comes after the operation under way. */
+	waiting: boolean;
 	total: number;
 	done: number;
 	current: string;

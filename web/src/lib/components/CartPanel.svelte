@@ -1,30 +1,32 @@
 <script lang="ts">
-	import {
-		api,
-		type JobKind,
-		type JobView,
-		type PlanGroup,
-		type PlanSummary,
-		type Settings
-	} from '#lib/api.ts';
+	// What was put in the cart: checked, changed, then run from here.
+	import { untrack } from 'svelte';
+	import { api, type PlanGroup, type Settings } from '#lib/api.ts';
 	import { cart, toast } from '#lib/cart.svelte.ts';
 	import { bytes } from '#lib/format.ts';
-	import { locale, t, type Key } from '#lib/i18n.svelte.ts';
+	import { t, type Key } from '#lib/i18n.svelte.ts';
 	import PathLabel from '#lib/components/PathLabel.svelte';
+
+	let {
+		settings,
+		allowActions,
+		running,
+		onrun
+	}: {
+		settings: Settings | null;
+		allowActions: boolean;
+		/** A plan is running: this one has to wait. */
+		running: boolean;
+		onrun: () => Promise<void>;
+	} = $props();
 
 	const PAGE = 50;
 	let groups = $state<PlanGroup[]>([]);
 	let total = $state(0);
-	let history = $state<PlanSummary[]>([]);
-	let settings = $state<Settings | null>(null);
-	let days = $state(30);
-	let allowActions = $state(true);
-	let job = $state<JobView | null>(null);
-	let confirming = $state<null | { kind: JobKind | 'cart'; plan?: PlanSummary }>(null);
+	let confirming = $state(false);
 
 	const plan = $derived(cart.view?.plan ?? null);
 	const checks = $derived(cart.view?.checks ?? null);
-	const running = $derived(job !== null && job.finished === null);
 
 	async function loadGroups(more = false) {
 		if (!plan) {
@@ -32,88 +34,43 @@
 			total = 0;
 			return;
 		}
-		const v = await api.plan(plan.id, more ? groups.length : 0, PAGE);
-		groups = more ? [...groups, ...v.groups] : v.groups;
-		total = v.total_groups;
+		try {
+			const v = await api.plan(plan.id, more ? groups.length : 0, PAGE);
+			groups = more ? [...groups, ...v.groups] : v.groups;
+			total = v.total_groups;
+		} catch (e) {
+			toast((e as Error).message, true);
+		}
 	}
-	async function loadHistory() {
-		history = (await api.plans()).filter((p) => !p.cart && p.status !== 'draft');
-	}
-	async function reload() {
-		await cart.refresh();
-		await Promise.all([loadGroups(), loadHistory()]);
-	}
-
+	// Another cart, or groups added or taken out (here or in another tab).
+	const version = $derived(`${plan?.id} ${plan?.groups} ${plan?.bytes}`);
 	$effect(() => {
-		reload();
-		api.settings().then((s) => {
-			settings = s;
-			days = s.quarantine_days;
-		});
-		api.config().then((c) => (allowActions = c.allow_actions));
-		api.job().then((j) => (job = j));
-	});
-
-	// Follow a running job, then show where things stand.
-	$effect(() => {
-		if (!running) return;
-		const timer = setInterval(async () => {
-			job = await api.job();
-			if (job?.finished !== null) reload();
-		}, 1000);
-		return () => clearInterval(timer);
+		void version;
+		untrack(() => loadGroups());
 	});
 
 	async function keep(itemId: number) {
 		if (!plan) return;
 		try {
 			await api.setKeeper(plan.id, itemId);
+			await cart.refresh();
 			await loadGroups();
 		} catch (e) {
 			toast((e as Error).message, true);
 		}
 	}
-	async function drop(grp: number) {
-		await cart.remove(grp);
-		await loadGroups();
-	}
 	async function clearAll() {
-		await api.cartClear();
-		await reload();
+		try {
+			await api.cartClear();
+		} catch (e) {
+			toast((e as Error).message, true);
+		}
+		await cart.refresh();
 	}
-
 	async function confirm() {
-		const c = confirming;
-		confirming = null;
-		if (!c) return;
-		try {
-			if (c.kind === 'cart') await api.cartExecute();
-			else if (c.plan) await api.startJob(c.plan.id, c.kind);
-			job = await api.job();
-		} catch (e) {
-			toast((e as Error).message, true);
-		}
+		confirming = false;
+		await onrun();
 	}
-
-	async function saveDays() {
-		if (!settings) return;
-		try {
-			await api.saveSettings({ ...settings, quarantine_days: Math.max(0, Math.round(days)) });
-			settings = { ...settings, quarantine_days: Math.max(0, Math.round(days)) };
-			toast(t('cart.saved'));
-		} catch (e) {
-			toast((e as Error).message, true);
-		}
-	}
-
-	/** When a plan's quarantine is purged (null: kept until purged by hand). */
-	function purgeOn(p: PlanSummary): number | null {
-		if (!p.executed || !settings?.quarantine_days) return null;
-		if (p.status !== 'done' && p.status !== 'partial') return null;
-		return p.executed + settings.quarantine_days * 86_400;
-	}
-	const date = (secs: number) =>
-		new Date(secs * 1000).toLocaleDateString(locale(), { dateStyle: 'medium' });
 	const kindLabel = (k: PlanGroup['kind']): Key =>
 		k === 'twin'
 			? 'cart.kind.twin'
@@ -124,41 +81,7 @@
 					: 'cart.kind.dupe';
 </script>
 
-<svelte:head><title>{t('cart.title')} · Gemello</title></svelte:head>
-
-<h1>{t('cart.title')}</h1>
-<p class="sub">{t('cart.intro')}</p>
-
-{#if job && (running || (job.finished && Date.now() / 1000 - job.finished < 600))}
-	<div class="card jobcard">
-		<b>{t(`cart.job.${job.kind}`)}</b>
-		{#if running}
-			<div class="prog"><i style:width="{(100 * job.done) / Math.max(1, job.total)}%"></i></div>
-			<small class="num">{job.done} / {job.total} · {job.current}</small>
-		{:else if job.error}
-			<p class="error">{job.error}</p>
-		{:else if job.report}
-			<p class="num">
-				{t('cart.job.result', {
-					done: job.report.done,
-					skipped: job.report.skipped,
-					failed: job.report.failed
-				})}
-				<a href="/plans/{job.plan_id}">{t('cart.details')}</a>
-			</p>
-		{/if}
-	</div>
-{/if}
-
-{#if !plan || plan.groups === 0}
-	<div class="card empty">
-		<h2>{t('cart.empty')}</h2>
-		<p>{t('cart.empty_hint')}</p>
-		<p class="links">
-			<a href="/triage">{t('nav.triage')}</a> · <a href="/tree">{t('nav.explore')}</a>
-		</p>
-	</div>
-{:else}
+{#if plan && plan.groups > 0}
 	<section class="top">
 		<div class="card sum">
 			<span class="big num">{bytes(plan.bytes)}</span>
@@ -173,7 +96,7 @@
 			{#if !allowActions}
 				<p class="warn">{t('cart.actions_off')}</p>
 			{/if}
-			{#if confirming?.kind === 'cart'}
+			{#if confirming}
 				<div class="confirm">
 					<p>
 						{t('cart.confirm', {
@@ -183,14 +106,14 @@
 						})}
 					</p>
 					<button class="primary" onclick={confirm}>{t('cart.confirm_go')}</button>
-					<button onclick={() => (confirming = null)}>{t('common.cancel')}</button>
+					<button onclick={() => (confirming = false)}>{t('common.cancel')}</button>
 				</div>
 			{:else}
 				<div class="acts">
 					<button
 						class="primary"
 						disabled={!allowActions || running}
-						onclick={() => (confirming = { kind: 'cart' })}
+						onclick={() => (confirming = true)}
 						>{t('cart.execute', { size: bytes(plan.bytes) })}</button
 					>
 					<button onclick={clearAll} disabled={running}>{t('cart.clear')}</button>
@@ -199,7 +122,7 @@
 		</div>
 		{#if checks}
 			<div class="card">
-				<h2>{t('cart.checks')}</h2>
+				<h3 class="first">{t('cart.checks')}</h3>
 				<ul class="checks">
 					{#if checks.purges > 0}
 						<li class="bad">! {t('cart.check_purges', { n: checks.purges })}</li>
@@ -228,7 +151,7 @@
 	</section>
 
 	<section>
-		<h2>{t('cart.contents')}</h2>
+		<h3>{t('cart.contents')}</h3>
 		{#each groups as g (g.grp)}
 			<article class="card grp">
 				<div class="gh">
@@ -236,7 +159,7 @@
 					<span class="dup num"
 						>{bytes(g.items.filter((i) => i.op !== 'keep').reduce((a, i) => a + i.bytes, 0))}</span
 					>
-					<button class="link" onclick={() => drop(g.grp)}>{t('cart.remove')}</button>
+					<button class="link" onclick={() => cart.remove(g.grp)}>{t('cart.remove')}</button>
 				</div>
 				{#if g.kind === 'purge'}<p class="nokeep">{t('cart.no_copy_kept')}</p>{/if}
 				<ul>
@@ -263,65 +186,12 @@
 	</section>
 {/if}
 
-<section>
-	<h2>{t('cart.history')}</h2>
-	<div class="card">
-		{#each history as p (p.id)}
-			<div class="hrow">
-				<span>
-					<a href="/plans/{p.id}">{date(p.executed ?? p.created)}</a>
-					<small class="num"
-						>{`${t('cart.groups', { n: p.groups })} · ${t('cart.removals', { n: p.removals })}`} · {t(
-							`plans.status.${p.status}` as Key
-						)}{#if purgeOn(p)}
-							· {t('cart.purged_on', { date: date(purgeOn(p) ?? 0) })}{/if}</small
-					>
-				</span>
-				<b class="num">{bytes(p.bytes)}</b>
-				<span class="hacts">
-					{#if confirming?.plan?.id === p.id}
-						<span class="muted"
-							>{t(confirming.kind === 'purge' ? 'cart.purge_q' : 'cart.undo_q')}</span
-						>
-						<button class="primary" onclick={confirm}>{t('cart.yes')}</button>
-						<button onclick={() => (confirming = null)}>{t('common.cancel')}</button>
-					{:else}
-						{#if ['done', 'partial', 'undo-partial'].includes(p.status)}
-							<button
-								disabled={!allowActions || running}
-								onclick={() => (confirming = { kind: 'undo', plan: p })}>{t('cart.undo')}</button
-							>
-						{/if}
-						{#if ['done', 'partial'].includes(p.status)}
-							<button
-								disabled={!allowActions || running}
-								onclick={() => (confirming = { kind: 'purge', plan: p })}>{t('cart.purge')}</button
-							>
-						{/if}
-					{/if}
-				</span>
-			</div>
-		{:else}
-			<p class="muted">{t('cart.no_history')}</p>
-		{/each}
-		<div class="keepfor">
-			<label for="qdays">{t('cart.keep_for')}</label>
-			<input id="qdays" type="number" min="0" max="3650" bind:value={days} />
-			<span class="muted">{t('cart.days_hint')}</span>
-			<button onclick={saveDays} disabled={!settings || days === settings.quarantine_days}
-				>{t('common.save')}</button
-			>
-		</div>
-	</div>
-</section>
-
 <style>
-	section {
-		margin-bottom: 28px;
+	h3.first {
+		margin-top: 0;
 	}
-	h2 {
-		font-size: 15px;
-		margin: 0 0 10px;
+	section {
+		margin-bottom: 12px;
 	}
 	h3 {
 		font-size: 13px;
@@ -398,8 +268,7 @@
 	.checks .bad {
 		color: var(--dup);
 	}
-	.disk,
-	.hrow {
+	.disk {
 		display: flex;
 		gap: 12px;
 		align-items: center;
@@ -408,21 +277,8 @@
 		border-top: 1px solid var(--border);
 		font-size: 13.5px;
 	}
-	.disk small,
-	.hrow small {
+	.disk small {
 		color: var(--muted);
-	}
-	.hrow > span:first-child {
-		display: flex;
-		flex-direction: column;
-		flex: 1;
-	}
-	.hacts {
-		display: flex;
-		gap: 6px;
-		align-items: center;
-		flex-wrap: wrap;
-		justify-content: flex-end;
 	}
 	.grp {
 		margin-bottom: 10px;
@@ -494,37 +350,5 @@
 	.dup {
 		color: var(--dup);
 		font-weight: 600;
-	}
-	.empty {
-		text-align: center;
-		padding: 32px;
-	}
-	.jobcard {
-		margin-bottom: 16px;
-	}
-	.prog {
-		height: 6px;
-		border-radius: 4px;
-		background: var(--surface-2);
-		overflow: hidden;
-		margin: 8px 0 4px;
-	}
-	.prog i {
-		display: block;
-		height: 100%;
-		background: var(--accent);
-	}
-	.keepfor {
-		display: flex;
-		gap: 10px;
-		align-items: center;
-		flex-wrap: wrap;
-		padding-top: 12px;
-		margin-top: 6px;
-		border-top: 1px solid var(--border);
-		font-size: 13.5px;
-	}
-	.keepfor input {
-		width: 6em;
 	}
 </style>

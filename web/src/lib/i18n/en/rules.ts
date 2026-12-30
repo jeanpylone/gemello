@@ -51,7 +51,6 @@ export default {
 	'keep.tie.newest': 'the newest',
 	'keep.tie.shortest': 'the shortest path',
 	'keep.paths_hint': 'One path per line.',
-	'keep.quarantine': 'Quarantine',
 
 	'reason.reference': 'in a reference or protected folder',
 	'reason.others_in_transit': 'the other copies are in a transit folder',

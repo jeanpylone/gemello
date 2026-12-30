@@ -3,17 +3,9 @@ import type { Messages } from '../i18n.svelte.ts';
 
 const messages: Messages = {
 	'nav.overview': 'সংক্ষিপ্ত বিবরণ',
-	'nav.tree': 'ফোল্ডার ট্রি',
-	'nav.map': 'ডুপ্লিকেশন ম্যাপ',
-	'nav.twins': 'যমজ ফোল্ডার',
-	'nav.dupes': 'ডুপ্লিকেট ফাইল',
-	'nav.similar': 'একই রকম ছবি',
-	'nav.plans': 'প্ল্যান',
 	'nav.nodes': 'নোড',
 	'nav.system': 'সিস্টেম',
 	'nav.update_available': 'আপডেট উপলব্ধ',
-	'search.placeholder': 'ফাইল ও ফোল্ডার খুঁজুন…',
-	'search.label': 'খুঁজুন',
 	'lang.label': 'ভাষা',
 	'login.intro':
 		'এই হাবটি নেটওয়ার্ক থেকে অ্যাক্সেস করা যায়: এর অ্যাক্সেস কী লিখুন। হাব চালু হওয়ার সময় এটি দেখানো হয় (QNAP-এ: <em>QTS › System Logs</em>)।',
@@ -111,7 +103,10 @@ const messages: Messages = {
 	'options.saved': 'বিকল্প সংরক্ষিত',
 	'ops.title': 'অপারেশন',
 	'ops.intro':
-		'ফাইল ও ফোল্ডারের নাম বদলানো, সরানো ও কপি করা, একটি ডিস্কে, ডিস্কের মধ্যে বা মেশিনের মধ্যে। একবারে একটি অপারেশন চলে; প্রতিটি কপি জায়গায় বসানোর আগে পড়া বিষয়বস্তুর সাথে মিলিয়ে দেখা হয়, কিছুই কখনো প্রতিস্থাপিত হয় না, এবং শেষ হওয়া অপারেশন পূর্বাবস্থায় ফেরানো যায়।',
+		'Gemello আপনার ফাইলে যা কিছু করে, সব এক জায়গায়। কার্টে রাখা জিনিস আপনার সম্মতির অপেক্ষায় থাকে; তারপর একবারে একটি কাজ চলে। কিছুই কখনও প্রতিস্থাপিত হয় না, আর করা কাজ ফেরানো যায়।',
+	'ops.waits': 'চলমান কাজ শেষ হওয়ার অপেক্ষায়।',
+	'files.view': 'ভিউ',
+	'files.view.list': 'তালিকা',
 	'ops.off':
 		'এই হাবে ফাইল অপারেশন বন্ধ: চালাতে সিস্টেম পৃষ্ঠায় “ফাইল পরিবর্তনের অনুমতি দিন” চালু করুন। নিয়মগুলো তবুও কিছু প্রস্তাব করতে পারে।',
 	'ops.organise': 'গুছিয়ে রাখুন',
@@ -420,56 +415,14 @@ const messages: Messages = {
 	'reveal.copied': 'পাথ কপি হয়েছে: {path}',
 	'reveal.copy_failed': 'পাথ কপি করা যায়নি',
 	'common.cancel': 'বাতিল',
-	'common.close': 'বন্ধ করুন',
 	'common.save': 'সেভ করুন',
-	'common.retry': 'আবার চেষ্টা করুন',
 	'common.files': { one: '{n}টি ফাইল', other: '{n}টি ফাইল' },
-	'common.folders': { one: '{n}টি ফোল্ডার', other: '{n}টি ফোল্ডার' },
 
-	'overview.title': 'সংক্ষিপ্ত বিবরণ',
-	'overview.last_analysis': 'শেষ বিশ্লেষণ {when}',
 	'overview.unreachable': 'হাবে পৌঁছানো যাচ্ছে না: {error}',
 	'overview.empty_title': 'এখনও কিছু ইনডেক্স করা হয়নি',
 	'overview.empty_body':
 		'বিশ্লেষণের জন্য ফোল্ডার বেছে নিন: Gemello সেগুলো স্ক্যান করে, তারপর নিজে থেকেই হালনাগাদ রাখে।',
-	'overview.indexed': 'ইনডেক্স করা',
-	'overview.indexed_hint': {
-		one: '{n}টি ভলিউমে {files}টি ফাইল',
-		other: '{n}টি ভলিউমে {files}টি ফাইল'
-	},
-	'overview.tile_twins': 'যমজ ফোল্ডার',
-	'overview.twins_hint': {
-		one: '≥ 1 MiB ফোল্ডারের {n}টি গ্রুপ',
-		other: '≥ 1 MiB ফোল্ডারের {n}টি গ্রুপ'
-	},
-	'overview.tile_dupes': 'ডুপ্লিকেট ফাইল',
-	'overview.dupes_hint': {
-		one: '{n}টি গ্রুপ · ইনডেক্সের {pct}',
-		other: '{n}টি গ্রুপ · ইনডেক্সের {pct}'
-	},
-	'overview.cta_title': 'জায়গা খালি করতে প্রস্তুত?',
-	'overview.cta_text':
-		'যমজ ফোল্ডার, অন্তর্ভুক্ত ফোল্ডার এবং 1 MiB-এর বড় ডুপ্লিকেট ফাইল থেকে একটি প্ল্যান তৈরি করুন। আপনি প্রতিটি গ্রুপ যাচাই করবেন; আপনি প্রয়োগ না করা পর্যন্ত কিছুই সরানো হয় না, এবং তা আগের অবস্থায় ফেরানো যায়।',
-	'overview.building': 'তৈরি হচ্ছে…',
-	'overview.clean_up': 'পরিষ্কার করুন',
-	'overview.included_link': 'অন্য ফোল্ডারে অন্তর্ভুক্ত ফোল্ডার →',
-	'overview.empty_link': { one: '{n}টি খালি ফোল্ডার →', other: '{n}টি খালি ফোল্ডার →' },
-	'overview.volumes': 'ভলিউম',
-	'overview.col_volume': 'ভলিউম',
-	'overview.col_status': 'অবস্থা',
-	'overview.col_files': 'ফাইল',
-	'overview.col_size': 'আকার',
-	'overview.col_identity': 'পরিচয়',
-	'overview.removable': 'রিমুভেবল',
-	'overview.on_node': '{node}-এ',
-	'overview.online': 'অনলাইন',
-	'overview.largest_twins': 'সবচেয়ে বড় যমজ ফোল্ডার',
-	'overview.largest_dupes': 'সবচেয়ে বড় ডুপ্লিকেট ফাইল',
-	'overview.see_all': 'সব দেখুন →',
-	'overview.no_twins': 'কোনো যমজ ফোল্ডার নেই।',
-	'overview.no_dupes': 'কোনো ডুপ্লিকেট ফাইল নেই।',
 
-	'tree.title': 'ফোল্ডার ট্রি',
 	'tree.intro':
 		'সব মেশিনের সব ডিস্ক একটিই ট্রিতে, প্রতিটি স্তরে ডুপ্লিকেট ফাইলগুলো কতটা জায়গা নিচ্ছে তা সহ।',
 	'tree.order': 'সাজান',
@@ -487,8 +440,6 @@ const messages: Messages = {
 	'tree.twin_title': 'অন্য একটি ফোল্ডারে হুবহু একই ফাইল আছে: তুলনা করুন',
 	'tree.all_dup': 'সবই ডুপ্লিকেট',
 	'tree.all_dup_title': 'এই ফোল্ডারের প্রতিটি ফাইল অন্য কোথাও আছে',
-	'tree.map': 'ডুপ্লিকেশন ম্যাপে খুলুন',
-	'tree.bar_title': 'প্যারেন্ট ফোল্ডারের {share}',
 	'tree.more': { one: 'আরও {n}টি ফোল্ডার', other: 'আরও {n}টি ফোল্ডার' },
 	'tree.own_files': { one: 'সরাসরি এখানে {n}টি ফাইল', other: 'সরাসরি এখানে {n}টি ফাইল' },
 	'tree.empty': 'খালি ফোল্ডার।',
@@ -497,79 +448,11 @@ const messages: Messages = {
 	'tree.choose_folders': 'বিশ্লেষণের জন্য ফোল্ডার বেছে নিন →',
 	'tree.legend_size': 'প্যারেন্ট ফোল্ডারে অংশ',
 	'tree.legend_dup': 'ডুপ্লিকেট ফাইলে অংশ',
-	'map.title': 'ডুপ্লিকেশন ম্যাপ',
-	'map.intro':
-		'ক্ষেত্রফল আকার বোঝায়, রং বোঝায় কনটেন্টের কতটা অংশ অন্য কোথাও আছে। জুম ইন করতে কোনো ফোল্ডারে ক্লিক করুন।',
-	'map.volume': 'ভলিউম',
-	'map.not_found': 'ফোল্ডার পাওয়া যায়নি — `gemello analyze` চালান।',
-	'map.path': 'পাথ',
-	'map.dup_stats': 'ডুপ্লিকেট ফাইলে {size} ({pct})',
-	'map.tile_label': '{name}, {size}, {pct} ডুপ্লিকেট',
-	'map.no_files': 'এই ফোল্ডারে কোনো ফাইল নেই।',
-	'map.legend_max': '{pct} ডুপ্লিকেট',
-	'map.tip_dup': '{size} ডুপ্লিকেট ({pct})',
 
-	'twins.title': 'যমজ ফোল্ডার',
-	'twins.intro':
-		'একই ফাইল থাকা ফোল্ডার। <em>হুবহু</em> কপিতে নাম আর বিন্যাসও একই; <em>একই কনটেন্ট</em> মানে ফাইলগুলোর নাম বদলানো হয়েছে বা নতুন করে সাজানো হয়েছে (অক্ষর দিয়ে প্রতিটি বিন্যাস চিহ্নিত)। <em>অন্তর্ভুক্ত</em> ফোল্ডার পুরোপুরি একটি বড় ফোল্ডারের মধ্যে রয়েছে।',
-	'twins.tab_twins': 'যমজ',
-	'twins.tab_included': 'অন্তর্ভুক্ত',
-	'twins.note':
-		'গ্রুপগুলো একটি আরেকটির সঙ্গে মিলে যেতে পারে (একটি ফোল্ডার ও তার সাব-ফোল্ডার আলাদা গ্রুপে থাকতে পারে): সঠিক সাশ্রয় প্ল্যানে হিসাব করা হয়।',
-	'twins.included_note':
-		'একটি ছড়ানো ফোল্ডারে এমন সাব-ফোল্ডার থাকতে পারে যা পুরোপুরি অন্য কোথাও আছে: দুটোই দেখানো হয়।',
-
-	'dupes.title': 'ডুপ্লিকেট ফাইল',
-	'dupes.intro': 'হুবহু একই কনটেন্টের (BLAKE3) ফাইল, যেখানেই থাকুক। হার্ড লিংক একবারই গোনা হয়।',
-
-	'groups.count_folders': {
-		one: 'ফোল্ডারের <strong>{n}</strong>টি গ্রুপ',
-		other: 'ফোল্ডারের <strong>{n}</strong>টি গ্রুপ'
-	},
-	'groups.count_included': {
-		one: 'অন্তর্ভুক্ত ফোল্ডারের <strong>{n}</strong>টি গ্রুপ',
-		other: 'অন্তর্ভুক্ত ফোল্ডারের <strong>{n}</strong>টি গ্রুপ'
-	},
-	'groups.count_files': {
-		one: 'ফাইলের <strong>{n}</strong>টি গ্রুপ',
-		other: 'ফাইলের <strong>{n}</strong>টি গ্রুপ'
-	},
-	'groups.reclaimable': '<strong>{size}</strong> খালি করা যাবে',
 	'groups.size': 'আকার',
-	'groups.any_size': 'যেকোনো আকার',
-	'groups.at_least': '≥ {size}',
-	'groups.nothing': 'কিছু পাওয়া যায়নি।',
-	'groups.hidden': {
-		one: 'আকার ফিল্টারের কারণে {n}টি ছোট গ্রুপ লুকানো আছে।',
-		other: 'আকার ফিল্টারের কারণে {n}টি ছোট গ্রুপ লুকানো আছে।'
-	},
-	'groups.show_all': 'সব আকার দেখান',
-	'groups.show_more': { one: 'আরও {n}টি দেখান', other: 'আরও {n}টি দেখান' },
 
-	'card.reclaimable': '{size} খালি করা যাবে',
-	'card.identical': 'হুবহু কপি',
-	'card.same_content': {
-		one: 'একই কনটেন্ট · {n}টি বিন্যাস',
-		other: 'একই কনটেন্ট · {n}টি বিন্যাস'
-	},
-	'card.remote': 'রিমোট',
 	'card.offline': 'অফলাইন',
-	'card.compare': 'পাশাপাশি তুলনা করুন →',
-	'card.copies': { one: '{n}টি কপি', other: '{n}টি কপি' },
-	'card.hardlink': 'হার্ড লিংক',
-	'card.hardlink_title': 'অন্য একটি কপির সঙ্গে ডেটা শেয়ার করে',
-	'card.contained': 'অন্য একটি ফোল্ডারে অন্তর্ভুক্ত',
-	'card.scattered': 'অন্য কোথাও কপি আছে, ছড়ানো অবস্থায়',
-	'card.folder': 'ফোল্ডার',
-	'card.inside': '⊂ এর ভেতরে',
-	'card.share_of_it': 'এর {pct}',
-	'card.scattered_note':
-		'এই ফোল্ডারের প্রতিটি ফাইল আগে থেকেই অন্য কোথাও আছে, তবে একটি ফোল্ডারে একসঙ্গে নয়।',
 
-	'plans.title': 'প্ল্যান',
-	'plans.intro':
-		'একটি প্ল্যান প্রতিটি গ্রুপে রাখার জন্য একটি কপি বেছে নেয় এবং বাকিগুলো নিয়ে কী করা হবে তা ঠিক করে। আপনি প্রয়োগ না করা পর্যন্ত কিছুই ঘটে না, এবং কোয়ারেন্টাইন স্থায়ীভাবে মুছে ফেলার আগ পর্যন্ত আগের অবস্থায় ফেরানো যায়।',
-	'plans.new': 'নতুন প্ল্যান',
 	'plans.action': 'অ্যাকশন',
 	'plans.action.quarantine': 'কোয়ারেন্টাইন',
 	'plans.action.quarantine_desc':
@@ -577,33 +460,6 @@ const messages: Messages = {
 	'plans.action.hardlink': 'হার্ড লিংক',
 	'plans.action.hardlink_desc':
 		'ডুপ্লিকেট ফাইলগুলোকে রাখা কপির লিংক দিয়ে বদলে দিন (শুধু একই ভলিউমে)। সঙ্গে সঙ্গে জায়গা খালি হয়; প্রতিটি পাথ কাজ করতে থাকে।',
-	'plans.include': 'অন্তর্ভুক্ত করুন',
-	'plans.include.twins': 'যমজ ফোল্ডার',
-	'plans.include.included': 'বড় কোনো ফোল্ডারে অন্তর্ভুক্ত ফোল্ডার (একই আকারসীমা)',
-	'plans.include.dupes': 'ডুপ্লিকেট ফাইল',
-	'plans.include.hint': 'যমজ ফোল্ডার আগে সামলানো হয়; এগুলোর ভেতরের ফাইল দুবার গোনা হয় না।',
-	'plans.size.any': 'যেকোনো আকার',
-	'plans.size.min': '≥ {size}',
-	'plans.keep': 'কোন কপি রাখবেন',
-	'plans.prefer': 'এই পাথের অধীনে থাকা কপি অগ্রাধিকার পাবে (প্রতি লাইনে একটি পাথ, ক্রম অনুসারে)',
-	'plans.avoid': 'প্রথমে এই পাথের অধীনে থাকা কপি সরান',
-	'plans.tie': 'তা না হলে রাখুন',
-	'plans.tie.oldest': 'সবচেয়ে পুরোনো কপি',
-	'plans.tie.newest': 'সবচেয়ে নতুন কপি',
-	'plans.tie.shortest': 'সবচেয়ে ছোট পাথ',
-	'plans.avoid_copy_names': '“photo (1).jpg” বা “Copy of …” ধরনের নাম রাখা এড়িয়ে চলুন',
-	'plans.building': 'তৈরি হচ্ছে…',
-	'plans.build': 'প্ল্যান তৈরি করুন',
-	'plans.build.hint': 'কোনো কিছু বদলানোর আগে আপনি প্রতিটি গ্রুপ যাচাই করবেন।',
-	'plans.yours': 'আপনার প্ল্যান',
-	'plans.col.plan': 'প্ল্যান',
-	'plans.col.created': 'তৈরি',
-	'plans.col.action': 'অ্যাকশন',
-	'plans.col.status': 'অবস্থা',
-	'plans.col.groups': 'গ্রুপ',
-	'plans.col.items': 'আইটেম',
-	'plans.col.space': 'জায়গা',
-	'plans.empty': 'এখনও কোনো প্ল্যান নেই।',
 	'plans.status.draft': 'খসড়া',
 	'plans.status.executing': 'চলছে…',
 	'plans.status.done': 'প্রয়োগ করা হয়েছে',
@@ -614,7 +470,6 @@ const messages: Messages = {
 	'plans.status.purged': 'স্থায়ীভাবে মোছা',
 
 	'plan.title': 'প্ল্যান {id}',
-	'plan.back': '← প্ল্যান',
 	'plan.sub': '{action} · তৈরি {ago} · <strong>{status}</strong>',
 	'plan.to_reclaim': 'খালি করা যাবে',
 	'plan.items_in_groups': { one: '{n}টি গ্রুপে আইটেম', other: '{n}টি গ্রুপে আইটেম' },
@@ -665,7 +520,6 @@ const messages: Messages = {
 	'plan.confirm.undo': 'সব আইটেম ফিরিয়ে আনবেন?',
 	'plan.confirm.purge': 'কোয়ারেন্টাইন চিরতরে মুছে ফেলবেন? এটি আর ফেরানো যাবে না।',
 
-	'similar.title': 'একই রকম ছবি',
 	'similar.intro':
 		'একই ছবি, যার আকার বদলানো হয়েছে, আবার কমপ্রেস করা হয়েছে, ঘোরানো হয়েছে বা সামান্য এডিট করা হয়েছে: Gemello ছবিগুলো দেখতে কেমন তা তুলনা করে, তাদের বাইট নয়। হুবহু কপিগুলো ডুপ্লিকেট ফাইলের তালিকায় থাকে।',
 	'similar.analyse': 'ছবি বিশ্লেষণ করুন',
@@ -676,24 +530,6 @@ const messages: Messages = {
 		other: '<strong>{n}</strong>টি ছবি বিশ্লেষণ করা হয়েছে'
 	},
 	'similar.undecodable': { one: '{n}টি পড়া যায়নি', other: '{n}টি পড়া যায়নি' },
-	'similar.tolerance': 'সহনশীলতা',
-	'similar.strict': 'কঠোর',
-	'similar.loose': 'শিথিল',
-	'similar.groups': {
-		one: '<strong>{n}</strong>টি একই রকম ছবির গ্রুপ',
-		other: '<strong>{n}</strong>টি একই রকম ছবির গ্রুপ'
-	},
-	'similar.reclaimable': 'প্রতিটির শুধু সেরা সংস্করণ রাখলে {size} খালি করা যাবে',
-	'similar.best': 'সেরা মান',
-	'similar.best_title': 'সর্বোচ্চ রেজোলিউশন, তারপর সবচেয়ে বড় ফাইল',
-	'similar.difference': 'Δ {n}',
-	'similar.difference_title': 'সেরা সংস্করণের সঙ্গে দৃশ্যগত পার্থক্য (0 = দেখতে হুবহু এক)',
-	'similar.copies': { one: '+{n}টি হুবহু কপি', other: '+{n}টি হুবহু কপি' },
-	'similar.open': 'পুরো ছবিটি খুলুন',
-	'similar.none': 'এই সহনশীলতায় কোনো একই রকম ছবি পাওয়া যায়নি।',
-	'similar.never':
-		'ছবিগুলো এখনও বিশ্লেষণ করা হয়নি। বিশ্লেষণে প্রতিটি ছবি একবার পড়া হয় (JPEG, PNG, WebP, GIF, BMP, TIFF); পরের রানগুলোতে শুধু নতুন বা পরিবর্তিত ছবি দেখা হয়।',
-	'similar.remote_note': 'অন্য নোডের ছবি এখনও বিশ্লেষণ করা হয় না।',
 
 	'nodes.title': 'নোড',
 	'nodes.intro':
@@ -798,7 +634,6 @@ const messages: Messages = {
 	'system.integrity.failed': 'ইন্টেগ্রিটি: {message}',
 	'system.integrity.none': 'ইন্টেগ্রিটি এখনও পরীক্ষা করা হয়নি',
 	'system.updates': 'আপডেট',
-	'system.disabled': 'বন্ধ (<code class="mono">{flag}</code>)।',
 	'system.available': '<strong>ভার্সন {version}</strong> উপলব্ধ {details}।',
 	'system.released': '(প্রকাশিত {ago}, {source})',
 	'system.schema_change':
@@ -832,31 +667,14 @@ const messages: Messages = {
 	'compare.swap': 'দিক বদলান',
 	'compare.coverage': 'বাম ফোল্ডারের <strong>{pct}</strong> আগে থেকেই ডান দিকে আছে',
 	'compare.coverage_label': 'ডান ফোল্ডারে বাম ফোল্ডারের কভারেজ',
-	'compare.filter.diff': 'পার্থক্য',
-	'compare.filter.same': 'হুবহু এক',
-	'compare.filter.moved': 'সরানো / নাম বদলানো',
-	'compare.filter.changed': 'পরিবর্তিত',
-	'compare.filter.only_a': 'শুধু বামে',
-	'compare.filter.only_b': 'শুধু ডানে',
-	'compare.filter.all': 'সব',
 	'compare.status.same': 'হুবহু এক',
 	'compare.status.moved': 'সরানো বা নাম বদলানো',
 	'compare.status.changed': 'পরিবর্তিত',
 	'compare.status.only_a': 'শুধু বাম দিকে',
 	'compare.status.only_b': 'শুধু ডান দিকে',
 	'compare.nothing': 'এই বিভাগে কিছু নেই।',
-	'compare.truncated': 'শুধু প্রথম সারিগুলো দেখানো হচ্ছে।',
 	'compare.comparing': 'তুলনা হচ্ছে…',
 
-	'search.title': 'খুঁজুন',
-	'search.intro': 'সব ইনডেক্স করা ভলিউম ও নোডে “{q}” থাকা নাম।',
-	'search.remote': 'রিমোট',
-	'search.copies': { one: '{n}টি কপি', other: '{n}টি কপি' },
-	'search.none': 'কিছু পাওয়া যায়নি।',
-	'search.limit': { one: 'প্রথম {n}টি ফলাফল।', other: 'প্রথম {n}টি ফলাফল।' },
-	'search.searching': 'খোঁজা হচ্ছে…',
-
-	'empty.title': 'খালি ফোল্ডার',
 	'empty.intro':
 		'যেসব ফোল্ডারের ভেতরে একটিও ফাইল নেই, প্রায়ই আগের পুনর্বিন্যাসের পরে থেকে যাওয়া। প্রতিটি শাখার শুধু সবচেয়ে ওপরের ফোল্ডারটি দেখানো হয়।',
 	'empty.total': {
@@ -865,10 +683,6 @@ const messages: Messages = {
 	},
 	'empty.none': 'কোনো খালি ফোল্ডার নেই।',
 
-	'nav.folders': 'ফোল্ডার',
-	'folders.title': 'ফোল্ডার',
-	'folders.intro':
-		'Gemello এই ফোল্ডারগুলো নিজে থেকেই হালনাগাদ রাখে: পরিবর্তন ঘটার সঙ্গে সঙ্গে ইনডেক্স হয়, আর অল্প পরেই ডুপ্লিকেট আবার বিশ্লেষণ করা হয়।',
 	'folders.add': 'ফোল্ডার যোগ করুন',
 	'folders.adding': 'যোগ করা হচ্ছে…',
 	'folders.no_subfolders': 'কোনো সাব-ফোল্ডার নেই',
@@ -901,14 +715,12 @@ const messages: Messages = {
 	},
 	'folders.last_scan': 'শেষ স্ক্যান {when}',
 	'folders.next_scan': 'পরেরটি {when}',
-	'folders.analysing': 'ডুপ্লিকেট বিশ্লেষণ হচ্ছে…',
 	'folders.last_analysis': 'ডুপ্লিকেট বিশ্লেষণ {when}',
 	'folders.err.not_a_folder': 'এটি ফোল্ডার নয়।',
 	'folders.err.inside': '{path}-এর অংশ হিসেবে ইতিমধ্যেই হালনাগাদ রাখা হচ্ছে।',
 	'folders.err.unreachable': 'এই ফোল্ডারে পৌঁছানো যাচ্ছে না।',
 	'folders.busy': 'এই ফোল্ডারটি স্ক্যান হচ্ছে: স্ক্যান শেষ হলে আবার চেষ্টা করুন।',
 	'overview.empty_cta': 'ফোল্ডার যোগ করুন',
-	'folders.disks': 'ডিস্ক',
 	'folders.disks_intro':
 		'পুরো ডিস্ক স্ক্যান করুন, অথবা স্ক্যান করার ফোল্ডারে টিক দিতে এটি খুলুন। প্রতিটি ডিস্ক আলাদা: / স্ক্যান করলে এর ভেতরে মাউন্ট করা ডিস্কগুলো অন্তর্ভুক্ত হয় না।',
 	'folders.disk.system': 'সিস্টেম ডিস্ক',
@@ -957,13 +769,9 @@ const messages: Messages = {
 	'folders.watched': { one: '{n}টি নজরে', other: '{n}টি নজরে' },
 	'folders.budget': 'নজরদারির সীমা {n}',
 	'nav.home': 'হোম',
-	'nav.explore': 'ঘুরে দেখুন',
 	'nav.settings': 'সেটিংস',
-	'nav.advanced': 'উন্নত ভিউ',
-	'nav.advanced_hint': 'আগের পেজগুলো, রিডিজাইন শেষ না হওয়া পর্যন্ত রাখা হয়েছে।',
 	'nav.sources': 'উৎস',
 	'nav.empty': 'খালি ফোল্ডার',
-	'nav.search': 'খুঁজুন',
 	'palette.open': 'খুঁজুন বা যান…',
 	'palette.placeholder': 'কোনো পেজে যান, কোনো কাজ চালান, বা ফাইল ও ফোল্ডার খুঁজুন…',
 	'palette.pages': 'পেজ',
@@ -979,17 +787,10 @@ const messages: Messages = {
 	'home.explain':
 		'প্রতিটি ডুপ্লিকেট ফাইলের একটি কপি রেখে যে জায়গা খালি হয়। হার্ড লিংক একবারই গোনা হয়: এগুলো বাড়তি জায়গা নেয় না। রাখা কপিসহ এই ফাইলগুলোর সব কপি মিলে {dup} জায়গা নেয়।',
 	'home.groups': { one: '{n}টি ফাইলের কপি আছে', other: '{n}টি ফাইলের কপি আছে' },
-	'home.indexed': {
-		one: '{n}টি ডিস্কে {bytes} ইনডেক্স করা হয়েছে',
-		other: '{n}টি ডিস্কে {bytes} ইনডেক্স করা হয়েছে'
-	},
 	'home.analysed': '{when} বিশ্লেষণ করা হয়েছে',
 	'home.never_analysed': 'এখনো বিশ্লেষণ হয়নি',
 	'home.computing': 'কতটা খালি করা যাবে তা হিসাব করা হচ্ছে…',
 	'home.by_kind': 'ফাইলের ধরন অনুযায়ী',
-	'home.by_size': 'ফাইলের আকার অনুযায়ী',
-	'home.size_at_least': '{size} ও তার বেশি',
-	'home.size_below': '{size}-এর কম',
 	'home.files': { one: '{n}টি ফাইল', other: '{n}টি ফাইল' },
 	'home.kind.photos': 'ছবি',
 	'home.kind.videos': 'ভিডিও',
@@ -999,30 +800,18 @@ const messages: Messages = {
 	'home.kind.other': 'অন্যান্য ফাইল',
 	'home.disks': 'ডিস্ক',
 	'home.disk_dup': '{size} অন্য জায়গাতেও আছে',
-	'home.disk_used': '{total}-এর মধ্যে {used}',
 	'home.offline': 'অফলাইন',
 	'home.remote': '{node}-এ',
-	'home.next': 'কোথা থেকে শুরু করবেন',
 	'home.next_twins': 'একই রকম ফোল্ডার',
 	'home.next_twins_hint': 'একাধিক জায়গায় থাকা পুরো ফোল্ডার: সবচেয়ে বড় লাভ আগে।',
 	'home.next_dupes': 'সবচেয়ে বড় ডুপ্লিকেট ফাইল',
 	'home.next_dupes_hint': 'ভিডিও, আর্কাইভ ও ডিস্ক ইমেজ, একটি একটি কপি করে।',
 	'home.next_similar': 'একই রকম ছবি',
 	'home.next_similar_hint': 'বার্স্ট ও প্রায় একই রকম শট, চোখে দেখে বাছাই করার জন্য।',
-	'home.next_clean': 'পরিষ্কার করুন',
-	'home.next_clean_hint':
-		'1 MiB-এর বড় সব একই রকম ফোল্ডার ও ফাইল থেকে একটি প্ল্যান, কিছু সরানোর আগে যাচাই করা হয়।',
-	'home.soon': 'লাভ অনুযায়ী সাজানো সুপারিশ, একটি কার্ট এবং কিবোর্ডে যাচাইয়ের সারি পরবর্তী সংস্করণে আসছে।',
 	'cart.title': 'কার্ট',
-	'cart.intro':
-		'যেকোনো পেজ থেকে আপনি যা সরাতে ঠিক করেছেন, সব এখানে। কার্ট চালানোর আগে কিছুই সরে না; তারপরও ইতিহাস থেকে সবকিছু আগের জায়গায় ফেরানো যায়।',
-	'cart.add': 'কার্টে যোগ করুন',
-	'cart.in_cart': 'কার্টে আছে',
 	'cart.added': 'কার্টে যোগ হয়েছে: {size} খালি হবে',
 	'cart.not_added': 'যোগ হয়নি: {reason}',
 	'cart.empty': 'কার্ট খালি',
-	'cart.empty_hint':
-		'একই রকম ফোল্ডার বা ডুপ্লিকেট ফাইল তাদের পেজ থেকে “কার্টে যোগ করুন” দিয়ে যোগ করুন। কিছু সরার আগে আপনি এখানে সব দেখে নেন।',
 	'cart.groups': { one: '{n}টি গ্রুপ', other: '{n}টি গ্রুপ' },
 	'cart.removals': { one: 'সরানোর জন্য {n}টি কপি', other: 'সরানোর জন্য {n}টি কপি' },
 	'cart.mode':
@@ -1059,8 +848,6 @@ const messages: Messages = {
 	'cart.keep_this': 'এটি রাখুন',
 	'cart.remove': 'কার্ট থেকে সরান',
 	'cart.more': { one: 'আরও {n}টি গ্রুপ দেখান', other: 'আরও {n}টি গ্রুপ দেখান' },
-	'cart.history': 'ইতিহাস',
-	'cart.no_history': 'এখনো কিছু চালানো হয়নি।',
 	'cart.purged_on': '{date} তারিখে কোয়ারেন্টাইন খালি করা হয়েছে',
 	'cart.undo': 'আগের জায়গায় ফেরান',
 	'cart.purge': 'এখনই কোয়ারেন্টাইন খালি করুন',
@@ -1122,7 +909,6 @@ const messages: Messages = {
 	'keep.tie.newest': 'সবচেয়ে নতুনটি',
 	'keep.tie.shortest': 'সবচেয়ে ছোট পাথ',
 	'keep.paths_hint': 'প্রতি লাইনে একটি পাথ।',
-	'keep.quarantine': 'কোয়ারেন্টাইন',
 	'reason.reference': 'রেফারেন্স ফোল্ডারে আছে',
 	'reason.others_in_transit': 'অন্য কপিগুলো ট্রানজিট ফোল্ডারে আছে',
 	'reason.preferred': 'পছন্দের ফোল্ডারে আছে',
@@ -1231,8 +1017,6 @@ const messages: Messages = {
 	'local.summary_min': '{size}-এর ছোট ফাইল বাদ',
 	'local.summary_ignore': 'উপেক্ষিত: {names}',
 	'local.unit': 'একক',
-	'nav.triage': 'পর্যালোচনা',
-	'triage.title': 'পর্যালোচনা',
 	'triage.intro':
 		'একবারে একটি সিদ্ধান্ত, সবচেয়ে বড় লাভ আগে: প্রথমে ফোল্ডার, তারপর ফাইল। Gemello কোন কপি রাখতে হবে তা প্রস্তাব করে এবং কারণ জানায়; একটি কী চাপলেই সিদ্ধান্ত, পরের গ্রুপ চলে আসে।',
 	'triage.all': 'সব',
@@ -1295,7 +1079,6 @@ const messages: Messages = {
 		'একই রকম, হুবহু এক নয়: গ্রহণ করার আগে দেখে নিন। ← → বা একটি সংখ্যা রাখা ছবিটি বদলায়।',
 	'triage.resolution': 'রেজোলিউশন',
 	'triage.size': 'আকার',
-	'triage.no_photos': 'পর্যালোচনার জন্য কোনো একই রকম ছবি নেই। এদের ফিঙ্গারপ্রিন্ট গণনা করা হয় এই পাতায়:',
 	'reason.best_picture': 'সবচেয়ে ভালো ছবি (সর্বোচ্চ রেজোলিউশন, তারপর সবচেয়ে বড় ফাইল)',
 	'triage.zoom': 'খুঁটিনাটি তুলনা করুন',
 	'triage.preview': 'ফাইল দেখান',
@@ -1340,8 +1123,6 @@ const messages: Messages = {
 	'sources.forget_confirm':
 		'{name} ভুলে যাবেন? এর {n}টি ফাইল ইনডেক্স থেকে বাদ যাবে। আবার লাগালে ইনডেক্স করতে এটি আবার যোগ করুন।',
 	'sources.forgetting': 'ভুলে যাওয়া হচ্ছে…',
-	'search.unplugged': 'সংযুক্ত নয় এমন ডিস্ক',
-	'search.unplugged_seen': 'সংযুক্ত নয় এমন ডিস্ক, শেষ দেখা {when}',
 	'explore.where': 'ডুপ্লিকেটগুলো কোথায়?',
 	'compare.thumbs': 'থাম্বনেইল',
 	'compare.preview_hint':

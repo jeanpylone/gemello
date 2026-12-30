@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { page } from '$app/state';
 	import {
 		api,
 		type Copy,
@@ -20,16 +19,7 @@
 	type Which = TriageRequest['which'];
 	const SIZES = [1 << 20, 100 << 20, 1 << 30, 1];
 
-	const asked = page.url.searchParams.get('which');
-	let which = $state<Which>(
-		asked === 'folders' ||
-			asked === 'files' ||
-			asked === 'photos' ||
-			asked === 'deleted' ||
-			asked === 'big'
-			? asked
-			: 'all'
-	);
+	let { which }: { which: Which } = $props();
 	let minSize = $state(1 << 20);
 	let system = $state(false);
 
@@ -316,24 +306,10 @@
 </script>
 
 <svelte:window onkeydown={onKey} />
-<svelte:head><title>{t('triage.title')} · Gemello</title></svelte:head>
-
-<h1>{t('triage.title')}</h1>
-<p class="sub">{t('triage.intro')}</p>
-
-<div class="tabs" role="tablist">
-	{#each ['all', 'folders', 'files', 'photos', 'big', 'deleted'] as const as w (w)}
-		<button
-			role="tab"
-			aria-selected={which === w}
-			class={['tab', which === w && 'on']}
-			onclick={() => (which = w)}>{t(`triage.${w}` as Key)}</button
-		>
-	{/each}
-</div>
 {#if which === 'big'}
 	<BigList />
 {:else}
+	{#if which === 'all'}<p class="muted note">{t('triage.intro')}</p>{/if}
 	<div class="filters">
 		{#if which !== 'photos' && which !== 'deleted'}
 			<label
@@ -384,7 +360,7 @@
 			<p class="muted">
 				{#if which === 'photos'}{t('similar.intro')}{:else}{t('triage.empty_hint')}{/if}
 			</p>
-			{#if cart.count}<a class="button primary" href="/cart">{t('triage.open_cart')}</a>{/if}
+			{#if cart.count}<a class="button primary" href="/operations">{t('triage.open_cart')}</a>{/if}
 		</div>
 	{/if}
 
@@ -591,28 +567,6 @@
 		gap: 8px 16px;
 		align-items: center;
 		margin: 14px 0 8px;
-	}
-	.tabs {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 2px;
-		border-bottom: 1px solid var(--border);
-		margin-bottom: 12px;
-	}
-	.tab {
-		border: 0;
-		border-bottom: 2px solid transparent;
-		border-radius: 0;
-		background: none;
-		padding: 8px 12px;
-		margin-bottom: -1px;
-		color: var(--muted);
-		cursor: pointer;
-	}
-	.tab.on {
-		border-bottom-color: var(--accent);
-		color: var(--text);
-		font-weight: 600;
 	}
 	.filters label {
 		display: flex;

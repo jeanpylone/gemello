@@ -19,10 +19,10 @@
 		{
 			href: '/files',
 			label: 'nav.files',
-			also: ['/tree', '/search', '/compare', '/have', '/operations', '/automations']
+			also: ['/compare', '/have', '/automations']
 		},
 		{ href: '/library', label: 'nav.library' },
-		{ href: '/cleanup', label: 'nav.cleanup', also: ['/triage', '/empty', '/integrity'] },
+		{ href: '/cleanup', label: 'nav.cleanup', also: ['/integrity'] },
 		{
 			href: '/folders',
 			label: 'nav.settings',
@@ -39,21 +39,18 @@
 	];
 	/** Pages out of the menus, reached from the palette and from other pages. */
 	const tools: Link[] = [
-		{ href: '/empty', label: 'nav.empty' },
-		{ href: '/search', label: 'nav.search' }
-	];
-	const allPages: Link[] = [
-		...nav.slice(0, 4),
-		{ href: '/tree', label: 'nav.explore' },
-		{ href: '/triage', label: 'nav.triage' },
-		{ href: '/have', label: 'have.title' },
 		{ href: '/operations', label: 'ops.title' },
+		{ href: '/files?view=sizes', label: 'files.tool_sizes' },
+		{ href: '/cleanup/folders', label: 'cleanup.folders' },
+		{ href: '/cleanup/files', label: 'cleanup.dup' },
+		{ href: '/cleanup/photos', label: 'cleanup.photos' },
+		{ href: '/cleanup/big', label: 'cleanup.big' },
+		{ href: '/cleanup/empty', label: 'nav.empty' },
+		{ href: '/have', label: 'have.title' },
 		{ href: '/automations', label: 'auto.title' },
-		{ href: '/integrity', label: 'integrity.title' },
-		{ href: '/cart', label: 'cart.title' },
-		...settings,
-		...tools
+		{ href: '/integrity', label: 'integrity.title' }
 	];
+	const allPages: Link[] = [...nav.slice(0, 4), ...tools, ...settings];
 	let palette = $state<{ show: () => void } | null>(null);
 	// The cart in the header, kept current (other tabs may fill it too).
 	$effect(() => {
@@ -135,8 +132,10 @@
 			<button class="pal" onclick={() => palette?.show()}
 				>{t('palette.open')} <kbd>{mac ? '⌘' : 'Ctrl'} K</kbd></button
 			>
-			<a class={['cartbtn', cart.count > 0 && 'full', under('/cart') && 'active']} href="/cart"
-				>{t('cart.title')}{#if cart.count > 0}<span class="num"
+			<a
+				class={['cartbtn', cart.count > 0 && 'full', under('/operations') && 'active']}
+				href="/operations"
+				>{t('ops.title')}{#if cart.count > 0}<span class="num"
 						>· {cart.count} · {bytes(cart.bytes)}</span
 					>{/if}</a
 			>

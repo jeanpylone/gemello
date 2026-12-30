@@ -1,9 +1,5 @@
 // Messages for the folders kept up to date automatically.
 export default {
-	'nav.folders': 'Folders',
-	'folders.title': 'Folders',
-	'folders.intro':
-		'Gemello keeps these folders up to date by itself: changes are indexed as they happen, and duplicates are analysed again shortly after.',
 	'folders.add': 'Add a folder',
 	'folders.adding': 'Adding…',
 	'folders.no_subfolders': 'No sub-folders',
@@ -36,14 +32,12 @@ export default {
 	},
 	'folders.last_scan': 'Last scan {when}',
 	'folders.next_scan': 'next one {when}',
-	'folders.analysing': 'Analysing duplicates…',
 	'folders.last_analysis': 'Duplicates analysed {when}',
 	'folders.err.not_a_folder': 'This is not a folder.',
 	'folders.err.inside': 'Already kept up to date as part of {path}.',
 	'folders.err.unreachable': 'This folder cannot be reached.',
 	'folders.busy': 'This folder is being scanned: try again when the scan is over.',
 	'overview.empty_cta': 'Add a folder',
-	'folders.disks': 'Disks',
 	'folders.disks_intro':
 		'Analyse a whole disk, or open it to tick the folders to analyse. Each disk is separate: analysing / does not include the disks mounted inside it.',
 	'folders.disk.system': 'System disk',

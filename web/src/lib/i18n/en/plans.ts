@@ -1,10 +1,6 @@
 // Messages for the plans pages.
 export default {
 	// List and builder (/plans)
-	'plans.title': 'Plans',
-	'plans.intro':
-		'A plan picks one copy to keep in each group and decides what to do with the others. Nothing happens until you apply it, and a quarantine can be undone until it is purged.',
-	'plans.new': 'New plan',
 	'plans.action': 'Action',
 	'plans.action.quarantine': 'Quarantine',
 	'plans.action.quarantine_desc':
@@ -12,33 +8,6 @@ export default {
 	'plans.action.hardlink': 'Hard links',
 	'plans.action.hardlink_desc':
 		'Replace duplicate files by links to the kept copy (same volume only). Frees space at once; every path keeps working.',
-	'plans.include': 'Include',
-	'plans.include.twins': 'Twin folders',
-	'plans.include.included': 'Folders contained in a bigger one (same size limit)',
-	'plans.include.dupes': 'Duplicate files',
-	'plans.include.hint': 'Twin folders are handled first; files inside them are not counted twice.',
-	'plans.size.any': 'any size',
-	'plans.size.min': '≥ {size}',
-	'plans.keep': 'Which copy to keep',
-	'plans.prefer': 'Prefer copies under (one path per line, in order)',
-	'plans.avoid': 'Remove copies under first',
-	'plans.tie': 'Otherwise keep the',
-	'plans.tie.oldest': 'oldest copy',
-	'plans.tie.newest': 'newest copy',
-	'plans.tie.shortest': 'shortest path',
-	'plans.avoid_copy_names': 'Avoid keeping names like “photo (1).jpg” or “Copy of …”',
-	'plans.building': 'Building…',
-	'plans.build': 'Build plan',
-	'plans.build.hint': 'You will review every group before anything is changed.',
-	'plans.yours': 'Your plans',
-	'plans.col.plan': 'Plan',
-	'plans.col.created': 'Created',
-	'plans.col.action': 'Action',
-	'plans.col.status': 'Status',
-	'plans.col.groups': 'Groups',
-	'plans.col.items': 'Items',
-	'plans.col.space': 'Space',
-	'plans.empty': 'No plan yet.',
 	'plans.status.draft': 'draft',
 	'plans.status.executing': 'running…',
 	'plans.status.done': 'applied',
@@ -50,7 +19,6 @@ export default {
 
 	// Detail (/plans/[id])
 	'plan.title': 'Plan {id}',
-	'plan.back': '← Plans',
 	'plan.sub': '{action} · created {ago} · <strong>{status}</strong>',
 	'plan.to_reclaim': 'to reclaim',
 	'plan.items_in_groups': { one: 'items in {n} group', other: 'items in {n} groups' },

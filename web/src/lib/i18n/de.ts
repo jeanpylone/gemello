@@ -3,17 +3,9 @@ import type { Messages } from '../i18n.svelte.ts';
 
 const messages: Messages = {
 	'nav.overview': 'Übersicht',
-	'nav.tree': 'Ordnerbaum',
-	'nav.map': 'Duplikatkarte',
-	'nav.twins': 'Zwillingsordner',
-	'nav.dupes': 'Doppelte Dateien',
-	'nav.similar': 'Ähnliche Fotos',
-	'nav.plans': 'Pläne',
 	'nav.nodes': 'Knoten',
 	'nav.system': 'System',
 	'nav.update_available': 'Update verfügbar',
-	'search.placeholder': 'Dateien und Ordner suchen…',
-	'search.label': 'Suche',
 	'lang.label': 'Sprache',
 	'login.intro':
 		'Dieser Hub ist über das Netzwerk erreichbar: Bitte seinen Zugangsschlüssel eingeben. Er wird beim Start des Hubs ausgegeben (auf einem QNAP: <em>QTS › Systemprotokolle</em>).',
@@ -117,7 +109,10 @@ const messages: Messages = {
 	'options.saved': 'Option gespeichert',
 	'ops.title': 'Vorgänge',
 	'ops.intro':
-		'Dateien und Ordner umbenennen, verschieben und kopieren, auf einem Datenträger, zwischen Datenträgern oder zwischen Rechnern. Es läuft immer nur ein Vorgang; jede Kopie wird mit dem Gelesenen verglichen, bevor sie an ihren Platz kommt, nichts wird je ersetzt, und abgeschlossene Vorgänge lassen sich rückgängig machen.',
+		'Alles, was Gemello mit Ihren Dateien macht, an einem Ort. Was Sie in den Warenkorb legen, wartet auf Ihre Freigabe; danach läuft immer nur eine Sache gleichzeitig. Nichts wird je überschrieben, und Erledigtes lässt sich rückgängig machen.',
+	'ops.waits': 'Wartet, bis der laufende Vorgang fertig ist.',
+	'files.view': 'Ansicht',
+	'files.view.list': 'Liste',
 	'ops.off':
 		'Dateivorgänge sind auf diesem Hub ausgeschaltet: Schalten Sie „Änderungen an Dateien erlauben“ auf der Seite System ein, um sie auszuführen. Regeln können trotzdem welche vorschlagen.',
 	'ops.organise': 'Organisieren',
@@ -443,56 +438,14 @@ const messages: Messages = {
 	'reveal.copied': 'Pfad kopiert: {path}',
 	'reveal.copy_failed': 'Der Pfad konnte nicht kopiert werden',
 	'common.cancel': 'Abbrechen',
-	'common.close': 'Schließen',
 	'common.save': 'Speichern',
-	'common.retry': 'Erneut versuchen',
 	'common.files': { one: '{n} Datei', other: '{n} Dateien' },
-	'common.folders': { one: '{n} Ordner', other: '{n} Ordner' },
 
-	'overview.title': 'Übersicht',
-	'overview.last_analysis': 'Letzte Analyse: {when}',
 	'overview.unreachable': 'Hub nicht erreichbar: {error}',
 	'overview.empty_title': 'Noch nichts indexiert',
 	'overview.empty_body':
 		'Wählen Sie die zu analysierenden Ordner: Gemello scannt sie und hält sie anschließend selbstständig aktuell.',
-	'overview.indexed': 'Indexiert',
-	'overview.indexed_hint': {
-		one: '{files} Dateien auf {n} Volume',
-		other: '{files} Dateien auf {n} Volumes'
-	},
-	'overview.tile_twins': 'Zwillingsordner',
-	'overview.twins_hint': {
-		one: '{n} Gruppe von Ordnern ≥ 1 MiB',
-		other: '{n} Gruppen von Ordnern ≥ 1 MiB'
-	},
-	'overview.tile_dupes': 'Doppelte Dateien',
-	'overview.dupes_hint': {
-		one: '{n} Gruppe · {pct} des Index',
-		other: '{n} Gruppen · {pct} des Index'
-	},
-	'overview.cta_title': 'Bereit, Speicherplatz zurückzugewinnen?',
-	'overview.cta_text':
-		'Einen Plan aus Zwillingsordnern, enthaltenen Ordnern und doppelten Dateien über 1 MiB erstellen. Jede Gruppe lässt sich prüfen; nichts wird verschoben, bevor der Plan angewendet wird, und alles lässt sich rückgängig machen.',
-	'overview.building': 'Wird erstellt…',
-	'overview.clean_up': 'Aufräumen',
-	'overview.included_link': 'In anderen enthaltene Ordner →',
-	'overview.empty_link': { one: '{n} leerer Ordner →', other: '{n} leere Ordner →' },
-	'overview.volumes': 'Volumes',
-	'overview.col_volume': 'Volume',
-	'overview.col_status': 'Status',
-	'overview.col_files': 'Dateien',
-	'overview.col_size': 'Größe',
-	'overview.col_identity': 'Kennung',
-	'overview.removable': 'Wechselmedium',
-	'overview.on_node': 'auf {node}',
-	'overview.online': 'online',
-	'overview.largest_twins': 'Größte Zwillingsordner',
-	'overview.largest_dupes': 'Größte doppelte Dateien',
-	'overview.see_all': 'Alle anzeigen →',
-	'overview.no_twins': 'Keine Zwillingsordner.',
-	'overview.no_dupes': 'Keine doppelten Dateien.',
 
-	'tree.title': 'Ordnerbaum',
 	'tree.intro':
 		'Alle Laufwerke aller Rechner in einem einzigen Baum, mit dem Platz, den doppelte Dateien auf jeder Ebene belegen.',
 	'tree.order': 'Sortieren nach',
@@ -510,8 +463,6 @@ const messages: Messages = {
 	'tree.twin_title': 'Ein anderer Ordner enthält genau dieselben Dateien: vergleichen',
 	'tree.all_dup': 'alles doppelt',
 	'tree.all_dup_title': 'Jede Datei dieses Ordners existiert auch anderswo',
-	'tree.map': 'In der Duplikatkarte öffnen',
-	'tree.bar_title': '{share} des übergeordneten Ordners',
 	'tree.more': { one: '{n} weiterer Ordner', other: '{n} weitere Ordner' },
 	'tree.own_files': { one: '{n} Datei direkt hier', other: '{n} Dateien direkt hier' },
 	'tree.empty': 'Leerer Ordner.',
@@ -520,80 +471,11 @@ const messages: Messages = {
 	'tree.choose_folders': 'Zu analysierende Ordner auswählen →',
 	'tree.legend_size': 'Anteil am übergeordneten Ordner',
 	'tree.legend_dup': 'Anteil doppelter Dateien',
-	'map.title': 'Duplikatkarte',
-	'map.intro':
-		'Die Fläche zeigt die Größe, die Farbe den Anteil des Inhalts, der auch anderswo existiert. Zum Hineinzoomen auf einen Ordner klicken.',
-	'map.volume': 'Volume',
-	'map.not_found': 'Ordner nicht gefunden – `gemello analyze` ausführen.',
-	'map.path': 'Pfad',
-	'map.dup_stats': '{size} in doppelten Dateien ({pct})',
-	'map.tile_label': '{name}, {size}, {pct} doppelt',
-	'map.no_files': 'Dieser Ordner enthält keine Dateien.',
-	'map.legend_max': '{pct} doppelt',
-	'map.tip_dup': '{size} doppelt ({pct})',
 
-	'twins.title': 'Zwillingsordner',
-	'twins.intro':
-		'Ordner mit denselben Dateien. <em>Identische</em> Kopien haben auch dieselben Namen und dieselbe Struktur; <em>gleicher Inhalt</em> bedeutet, dass die Dateien umbenannt oder umsortiert wurden (Buchstaben kennzeichnen jede Struktur). <em>Enthaltene</em> Ordner stecken vollständig in einem größeren.',
-	'twins.tab_twins': 'Zwillinge',
-	'twins.tab_included': 'Enthalten',
-	'twins.note':
-		'Gruppen können sich überschneiden (ein Ordner und sein Unterordner können in verschiedenen Gruppen erscheinen): Pläne berechnen die genaue Einsparung.',
-	'twins.included_note':
-		'Ein verstreuter Ordner kann Unterordner enthalten, die vollständig anderswo enthalten sind: Beide werden aufgeführt.',
-
-	'dupes.title': 'Doppelte Dateien',
-	'dupes.intro':
-		'Dateien mit identischem Inhalt (BLAKE3), egal wo sie liegen. Hardlinks zählen einmal.',
-
-	'groups.count_folders': {
-		one: '<strong>{n}</strong> Gruppe von Ordnern',
-		other: '<strong>{n}</strong> Gruppen von Ordnern'
-	},
-	'groups.count_included': {
-		one: '<strong>{n}</strong> Gruppe enthaltener Ordner',
-		other: '<strong>{n}</strong> Gruppen enthaltener Ordner'
-	},
-	'groups.count_files': {
-		one: '<strong>{n}</strong> Gruppe von Dateien',
-		other: '<strong>{n}</strong> Gruppen von Dateien'
-	},
-	'groups.reclaimable': '<strong>{size}</strong> freigebbar',
 	'groups.size': 'Größe',
-	'groups.any_size': 'jede Größe',
-	'groups.at_least': '≥ {size}',
-	'groups.nothing': 'Nichts gefunden.',
-	'groups.hidden': {
-		one: '{n} kleinere Gruppe ist durch den Größenfilter ausgeblendet.',
-		other: '{n} kleinere Gruppen sind durch den Größenfilter ausgeblendet.'
-	},
-	'groups.show_all': 'Alle Größen anzeigen',
-	'groups.show_more': { one: '{n} weitere anzeigen', other: '{n} weitere anzeigen' },
 
-	'card.reclaimable': '{size} freigebbar',
-	'card.identical': 'Identische Kopien',
-	'card.same_content': {
-		one: 'Gleicher Inhalt · {n} Struktur',
-		other: 'Gleicher Inhalt · {n} Strukturen'
-	},
-	'card.remote': 'entfernt',
 	'card.offline': 'offline',
-	'card.compare': 'Nebeneinander vergleichen →',
-	'card.copies': { one: '{n} Kopie', other: '{n} Kopien' },
-	'card.hardlink': 'Hardlink',
-	'card.hardlink_title': 'Teilt seine Daten mit einer anderen Kopie',
-	'card.contained': 'In einem anderen Ordner enthalten',
-	'card.scattered': 'Anderswo kopiert, verstreut',
-	'card.folder': 'Ordner',
-	'card.inside': '⊂ in',
-	'card.share_of_it': '{pct} davon',
-	'card.scattered_note':
-		'Jede Datei dieses Ordners existiert bereits anderswo, aber nicht in einem einzigen Ordner gesammelt.',
 
-	'plans.title': 'Pläne',
-	'plans.intro':
-		'Ein Plan wählt in jeder Gruppe eine Kopie zum Behalten aus und legt fest, was mit den anderen geschieht. Nichts passiert, bevor der Plan angewendet wird, und eine Quarantäne lässt sich rückgängig machen, bis sie geleert wird.',
-	'plans.new': 'Neuer Plan',
 	'plans.action': 'Aktion',
 	'plans.action.quarantine': 'Quarantäne',
 	'plans.action.quarantine_desc':
@@ -601,34 +483,6 @@ const messages: Messages = {
 	'plans.action.hardlink': 'Hardlinks',
 	'plans.action.hardlink_desc':
 		'Doppelte Dateien durch Links auf die behaltene Kopie ersetzen (nur auf demselben Volume). Gibt sofort Speicherplatz frei; jeder Pfad funktioniert weiterhin.',
-	'plans.include': 'Einbeziehen',
-	'plans.include.twins': 'Zwillingsordner',
-	'plans.include.included': 'In einem größeren Ordner enthaltene Ordner (gleiche Größengrenze)',
-	'plans.include.dupes': 'Doppelte Dateien',
-	'plans.include.hint':
-		'Zwillingsordner werden zuerst behandelt; die Dateien darin werden nicht doppelt gezählt.',
-	'plans.size.any': 'jede Größe',
-	'plans.size.min': '≥ {size}',
-	'plans.keep': 'Welche Kopie behalten',
-	'plans.prefer': 'Kopien bevorzugen unter (ein Pfad pro Zeile, in Reihenfolge)',
-	'plans.avoid': 'Zuerst Kopien entfernen unter',
-	'plans.tie': 'Ansonsten behalten:',
-	'plans.tie.oldest': 'älteste Kopie',
-	'plans.tie.newest': 'neueste Kopie',
-	'plans.tie.shortest': 'kürzester Pfad',
-	'plans.avoid_copy_names': 'Namen wie „photo (1).jpg“ oder „Kopie von …“ nicht behalten',
-	'plans.building': 'Wird erstellt…',
-	'plans.build': 'Plan erstellen',
-	'plans.build.hint': 'Jede Gruppe wird zur Prüfung angezeigt, bevor etwas geändert wird.',
-	'plans.yours': 'Vorhandene Pläne',
-	'plans.col.plan': 'Plan',
-	'plans.col.created': 'Erstellt',
-	'plans.col.action': 'Aktion',
-	'plans.col.status': 'Status',
-	'plans.col.groups': 'Gruppen',
-	'plans.col.items': 'Einträge',
-	'plans.col.space': 'Speicher',
-	'plans.empty': 'Noch kein Plan.',
 	'plans.status.draft': 'Entwurf',
 	'plans.status.executing': 'läuft…',
 	'plans.status.done': 'angewendet',
@@ -639,7 +493,6 @@ const messages: Messages = {
 	'plans.status.purged': 'geleert',
 
 	'plan.title': 'Plan {id}',
-	'plan.back': '← Pläne',
 	'plan.sub': '{action} · erstellt {ago} · <strong>{status}</strong>',
 	'plan.to_reclaim': 'freizugeben',
 	'plan.items_in_groups': { one: 'Einträge in {n} Gruppe', other: 'Einträge in {n} Gruppen' },
@@ -691,7 +544,6 @@ const messages: Messages = {
 	'plan.confirm.undo': 'Alle Einträge wiederherstellen?',
 	'plan.confirm.purge': 'Quarantäne endgültig löschen? Dies kann nicht rückgängig gemacht werden.',
 
-	'similar.title': 'Ähnliche Fotos',
 	'similar.intro':
 		'Dasselbe Bild verkleinert, neu komprimiert, gedreht oder leicht bearbeitet: Gemello vergleicht, wie die Fotos aussehen, nicht ihre Bytes. Exakte Kopien stehen unter „Doppelte Dateien“.',
 	'similar.analyse': 'Fotos analysieren',
@@ -702,25 +554,6 @@ const messages: Messages = {
 		other: '<strong>{n}</strong> Fotos analysiert'
 	},
 	'similar.undecodable': { one: '{n} nicht lesbar', other: '{n} nicht lesbar' },
-	'similar.tolerance': 'Toleranz',
-	'similar.strict': 'Streng',
-	'similar.loose': 'Großzügig',
-	'similar.groups': {
-		one: '<strong>{n}</strong> Gruppe ähnlicher Fotos',
-		other: '<strong>{n}</strong> Gruppen ähnlicher Fotos'
-	},
-	'similar.reclaimable':
-		'{size} freigebbar, wenn von jedem Foto nur die beste Version behalten wird',
-	'similar.best': 'Beste Qualität',
-	'similar.best_title': 'Höchste Auflösung, dann größte Datei',
-	'similar.difference': 'Δ {n}',
-	'similar.difference_title': 'Visueller Unterschied zur besten Version (0 = sieht identisch aus)',
-	'similar.copies': { one: '+{n} exakte Kopie', other: '+{n} exakte Kopien' },
-	'similar.open': 'Ganzes Bild öffnen',
-	'similar.none': 'Bei dieser Toleranz wurden keine ähnlichen Fotos gefunden.',
-	'similar.never':
-		'Die Fotos wurden noch nicht analysiert. Die Analyse liest jedes Bild einmal (JPEG, PNG, WebP, GIF, BMP, TIFF); spätere Durchläufe prüfen nur neue oder geänderte.',
-	'similar.remote_note': 'Fotos auf anderen Knoten werden noch nicht analysiert.',
 
 	'nodes.title': 'Knoten',
 	'nodes.intro':
@@ -827,7 +660,6 @@ const messages: Messages = {
 	'system.integrity.failed': 'Integrität: {message}',
 	'system.integrity.none': 'Integrität noch nicht geprüft',
 	'system.updates': 'Updates',
-	'system.disabled': 'Deaktiviert (<code class="mono">{flag}</code>).',
 	'system.available': '<strong>Version {version}</strong> ist verfügbar {details}.',
 	'system.released': '(veröffentlicht {ago}, {source})',
 	'system.schema_change':
@@ -862,31 +694,14 @@ const messages: Messages = {
 	'compare.swap': 'Seiten tauschen',
 	'compare.coverage': '<strong>{pct}</strong> des linken Ordners sind bereits rechts vorhanden',
 	'compare.coverage_label': 'Abdeckung des linken Ordners durch den rechten',
-	'compare.filter.diff': 'Unterschiede',
-	'compare.filter.same': 'Identisch',
-	'compare.filter.moved': 'Verschoben / umbenannt',
-	'compare.filter.changed': 'Geändert',
-	'compare.filter.only_a': 'Nur links',
-	'compare.filter.only_b': 'Nur rechts',
-	'compare.filter.all': 'Alle',
 	'compare.status.same': 'Identisch',
 	'compare.status.moved': 'Verschoben oder umbenannt',
 	'compare.status.changed': 'Geändert',
 	'compare.status.only_a': 'Nur auf der linken Seite',
 	'compare.status.only_b': 'Nur auf der rechten Seite',
 	'compare.nothing': 'Nichts in dieser Kategorie.',
-	'compare.truncated': 'Nur die ersten Zeilen werden angezeigt.',
 	'compare.comparing': 'Wird verglichen…',
 
-	'search.title': 'Suche',
-	'search.intro': 'Namen, die „{q}“ enthalten, auf allen indexierten Volumes und Knoten.',
-	'search.remote': 'entfernt',
-	'search.copies': { one: '{n} Kopie', other: '{n} Kopien' },
-	'search.none': 'Nichts gefunden.',
-	'search.limit': { one: 'Erstes Ergebnis.', other: 'Erste {n} Ergebnisse.' },
-	'search.searching': 'Wird gesucht…',
-
-	'empty.title': 'Leere Ordner',
 	'empty.intro':
 		'Ordner, unter denen keine einzige Datei liegt – oft Überbleibsel früherer Umstrukturierungen. Nur der oberste jedes Zweigs wird aufgeführt.',
 	'empty.total': {
@@ -895,10 +710,6 @@ const messages: Messages = {
 	},
 	'empty.none': 'Kein leerer Ordner.',
 
-	'nav.folders': 'Ordner',
-	'folders.title': 'Ordner',
-	'folders.intro':
-		'Gemello hält diese Ordner selbstständig aktuell: Änderungen werden sofort indexiert, und Duplikate werden kurz darauf erneut analysiert.',
 	'folders.add': 'Ordner hinzufügen',
 	'folders.adding': 'Wird hinzugefügt…',
 	'folders.no_subfolders': 'Keine Unterordner',
@@ -933,7 +744,6 @@ const messages: Messages = {
 	},
 	'folders.last_scan': 'Letzter Scan {when}',
 	'folders.next_scan': 'nächster {when}',
-	'folders.analysing': 'Duplikate werden analysiert…',
 	'folders.last_analysis': 'Duplikate analysiert {when}',
 	'folders.err.not_a_folder': 'Das ist kein Ordner.',
 	'folders.err.inside': 'Wird bereits als Teil von {path} aktuell gehalten.',
@@ -941,7 +751,6 @@ const messages: Messages = {
 	'folders.busy':
 		'Dieser Ordner wird gerade gescannt: Versuchen Sie es nach Abschluss des Scans erneut.',
 	'overview.empty_cta': 'Ordner hinzufügen',
-	'folders.disks': 'Laufwerke',
 	'folders.disks_intro':
 		'Scannen Sie ein ganzes Laufwerk oder öffnen Sie es, um die zu scannenden Ordner anzuhaken. Jedes Laufwerk ist eigenständig: Das Scannen von / schließt die darin eingehängten Laufwerke nicht ein.',
 	'folders.disk.system': 'Systemlaufwerk',
@@ -991,13 +800,9 @@ const messages: Messages = {
 	'folders.watched': { one: '{n} überwacht', other: '{n} überwacht' },
 	'folders.budget': 'Überwachungslimit {n}',
 	'nav.home': 'Start',
-	'nav.explore': 'Erkunden',
 	'nav.settings': 'Einstellungen',
-	'nav.advanced': 'Erweiterte Ansichten',
-	'nav.advanced_hint': 'Die bisherigen Seiten, bis die Neugestaltung abgeschlossen ist.',
 	'nav.sources': 'Quellen',
 	'nav.empty': 'Leere Ordner',
-	'nav.search': 'Suche',
 	'palette.open': 'Suchen oder springen zu…',
 	'palette.placeholder': 'Seite öffnen, Aktion ausführen oder Dateien und Ordner suchen…',
 	'palette.pages': 'Seiten',
@@ -1013,17 +818,10 @@ const messages: Messages = {
 	'home.explain':
 		'Platz, der frei wird, wenn von jeder doppelten Datei ein Exemplar bleibt. Hardlinks zählen nur einmal: Sie belegen keinen zusätzlichen Platz. Alle Exemplare dieser Dateien, das behaltene eingeschlossen, belegen {dup}.',
 	'home.groups': { one: '{n} Datei hat Kopien', other: '{n} Dateien haben Kopien' },
-	'home.indexed': {
-		one: '{bytes} indexiert auf {n} Laufwerk',
-		other: '{bytes} indexiert auf {n} Laufwerken'
-	},
 	'home.analysed': 'analysiert {when}',
 	'home.never_analysed': 'noch nicht analysiert',
 	'home.computing': 'Freigebbarer Platz wird berechnet…',
 	'home.by_kind': 'Nach Dateityp',
-	'home.by_size': 'Nach Dateigröße',
-	'home.size_at_least': '{size} und mehr',
-	'home.size_below': 'unter {size}',
 	'home.files': { one: '{n} Datei', other: '{n} Dateien' },
 	'home.kind.photos': 'Fotos',
 	'home.kind.videos': 'Videos',
@@ -1033,10 +831,8 @@ const messages: Messages = {
 	'home.kind.other': 'Andere Dateien',
 	'home.disks': 'Laufwerke',
 	'home.disk_dup': '{size} gibt es auch anderswo',
-	'home.disk_used': '{used} von {total}',
 	'home.offline': 'offline',
 	'home.remote': 'auf {node}',
-	'home.next': 'Wo anfangen',
 	'home.next_twins': 'Identische Ordner',
 	'home.next_twins_hint': 'Ganze Ordner, die an mehreren Orten liegen: die größten Gewinne zuerst.',
 	'home.next_dupes': 'Größte doppelte Dateien',
@@ -1044,21 +840,10 @@ const messages: Messages = {
 	'home.next_similar': 'Ähnliche Fotos',
 	'home.next_similar_hint':
 		'Serienaufnahmen und fast identische Bilder, nach Augenmaß zu sortieren.',
-	'home.next_clean': 'Aufräumen',
-	'home.next_clean_hint':
-		'Ein Plan aus allen identischen Ordnern und Dateien über 1 MiB, geprüft, bevor sich etwas bewegt.',
-	'home.soon':
-		'Nach Gewinn sortierte Empfehlungen, ein Warenkorb und eine Prüfwarteschlange per Tastatur kommen in den nächsten Versionen.',
 	'cart.title': 'Warenkorb',
-	'cart.intro':
-		'Alles, was Sie entfernen wollen, von jeder Seite aus. Nichts wird verschoben, bevor Sie den Warenkorb ausführen; danach lässt sich alles aus dem Verlauf zurücklegen.',
-	'cart.add': 'In den Warenkorb',
-	'cart.in_cart': 'Im Warenkorb',
 	'cart.added': 'Zum Warenkorb hinzugefügt: {size} freizugeben',
 	'cart.not_added': 'Nicht hinzugefügt: {reason}',
 	'cart.empty': 'Der Warenkorb ist leer',
-	'cart.empty_hint':
-		'Fügen Sie identische Ordner oder doppelte Dateien auf ihren Seiten mit „In den Warenkorb“ hinzu. Hier prüfen Sie alles, bevor etwas verschoben wird.',
 	'cart.groups': { one: '{n} Gruppe', other: '{n} Gruppen' },
 	'cart.removals': { one: '{n} Kopie zu entfernen', other: '{n} Kopien zu entfernen' },
 	'cart.mode':
@@ -1098,8 +883,6 @@ const messages: Messages = {
 	'cart.keep_this': 'Diese behalten',
 	'cart.remove': 'Aus dem Warenkorb nehmen',
 	'cart.more': { one: '{n} weitere Gruppe anzeigen', other: '{n} weitere Gruppen anzeigen' },
-	'cart.history': 'Verlauf',
-	'cart.no_history': 'Noch nichts ausgeführt.',
 	'cart.purged_on': 'Quarantäne geleert am {date}',
 	'cart.undo': 'Zurücklegen',
 	'cart.purge': 'Quarantäne jetzt leeren',
@@ -1163,7 +946,6 @@ const messages: Messages = {
 	'keep.tie.newest': 'die neueste',
 	'keep.tie.shortest': 'der kürzeste Pfad',
 	'keep.paths_hint': 'Ein Pfad pro Zeile.',
-	'keep.quarantine': 'Quarantäne',
 	'reason.reference': 'in einem Referenzordner',
 	'reason.others_in_transit': 'die anderen Kopien liegen in einem Durchgangsordner',
 	'reason.preferred': 'in einem bevorzugten Ordner',
@@ -1282,8 +1064,6 @@ const messages: Messages = {
 	'local.summary_min': 'Dateien unter {size} ausgelassen',
 	'local.summary_ignore': 'ignoriert: {names}',
 	'local.unit': 'Einheit',
-	'nav.triage': 'Sichten',
-	'triage.title': 'Sichten',
 	'triage.intro':
 		'Eine Entscheidung nach der anderen, der größte Gewinn zuerst: erst Ordner, dann Dateien. Gemello schlägt die zu behaltende Kopie vor und sagt, warum; eine Taste entscheidet, die nächste Gruppe kommt.',
 	'triage.all': 'Alles',
@@ -1348,8 +1128,6 @@ const messages: Messages = {
 		'Ähnlich, nicht identisch: vor dem Annehmen ansehen. ← → oder eine Ziffer ändert das behaltene Foto.',
 	'triage.resolution': 'Auflösung',
 	'triage.size': 'Größe',
-	'triage.no_photos':
-		'Keine ähnlichen Fotos zu sichten. Ihre Fingerabdrücke werden berechnet auf der Seite',
 	'reason.best_picture': 'das beste Foto (höchste Auflösung, dann größte Datei)',
 	'triage.zoom': 'Details vergleichen',
 	'triage.preview': 'Datei anzeigen',
@@ -1399,8 +1177,6 @@ const messages: Messages = {
 	'sources.forget_confirm':
 		'{name} vergessen? Seine {n} Dateien werden aus dem Index entfernt. Wenn Sie es wieder anschließen, fügen Sie es erneut hinzu, um es zu indexieren.',
 	'sources.forgetting': 'Wird vergessen…',
-	'search.unplugged': 'Laufwerk nicht angeschlossen',
-	'search.unplugged_seen': 'Laufwerk nicht angeschlossen, zuletzt gesehen {when}',
 	'explore.where': 'Wo sind die Duplikate?',
 	'compare.thumbs': 'Miniaturansichten',
 	'compare.preview_hint':

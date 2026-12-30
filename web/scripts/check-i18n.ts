@@ -5,7 +5,7 @@
 //   node scripts/check-i18n.ts            # all languages
 //   node scripts/check-i18n.ts fr de      # some
 
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import en from '../src/lib/i18n/en.ts';
 
 type Msg = string | Record<string, string>;
@@ -61,4 +61,20 @@ for (const lang of langs) {
 	for (const p of problems) console.log(`  ${p}`);
 	errors += problems.length;
 }
-process.exit(errors ? 1 : 0);
+
+// Messages no page uses: whole keys, or the start of keys built in the code
+// (`role.${x}`, label('plan.op', x)).
+const src = new URL('../src/', import.meta.url);
+const code = readdirSync(src, { recursive: true, encoding: 'utf8' })
+	.filter((f) => /\.(svelte|ts)$/.test(f) && !f.includes('i18n/'))
+	.map((f) => readFileSync(new URL(f, src), 'utf8'))
+	.join('\n');
+const whole = new Set([...code.matchAll(/['"`]([\w-]+(?:\.[\w-]+)+)['"`]/g)].map((m) => m[1]));
+const starts = [
+	...[...code.matchAll(/`([\w-]+(?:\.[\w-]+)*[._])\$\{/g)].map((m) => m[1]),
+	...[...code.matchAll(/\blabel\('([\w.-]+)',/g)].map((m) => `${m[1]}.`)
+];
+const unused = Object.keys(en).filter((k) => !whole.has(k) && !starts.some((p) => k.startsWith(p)));
+if (unused.length) console.log(`unused: ${unused.join(' ')}`);
+
+process.exit(errors || unused.length ? 1 : 0);

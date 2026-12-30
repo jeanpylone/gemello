@@ -144,7 +144,13 @@
 					><i style:width="{share * 100}%"></i><em>{percent(size, parentBytes)}</em></span
 				>
 			{/if}
-			<span class={['label', { mono: kind === 'dir' }]} {title}>{name}</span>
+			{#if node !== null}
+				<a class={['label', 'open', { mono: kind === 'dir' }]} {title} href="/files?node={node}"
+					>{name}</a
+				>
+			{:else}
+				<span class="label" {title}>{name}</span>
+			{/if}
 			{#if role}<a class="badge role" href="/rules">{t(`role.${role}` as Key)}</a>{/if}
 			{#if tagging && node !== null}
 				<TagPicker
@@ -308,6 +314,12 @@
 </li>
 
 <style>
+	.open {
+		color: inherit;
+	}
+	.open:hover {
+		color: var(--accent);
+	}
 	ul {
 		list-style: none;
 		margin: 0;

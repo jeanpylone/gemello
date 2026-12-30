@@ -70,7 +70,10 @@ pub(crate) async fn scan(State(s): State<AppState>) -> Response {
     }
     let state = s.clone();
     std::thread::spawn(move || {
-        BUSY.store(true, Ordering::SeqCst);
+        // One at a time: a plan or an operation under way goes first.
+        while BUSY.swap(true, Ordering::SeqCst) {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
         let res = (|| -> Result<usize, gemello_core::index::IndexError> {
             let (jobs, remote_jobs) = {
                 let idx = state.index.get()?;

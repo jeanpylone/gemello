@@ -3,17 +3,9 @@ import type { Messages } from '../i18n.svelte.ts';
 
 const messages: Messages = {
 	'nav.overview': 'نظرة عامة',
-	'nav.tree': 'شجرة المجلدات',
-	'nav.map': 'خريطة التكرار',
-	'nav.twins': 'المجلدات التوأم',
-	'nav.dupes': 'الملفات المكررة',
-	'nav.similar': 'الصور المتشابهة',
-	'nav.plans': 'الخطط',
 	'nav.nodes': 'العُقد',
 	'nav.system': 'النظام',
 	'nav.update_available': 'يتوفر تحديث',
-	'search.placeholder': 'ابحث في الملفات والمجلدات…',
-	'search.label': 'بحث',
 	'lang.label': 'اللغة',
 	'login.intro':
 		'يمكن الوصول إلى هذا المركز من الشبكة: أدخل مفتاح الوصول الخاص به. يُعرض المفتاح عند بدء تشغيل المركز (على QNAP: <em>QTS › System Logs</em>).',
@@ -144,7 +136,10 @@ const messages: Messages = {
 	'options.saved': 'حُفظ الخيار',
 	'ops.title': 'العمليات',
 	'ops.intro':
-		'إعادة تسمية الملفات والمجلدات ونقلها ونسخها، على قرص واحد أو بين الأقراص أو بين الأجهزة. تُنفَّذ عملية واحدة في كل مرة؛ وتُطابَق كل نسخة مع ما قُرئ قبل وضعها في مكانها، ولا يُستبدل أي شيء أبدًا، ويمكن التراجع عن العمليات المنتهية.',
+		'كل ما يفعله Gemello بملفاتك في مكان واحد. ما تضعه في السلة ينتظر موافقتك، ثم يُنفَّذ أمر واحد في كل مرة. لا يُستبدل أي شيء أبدًا، ويمكن التراجع عما تم.',
+	'ops.waits': 'ينتظر انتهاء العملية الجارية.',
+	'files.view': 'العرض',
+	'files.view.list': 'قائمة',
 	'ops.off':
 		'عمليات الملفات متوقفة على هذا المركز: فعّل «السماح بتعديل الملفات» في صفحة النظام لتنفيذها. لا يزال بإمكان القواعد اقتراح بعضها.',
 	'ops.organise': 'تنظيم',
@@ -556,9 +551,7 @@ const messages: Messages = {
 	'reveal.copied': 'تم نسخ المسار: {path}',
 	'reveal.copy_failed': 'تعذّر نسخ المسار',
 	'common.cancel': 'إلغاء',
-	'common.close': 'إغلاق',
 	'common.save': 'حفظ',
-	'common.retry': 'إعادة المحاولة',
 	'common.files': {
 		zero: 'لا ملفات',
 		one: 'ملف واحد',
@@ -567,77 +560,11 @@ const messages: Messages = {
 		many: '{n} ملفًا',
 		other: '{n} ملف'
 	},
-	'common.folders': {
-		zero: 'لا مجلدات',
-		one: 'مجلد واحد',
-		two: 'مجلدان',
-		few: '{n} مجلدات',
-		many: '{n} مجلدًا',
-		other: '{n} مجلد'
-	},
 
-	'overview.title': 'نظرة عامة',
-	'overview.last_analysis': 'آخر تحليل {when}',
 	'overview.unreachable': 'تعذّر الوصول إلى المركز: {error}',
 	'overview.empty_title': 'لم تتم فهرسة أي شيء بعد',
 	'overview.empty_body': 'اختر المجلدات المراد تحليلها: يفحصها Gemello، ثم يُبقيها محدَّثة تلقائيًا.',
-	'overview.indexed': 'المفهرَس',
-	'overview.indexed_hint': {
-		zero: '{files} ملف على {n} وحدة تخزين',
-		one: '{files} ملف على وحدة تخزين واحدة',
-		two: '{files} ملف على وحدتي تخزين',
-		few: '{files} ملف على {n} وحدات تخزين',
-		many: '{files} ملف على {n} وحدة تخزين',
-		other: '{files} ملف على {n} وحدة تخزين'
-	},
-	'overview.tile_twins': 'المجلدات التوأم',
-	'overview.twins_hint': {
-		zero: 'لا مجموعات من المجلدات ≥ 1 MiB',
-		one: 'مجموعة واحدة من المجلدات ≥ 1 MiB',
-		two: 'مجموعتان من المجلدات ≥ 1 MiB',
-		few: '{n} مجموعات من المجلدات ≥ 1 MiB',
-		many: '{n} مجموعة من المجلدات ≥ 1 MiB',
-		other: '{n} مجموعة من المجلدات ≥ 1 MiB'
-	},
-	'overview.tile_dupes': 'الملفات المكررة',
-	'overview.dupes_hint': {
-		zero: 'لا مجموعات · {pct} من المفهرَس',
-		one: 'مجموعة واحدة · {pct} من المفهرَس',
-		two: 'مجموعتان · {pct} من المفهرَس',
-		few: '{n} مجموعات · {pct} من المفهرَس',
-		many: '{n} مجموعة · {pct} من المفهرَس',
-		other: '{n} مجموعة · {pct} من المفهرَس'
-	},
-	'overview.cta_title': 'هل أنت مستعد لاستعادة المساحة؟',
-	'overview.cta_text':
-		'أنشئ خطة من المجلدات التوأم والمجلدات المضمّنة والملفات المكررة التي يتجاوز حجمها 1 MiB. أنت تراجع كل مجموعة؛ لا يُنقل شيء قبل أن تطبّقها، ويمكن التراجع عنها.',
-	'overview.building': 'جارٍ الإنشاء…',
-	'overview.clean_up': 'تنظيف',
-	'overview.included_link': 'مجلدات مضمّنة في مجلدات أخرى ←',
-	'overview.empty_link': {
-		zero: 'لا مجلدات فارغة ←',
-		one: 'مجلد فارغ واحد ←',
-		two: 'مجلدان فارغان ←',
-		few: '{n} مجلدات فارغة ←',
-		many: '{n} مجلدًا فارغًا ←',
-		other: '{n} مجلد فارغ ←'
-	},
-	'overview.volumes': 'وحدات التخزين',
-	'overview.col_volume': 'وحدة التخزين',
-	'overview.col_status': 'الحالة',
-	'overview.col_files': 'الملفات',
-	'overview.col_size': 'الحجم',
-	'overview.col_identity': 'المعرّف',
-	'overview.removable': 'قابلة للإزالة',
-	'overview.on_node': 'على {node}',
-	'overview.online': 'متصلة',
-	'overview.largest_twins': 'أكبر المجلدات التوأم',
-	'overview.largest_dupes': 'أكبر الملفات المكررة',
-	'overview.see_all': 'عرض الكل ←',
-	'overview.no_twins': 'لا توجد مجلدات توأم.',
-	'overview.no_dupes': 'لا توجد ملفات مكررة.',
 
-	'tree.title': 'شجرة المجلدات',
 	'tree.intro':
 		'كل أقراص كل الأجهزة في شجرة واحدة، مع المساحة التي تشغلها الملفات المكررة في كل مستوى.',
 	'tree.order': 'الترتيب حسب',
@@ -655,8 +582,6 @@ const messages: Messages = {
 	'tree.twin_title': 'مجلد آخر يحتوي على الملفات نفسها تمامًا: قارن بينهما',
 	'tree.all_dup': 'الكل مكرر',
 	'tree.all_dup_title': 'كل ملف في هذا المجلد موجود في مكان آخر أيضًا',
-	'tree.map': 'فتح في خريطة التكرار',
-	'tree.bar_title': '{share} من المجلد الأصل',
 	'tree.more': {
 		zero: 'لا مجلدات أخرى',
 		one: 'مجلد واحد آخر',
@@ -679,113 +604,11 @@ const messages: Messages = {
 	'tree.choose_folders': 'اختر المجلدات المراد تحليلها ←',
 	'tree.legend_size': 'الحصة من المجلد الأصل',
 	'tree.legend_dup': 'الحصة في الملفات المكررة',
-	'map.title': 'خريطة التكرار',
-	'map.intro':
-		'المساحة تمثّل الحجم، واللون يمثّل نسبة المحتوى الموجود في مكان آخر أيضًا. انقر على مجلد لتكبيره.',
-	'map.volume': 'وحدة التخزين',
-	'map.not_found': 'المجلد غير موجود — شغّل `gemello analyze`.',
-	'map.path': 'المسار',
-	'map.dup_stats': '{size} في ملفات مكررة ({pct})',
-	'map.tile_label': '{name}، {size}، {pct} مكرر',
-	'map.no_files': 'لا يحتوي هذا المجلد على أي ملفات.',
-	'map.legend_max': '{pct} مكرر',
-	'map.tip_dup': '{size} مكرر ({pct})',
 
-	'twins.title': 'المجلدات التوأم',
-	'twins.intro':
-		'مجلدات تحتوي على الملفات نفسها. النسخ <em>المتطابقة</em> تتشارك أيضًا الأسماء والبنية؛ و<em>المحتوى نفسه</em> يعني أن الملفات أُعيدت تسميتها أو تنظيمها (تشير الأحرف إلى كل بنية). المجلدات <em>المضمّنة</em> موجودة بالكامل داخل مجلد أكبر.',
-	'twins.tab_twins': 'التوأم',
-	'twins.tab_included': 'المضمّنة',
-	'twins.note':
-		'قد تتداخل المجموعات (قد يظهر مجلد ومجلده الفرعي في مجموعتين مختلفتين): الخطط تحسب التوفير الفعلي بدقة.',
-	'twins.included_note':
-		'قد يحتوي مجلد متفرّق على مجلدات فرعية موجودة بالكامل في مكان آخر: يُعرض كلاهما.',
-
-	'dupes.title': 'الملفات المكررة',
-	'dupes.intro': 'ملفات ذات محتوى متطابق (BLAKE3)، أينما كانت. تُحتسب الروابط الصلبة مرة واحدة.',
-
-	'groups.count_folders': {
-		zero: '<strong>{n}</strong> مجموعة من المجلدات',
-		one: '<strong>مجموعة واحدة</strong> من المجلدات',
-		two: '<strong>مجموعتان</strong> من المجلدات',
-		few: '<strong>{n}</strong> مجموعات من المجلدات',
-		many: '<strong>{n}</strong> مجموعة من المجلدات',
-		other: '<strong>{n}</strong> مجموعة من المجلدات'
-	},
-	'groups.count_included': {
-		zero: '<strong>{n}</strong> مجموعة من المجلدات المضمّنة',
-		one: '<strong>مجموعة واحدة</strong> من المجلدات المضمّنة',
-		two: '<strong>مجموعتان</strong> من المجلدات المضمّنة',
-		few: '<strong>{n}</strong> مجموعات من المجلدات المضمّنة',
-		many: '<strong>{n}</strong> مجموعة من المجلدات المضمّنة',
-		other: '<strong>{n}</strong> مجموعة من المجلدات المضمّنة'
-	},
-	'groups.count_files': {
-		zero: '<strong>{n}</strong> مجموعة من الملفات',
-		one: '<strong>مجموعة واحدة</strong> من الملفات',
-		two: '<strong>مجموعتان</strong> من الملفات',
-		few: '<strong>{n}</strong> مجموعات من الملفات',
-		many: '<strong>{n}</strong> مجموعة من الملفات',
-		other: '<strong>{n}</strong> مجموعة من الملفات'
-	},
-	'groups.reclaimable': '<strong>{size}</strong> قابلة للاستعادة',
 	'groups.size': 'الحجم',
-	'groups.any_size': 'أي حجم',
-	'groups.at_least': '≥ {size}',
-	'groups.nothing': 'لم يُعثر على شيء.',
-	'groups.hidden': {
-		zero: 'لا توجد مجموعات أصغر مخفية بسبب فلتر الحجم.',
-		one: 'مجموعة أصغر واحدة مخفية بسبب فلتر الحجم.',
-		two: 'مجموعتان أصغر مخفيتان بسبب فلتر الحجم.',
-		few: '{n} مجموعات أصغر مخفية بسبب فلتر الحجم.',
-		many: '{n} مجموعة أصغر مخفية بسبب فلتر الحجم.',
-		other: '{n} مجموعة أصغر مخفية بسبب فلتر الحجم.'
-	},
-	'groups.show_all': 'عرض كل الأحجام',
-	'groups.show_more': {
-		zero: 'عرض المزيد',
-		one: 'عرض واحدة أخرى',
-		two: 'عرض اثنتين أخريين',
-		few: 'عرض {n} أخرى',
-		many: 'عرض {n} أخرى',
-		other: 'عرض {n} أخرى'
-	},
 
-	'card.reclaimable': '{size} قابلة للاستعادة',
-	'card.identical': 'نسخ متطابقة',
-	'card.same_content': {
-		zero: 'المحتوى نفسه · {n} بنية',
-		one: 'المحتوى نفسه · بنية واحدة',
-		two: 'المحتوى نفسه · بنيتان',
-		few: 'المحتوى نفسه · {n} بنى',
-		many: 'المحتوى نفسه · {n} بنية',
-		other: 'المحتوى نفسه · {n} بنية'
-	},
-	'card.remote': 'بعيد',
 	'card.offline': 'غير متصل',
-	'card.compare': 'مقارنة جنبًا إلى جنب ←',
-	'card.copies': {
-		zero: 'لا نسخ',
-		one: 'نسخة واحدة',
-		two: 'نسختان',
-		few: '{n} نسخ',
-		many: '{n} نسخة',
-		other: '{n} نسخة'
-	},
-	'card.hardlink': 'رابط صلب',
-	'card.hardlink_title': 'تتشارك بياناتها مع نسخة أخرى',
-	'card.contained': 'مضمّن في مجلد آخر',
-	'card.scattered': 'منسوخ في مكان آخر، بشكل متفرّق',
-	'card.folder': 'مجلد',
-	'card.inside': '⊂ داخل',
-	'card.share_of_it': '{pct} منه',
-	'card.scattered_note':
-		'كل ملف في هذا المجلد موجود بالفعل في مكان آخر، لكن ليس مجمّعًا في مجلد واحد.',
 
-	'plans.title': 'الخطط',
-	'plans.intro':
-		'تختار الخطة نسخة واحدة للاحتفاظ بها في كل مجموعة وتحدد ما يحدث للنسخ الأخرى. لا يحدث شيء قبل أن تطبّقها، ويمكن التراجع عن العزل ما لم يُحذف نهائيًا.',
-	'plans.new': 'خطة جديدة',
 	'plans.action': 'الإجراء',
 	'plans.action.quarantine': 'العزل',
 	'plans.action.quarantine_desc':
@@ -793,33 +616,6 @@ const messages: Messages = {
 	'plans.action.hardlink': 'روابط صلبة',
 	'plans.action.hardlink_desc':
 		'استبدال الملفات المكررة بروابط إلى النسخة المحتفظ بها (على وحدة التخزين نفسها فقط). تُحرَّر المساحة فورًا؛ وتبقى كل المسارات تعمل.',
-	'plans.include': 'تضمين',
-	'plans.include.twins': 'المجلدات التوأم',
-	'plans.include.included': 'المجلدات المضمّنة في مجلد أكبر (حد الحجم نفسه)',
-	'plans.include.dupes': 'الملفات المكررة',
-	'plans.include.hint': 'تُعالَج المجلدات التوأم أولًا؛ ولا تُحتسب الملفات التي بداخلها مرتين.',
-	'plans.size.any': 'أي حجم',
-	'plans.size.min': '≥ {size}',
-	'plans.keep': 'أي نسخة يُحتفظ بها',
-	'plans.prefer': 'تفضيل النسخ ضمن (مسار واحد في كل سطر، بالترتيب)',
-	'plans.avoid': 'إزالة النسخ ضمن هذه المسارات أولًا',
-	'plans.tie': 'وإلا فاحتفظ بـ',
-	'plans.tie.oldest': 'النسخة الأقدم',
-	'plans.tie.newest': 'النسخة الأحدث',
-	'plans.tie.shortest': 'المسار الأقصر',
-	'plans.avoid_copy_names': 'تجنّب الاحتفاظ بأسماء مثل “photo (1).jpg” أو “Copy of …”',
-	'plans.building': 'جارٍ الإنشاء…',
-	'plans.build': 'إنشاء الخطة',
-	'plans.build.hint': 'ستراجع كل مجموعة قبل تغيير أي شيء.',
-	'plans.yours': 'خططك',
-	'plans.col.plan': 'الخطة',
-	'plans.col.created': 'تاريخ الإنشاء',
-	'plans.col.action': 'الإجراء',
-	'plans.col.status': 'الحالة',
-	'plans.col.groups': 'المجموعات',
-	'plans.col.items': 'العناصر',
-	'plans.col.space': 'المساحة',
-	'plans.empty': 'لا توجد خطة بعد.',
 	'plans.status.draft': 'مسودة',
 	'plans.status.executing': 'قيد التنفيذ…',
 	'plans.status.done': 'مطبّقة',
@@ -830,7 +626,6 @@ const messages: Messages = {
 	'plans.status.purged': 'محذوفة نهائيًا',
 
 	'plan.title': 'الخطة {id}',
-	'plan.back': '→ الخطط',
 	'plan.sub': '{action} · أُنشئت {ago} · <strong>{status}</strong>',
 	'plan.to_reclaim': 'قابلة للاستعادة',
 	'plan.items_in_groups': {
@@ -896,7 +691,6 @@ const messages: Messages = {
 	'plan.confirm.undo': 'هل تريد استعادة كل العناصر؟',
 	'plan.confirm.purge': 'هل تريد حذف العزل نهائيًا؟ لا يمكن التراجع عن ذلك.',
 
-	'similar.title': 'الصور المتشابهة',
 	'similar.intro':
 		'الصورة نفسها بعد تغيير حجمها أو إعادة ضغطها أو تدويرها أو تعديلها قليلًا: يقارن Gemello مظهر الصور لا بايتاتها. أما النسخ المطابقة تمامًا فتُدرج ضمن الملفات المكررة.',
 	'similar.analyse': 'تحليل الصور',
@@ -918,35 +712,6 @@ const messages: Messages = {
 		many: '{n} صورة غير مقروءة',
 		other: '{n} صورة غير مقروءة'
 	},
-	'similar.tolerance': 'درجة التسامح',
-	'similar.strict': 'صارمة',
-	'similar.loose': 'متساهلة',
-	'similar.groups': {
-		zero: 'لا توجد <strong>أي</strong> مجموعة من الصور المتشابهة',
-		one: '<strong>مجموعة واحدة</strong> من الصور المتشابهة',
-		two: '<strong>مجموعتان</strong> من الصور المتشابهة',
-		few: '<strong>{n}</strong> مجموعات من الصور المتشابهة',
-		many: '<strong>{n}</strong> مجموعة من الصور المتشابهة',
-		other: '<strong>{n}</strong> مجموعة من الصور المتشابهة'
-	},
-	'similar.reclaimable': 'يمكن استعادة {size} بالاحتفاظ بأفضل نسخة فقط من كل مجموعة',
-	'similar.best': 'أفضل جودة',
-	'similar.best_title': 'أعلى دقة، ثم أكبر ملف',
-	'similar.difference': 'Δ {n}',
-	'similar.difference_title': 'الفرق المرئي عن أفضل نسخة (0 = تبدو متطابقة)',
-	'similar.copies': {
-		zero: '+{n} نسخة مطابقة',
-		one: '+{n} نسخة مطابقة',
-		two: '+{n} نسختان مطابقتان',
-		few: '+{n} نسخ مطابقة',
-		many: '+{n} نسخة مطابقة',
-		other: '+{n} نسخة مطابقة'
-	},
-	'similar.open': 'فتح الصورة كاملة',
-	'similar.none': 'لم يُعثر على صور متشابهة عند درجة التسامح هذه.',
-	'similar.never':
-		'لم تُحلَّل الصور بعد. يقرأ التحليل كل صورة مرة واحدة (JPEG, PNG, WebP, GIF, BMP, TIFF)؛ ولا تتناول عمليات التشغيل اللاحقة إلا الصور الجديدة أو المعدّلة.',
-	'similar.remote_note': 'لا تُحلَّل الصور الموجودة على العُقد الأخرى بعد.',
 
 	'nodes.title': 'العُقد',
 	'nodes.intro':
@@ -1067,7 +832,6 @@ const messages: Messages = {
 	'system.integrity.failed': 'سلامة الفهرس: {message}',
 	'system.integrity.none': 'لم تُفحص سلامة الفهرس بعد',
 	'system.updates': 'التحديثات',
-	'system.disabled': 'معطّلة (<code class="mono">{flag}</code>).',
 	'system.available': '<strong>الإصدار {version}</strong> متاح {details}.',
 	'system.released': '(صدر {ago}، {source})',
 	'system.schema_change':
@@ -1102,45 +866,14 @@ const messages: Messages = {
 	'compare.swap': 'تبديل الجانبين',
 	'compare.coverage': '<strong>{pct}</strong> من المجلد الأيسر موجود بالفعل في الأيمن',
 	'compare.coverage_label': 'تغطية المجلد الأيمن للمجلد الأيسر',
-	'compare.filter.diff': 'الاختلافات',
-	'compare.filter.same': 'متطابق',
-	'compare.filter.moved': 'منقول / مُعاد تسميته',
-	'compare.filter.changed': 'معدّل',
-	'compare.filter.only_a': 'اليسار فقط',
-	'compare.filter.only_b': 'اليمين فقط',
-	'compare.filter.all': 'الكل',
 	'compare.status.same': 'متطابق',
 	'compare.status.moved': 'منقول أو مُعاد تسميته',
 	'compare.status.changed': 'معدّل',
 	'compare.status.only_a': 'في اليسار فقط',
 	'compare.status.only_b': 'في اليمين فقط',
 	'compare.nothing': 'لا شيء في هذه الفئة.',
-	'compare.truncated': 'تُعرض الصفوف الأولى فقط.',
 	'compare.comparing': 'جارٍ المقارنة…',
 
-	'search.title': 'بحث',
-	'search.intro': 'الأسماء التي تحتوي على “{q}”، في كل وحدات التخزين والعُقد المفهرسة.',
-	'search.remote': 'بعيد',
-	'search.copies': {
-		zero: 'لا نسخ',
-		one: 'نسخة واحدة',
-		two: 'نسختان',
-		few: '{n} نسخ',
-		many: '{n} نسخة',
-		other: '{n} نسخة'
-	},
-	'search.none': 'لم يُعثر على شيء.',
-	'search.limit': {
-		zero: 'أول {n} نتيجة.',
-		one: 'أول نتيجة.',
-		two: 'أول نتيجتين.',
-		few: 'أول {n} نتائج.',
-		many: 'أول {n} نتيجة.',
-		other: 'أول {n} نتيجة.'
-	},
-	'search.searching': 'جارٍ البحث…',
-
-	'empty.title': 'المجلدات الفارغة',
 	'empty.intro':
 		'مجلدات لا يوجد تحتها أي ملف، وغالبًا ما تبقى بعد عمليات إعادة تنظيم سابقة. يُعرض أعلى مجلد فقط من كل فرع.',
 	'empty.total': {
@@ -1153,10 +886,6 @@ const messages: Messages = {
 	},
 	'empty.none': 'لا توجد مجلدات فارغة.',
 
-	'nav.folders': 'المجلدات',
-	'folders.title': 'المجلدات',
-	'folders.intro':
-		'يُبقي Gemello هذه المجلدات محدَّثة تلقائيًا: تُفهرَس التغييرات فور حدوثها، ويُعاد تحليل الملفات المكررة بعد ذلك بوقت قصير.',
 	'folders.add': 'إضافة مجلد',
 	'folders.adding': 'جارٍ الإضافة…',
 	'folders.no_subfolders': 'لا توجد مجلدات فرعية',
@@ -1193,14 +922,12 @@ const messages: Messages = {
 	},
 	'folders.last_scan': 'آخر فحص {when}',
 	'folders.next_scan': 'والتالي {when}',
-	'folders.analysing': 'جارٍ تحليل الملفات المكررة…',
 	'folders.last_analysis': 'حُلِّلت الملفات المكررة {when}',
 	'folders.err.not_a_folder': 'هذا ليس مجلدًا.',
 	'folders.err.inside': 'يُبقى محدَّثًا بالفعل كجزء من {path}.',
 	'folders.err.unreachable': 'يتعذر الوصول إلى هذا المجلد.',
 	'folders.busy': 'يجري فحص هذا المجلد: أعد المحاولة عند انتهاء الفحص.',
 	'overview.empty_cta': 'إضافة مجلد',
-	'folders.disks': 'الأقراص',
 	'folders.disks_intro':
 		'افحص قرصًا كاملًا، أو افتحه لتحديد المجلدات المراد فحصها. كل قرص مستقل: فحص / لا يشمل الأقراص الموصولة داخله.',
 	'folders.disk.system': 'قرص النظام',
@@ -1263,13 +990,9 @@ const messages: Messages = {
 	},
 	'folders.budget': 'حد المراقبة {n}',
 	'nav.home': 'الرئيسية',
-	'nav.explore': 'استكشاف',
 	'nav.settings': 'الإعدادات',
-	'nav.advanced': 'عروض متقدمة',
-	'nav.advanced_hint': 'الصفحات السابقة، محفوظة حتى اكتمال إعادة التصميم.',
 	'nav.sources': 'المصادر',
 	'nav.empty': 'المجلدات الفارغة',
-	'nav.search': 'بحث',
 	'palette.open': 'ابحث أو انتقل إلى…',
 	'palette.placeholder': 'انتقل إلى صفحة، أو نفّذ إجراءً، أو ابحث عن ملفات ومجلدات…',
 	'palette.pages': 'الصفحات',
@@ -1292,21 +1015,10 @@ const messages: Messages = {
 		many: '{n} ملفًا لها نسخ',
 		other: '{n} ملف لها نسخ'
 	},
-	'home.indexed': {
-		zero: '{bytes} مفهرسة على {n} قرص',
-		one: '{bytes} مفهرسة على قرص واحد',
-		two: '{bytes} مفهرسة على قرصين',
-		few: '{bytes} مفهرسة على {n} أقراص',
-		many: '{bytes} مفهرسة على {n} قرصًا',
-		other: '{bytes} مفهرسة على {n} قرص'
-	},
 	'home.analysed': 'حُلِّل {when}',
 	'home.never_analysed': 'لم يُحلَّل بعد',
 	'home.computing': 'جارٍ حساب ما يمكن استعادته…',
 	'home.by_kind': 'حسب نوع الملف',
-	'home.by_size': 'حسب حجم الملف',
-	'home.size_at_least': '{size} فأكثر',
-	'home.size_below': 'أقل من {size}',
 	'home.files': {
 		zero: 'لا ملفات',
 		one: 'ملف واحد',
@@ -1323,31 +1035,18 @@ const messages: Messages = {
 	'home.kind.other': 'ملفات أخرى',
 	'home.disks': 'الأقراص',
 	'home.disk_dup': '{size} موجودة أيضًا في مكان آخر',
-	'home.disk_used': '{used} من {total}',
 	'home.offline': 'غير متصل',
 	'home.remote': 'على {node}',
-	'home.next': 'من أين تبدأ',
 	'home.next_twins': 'المجلدات المتطابقة',
 	'home.next_twins_hint': 'مجلدات كاملة موجودة في عدة أماكن: أكبر المكاسب أولًا.',
 	'home.next_dupes': 'أكبر الملفات المكررة',
 	'home.next_dupes_hint': 'الفيديوهات والأرشيفات وصور الأقراص، نسخة تلو الأخرى.',
 	'home.next_similar': 'الصور المتشابهة',
 	'home.next_similar_hint': 'لقطات متتابعة وصور شبه متطابقة، لفرزها بالعين.',
-	'home.next_clean': 'التنظيف',
-	'home.next_clean_hint':
-		'خطة من كل المجلدات والملفات المتطابقة التي تزيد على 1 MiB، تُراجَع قبل نقل أي شيء.',
-	'home.soon':
-		'التوصيات المرتبة حسب المكسب، والسلة، وقائمة المراجعة بلوحة المفاتيح قادمة في الإصدارات التالية.',
 	'cart.title': 'السلة',
-	'cart.intro':
-		'كل ما قررت إزالته، من أي صفحة. لا يُنقل شيء حتى تنفّذ السلة؛ وبعدها يمكن إعادة كل شيء إلى مكانه من السجل.',
-	'cart.add': 'أضف إلى السلة',
-	'cart.in_cart': 'في السلة',
 	'cart.added': 'أُضيف إلى السلة: سيُحرَّر {size}',
 	'cart.not_added': 'لم يُضَف: {reason}',
 	'cart.empty': 'السلة فارغة',
-	'cart.empty_hint':
-		'أضف المجلدات المتطابقة أو الملفات المكررة من صفحاتها عبر «أضف إلى السلة». تراجع كل شيء هنا قبل أن يُنقل أي شيء.',
 	'cart.groups': {
 		zero: 'لا مجموعات',
 		one: 'مجموعة واحدة',
@@ -1418,8 +1117,6 @@ const messages: Messages = {
 		many: 'عرض {n} مجموعة أخرى',
 		other: 'عرض {n} مجموعة أخرى'
 	},
-	'cart.history': 'السجل',
-	'cart.no_history': 'لم يُنفَّذ شيء بعد.',
 	'cart.purged_on': 'أُفرغ العزل في {date}',
 	'cart.undo': 'إعادة إلى المكان',
 	'cart.purge': 'إفراغ العزل الآن',
@@ -1482,7 +1179,6 @@ const messages: Messages = {
 	'keep.tie.newest': 'الأحدث',
 	'keep.tie.shortest': 'المسار الأقصر',
 	'keep.paths_hint': 'مسار واحد في كل سطر.',
-	'keep.quarantine': 'العزل',
 	'reason.reference': 'في مجلد مرجعي',
 	'reason.others_in_transit': 'النسخ الأخرى في مجلد عبور',
 	'reason.preferred': 'في مجلد مفضّل',
@@ -1658,8 +1354,6 @@ const messages: Messages = {
 	'local.summary_min': 'استُبعدت الملفات الأصغر من {size}',
 	'local.summary_ignore': 'متجاهَلة: {names}',
 	'local.unit': 'الوحدة',
-	'nav.triage': 'المراجعة',
-	'triage.title': 'المراجعة',
 	'triage.intro':
 		'قرار واحد في كل مرة، والمكسب الأكبر أولًا: المجلدات ثم الملفات. يقترح Gemello النسخة التي يُحتفظ بها ويوضح السبب؛ مفتاح واحد يحسم، وتأتي المجموعة التالية.',
 	'triage.all': 'الكل',
@@ -1752,7 +1446,6 @@ const messages: Messages = {
 	'triage.photos_hint': 'متشابهة، لا متطابقة: انظر قبل القبول. ← → أو رقم يغيّر الصورة المحتفظ بها.',
 	'triage.resolution': 'الدقة',
 	'triage.size': 'الحجم',
-	'triage.no_photos': 'لا صور متشابهة للمراجعة. تُحسب بصماتها في صفحة',
 	'reason.best_picture': 'أفضل صورة (أعلى دقة، ثم أكبر ملف)',
 	'triage.zoom': 'مقارنة التفاصيل',
 	'triage.preview': 'عرض الملف',
@@ -1811,8 +1504,6 @@ const messages: Messages = {
 	'sources.forget_confirm':
 		'نسيان {name}؟ ستخرج ملفاته ({n}) من الفهرس. إذا وصّلته مجددًا، فأضِفه من جديد لفهرسته.',
 	'sources.forgetting': 'جارٍ النسيان…',
-	'search.unplugged': 'قرص غير موصول',
-	'search.unplugged_seen': 'قرص غير موصول، آخر ظهور {when}',
 	'explore.where': 'أين توجد النسخ المكررة؟',
 	'compare.thumbs': 'صور مصغّرة',
 	'compare.preview_hint': 'انقر ملفًا لمعاينة الجانبين؛ ← → للتنقل بين الملفات، Esc للإغلاق.',

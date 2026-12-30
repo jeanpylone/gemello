@@ -78,83 +78,83 @@
 	const total = $derived(sum(summary?.volumes ?? [], (v) => v.bytes));
 </script>
 
-<svelte:head><title>{t('tree.title')} · Gemello</title></svelte:head>
-
-<div class="top">
-	<div>
-		<h1>{t('tree.title')}</h1>
+<div class="sizes">
+	<div class="top">
 		<p class="sub">{t('tree.intro')}</p>
+		<div class="seg" role="group" aria-label={t('tree.order')}>
+			{#each ORDERS as o (o)}
+				<button type="button" class={{ on: order === o }} onclick={() => setOrder(o)}
+					>{t(`tree.order.${o}`)}</button
+				>
+			{/each}
+		</div>
 	</div>
-	<div class="seg" role="group" aria-label={t('tree.order')}>
-		{#each ORDERS as o (o)}
-			<button type="button" class={{ on: order === o }} onclick={() => setOrder(o)}
-				>{t(`tree.order.${o}`)}</button
-			>
-		{/each}
-	</div>
+
+	{#if error}
+		<p class="error">{error}</p>
+	{:else if !summary}
+		<p class="sub">{t('common.loading')}</p>
+	{:else if summary.volumes.length === 0}
+		<div class="card empty">
+			<p>{t('tree.nothing')}</p>
+			<a href="/folders">{t('tree.choose_folders')}</a>
+		</div>
+	{:else}
+		<div class="card tree">
+			<div class="head" aria-hidden="true">
+				<span>{t('tree.col.name')}</span>
+				<span class="r">{t('tree.col.size')}</span>
+				<span class="r">{t('tree.col.files')}</span>
+				<span>{t('tree.col.dup')}</span>
+			</div>
+			<ul>
+				{#each machines as m (m.name + m.remote)}
+					<IndexTree
+						kind="machine"
+						name={m.remote ? m.name : t('tree.this_machine', { name: m.name })}
+						bytes={sum(m.volumes, (v) => v.bytes)}
+						files={sum(m.volumes, (v) => v.files)}
+						dup={sum(m.volumes, (v) => v.dup_bytes)}
+						parentBytes={machines.length > 1 ? total : null}
+						{order}
+						expandable
+						initiallyOpen
+					>
+						{#snippet children(depth)}
+							{#each m.volumes as v (v.id)}
+								<IndexTree
+									kind="volume"
+									name={label(v)}
+									title={v.mount_hint ?? undefined}
+									bytes={v.bytes}
+									files={v.files}
+									dup={v.dup_bytes}
+									parentBytes={sum(m.volumes, (x) => x.bytes)}
+									{depth}
+									{order}
+									node={v.root_entry}
+									volume={v.id}
+									offline={!v.online}
+								/>
+							{/each}
+						{/snippet}
+					</IndexTree>
+				{/each}
+			</ul>
+		</div>
+		<p class="legend sub">
+			<span class="sw size"></span>{t('tree.legend_size')}
+			<span class="sw dup"></span>{t('tree.legend_dup')}
+			<span class="dots">⋯</span>{t('explore.legend_actions')}
+			· <a href="/cleanup/empty">{t('nav.empty')}</a>
+		</p>
+	{/if}
 </div>
 
-{#if error}
-	<p class="error">{error}</p>
-{:else if !summary}
-	<p class="sub">{t('common.loading')}</p>
-{:else if summary.volumes.length === 0}
-	<div class="card empty">
-		<p>{t('tree.nothing')}</p>
-		<a href="/folders">{t('tree.choose_folders')}</a>
-	</div>
-{:else}
-	<div class="card tree">
-		<div class="head" aria-hidden="true">
-			<span>{t('tree.col.name')}</span>
-			<span class="r">{t('tree.col.size')}</span>
-			<span class="r">{t('tree.col.files')}</span>
-			<span>{t('tree.col.dup')}</span>
-		</div>
-		<ul>
-			{#each machines as m (m.name + m.remote)}
-				<IndexTree
-					kind="machine"
-					name={m.remote ? m.name : t('tree.this_machine', { name: m.name })}
-					bytes={sum(m.volumes, (v) => v.bytes)}
-					files={sum(m.volumes, (v) => v.files)}
-					dup={sum(m.volumes, (v) => v.dup_bytes)}
-					parentBytes={machines.length > 1 ? total : null}
-					{order}
-					expandable
-					initiallyOpen
-				>
-					{#snippet children(depth)}
-						{#each m.volumes as v (v.id)}
-							<IndexTree
-								kind="volume"
-								name={label(v)}
-								title={v.mount_hint ?? undefined}
-								bytes={v.bytes}
-								files={v.files}
-								dup={v.dup_bytes}
-								parentBytes={sum(m.volumes, (x) => x.bytes)}
-								{depth}
-								{order}
-								node={v.root_entry}
-								volume={v.id}
-								offline={!v.online}
-							/>
-						{/each}
-					{/snippet}
-				</IndexTree>
-			{/each}
-		</ul>
-	</div>
-	<p class="legend sub">
-		<span class="sw size"></span>{t('tree.legend_size')}
-		<span class="sw dup"></span>{t('tree.legend_dup')}
-		<span class="dots">⋯</span>{t('explore.legend_actions')}
-		· <a href="/empty">{t('nav.empty')}</a>
-	</p>
-{/if}
-
 <style>
+	.sizes {
+		padding: 12px 16px;
+	}
 	.top {
 		display: flex;
 		justify-content: space-between;

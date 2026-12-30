@@ -15,6 +15,7 @@ use gemello_core::plan::{self, EditError, PlanOptions};
 use gemello_core::{Index, util::now_secs};
 use serde::{Deserialize, Serialize};
 
+use crate::ops::{PLAN_WAITS, WORKING};
 use crate::{AppState, BUSY, query};
 
 pub struct Job {
@@ -22,6 +23,8 @@ pub struct Job {
     plan_id: i64,
     started: i64,
     finished: Option<i64>,
+    /// Waits for the operation under way.
+    waiting: bool,
     progress: Arc<JobProgress>,
     report: Option<JobReport>,
     error: Option<String>,
@@ -33,6 +36,7 @@ pub struct JobView {
     plan_id: i64,
     started: i64,
     finished: Option<i64>,
+    waiting: bool,
     total: u64,
     done: u64,
     current: String,
@@ -140,7 +144,20 @@ pub async fn show(
 }
 
 pub async fn delete(State(s): State<AppState>, Path(id): Path<i64>) -> Response {
+    if starting(&s, id) {
+        return started();
+    }
     edit(s, move |idx| plan::delete(idx, id)).await
+}
+
+/// The plan is being run, or about to be: no longer to be changed.
+fn starting(s: &AppState, id: i64) -> bool {
+    let job = s.job.lock().unwrap_or_else(|e| e.into_inner());
+    job.as_ref()
+        .is_some_and(|j| j.plan_id == id && j.finished.is_none())
+}
+fn started() -> Response {
+    (StatusCode::CONFLICT, "this plan is about to run").into_response()
 }
 
 #[derive(Deserialize)]
@@ -153,6 +170,9 @@ pub async fn edit_group(
     Path((id, grp)): Path<(i64, i64)>,
     Json(e): Json<GroupEdit>,
 ) -> Response {
+    if starting(&s, id) {
+        return started();
+    }
     edit(s, move |idx| plan::set_excluded(idx, id, grp, e.excluded)).await
 }
 
@@ -162,6 +182,9 @@ pub struct Keep {
 }
 
 pub async fn keep(State(s): State<AppState>, Path(id): Path<i64>, Json(k): Json<Keep>) -> Response {
+    if starting(&s, id) {
+        return started();
+    }
     edit(s, move |idx| plan::set_keeper(idx, id, k.item_id)).await
 }
 
@@ -199,21 +222,48 @@ pub(crate) fn launch(s: &AppState, id: i64, kind: String) -> Response {
         Ok(None) => return StatusCode::NOT_FOUND.into_response(),
         Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
-    if BUSY.swap(true, Ordering::SeqCst) {
-        return (StatusCode::CONFLICT, "another job is running").into_response();
+    let mut slot = s.job.lock().unwrap_or_else(|e| e.into_inner());
+    let busy = || (StatusCode::CONFLICT, "another job is running").into_response();
+    if slot.as_ref().is_some_and(|j| j.finished.is_none()) {
+        return busy();
+    }
+    // One thing at a time: after the operation under way, before the next.
+    let waiting = BUSY.swap(true, Ordering::SeqCst);
+    if waiting {
+        if !WORKING.load(Ordering::SeqCst) {
+            return busy();
+        }
+        // What was confirmed is what runs: later additions go to a new cart.
+        if kind == "execute"
+            && let Err(e) = s.index.get().and_then(|idx| plan::close_cart(&idx, id))
+        {
+            return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response();
+        }
+        PLAN_WAITS.store(true, Ordering::SeqCst);
     }
     let progress = Arc::new(JobProgress::default());
-    *s.job.lock().unwrap_or_else(|e| e.into_inner()) = Some(Job {
+    *slot = Some(Job {
         kind: kind.clone(),
         plan_id: id,
         started: now_secs(),
         finished: None,
+        waiting,
         progress: progress.clone(),
         report: None,
         error: None,
     });
+    drop(slot);
     let (path, job) = (s.index_path.clone(), s.job.clone());
     std::thread::spawn(move || {
+        if waiting {
+            while BUSY.swap(true, Ordering::SeqCst) {
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            PLAN_WAITS.store(false, Ordering::SeqCst);
+            if let Some(j) = job.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+                j.waiting = false;
+            }
+        }
         let result: Result<JobReport, String> = Index::open(&path)
             .map_err(|e| e.to_string())
             .and_then(|mut idx| {
@@ -268,6 +318,7 @@ pub async fn job(State(s): State<AppState>) -> Response {
         plan_id: j.plan_id,
         started: j.started,
         finished: j.finished,
+        waiting: j.waiting,
         total: j.progress.total.load(Ordering::Relaxed),
         done: j.progress.done.load(Ordering::Relaxed),
         current: j

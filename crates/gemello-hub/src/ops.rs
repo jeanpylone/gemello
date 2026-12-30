@@ -20,6 +20,12 @@ use crate::{AppState, BUSY, HEAVY, SYNCING};
 /// Rules to run now (one was saved).
 static RULES_NOW: AtomicBool = AtomicBool::new(true);
 
+/// The worker holds [`BUSY`] for one of its operations: a plan waits for it
+/// (see `plans::launch`) instead of being refused.
+pub(crate) static WORKING: AtomicBool = AtomicBool::new(false);
+/// A plan waits for its turn: it goes before the next operation.
+pub(crate) static PLAN_WAITS: AtomicBool = AtomicBool::new(false);
+
 /// Starts the worker: operations (when actions are allowed) and rules.
 pub(crate) fn start(
     index_path: std::path::PathBuf,
@@ -55,7 +61,12 @@ pub(crate) fn start(
                     .ok()
                     .flatten();
                 loop {
-                    BUSY.store(true, Ordering::SeqCst);
+                    // A plan or a photo analysis is at work, or a plan is
+                    // next: look again later.
+                    if PLAN_WAITS.load(Ordering::SeqCst) || BUSY.swap(true, Ordering::SeqCst) {
+                        break;
+                    }
+                    WORKING.store(true, Ordering::SeqCst);
                     let r = ops::run_next(
                         &mut idx,
                         remote
@@ -71,6 +82,7 @@ pub(crate) fn start(
                             SYNCING.fetch_sub(1, Ordering::SeqCst);
                         },
                     );
+                    WORKING.store(false, Ordering::SeqCst);
                     BUSY.store(false, Ordering::SeqCst);
                     match r {
                         Ok(Some(_)) => ran = true,

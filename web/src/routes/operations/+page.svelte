@@ -1,16 +1,37 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { api, type FileOp, type OpsView } from '#lib/api.ts';
+	import {
+		api,
+		type FileOp,
+		type JobKind,
+		type JobView,
+		type OpsView,
+		type PlanSummary,
+		type Settings
+	} from '#lib/api.ts';
 	import { bytes } from '#lib/format.ts';
 	import { locale, t, type Key } from '#lib/i18n.svelte.ts';
-	import { toast } from '#lib/cart.svelte.ts';
+	import { cart, toast } from '#lib/cart.svelte.ts';
+	import CartPanel from '#lib/components/CartPanel.svelte';
 	import PathLabel from '#lib/components/PathLabel.svelte';
 
 	let view = $state<OpsView | null>(null);
 	let failed = $state<string | null>(null);
+	/** Runs of the cart: moved to quarantine, put back, or emptied. */
+	let plans = $state<PlanSummary[]>([]);
+	let job = $state<JobView>(null);
+	const running = $derived(job !== null && job.finished === null);
+	let settings = $state<Settings | null>(null);
+	let days = $state(30);
+	api.settings().then((s) => {
+		settings = s;
+		days = s.quarantine_days;
+	});
 	async function refresh() {
 		try {
-			view = await api.ops();
+			const was = running;
+			[view, job, plans] = await Promise.all([api.ops(), api.job(), api.plans()]);
+			if (was && !running) cart.refresh();
 			failed = null;
 		} catch (e) {
 			failed = (e as Error).message;
@@ -27,6 +48,51 @@
 	const past = $derived(
 		view?.ops.filter((o) => !['proposed', 'queued', 'running'].includes(o.status)) ?? []
 	);
+
+	/** One history, latest first: operations and runs of the cart. */
+	type Past = { at: number } & ({ op: FileOp } | { plan: PlanSummary });
+	const history = $derived(
+		[
+			...past.map((op): Past => ({ at: op.finished ?? op.created, op })),
+			// Drafts out of the cart: one that never started (Gemello was stopped).
+			...plans
+				.filter(
+					(p) =>
+						!p.cart && !(running && job?.plan_id === p.id) && (p.groups > 0 || p.status !== 'draft')
+				)
+				.map((plan): Past => ({ at: plan.executed ?? plan.created, plan }))
+		].sort((a, b) => b.at - a.at)
+	);
+
+	let confirming = $state<{ kind: JobKind; id: number } | null>(null);
+	async function runCart() {
+		await act(() => api.cartExecute());
+		await cart.refresh();
+	}
+	async function confirm() {
+		const c = confirming;
+		confirming = null;
+		if (c) await act(() => api.startJob(c.id, c.kind));
+	}
+	/** When a plan's quarantine is purged (null: kept until purged by hand). */
+	function purgeOn(p: PlanSummary): number | null {
+		if (!p.executed || !settings?.quarantine_days) return null;
+		if (p.status !== 'done' && p.status !== 'partial') return null;
+		return p.executed + settings.quarantine_days * 86_400;
+	}
+	async function saveDays() {
+		if (!settings) return;
+		const next = { ...settings, quarantine_days: Math.max(0, Math.round(days)) };
+		try {
+			await api.saveSettings(next);
+			settings = next;
+			toast(t('cart.saved'));
+		} catch (e) {
+			toast((e as Error).message, true);
+		}
+	}
+	const date = (secs: number) =>
+		new Date(secs * 1000).toLocaleDateString(locale(), { dateStyle: 'medium' });
 
 	async function act(f: () => Promise<unknown>) {
 		try {
@@ -48,6 +114,8 @@
 			? Math.min(100, (view.running[1] / o.bytes) * 100)
 			: 0;
 </script>
+
+<svelte:head><title>{t('ops.title')} · Gemello</title></svelte:head>
 
 <h1>{t('ops.title')}</h1>
 <p class="sub">{t('ops.intro')}</p>
@@ -102,6 +170,59 @@
 	</li>
 {/snippet}
 
+{#snippet planLine(p: PlanSummary)}
+	<li class="op">
+		<div class="head">
+			<b>{t('cart.job.execute')}</b>
+			<span class="muted">{bytes(p.bytes)}</span>
+			<a href="/operations/{p.id}">{t('cart.details')}</a>
+			<span class="grow"></span>
+			<span class={['status', { done: p.status === 'done' }]}
+				>{t(`plans.status.${p.status}` as Key)}</span
+			>
+			<span class="muted when">{when(p.executed ?? p.created)}</span>
+		</div>
+		<span class="muted"
+			>{[
+				t('cart.groups', { n: p.groups }),
+				t('cart.removals', { n: p.removals }),
+				...(purgeOn(p) ? [t('cart.purged_on', { date: date(purgeOn(p) ?? 0) })] : [])
+			].join(' · ')}</span
+		>
+		<div class="buttons">
+			{#if confirming?.id === p.id}
+				<span>{t(confirming.kind === 'purge' ? 'cart.purge_q' : 'cart.undo_q')}</span>
+				<button class="primary" onclick={confirm}>{t('cart.yes')}</button>
+				<button onclick={() => (confirming = null)}>{t('common.cancel')}</button>
+			{:else}
+				{#if ['done', 'partial', 'undo-partial'].includes(p.status)}
+					<button
+						disabled={!view?.actions || running}
+						onclick={() => (confirming = { kind: 'undo', id: p.id })}>{t('cart.undo')}</button
+					>
+				{/if}
+				{#if ['done', 'partial'].includes(p.status) && p.options.action === 'quarantine'}
+					<button
+						disabled={!view?.actions || running}
+						onclick={() => (confirming = { kind: 'purge', id: p.id })}>{t('cart.purge')}</button
+					>
+				{/if}
+			{/if}
+		</div>
+	</li>
+{/snippet}
+
+<section>
+	<h2>{t('cart.title')}</h2>
+	{#if cart.count > 0}
+		<CartPanel {settings} allowActions={view?.actions ?? true} {running} onrun={runCart} />
+	{:else}
+		<p class="muted">
+			{t('cart.empty')} · <a href="/cleanup">{t('nav.cleanup')}</a>
+		</p>
+	{/if}
+</section>
+
 {#if proposed.length}
 	<section>
 		<div class="title">
@@ -134,8 +255,29 @@
 
 <section>
 	<h2>{t('ops.active')}</h2>
-	{#if active.length}
+	{#if active.length || running}
 		<ul>
+			{#if job && running}
+				<li class="op running">
+					<div class="head">
+						<b>{t(`cart.job.${job.kind}`)}</b>
+						<span class="muted">{job.waiting ? '' : `${job.done} / ${job.total}`}</span>
+						<a href="/operations/{job.plan_id}">{t('cart.details')}</a>
+						<span class="grow"></span>
+						<span class={['status', { running: !job.waiting }]}
+							>{t(job.waiting ? 'ops.status.queued' : 'ops.status.running')}</span
+						>
+					</div>
+					{#if job.waiting}
+						<span class="muted">{t('ops.waits')}</span>
+					{:else}
+						<div class="bar">
+							<span style:width="{(100 * job.done) / Math.max(1, job.total)}%"></span>
+						</div>
+						<span class="muted current">{job.current}</span>
+					{/if}
+				</li>
+			{/if}
 			{#each active as o (o.id)}{@render line(o, 'active')}{/each}
 		</ul>
 	{:else}
@@ -145,13 +287,35 @@
 
 <section>
 	<h2>{t('ops.history')}</h2>
-	{#if past.length}
+	{#if job && !running && (job.error || job.report) && Date.now() / 1000 - (job.finished ?? 0) < 600}
+		<p class={['result', { bad: job.error || job.report?.failed }]}>
+			<b>{t(`cart.job.${job.kind}`)}</b> ·
+			{#if job.error}{job.error}{:else if job.report}
+				{t('cart.job.result', {
+					done: job.report.done,
+					skipped: job.report.skipped,
+					failed: job.report.failed
+				})}{/if}
+			<a href="/operations/{job.plan_id}">{t('cart.details')}</a>
+		</p>
+	{/if}
+	{#if history.length}
 		<ul>
-			{#each past as o (o.id)}{@render line(o, 'past')}{/each}
+			{#each history as h ('op' in h ? `o${h.op.id}` : `p${h.plan.id}`)}
+				{#if 'op' in h}{@render line(h.op, 'past')}{:else}{@render planLine(h.plan)}{/if}
+			{/each}
 		</ul>
 	{:else}
 		<p class="muted">{view ? t('ops.none_past') : t('common.loading')}</p>
 	{/if}
+	<div class="keepfor">
+		<label for="qdays">{t('cart.keep_for')}</label>
+		<input id="qdays" type="number" min="0" max="3650" bind:value={days} />
+		<span class="muted">{t('cart.days_hint')}</span>
+		<button onclick={saveDays} disabled={!settings || days === settings.quarantine_days}
+			>{t('common.save')}</button
+		>
+	</div>
 </section>
 
 <style>
@@ -282,6 +446,30 @@
 	.buttons {
 		display: flex;
 		gap: 6px;
+	}
+	.current {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.result {
+		margin: 0;
+		padding: 8px 12px;
+		border-radius: 8px;
+		background: var(--surface-2);
+	}
+	.result.bad {
+		color: var(--bad);
+	}
+	.keepfor {
+		display: flex;
+		gap: 10px;
+		align-items: center;
+		flex-wrap: wrap;
+		font-size: 13px;
+	}
+	.keepfor input {
+		width: 6em;
 	}
 	.buttons:empty {
 		display: none;

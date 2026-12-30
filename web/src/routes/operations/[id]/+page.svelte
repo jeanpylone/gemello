@@ -90,7 +90,7 @@
 	}
 	async function remove() {
 		await api.deletePlan(id);
-		goto('/plans');
+		goto('/operations');
 	}
 
 	/** Label for an API enum value, falling back to the raw value. */
@@ -102,7 +102,7 @@
 
 <svelte:head><title>{t('plan.title', { id: String(id) })} · Gemello</title></svelte:head>
 
-<a class="back" href="/plans">{t('plan.back')}</a>
+<a class="back" href="/operations">← {t('ops.title')}</a>
 
 {#if view}
 	{@render header(view)}

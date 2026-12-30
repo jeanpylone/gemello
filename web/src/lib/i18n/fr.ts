@@ -3,17 +3,9 @@ import type { Messages } from '../i18n.svelte.ts';
 
 const messages: Messages = {
 	'nav.overview': 'Vue d’ensemble',
-	'nav.tree': 'Arborescence',
-	'nav.map': 'Carte des doublons',
-	'nav.twins': 'Dossiers jumeaux',
-	'nav.dupes': 'Fichiers en double',
-	'nav.similar': 'Photos similaires',
-	'nav.plans': 'Plans',
 	'nav.nodes': 'Nœuds',
 	'nav.system': 'Système',
 	'nav.update_available': 'Mise à jour disponible',
-	'search.placeholder': 'Rechercher des fichiers et dossiers…',
-	'search.label': 'Rechercher',
 	'lang.label': 'Langue',
 	'login.intro':
 		'Ce hub est accessible depuis le réseau : saisissez sa clé d’accès. Elle est affichée au démarrage du hub (sur un QNAP : <em>QTS › Journaux système</em>).',
@@ -127,7 +119,10 @@ const messages: Messages = {
 	'options.saved': 'Option enregistrée',
 	'ops.title': 'Opérations',
 	'ops.intro':
-		'Renommer, déplacer et copier des fichiers et des dossiers, sur un disque, d’un disque à l’autre ou d’une machine à l’autre. Une opération à la fois ; chaque copie est comparée à ce qui a été lu avant d’être mise en place, rien n’est jamais écrasé, et les opérations terminées peuvent être annulées.',
+		'Tout ce que Gemello fait à vos fichiers, au même endroit. Ce que vous mettez au panier attend votre accord ; ensuite, une seule chose s’exécute à la fois. Rien n’est jamais écrasé, et ce qui est fait peut être annulé.',
+	'ops.waits': 'Attend la fin de l’opération en cours.',
+	'files.view': 'Affichage',
+	'files.view.list': 'Liste',
 	'ops.off':
 		'Les opérations sur les fichiers sont désactivées sur ce hub : activez « Autoriser la modification des fichiers » dans la page Système pour les exécuter. Les règles peuvent quand même en proposer.',
 	'ops.organise': 'Ranger',
@@ -480,63 +475,14 @@ const messages: Messages = {
 	'reveal.copied': 'Chemin copié : {path}',
 	'reveal.copy_failed': 'Le chemin n’a pas pu être copié',
 	'common.cancel': 'Annuler',
-	'common.close': 'Fermer',
 	'common.save': 'Enregistrer',
-	'common.retry': 'Réessayer',
 	'common.files': { one: '{n} fichier', many: '{n} fichiers', other: '{n} fichiers' },
-	'common.folders': { one: '{n} dossier', many: '{n} dossiers', other: '{n} dossiers' },
 
-	'overview.title': 'Vue d’ensemble',
-	'overview.last_analysis': 'Dernière analyse {when}',
 	'overview.unreachable': 'Hub injoignable : {error}',
 	'overview.empty_title': 'Rien n’est encore indexé',
 	'overview.empty_body':
 		'Choisissez les dossiers à analyser : Gemello les parcourt, puis les tient à jour tout seul.',
-	'overview.indexed': 'Indexé',
-	'overview.indexed_hint': {
-		one: '{files} fichiers sur {n} volume',
-		many: '{files} fichiers sur {n} volumes',
-		other: '{files} fichiers sur {n} volumes'
-	},
-	'overview.tile_twins': 'Dossiers jumeaux',
-	'overview.twins_hint': {
-		one: '{n} groupe de dossiers ≥ 1 MiB',
-		many: '{n} groupes de dossiers ≥ 1 MiB',
-		other: '{n} groupes de dossiers ≥ 1 MiB'
-	},
-	'overview.tile_dupes': 'Fichiers en double',
-	'overview.dupes_hint': {
-		one: '{n} groupe · {pct} de l’indexé',
-		many: '{n} groupes · {pct} de l’indexé',
-		other: '{n} groupes · {pct} de l’indexé'
-	},
-	'overview.cta_title': 'Prêt à libérer de l’espace ?',
-	'overview.cta_text':
-		'Créez un plan à partir des dossiers jumeaux, des dossiers inclus et des fichiers en double de plus de 1 MiB. Vous vérifiez chaque groupe ; rien ne bouge tant que vous ne l’appliquez pas, et tout peut être annulé.',
-	'overview.building': 'Création…',
-	'overview.clean_up': 'Faire le ménage',
-	'overview.included_link': 'Dossiers inclus dans d’autres →',
-	'overview.empty_link': {
-		one: '{n} dossier vide →',
-		many: '{n} dossiers vides →',
-		other: '{n} dossiers vides →'
-	},
-	'overview.volumes': 'Volumes',
-	'overview.col_volume': 'Volume',
-	'overview.col_status': 'État',
-	'overview.col_files': 'Fichiers',
-	'overview.col_size': 'Taille',
-	'overview.col_identity': 'Identité',
-	'overview.removable': 'amovible',
-	'overview.on_node': 'sur {node}',
-	'overview.online': 'en ligne',
-	'overview.largest_twins': 'Plus grands dossiers jumeaux',
-	'overview.largest_dupes': 'Plus gros fichiers en double',
-	'overview.see_all': 'Tout voir →',
-	'overview.no_twins': 'Aucun dossier jumeau.',
-	'overview.no_dupes': 'Aucun fichier en double.',
 
-	'tree.title': 'Arborescence',
 	'tree.intro':
 		'Tous les disques de toutes les machines dans une seule arborescence, avec la place occupée par les fichiers en double à chaque niveau.',
 	'tree.order': 'Trier par',
@@ -554,8 +500,6 @@ const messages: Messages = {
 	'tree.twin_title': 'Un autre dossier contient exactement les mêmes fichiers : les comparer',
 	'tree.all_dup': 'tout en double',
 	'tree.all_dup_title': 'Chaque fichier de ce dossier existe aussi ailleurs',
-	'tree.map': 'Ouvrir dans la carte des doublons',
-	'tree.bar_title': '{share} du dossier parent',
 	'tree.more': {
 		one: '{n} autre dossier',
 		many: '{n} autres dossiers',
@@ -572,89 +516,11 @@ const messages: Messages = {
 	'tree.choose_folders': 'Choisir les dossiers à analyser →',
 	'tree.legend_size': 'part du dossier parent',
 	'tree.legend_dup': 'part en fichiers en double',
-	'map.title': 'Carte des doublons',
-	'map.intro':
-		'La surface représente la taille, la couleur la part du contenu qui existe aussi ailleurs. Cliquez sur un dossier pour zoomer.',
-	'map.volume': 'Volume',
-	'map.not_found': 'Dossier introuvable — lancez `gemello analyze`.',
-	'map.path': 'Chemin',
-	'map.dup_stats': '{size} dans des fichiers en double ({pct})',
-	'map.tile_label': '{name}, {size}, {pct} en double',
-	'map.no_files': 'Ce dossier ne contient aucun fichier.',
-	'map.legend_max': '{pct} en double',
-	'map.tip_dup': '{size} en double ({pct})',
 
-	'twins.title': 'Dossiers jumeaux',
-	'twins.intro':
-		'Des dossiers qui contiennent les mêmes fichiers. Les copies <em>identiques</em> ont aussi les mêmes noms et la même organisation ; <em>même contenu</em> signifie que les fichiers ont été renommés ou réorganisés (les lettres indiquent chaque organisation). Les dossiers <em>inclus</em> sont entièrement contenus dans un dossier plus grand.',
-	'twins.tab_twins': 'Jumeaux',
-	'twins.tab_included': 'Inclus',
-	'twins.note':
-		'Les groupes peuvent se chevaucher (un dossier et son sous-dossier peuvent figurer dans des groupes différents) : les plans calculent le gain exact.',
-	'twins.included_note':
-		'Un dossier dispersé peut contenir des sous-dossiers entièrement présents ailleurs : les deux sont listés.',
-
-	'dupes.title': 'Fichiers en double',
-	'dupes.intro':
-		'Fichiers au contenu identique (BLAKE3), où qu’ils se trouvent. Les liens physiques ne comptent qu’une fois.',
-
-	'groups.count_folders': {
-		one: '<strong>{n}</strong> groupe de dossiers',
-		many: '<strong>{n}</strong> groupes de dossiers',
-		other: '<strong>{n}</strong> groupes de dossiers'
-	},
-	'groups.count_included': {
-		one: '<strong>{n}</strong> groupe de dossiers inclus',
-		many: '<strong>{n}</strong> groupes de dossiers inclus',
-		other: '<strong>{n}</strong> groupes de dossiers inclus'
-	},
-	'groups.count_files': {
-		one: '<strong>{n}</strong> groupe de fichiers',
-		many: '<strong>{n}</strong> groupes de fichiers',
-		other: '<strong>{n}</strong> groupes de fichiers'
-	},
-	'groups.reclaimable': '<strong>{size}</strong> récupérables',
 	'groups.size': 'Taille',
-	'groups.any_size': 'toutes tailles',
-	'groups.at_least': '≥ {size}',
-	'groups.nothing': 'Aucun résultat.',
-	'groups.hidden': {
-		one: '{n} groupe plus petit est masqué par le filtre de taille.',
-		many: '{n} groupes plus petits sont masqués par le filtre de taille.',
-		other: '{n} groupes plus petits sont masqués par le filtre de taille.'
-	},
-	'groups.show_all': 'Afficher toutes les tailles',
-	'groups.show_more': {
-		one: 'Afficher {n} de plus',
-		many: 'Afficher {n} de plus',
-		other: 'Afficher {n} de plus'
-	},
 
-	'card.reclaimable': '{size} récupérables',
-	'card.identical': 'Copies identiques',
-	'card.same_content': {
-		one: 'Même contenu · {n} organisation',
-		many: 'Même contenu · {n} organisations',
-		other: 'Même contenu · {n} organisations'
-	},
-	'card.remote': 'distant',
 	'card.offline': 'hors ligne',
-	'card.compare': 'Comparer côte à côte →',
-	'card.copies': { one: '{n} copie', many: '{n} copies', other: '{n} copies' },
-	'card.hardlink': 'lien physique',
-	'card.hardlink_title': 'Partage ses données avec une autre copie',
-	'card.contained': 'Contenu dans un autre dossier',
-	'card.scattered': 'Copié ailleurs, de façon dispersée',
-	'card.folder': 'dossier',
-	'card.inside': '⊂ dans',
-	'card.share_of_it': '{pct} de celui-ci',
-	'card.scattered_note':
-		'Chaque fichier de ce dossier existe déjà ailleurs, mais pas regroupé dans un seul dossier.',
 
-	'plans.title': 'Plans',
-	'plans.intro':
-		'Un plan choisit une copie à conserver dans chaque groupe et décide quoi faire des autres. Rien ne se passe tant que vous ne l’appliquez pas, et une mise en quarantaine peut être annulée jusqu’à sa purge.',
-	'plans.new': 'Nouveau plan',
 	'plans.action': 'Action',
 	'plans.action.quarantine': 'Quarantaine',
 	'plans.action.quarantine_desc':
@@ -662,35 +528,6 @@ const messages: Messages = {
 	'plans.action.hardlink': 'Liens physiques',
 	'plans.action.hardlink_desc':
 		'Remplacer les fichiers en double par des liens vers la copie conservée (même volume uniquement). Libère l’espace immédiatement ; tous les chemins restent valides.',
-	'plans.include': 'Inclure',
-	'plans.include.twins': 'Dossiers jumeaux',
-	'plans.include.included': 'Dossiers contenus dans un plus grand (même seuil de taille)',
-	'plans.include.dupes': 'Fichiers en double',
-	'plans.include.hint':
-		'Les dossiers jumeaux sont traités en premier ; leurs fichiers ne sont pas comptés deux fois.',
-	'plans.size.any': 'toutes tailles',
-	'plans.size.min': '≥ {size}',
-	'plans.keep': 'Quelle copie conserver',
-	'plans.prefer': 'Préférer les copies sous (un chemin par ligne, par ordre de priorité)',
-	'plans.avoid': 'Retirer d’abord les copies sous',
-	'plans.tie': 'Sinon, conserver',
-	'plans.tie.oldest': 'la copie la plus ancienne',
-	'plans.tie.newest': 'la copie la plus récente',
-	'plans.tie.shortest': 'le chemin le plus court',
-	'plans.avoid_copy_names':
-		'Éviter de conserver les noms comme « photo (1).jpg » ou « Copie de … »',
-	'plans.building': 'Création…',
-	'plans.build': 'Créer le plan',
-	'plans.build.hint': 'Vous vérifierez chaque groupe avant toute modification.',
-	'plans.yours': 'Vos plans',
-	'plans.col.plan': 'Plan',
-	'plans.col.created': 'Créé',
-	'plans.col.action': 'Action',
-	'plans.col.status': 'État',
-	'plans.col.groups': 'Groupes',
-	'plans.col.items': 'Éléments',
-	'plans.col.space': 'Espace',
-	'plans.empty': 'Aucun plan pour l’instant.',
 	'plans.status.draft': 'brouillon',
 	'plans.status.executing': 'en cours…',
 	'plans.status.done': 'appliqué',
@@ -701,7 +538,6 @@ const messages: Messages = {
 	'plans.status.purged': 'purgé',
 
 	'plan.title': 'Plan {id}',
-	'plan.back': '← Plans',
 	'plan.sub': '{action} · créé {ago} · <strong>{status}</strong>',
 	'plan.to_reclaim': 'à récupérer',
 	'plan.items_in_groups': {
@@ -758,7 +594,6 @@ const messages: Messages = {
 	'plan.confirm.undo': 'Restaurer tous les éléments ?',
 	'plan.confirm.purge': 'Supprimer définitivement la quarantaine ? C’est irréversible.',
 
-	'similar.title': 'Photos similaires',
 	'similar.intro':
 		'La même image redimensionnée, recompressée, pivotée ou légèrement retouchée : Gemello compare l’apparence des photos, pas leurs octets. Les copies exactes sont listées dans les fichiers en double.',
 	'similar.analyse': 'Analyser les photos',
@@ -770,30 +605,6 @@ const messages: Messages = {
 		other: '<strong>{n}</strong> photos analysées'
 	},
 	'similar.undecodable': { one: '{n} illisible', many: '{n} illisibles', other: '{n} illisibles' },
-	'similar.tolerance': 'Tolérance',
-	'similar.strict': 'Stricte',
-	'similar.loose': 'Large',
-	'similar.groups': {
-		one: '<strong>{n}</strong> groupe de photos similaires',
-		many: '<strong>{n}</strong> groupes de photos similaires',
-		other: '<strong>{n}</strong> groupes de photos similaires'
-	},
-	'similar.reclaimable': '{size} récupérables en ne conservant que la meilleure version de chacune',
-	'similar.best': 'Meilleure qualité',
-	'similar.best_title': 'Résolution la plus élevée, puis fichier le plus volumineux',
-	'similar.difference': 'Δ {n}',
-	'similar.difference_title':
-		'Différence visuelle avec la meilleure version (0 = visuellement identique)',
-	'similar.copies': {
-		one: '+{n} copie exacte',
-		many: '+{n} copies exactes',
-		other: '+{n} copies exactes'
-	},
-	'similar.open': 'Ouvrir l’image entière',
-	'similar.none': 'Aucune photo similaire trouvée avec cette tolérance.',
-	'similar.never':
-		'Les photos n’ont pas encore été analysées. L’analyse lit chaque image une fois (JPEG, PNG, WebP, GIF, BMP, TIFF) ; les analyses suivantes ne traitent que les images nouvelles ou modifiées.',
-	'similar.remote_note': 'Les photos des autres nœuds ne sont pas encore analysées.',
 
 	'nodes.title': 'Nœuds',
 	'nodes.intro':
@@ -912,7 +723,6 @@ const messages: Messages = {
 	'system.integrity.failed': 'intégrité : {message}',
 	'system.integrity.none': 'intégrité pas encore vérifiée',
 	'system.updates': 'Mises à jour',
-	'system.disabled': 'Désactivées (<code class="mono">{flag}</code>).',
 	'system.available': 'La <strong>version {version}</strong> est disponible {details}.',
 	'system.released': '(publiée {ago}, {source})',
 	'system.schema_change':
@@ -947,35 +757,14 @@ const messages: Messages = {
 	'compare.swap': 'Inverser',
 	'compare.coverage': '<strong>{pct}</strong> du dossier de gauche existe déjà à droite',
 	'compare.coverage_label': 'Couverture du dossier de gauche par celui de droite',
-	'compare.filter.diff': 'Différences',
-	'compare.filter.same': 'Identiques',
-	'compare.filter.moved': 'Déplacés / renommés',
-	'compare.filter.changed': 'Modifiés',
-	'compare.filter.only_a': 'Seulement à gauche',
-	'compare.filter.only_b': 'Seulement à droite',
-	'compare.filter.all': 'Tous',
 	'compare.status.same': 'Identique',
 	'compare.status.moved': 'Déplacé ou renommé',
 	'compare.status.changed': 'Modifié',
 	'compare.status.only_a': 'Seulement à gauche',
 	'compare.status.only_b': 'Seulement à droite',
 	'compare.nothing': 'Rien dans cette catégorie.',
-	'compare.truncated': 'Seules les premières lignes sont affichées.',
 	'compare.comparing': 'Comparaison…',
 
-	'search.title': 'Recherche',
-	'search.intro': 'Noms contenant « {q} », sur tous les volumes et nœuds indexés.',
-	'search.remote': 'distant',
-	'search.copies': { one: '{n} copie', many: '{n} copies', other: '{n} copies' },
-	'search.none': 'Aucun résultat.',
-	'search.limit': {
-		one: 'Premier résultat.',
-		many: '{n} premiers résultats.',
-		other: '{n} premiers résultats.'
-	},
-	'search.searching': 'Recherche…',
-
-	'empty.title': 'Dossiers vides',
 	'empty.intro':
 		'Des dossiers sans aucun fichier en dessous, souvent laissés par d’anciennes réorganisations. Seul le plus haut de chaque branche est listé.',
 	'empty.total': {
@@ -985,10 +774,6 @@ const messages: Messages = {
 	},
 	'empty.none': 'Aucun dossier vide.',
 
-	'nav.folders': 'Dossiers',
-	'folders.title': 'Dossiers',
-	'folders.intro':
-		'Gemello tient ces dossiers à jour tout seul : les modifications sont indexées au fil de l’eau, et les doublons sont réanalysés peu après.',
 	'folders.add': 'Ajouter un dossier',
 	'folders.adding': 'Ajout…',
 	'folders.no_subfolders': 'Aucun sous-dossier',
@@ -1025,14 +810,12 @@ const messages: Messages = {
 	},
 	'folders.last_scan': 'Dernière analyse {when}',
 	'folders.next_scan': 'prochaine {when}',
-	'folders.analysing': 'Recherche des doublons…',
 	'folders.last_analysis': 'Doublons recherchés {when}',
 	'folders.err.not_a_folder': 'Ce n’est pas un dossier.',
 	'folders.err.inside': 'Déjà tenu à jour via {path}.',
 	'folders.err.unreachable': 'Ce dossier est inaccessible.',
 	'folders.busy': 'Ce dossier est en cours d’analyse : réessayez une fois l’analyse terminée.',
 	'overview.empty_cta': 'Ajouter un dossier',
-	'folders.disks': 'Disques',
 	'folders.disks_intro':
 		'Analysez un disque entier, ou ouvrez-le pour cocher les dossiers à analyser. Chaque disque est indépendant : analyser / n’inclut pas les disques montés à l’intérieur.',
 	'folders.disk.system': 'Disque système',
@@ -1081,13 +864,9 @@ const messages: Messages = {
 	'folders.watched': { one: '{n} surveillé', many: '{n} surveillés', other: '{n} surveillés' },
 	'folders.budget': 'limite de surveillance {n}',
 	'nav.home': 'Accueil',
-	'nav.explore': 'Explorer',
 	'nav.settings': 'Réglages',
-	'nav.advanced': 'Vues avancées',
-	'nav.advanced_hint': 'Les pages précédentes, gardées jusqu’à la fin de la refonte.',
 	'nav.sources': 'Sources',
 	'nav.empty': 'Dossiers vides',
-	'nav.search': 'Recherche',
 	'palette.open': 'Rechercher ou aller à…',
 	'palette.placeholder': 'Aller à une page, lancer une action, chercher un fichier ou un dossier…',
 	'palette.pages': 'Pages',
@@ -1107,18 +886,10 @@ const messages: Messages = {
 		many: '{n} fichiers ont des copies',
 		other: '{n} fichiers ont des copies'
 	},
-	'home.indexed': {
-		one: '{bytes} indexés sur {n} disque',
-		many: '{bytes} indexés sur {n} disques',
-		other: '{bytes} indexés sur {n} disques'
-	},
 	'home.analysed': 'analysé {when}',
 	'home.never_analysed': 'pas encore analysé',
 	'home.computing': 'Calcul de ce qui peut être récupéré…',
 	'home.by_kind': 'Par type de fichier',
-	'home.by_size': 'Par taille de fichier',
-	'home.size_at_least': '{size} et plus',
-	'home.size_below': 'moins de {size}',
 	'home.files': { one: '{n} fichier', many: '{n} fichiers', other: '{n} fichiers' },
 	'home.kind.photos': 'Photos',
 	'home.kind.videos': 'Vidéos',
@@ -1128,10 +899,8 @@ const messages: Messages = {
 	'home.kind.other': 'Autres fichiers',
 	'home.disks': 'Disques',
 	'home.disk_dup': '{size} existent aussi ailleurs',
-	'home.disk_used': '{used} sur {total}',
 	'home.offline': 'hors ligne',
 	'home.remote': 'sur {node}',
-	'home.next': 'Par où commencer',
 	'home.next_twins': 'Dossiers identiques',
 	'home.next_twins_hint':
 		'Des dossiers entiers présents à plusieurs endroits : les plus gros gains d’abord.',
@@ -1139,21 +908,10 @@ const messages: Messages = {
 	'home.next_dupes_hint': 'Vidéos, archives et images disque, copie par copie.',
 	'home.next_similar': 'Photos similaires',
 	'home.next_similar_hint': 'Rafales et prises presque identiques, à trier à l’œil.',
-	'home.next_clean': 'Faire le ménage',
-	'home.next_clean_hint':
-		'Un plan à partir de tous les dossiers et fichiers identiques de plus de 1 Mio, relu avant que rien ne bouge.',
-	'home.soon':
-		'Les recommandations classées par gain, le panier et la file de tri au clavier arrivent dans les prochaines versions.',
 	'cart.title': 'Panier',
-	'cart.intro':
-		'Tout ce que vous avez décidé de retirer, depuis n’importe quelle page. Rien ne bouge avant l’exécution du panier ; ensuite, tout peut être remis en place depuis l’historique.',
-	'cart.add': 'Ajouter au panier',
-	'cart.in_cart': 'Dans le panier',
 	'cart.added': 'Ajouté au panier : {size} à libérer',
 	'cart.not_added': 'Pas ajouté : {reason}',
 	'cart.empty': 'Le panier est vide',
-	'cart.empty_hint':
-		'Ajoutez des dossiers identiques ou des fichiers en double depuis leurs pages avec « Ajouter au panier ». Vous relisez tout ici avant que rien ne bouge.',
 	'cart.groups': { one: '{n} groupe', many: '{n} groupes', other: '{n} groupes' },
 	'cart.removals': {
 		one: '{n} copie à retirer',
@@ -1204,8 +962,6 @@ const messages: Messages = {
 		many: 'Afficher {n} groupes de plus',
 		other: 'Afficher {n} groupes de plus'
 	},
-	'cart.history': 'Historique',
-	'cart.no_history': 'Rien n’a encore été exécuté.',
 	'cart.purged_on': 'quarantaine vidée le {date}',
 	'cart.undo': 'Remettre en place',
 	'cart.purge': 'Vider la quarantaine maintenant',
@@ -1269,7 +1025,6 @@ const messages: Messages = {
 	'keep.tie.newest': 'la plus récente',
 	'keep.tie.shortest': 'le chemin le plus court',
 	'keep.paths_hint': 'Un chemin par ligne.',
-	'keep.quarantine': 'Quarantaine',
 	'reason.reference': 'dans un dossier de référence ou protégé',
 	'reason.others_in_transit': 'les autres copies sont dans un dossier de transit',
 	'reason.preferred': 'dans un dossier préféré',
@@ -1408,8 +1163,6 @@ const messages: Messages = {
 	'local.summary_min': 'fichiers de moins de {size} écartés',
 	'local.summary_ignore': 'ignorés : {names}',
 	'local.unit': 'Unité',
-	'nav.triage': 'Trier',
-	'triage.title': 'Trier',
 	'triage.intro':
 		'Une décision à la fois, le plus gros gain d’abord : les dossiers, puis les fichiers. Gemello propose la copie à garder et dit pourquoi ; une touche décide, le groupe suivant arrive.',
 	'triage.all': 'Tout',
@@ -1489,7 +1242,6 @@ const messages: Messages = {
 		'Semblables, pas identiques : regardez avant d’accepter. ← → ou un chiffre change la photo gardée.',
 	'triage.resolution': 'Résolution',
 	'triage.size': 'Taille',
-	'triage.no_photos': 'Aucune photo semblable à trier. Leurs empreintes se calculent depuis',
 	'reason.best_picture': 'la meilleure photo (plus haute résolution, puis plus gros fichier)',
 	'triage.zoom': 'Comparer les détails',
 	'triage.preview': 'Afficher le fichier',
@@ -1544,8 +1296,6 @@ const messages: Messages = {
 	'sources.forget_confirm':
 		'Oublier {name} ? Ses {n} fichiers sortent de l’index. Si vous le rebranchez, ajoutez-le de nouveau pour l’indexer.',
 	'sources.forgetting': 'Oubli en cours…',
-	'search.unplugged': 'disque débranché',
-	'search.unplugged_seen': 'disque débranché, vu {when}',
 	'explore.where': 'Où sont les doublons ?',
 	'compare.thumbs': 'Miniatures',
 	'compare.preview_hint':

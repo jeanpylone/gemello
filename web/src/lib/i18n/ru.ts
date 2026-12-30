@@ -3,17 +3,9 @@ import type { Messages } from '../i18n.svelte.ts';
 
 const messages: Messages = {
 	'nav.overview': 'Обзор',
-	'nav.tree': 'Дерево папок',
-	'nav.map': 'Карта дубликатов',
-	'nav.twins': 'Папки-близнецы',
-	'nav.dupes': 'Дубликаты файлов',
-	'nav.similar': 'Похожие фото',
-	'nav.plans': 'Планы',
 	'nav.nodes': 'Узлы',
 	'nav.system': 'Система',
 	'nav.update_available': 'Доступно обновление',
-	'search.placeholder': 'Поиск файлов и папок…',
-	'search.label': 'Поиск',
 	'lang.label': 'Язык',
 	'login.intro':
 		'Этот хаб доступен из сети: введите его ключ доступа. Он выводится при запуске хаба (на QNAP: <em>QTS › Системные журналы</em>).',
@@ -129,7 +121,10 @@ const messages: Messages = {
 	'options.saved': 'Параметр сохранён',
 	'ops.title': 'Операции',
 	'ops.intro':
-		'Переименование, перемещение и копирование файлов и папок — на одном диске, между дисками или между компьютерами. Одновременно выполняется одна операция; каждая копия сверяется с прочитанным, прежде чем занять своё место, ничего никогда не заменяется, а завершённые операции можно отменить.',
+		'Всё, что Gemello делает с вашими файлами, в одном месте. Содержимое корзины ждёт вашего подтверждения; затем действия выполняются по одному. Ничего никогда не перезаписывается, а выполненное можно отменить.',
+	'ops.waits': 'Ждёт завершения текущей операции.',
+	'files.view': 'Вид',
+	'files.view.list': 'Список',
 	'ops.off':
 		'Операции с файлами отключены на этом хабе: включите «Разрешить изменение файлов» на странице «Система», чтобы выполнять их. Правила всё равно могут их предлагать.',
 	'ops.organise': 'Упорядочить',
@@ -514,72 +509,14 @@ const messages: Messages = {
 	'reveal.copied': 'Путь скопирован: {path}',
 	'reveal.copy_failed': 'Не удалось скопировать путь',
 	'common.cancel': 'Отмена',
-	'common.close': 'Закрыть',
 	'common.save': 'Сохранить',
-	'common.retry': 'Повторить',
 	'common.files': { one: '{n} файл', few: '{n} файла', many: '{n} файлов', other: '{n} файла' },
-	'common.folders': {
-		one: '{n} папка',
-		few: '{n} папки',
-		many: '{n} папок',
-		other: '{n} папки'
-	},
 
-	'overview.title': 'Обзор',
-	'overview.last_analysis': 'Последний анализ: {when}',
 	'overview.unreachable': 'Хаб недоступен: {error}',
 	'overview.empty_title': 'Пока ничего не проиндексировано',
 	'overview.empty_body':
 		'Выберите папки для анализа: Gemello просканирует их, а затем будет сам поддерживать их в актуальном состоянии.',
-	'overview.indexed': 'Проиндексировано',
-	'overview.indexed_hint': {
-		one: 'файлов: {files} на {n} томе',
-		few: 'файлов: {files} на {n} томах',
-		many: 'файлов: {files} на {n} томах',
-		other: 'файлов: {files} на {n} тома'
-	},
-	'overview.tile_twins': 'Папки-близнецы',
-	'overview.twins_hint': {
-		one: '{n} группа папок ≥ 1 MiB',
-		few: '{n} группы папок ≥ 1 MiB',
-		many: '{n} групп папок ≥ 1 MiB',
-		other: '{n} группы папок ≥ 1 MiB'
-	},
-	'overview.tile_dupes': 'Дубликаты файлов',
-	'overview.dupes_hint': {
-		one: '{n} группа · {pct} проиндексированного',
-		few: '{n} группы · {pct} проиндексированного',
-		many: '{n} групп · {pct} проиндексированного',
-		other: '{n} группы · {pct} проиндексированного'
-	},
-	'overview.cta_title': 'Готовы освободить место?',
-	'overview.cta_text':
-		'Составьте план из папок-близнецов, вложенных папок и дубликатов файлов больше 1 MiB. Вы проверяете каждую группу; ничего не перемещается, пока вы не примените план, и всё можно отменить.',
-	'overview.building': 'Составление…',
-	'overview.clean_up': 'Навести порядок',
-	'overview.included_link': 'Папки, содержащиеся в других →',
-	'overview.empty_link': {
-		one: '{n} пустая папка →',
-		few: '{n} пустые папки →',
-		many: '{n} пустых папок →',
-		other: '{n} пустой папки →'
-	},
-	'overview.volumes': 'Тома',
-	'overview.col_volume': 'Том',
-	'overview.col_status': 'Состояние',
-	'overview.col_files': 'Файлы',
-	'overview.col_size': 'Размер',
-	'overview.col_identity': 'Идентификатор',
-	'overview.removable': 'съёмный',
-	'overview.on_node': 'на {node}',
-	'overview.online': 'в сети',
-	'overview.largest_twins': 'Самые большие папки-близнецы',
-	'overview.largest_dupes': 'Самые большие дубликаты файлов',
-	'overview.see_all': 'Показать все →',
-	'overview.no_twins': 'Папок-близнецов нет.',
-	'overview.no_dupes': 'Дубликатов файлов нет.',
 
-	'tree.title': 'Дерево папок',
 	'tree.intro':
 		'Все диски всех машин в одном дереве, с местом, занятым дубликатами файлов на каждом уровне.',
 	'tree.order': 'Сортировать по',
@@ -597,8 +534,6 @@ const messages: Messages = {
 	'tree.twin_title': 'Другая папка содержит точно такие же файлы: сравнить их',
 	'tree.all_dup': 'всё в дубликатах',
 	'tree.all_dup_title': 'Каждый файл этой папки есть и в другом месте',
-	'tree.map': 'Открыть на карте дубликатов',
-	'tree.bar_title': '{share} родительской папки',
 	'tree.more': {
 		one: 'ещё {n} папка',
 		few: 'ещё {n} папки',
@@ -617,95 +552,11 @@ const messages: Messages = {
 	'tree.choose_folders': 'Выбрать папки для анализа →',
 	'tree.legend_size': 'доля родительской папки',
 	'tree.legend_dup': 'доля дубликатов файлов',
-	'map.title': 'Карта дубликатов',
-	'map.intro':
-		'Площадь — это размер, цвет — доля содержимого, которое есть и в других местах. Нажмите на папку, чтобы приблизить её.',
-	'map.volume': 'Том',
-	'map.not_found': 'Папка не найдена — выполните `gemello analyze`.',
-	'map.path': 'Путь',
-	'map.dup_stats': '{size} в дублирующихся файлах ({pct})',
-	'map.tile_label': '{name}, {size}, дубликаты: {pct}',
-	'map.no_files': 'В этой папке нет файлов.',
-	'map.legend_max': 'дубликаты: {pct}',
-	'map.tip_dup': 'дубликаты: {size} ({pct})',
 
-	'twins.title': 'Папки-близнецы',
-	'twins.intro':
-		'Папки с одинаковыми файлами. У <em>идентичных</em> копий совпадают также имена и структура; <em>одинаковое содержимое</em> означает, что файлы были переименованы или переупорядочены (буквы обозначают каждую структуру). <em>Вложенные</em> папки целиком содержатся в более крупной.',
-	'twins.tab_twins': 'Близнецы',
-	'twins.tab_included': 'Вложенные',
-	'twins.note':
-		'Группы могут пересекаться (папка и её подпапка могут оказаться в разных группах): точную экономию рассчитывают планы.',
-	'twins.included_note':
-		'Разрозненная папка может содержать подпапки, целиком содержащиеся в другом месте: в списке есть обе.',
-
-	'dupes.title': 'Дубликаты файлов',
-	'dupes.intro':
-		'Файлы с одинаковым содержимым (BLAKE3), где бы они ни находились. Жёсткие ссылки учитываются один раз.',
-
-	'groups.count_folders': {
-		one: '<strong>{n}</strong> группа папок',
-		few: '<strong>{n}</strong> группы папок',
-		many: '<strong>{n}</strong> групп папок',
-		other: '<strong>{n}</strong> группы папок'
-	},
-	'groups.count_included': {
-		one: '<strong>{n}</strong> группа вложенных папок',
-		few: '<strong>{n}</strong> группы вложенных папок',
-		many: '<strong>{n}</strong> групп вложенных папок',
-		other: '<strong>{n}</strong> группы вложенных папок'
-	},
-	'groups.count_files': {
-		one: '<strong>{n}</strong> группа файлов',
-		few: '<strong>{n}</strong> группы файлов',
-		many: '<strong>{n}</strong> групп файлов',
-		other: '<strong>{n}</strong> группы файлов'
-	},
-	'groups.reclaimable': 'можно освободить <strong>{size}</strong>',
 	'groups.size': 'Размер',
-	'groups.any_size': 'любой размер',
-	'groups.at_least': '≥ {size}',
-	'groups.nothing': 'Ничего не найдено.',
-	'groups.hidden': {
-		one: '{n} группа поменьше скрыта фильтром по размеру.',
-		few: '{n} группы поменьше скрыты фильтром по размеру.',
-		many: '{n} групп поменьше скрыто фильтром по размеру.',
-		other: '{n} группы поменьше скрыто фильтром по размеру.'
-	},
-	'groups.show_all': 'Показать все размеры',
-	'groups.show_more': {
-		one: 'Показать ещё {n}',
-		few: 'Показать ещё {n}',
-		many: 'Показать ещё {n}',
-		other: 'Показать ещё {n}'
-	},
 
-	'card.reclaimable': 'можно освободить {size}',
-	'card.identical': 'Идентичные копии',
-	'card.same_content': {
-		one: 'Одинаковое содержимое · {n} структура',
-		few: 'Одинаковое содержимое · {n} структуры',
-		many: 'Одинаковое содержимое · {n} структур',
-		other: 'Одинаковое содержимое · {n} структуры'
-	},
-	'card.remote': 'удалённый',
 	'card.offline': 'не в сети',
-	'card.compare': 'Сравнить рядом →',
-	'card.copies': { one: '{n} копия', few: '{n} копии', many: '{n} копий', other: '{n} копии' },
-	'card.hardlink': 'жёсткая ссылка',
-	'card.hardlink_title': 'Использует общие данные с другой копией',
-	'card.contained': 'Содержится в другой папке',
-	'card.scattered': 'Скопирована в другие места вразброс',
-	'card.folder': 'папка',
-	'card.inside': '⊂ внутри',
-	'card.share_of_it': '{pct} от неё',
-	'card.scattered_note':
-		'Каждый файл этой папки уже есть в другом месте, но не собран в одной папке.',
 
-	'plans.title': 'Планы',
-	'plans.intro':
-		'План выбирает в каждой группе одну копию, которую нужно сохранить, и решает, что делать с остальными. Ничего не происходит, пока вы не примените план, а карантин можно отменить, пока он не очищен.',
-	'plans.new': 'Новый план',
 	'plans.action': 'Действие',
 	'plans.action.quarantine': 'Карантин',
 	'plans.action.quarantine_desc':
@@ -713,34 +564,6 @@ const messages: Messages = {
 	'plans.action.hardlink': 'Жёсткие ссылки',
 	'plans.action.hardlink_desc':
 		'Заменить дубликаты файлов ссылками на сохраняемую копию (только в пределах одного тома). Место освобождается сразу; все пути продолжают работать.',
-	'plans.include': 'Включить',
-	'plans.include.twins': 'Папки-близнецы',
-	'plans.include.included': 'Папки, содержащиеся в более крупной (тот же порог размера)',
-	'plans.include.dupes': 'Дубликаты файлов',
-	'plans.include.hint':
-		'Сначала обрабатываются папки-близнецы; файлы внутри них не учитываются дважды.',
-	'plans.size.any': 'любой размер',
-	'plans.size.min': '≥ {size}',
-	'plans.keep': 'Какую копию сохранить',
-	'plans.prefer': 'Предпочитать копии в (по одному пути на строку, по порядку)',
-	'plans.avoid': 'В первую очередь удалять копии в',
-	'plans.tie': 'Иначе сохранить',
-	'plans.tie.oldest': 'самую старую копию',
-	'plans.tie.newest': 'самую новую копию',
-	'plans.tie.shortest': 'самый короткий путь',
-	'plans.avoid_copy_names': 'Не сохранять имена вида «photo (1).jpg» или «Копия …»',
-	'plans.building': 'Составление…',
-	'plans.build': 'Составить план',
-	'plans.build.hint': 'Вы проверите каждую группу, прежде чем что-либо изменится.',
-	'plans.yours': 'Ваши планы',
-	'plans.col.plan': 'План',
-	'plans.col.created': 'Создан',
-	'plans.col.action': 'Действие',
-	'plans.col.status': 'Состояние',
-	'plans.col.groups': 'Группы',
-	'plans.col.items': 'Элементы',
-	'plans.col.space': 'Место',
-	'plans.empty': 'Планов пока нет.',
 	'plans.status.draft': 'черновик',
 	'plans.status.executing': 'выполняется…',
 	'plans.status.done': 'применён',
@@ -751,7 +574,6 @@ const messages: Messages = {
 	'plans.status.purged': 'очищен',
 
 	'plan.title': 'План {id}',
-	'plan.back': '← Планы',
 	'plan.sub': '{action} · создан {ago} · <strong>{status}</strong>',
 	'plan.to_reclaim': 'к освобождению',
 	'plan.items_in_groups': {
@@ -811,7 +633,6 @@ const messages: Messages = {
 	'plan.confirm.undo': 'Восстановить все элементы?',
 	'plan.confirm.purge': 'Удалить карантин навсегда? Это действие нельзя отменить.',
 
-	'similar.title': 'Похожие фото',
 	'similar.intro':
 		'Одна и та же фотография с изменённым размером, пересжатая, повёрнутая или слегка отредактированная: Gemello сравнивает, как выглядят фото, а не их байты. Точные копии перечислены в разделе «Дубликаты файлов».',
 	'similar.analyse': 'Проанализировать фото',
@@ -829,31 +650,6 @@ const messages: Messages = {
 		many: '{n} нечитаемых',
 		other: '{n} нечитаемых'
 	},
-	'similar.tolerance': 'Допуск',
-	'similar.strict': 'Строго',
-	'similar.loose': 'Свободно',
-	'similar.groups': {
-		one: '<strong>{n}</strong> группа похожих фото',
-		few: '<strong>{n}</strong> группы похожих фото',
-		many: '<strong>{n}</strong> групп похожих фото',
-		other: '<strong>{n}</strong> группы похожих фото'
-	},
-	'similar.reclaimable': '{size} можно освободить, оставив только лучшую версию каждого',
-	'similar.best': 'Лучшее качество',
-	'similar.best_title': 'Наибольшее разрешение, затем наибольший размер файла',
-	'similar.difference': 'Δ {n}',
-	'similar.difference_title': 'Визуальное отличие от лучшей версии (0 = выглядит идентично)',
-	'similar.copies': {
-		one: '+{n} точная копия',
-		few: '+{n} точные копии',
-		many: '+{n} точных копий',
-		other: '+{n} точной копии'
-	},
-	'similar.open': 'Открыть изображение целиком',
-	'similar.none': 'При этом допуске похожих фото не найдено.',
-	'similar.never':
-		'Фото ещё не анализировались. Анализ читает каждое изображение один раз (JPEG, PNG, WebP, GIF, BMP, TIFF); последующие запуски проверяют только новые или изменённые.',
-	'similar.remote_note': 'Фото на других узлах пока не анализируются.',
 
 	'nodes.title': 'Узлы',
 	'nodes.intro':
@@ -975,7 +771,6 @@ const messages: Messages = {
 	'system.integrity.failed': 'целостность: {message}',
 	'system.integrity.none': 'целостность ещё не проверялась',
 	'system.updates': 'Обновления',
-	'system.disabled': 'Отключены (<code class="mono">{flag}</code>).',
 	'system.available': 'Доступна <strong>версия {version}</strong> {details}.',
 	'system.released': '(выпущена {ago}, {source})',
 	'system.schema_change':
@@ -1010,36 +805,14 @@ const messages: Messages = {
 	'compare.swap': 'Поменять стороны',
 	'compare.coverage': '<strong>{pct}</strong> левой папки уже есть справа',
 	'compare.coverage_label': 'Покрытие левой папки правой',
-	'compare.filter.diff': 'Различия',
-	'compare.filter.same': 'Идентичные',
-	'compare.filter.moved': 'Перемещённые / переименованные',
-	'compare.filter.changed': 'Изменённые',
-	'compare.filter.only_a': 'Только слева',
-	'compare.filter.only_b': 'Только справа',
-	'compare.filter.all': 'Все',
 	'compare.status.same': 'Идентичен',
 	'compare.status.moved': 'Перемещён или переименован',
 	'compare.status.changed': 'Изменён',
 	'compare.status.only_a': 'Только слева',
 	'compare.status.only_b': 'Только справа',
 	'compare.nothing': 'В этой категории ничего нет.',
-	'compare.truncated': 'Показаны только первые строки.',
 	'compare.comparing': 'Сравнение…',
 
-	'search.title': 'Поиск',
-	'search.intro': 'Имена, содержащие «{q}», на всех проиндексированных томах и узлах.',
-	'search.remote': 'удалённый',
-	'search.copies': { one: '{n} копия', few: '{n} копии', many: '{n} копий', other: '{n} копии' },
-	'search.none': 'Ничего не найдено.',
-	'search.limit': {
-		one: 'Показаны первые результаты: {n}.',
-		few: 'Показаны первые результаты: {n}.',
-		many: 'Показаны первые результаты: {n}.',
-		other: 'Показаны первые результаты: {n}.'
-	},
-	'search.searching': 'Поиск…',
-
-	'empty.title': 'Пустые папки',
 	'empty.intro':
 		'Папки, в которых нет ни одного файла, — часто остатки прошлых реорганизаций. В списке только самая верхняя папка каждой ветки.',
 	'empty.total': {
@@ -1050,10 +823,6 @@ const messages: Messages = {
 	},
 	'empty.none': 'Пустых папок нет.',
 
-	'nav.folders': 'Папки',
-	'folders.title': 'Папки',
-	'folders.intro':
-		'Gemello сам поддерживает эти папки в актуальном состоянии: изменения индексируются сразу же, а дубликаты анализируются заново вскоре после этого.',
 	'folders.add': 'Добавить папку',
 	'folders.adding': 'Добавление…',
 	'folders.no_subfolders': 'Нет вложенных папок',
@@ -1090,14 +859,12 @@ const messages: Messages = {
 	},
 	'folders.last_scan': 'Последнее сканирование: {when}',
 	'folders.next_scan': 'следующее: {when}',
-	'folders.analysing': 'Анализ дубликатов…',
 	'folders.last_analysis': 'Дубликаты проанализированы: {when}',
 	'folders.err.not_a_folder': 'Это не папка.',
 	'folders.err.inside': 'Уже отслеживается в составе {path}.',
 	'folders.err.unreachable': 'Эта папка недоступна.',
 	'folders.busy': 'Эта папка сейчас сканируется: повторите попытку после завершения сканирования.',
 	'overview.empty_cta': 'Добавить папку',
-	'folders.disks': 'Диски',
 	'folders.disks_intro':
 		'Просканируйте диск целиком или откройте его, чтобы отметить папки для сканирования. Каждый диск независим: сканирование / не включает диски, смонтированные внутри него.',
 	'folders.disk.system': 'Системный диск',
@@ -1151,13 +918,9 @@ const messages: Messages = {
 	},
 	'folders.budget': 'лимит отслеживания: {n}',
 	'nav.home': 'Главная',
-	'nav.explore': 'Обзор файлов',
 	'nav.settings': 'Настройки',
-	'nav.advanced': 'Расширенные представления',
-	'nav.advanced_hint': 'Прежние страницы, сохранённые до завершения редизайна.',
 	'nav.sources': 'Источники',
 	'nav.empty': 'Пустые папки',
-	'nav.search': 'Поиск',
 	'palette.open': 'Найти или перейти…',
 	'palette.placeholder': 'Перейти на страницу, выполнить действие или найти файлы и папки…',
 	'palette.pages': 'Страницы',
@@ -1178,19 +941,10 @@ const messages: Messages = {
 		many: 'У {n} файлов есть копии',
 		other: 'У {n} файла есть копии'
 	},
-	'home.indexed': {
-		one: '{bytes} проиндексировано на {n} диске',
-		few: '{bytes} проиндексировано на {n} дисках',
-		many: '{bytes} проиндексировано на {n} дисках',
-		other: '{bytes} проиндексировано на {n} диска'
-	},
 	'home.analysed': 'анализ: {when}',
 	'home.never_analysed': 'ещё не проанализировано',
 	'home.computing': 'Подсчёт места, которое можно освободить…',
 	'home.by_kind': 'По типу файлов',
-	'home.by_size': 'По размеру файлов',
-	'home.size_at_least': '{size} и больше',
-	'home.size_below': 'меньше {size}',
 	'home.files': { one: '{n} файл', few: '{n} файла', many: '{n} файлов', other: '{n} файла' },
 	'home.kind.photos': 'Фото',
 	'home.kind.videos': 'Видео',
@@ -1200,10 +954,8 @@ const messages: Messages = {
 	'home.kind.other': 'Другие файлы',
 	'home.disks': 'Диски',
 	'home.disk_dup': '{size} есть и в других местах',
-	'home.disk_used': '{used} из {total}',
 	'home.offline': 'не в сети',
 	'home.remote': 'на {node}',
-	'home.next': 'С чего начать',
 	'home.next_twins': 'Одинаковые папки',
 	'home.next_twins_hint':
 		'Целые папки, которые лежат в нескольких местах: сначала самые большие выигрыши.',
@@ -1211,21 +963,10 @@ const messages: Messages = {
 	'home.next_dupes_hint': 'Видео, архивы и образы дисков, копия за копией.',
 	'home.next_similar': 'Похожие фото',
 	'home.next_similar_hint': 'Серии снимков и почти одинаковые кадры, чтобы отобрать на глаз.',
-	'home.next_clean': 'Навести порядок',
-	'home.next_clean_hint':
-		'План из всех одинаковых папок и файлов больше 1 MiB, который вы проверяете до того, как что-либо будет перемещено.',
-	'home.soon':
-		'Рекомендации по размеру выигрыша, корзина и очередь проверки с клавиатуры появятся в следующих версиях.',
 	'cart.title': 'Корзина',
-	'cart.intro':
-		'Всё, что вы решили убрать, с любой страницы. Ничего не перемещается, пока вы не выполните корзину; после этого всё можно вернуть на место из истории.',
-	'cart.add': 'В корзину',
-	'cart.in_cart': 'В корзине',
 	'cart.added': 'Добавлено в корзину: освободится {size}',
 	'cart.not_added': 'Не добавлено: {reason}',
 	'cart.empty': 'Корзина пуста',
-	'cart.empty_hint':
-		'Добавляйте одинаковые папки или дубликаты файлов с их страниц кнопкой «В корзину». Здесь вы проверяете всё, прежде чем что-либо переместится.',
 	'cart.groups': { one: '{n} группа', few: '{n} группы', many: '{n} групп', other: '{n} группы' },
 	'cart.removals': {
 		one: '{n} копия к удалению',
@@ -1280,8 +1021,6 @@ const messages: Messages = {
 		many: 'Показать ещё {n} групп',
 		other: 'Показать ещё {n} группы'
 	},
-	'cart.history': 'История',
-	'cart.no_history': 'Пока ничего не выполнено.',
 	'cart.purged_on': 'карантин очищен {date}',
 	'cart.undo': 'Вернуть на место',
 	'cart.purge': 'Очистить карантин сейчас',
@@ -1344,7 +1083,6 @@ const messages: Messages = {
 	'keep.tie.newest': 'самая новая',
 	'keep.tie.shortest': 'самый короткий путь',
 	'keep.paths_hint': 'Один путь на строку.',
-	'keep.quarantine': 'Карантин',
 	'reason.reference': 'в эталонной папке',
 	'reason.others_in_transit': 'остальные копии в транзитной папке',
 	'reason.preferred': 'в предпочтительной папке',
@@ -1495,8 +1233,6 @@ const messages: Messages = {
 	'local.summary_min': 'файлы меньше {size} исключены',
 	'local.summary_ignore': 'игнорируются: {names}',
 	'local.unit': 'Единица',
-	'nav.triage': 'Разбор',
-	'triage.title': 'Разбор',
 	'triage.intro':
 		'По одному решению за раз, сначала самый большой выигрыш: папки, потом файлы. Gemello предлагает копию, которую стоит оставить, и объясняет почему; одна клавиша решает, и появляется следующая группа.',
 	'triage.all': 'Всё',
@@ -1572,7 +1308,6 @@ const messages: Messages = {
 		'Похожие, но не одинаковые: посмотрите, прежде чем принять. ← → или цифра меняет оставляемое фото.',
 	'triage.resolution': 'Разрешение',
 	'triage.size': 'Размер',
-	'triage.no_photos': 'Нет похожих фото для разбора. Их отпечатки вычисляются в разделе',
 	'reason.best_picture': 'лучшее фото (наибольшее разрешение, затем наибольший файл)',
 	'triage.zoom': 'Сравнить детали',
 	'triage.preview': 'Показать файл',
@@ -1629,8 +1364,6 @@ const messages: Messages = {
 	'sources.forget_confirm':
 		'Забыть {name}? Его файлы ({n}) будут удалены из индекса. Если подключите его снова, добавьте его заново, чтобы проиндексировать.',
 	'sources.forgetting': 'Удаление из индекса…',
-	'search.unplugged': 'диск не подключён',
-	'search.unplugged_seen': 'диск не подключён, был в сети {when}',
 	'explore.where': 'Где дубликаты?',
 	'compare.thumbs': 'Миниатюры',
 	'compare.preview_hint':

@@ -3,17 +3,9 @@ import type { Messages } from '../i18n.svelte.ts';
 
 const messages: Messages = {
 	'nav.overview': 'Genel bakış',
-	'nav.tree': 'Klasör ağacı',
-	'nav.map': 'Yineleme haritası',
-	'nav.twins': 'İkiz klasörler',
-	'nav.dupes': 'Yinelenen dosyalar',
-	'nav.similar': 'Benzer fotoğraflar',
-	'nav.plans': 'Planlar',
 	'nav.nodes': 'Düğümler',
 	'nav.system': 'Sistem',
 	'nav.update_available': 'Güncelleme var',
-	'search.placeholder': 'Dosya ve klasör ara…',
-	'search.label': 'Ara',
 	'lang.label': 'Dil',
 	'login.intro':
 		'Bu merkeze ağdan erişilebiliyor: erişim anahtarını girin. Anahtar, merkez başlatıldığında yazdırılır (QNAP’ta: <em>QTS › System Logs</em>).',
@@ -113,7 +105,10 @@ const messages: Messages = {
 	'options.saved': 'Seçenek kaydedildi',
 	'ops.title': 'İşlemler',
 	'ops.intro':
-		'Dosya ve klasörleri yeniden adlandırma, taşıma ve kopyalama: tek bir diskte, diskler arasında veya makineler arasında. Aynı anda tek işlem çalışır; her kopya yerine konmadan önce okunanla karşılaştırılır, hiçbir şeyin üzerine yazılmaz ve biten işlemler geri alınabilir.',
+		'Gemello’nun dosyalarınıza yaptığı her şey tek yerde. Sepete koyduklarınız onayınızı bekler; sonra her seferinde tek bir iş çalışır. Hiçbir şeyin üzerine yazılmaz ve yapılanlar geri alınabilir.',
+	'ops.waits': 'Süren işlemin bitmesini bekliyor.',
+	'files.view': 'Görünüm',
+	'files.view.list': 'Liste',
 	'ops.off':
 		'Bu merkezde dosya işlemleri kapalı: çalıştırmak için Sistem sayfasında “Dosyaların değiştirilmesine izin ver” seçeneğini açın. Kurallar yine de bazılarını önerebilir.',
 	'ops.organise': 'Düzenle',
@@ -427,56 +422,14 @@ const messages: Messages = {
 	'reveal.copied': 'Yol kopyalandı: {path}',
 	'reveal.copy_failed': 'Yol kopyalanamadı',
 	'common.cancel': 'İptal',
-	'common.close': 'Kapat',
 	'common.save': 'Kaydet',
-	'common.retry': 'Yeniden dene',
 	'common.files': { one: '{n} dosya', other: '{n} dosya' },
-	'common.folders': { one: '{n} klasör', other: '{n} klasör' },
 
-	'overview.title': 'Genel bakış',
-	'overview.last_analysis': 'Son analiz: {when}',
 	'overview.unreachable': 'Merkeze ulaşılamıyor: {error}',
 	'overview.empty_title': 'Henüz hiçbir şey dizinlenmedi',
 	'overview.empty_body':
 		'Analiz edilecek klasörleri seçin: Gemello bunları tarar, ardından kendiliğinden güncel tutar.',
-	'overview.indexed': 'Dizinlenen',
-	'overview.indexed_hint': {
-		one: '{n} birimde {files} dosya',
-		other: '{n} birimde {files} dosya'
-	},
-	'overview.tile_twins': 'İkiz klasörler',
-	'overview.twins_hint': {
-		one: '≥ 1 MiB klasörlerden {n} grup',
-		other: '≥ 1 MiB klasörlerden {n} grup'
-	},
-	'overview.tile_dupes': 'Yinelenen dosyalar',
-	'overview.dupes_hint': {
-		one: '{n} grup · dizinlenenin {pct} kadarı',
-		other: '{n} grup · dizinlenenin {pct} kadarı'
-	},
-	'overview.cta_title': 'Yer açmaya hazır mısınız?',
-	'overview.cta_text':
-		'İkiz klasörlerden, kapsanan klasörlerden ve 1 MiB üzerindeki yinelenen dosyalardan bir plan oluşturun. Her grubu siz incelersiniz; siz uygulayana kadar hiçbir şey taşınmaz ve her şey geri alınabilir.',
-	'overview.building': 'Oluşturuluyor…',
-	'overview.clean_up': 'Temizle',
-	'overview.included_link': 'Başka klasörlerin kapsadığı klasörler →',
-	'overview.empty_link': { one: '{n} boş klasör →', other: '{n} boş klasör →' },
-	'overview.volumes': 'Birimler',
-	'overview.col_volume': 'Birim',
-	'overview.col_status': 'Durum',
-	'overview.col_files': 'Dosyalar',
-	'overview.col_size': 'Boyut',
-	'overview.col_identity': 'Kimlik',
-	'overview.removable': 'çıkarılabilir',
-	'overview.on_node': 'düğüm: {node}',
-	'overview.online': 'çevrimiçi',
-	'overview.largest_twins': 'En büyük ikiz klasörler',
-	'overview.largest_dupes': 'En büyük yinelenen dosyalar',
-	'overview.see_all': 'Tümünü gör →',
-	'overview.no_twins': 'İkiz klasör yok.',
-	'overview.no_dupes': 'Yinelenen dosya yok.',
 
-	'tree.title': 'Klasör ağacı',
 	'tree.intro':
 		'Tüm makinelerin tüm diskleri tek bir ağaçta; her düzeyde yinelenen dosyaların kapladığı alanla birlikte.',
 	'tree.order': 'Sırala',
@@ -494,8 +447,6 @@ const messages: Messages = {
 	'tree.twin_title': 'Başka bir klasör tamamen aynı dosyaları içeriyor: karşılaştırın',
 	'tree.all_dup': 'tümü yinelenmiş',
 	'tree.all_dup_title': 'Bu klasördeki her dosya başka bir yerde de var',
-	'tree.map': 'Yineleme haritasında aç',
-	'tree.bar_title': 'Üst klasörün {share} kadarı',
 	'tree.more': { one: '{n} klasör daha', other: '{n} klasör daha' },
 	'tree.own_files': { one: 'doğrudan burada {n} dosya', other: 'doğrudan burada {n} dosya' },
 	'tree.empty': 'Boş klasör.',
@@ -504,80 +455,11 @@ const messages: Messages = {
 	'tree.choose_folders': 'Analiz edilecek klasörleri seçin →',
 	'tree.legend_size': 'üst klasördeki payı',
 	'tree.legend_dup': 'yinelenen dosyalardaki payı',
-	'map.title': 'Yineleme haritası',
-	'map.intro':
-		'Alan boyutu, renk ise başka yerde de bulunan içeriğin payını gösterir. Yakınlaştırmak için bir klasöre tıklayın.',
-	'map.volume': 'Birim',
-	'map.not_found': 'Klasör bulunamadı — `gemello analyze` komutunu çalıştırın.',
-	'map.path': 'Yol',
-	'map.dup_stats': 'Yinelenen dosyalarda {size} ({pct})',
-	'map.tile_label': '{name}, {size}, {pct} yinelenmiş',
-	'map.no_files': 'Bu klasörde dosya yok.',
-	'map.legend_max': '{pct} yinelenmiş',
-	'map.tip_dup': '{size} yinelenmiş ({pct})',
 
-	'twins.title': 'İkiz klasörler',
-	'twins.intro':
-		'Aynı dosyaları içeren klasörler. <em>Özdeş</em> kopyaların adları ve düzenleri de aynıdır; <em>aynı içerik</em>, dosyaların yeniden adlandırıldığı veya yeniden düzenlendiği anlamına gelir (harfler her düzeni işaretler). <em>Kapsanan</em> klasörler tamamen daha büyük bir klasörün içinde yer alır.',
-	'twins.tab_twins': 'İkizler',
-	'twins.tab_included': 'Kapsananlar',
-	'twins.note':
-		'Gruplar çakışabilir (bir klasör ve alt klasörü farklı gruplarda görünebilir): kesin kazancı planlar hesaplar.',
-	'twins.included_note':
-		'Dağınık bir klasör, tamamı başka yerde bulunan alt klasörler içerebilir: ikisi de listelenir.',
-
-	'dupes.title': 'Yinelenen dosyalar',
-	'dupes.intro':
-		'Nerede olursa olsun içeriği özdeş olan dosyalar (BLAKE3). Sabit bağlantılar bir kez sayılır.',
-
-	'groups.count_folders': {
-		one: '<strong>{n}</strong> klasör grubu',
-		other: '<strong>{n}</strong> klasör grubu'
-	},
-	'groups.count_included': {
-		one: '<strong>{n}</strong> kapsanan klasör grubu',
-		other: '<strong>{n}</strong> kapsanan klasör grubu'
-	},
-	'groups.count_files': {
-		one: '<strong>{n}</strong> dosya grubu',
-		other: '<strong>{n}</strong> dosya grubu'
-	},
-	'groups.reclaimable': '<strong>{size}</strong> geri kazanılabilir',
 	'groups.size': 'Boyut',
-	'groups.any_size': 'her boyut',
-	'groups.at_least': '≥ {size}',
-	'groups.nothing': 'Hiçbir şey bulunamadı.',
-	'groups.hidden': {
-		one: 'Daha küçük {n} grup boyut filtresiyle gizlendi.',
-		other: 'Daha küçük {n} grup boyut filtresiyle gizlendi.'
-	},
-	'groups.show_all': 'Tüm boyutları göster',
-	'groups.show_more': { one: '{n} tane daha göster', other: '{n} tane daha göster' },
 
-	'card.reclaimable': '{size} geri kazanılabilir',
-	'card.identical': 'Özdeş kopyalar',
-	'card.same_content': {
-		one: 'Aynı içerik · {n} düzen',
-		other: 'Aynı içerik · {n} düzen'
-	},
-	'card.remote': 'uzak',
 	'card.offline': 'çevrimdışı',
-	'card.compare': 'Yan yana karşılaştır →',
-	'card.copies': { one: '{n} kopya', other: '{n} kopya' },
-	'card.hardlink': 'sabit bağlantı',
-	'card.hardlink_title': 'Verilerini başka bir kopyayla paylaşıyor',
-	'card.contained': 'Başka bir klasörün içinde',
-	'card.scattered': 'Başka yere kopyalanmış, dağınık',
-	'card.folder': 'klasör',
-	'card.inside': '⊂ içinde',
-	'card.share_of_it': 'onun {pct} kadarı',
-	'card.scattered_note':
-		'Bu klasördeki her dosya başka bir yerde zaten var, ancak tek bir klasörde toplanmış değil.',
 
-	'plans.title': 'Planlar',
-	'plans.intro':
-		'Bir plan, her grupta saklanacak bir kopya seçer ve diğerlerine ne yapılacağına karar verir. Siz uygulayana kadar hiçbir şey olmaz; karantina da temizlenene kadar geri alınabilir.',
-	'plans.new': 'Yeni plan',
 	'plans.action': 'İşlem',
 	'plans.action.quarantine': 'Karantina',
 	'plans.action.quarantine_desc':
@@ -585,33 +467,6 @@ const messages: Messages = {
 	'plans.action.hardlink': 'Sabit bağlantılar',
 	'plans.action.hardlink_desc':
 		'Yinelenen dosyaları korunan kopyaya bağlantılarla değiştirir (yalnızca aynı birimde). Alanı hemen boşaltır; tüm yollar çalışmaya devam eder.',
-	'plans.include': 'Dahil et',
-	'plans.include.twins': 'İkiz klasörler',
-	'plans.include.included': 'Daha büyük bir klasörün kapsadığı klasörler (aynı boyut sınırı)',
-	'plans.include.dupes': 'Yinelenen dosyalar',
-	'plans.include.hint': 'Önce ikiz klasörler işlenir; içlerindeki dosyalar iki kez sayılmaz.',
-	'plans.size.any': 'her boyut',
-	'plans.size.min': '≥ {size}',
-	'plans.keep': 'Hangi kopya korunsun',
-	'plans.prefer': 'Şu konumlardaki kopyaları tercih et (her satıra bir yol, sırayla)',
-	'plans.avoid': 'Önce şu konumlardaki kopyaları kaldır',
-	'plans.tie': 'Aksi halde koru:',
-	'plans.tie.oldest': 'en eski kopya',
-	'plans.tie.newest': 'en yeni kopya',
-	'plans.tie.shortest': 'en kısa yol',
-	'plans.avoid_copy_names': '“photo (1).jpg” veya “Copy of …” gibi adları korumaktan kaçın',
-	'plans.building': 'Oluşturuluyor…',
-	'plans.build': 'Plan oluştur',
-	'plans.build.hint': 'Herhangi bir şey değişmeden önce her grubu inceleyeceksiniz.',
-	'plans.yours': 'Planlarınız',
-	'plans.col.plan': 'Plan',
-	'plans.col.created': 'Oluşturulma',
-	'plans.col.action': 'İşlem',
-	'plans.col.status': 'Durum',
-	'plans.col.groups': 'Gruplar',
-	'plans.col.items': 'Öğeler',
-	'plans.col.space': 'Alan',
-	'plans.empty': 'Henüz plan yok.',
 	'plans.status.draft': 'taslak',
 	'plans.status.executing': 'çalışıyor…',
 	'plans.status.done': 'uygulandı',
@@ -622,7 +477,6 @@ const messages: Messages = {
 	'plans.status.purged': 'temizlendi',
 
 	'plan.title': 'Plan {id}',
-	'plan.back': '← Planlar',
 	'plan.sub': '{action} · oluşturulma {ago} · <strong>{status}</strong>',
 	'plan.to_reclaim': 'geri kazanılacak',
 	'plan.items_in_groups': { one: 'öğe, {n} grupta', other: 'öğe, {n} grupta' },
@@ -673,7 +527,6 @@ const messages: Messages = {
 	'plan.confirm.undo': 'Tüm öğeler geri yüklensin mi?',
 	'plan.confirm.purge': 'Karantina kalıcı olarak silinsin mi? Bu işlem geri alınamaz.',
 
-	'similar.title': 'Benzer fotoğraflar',
 	'similar.intro':
 		'Yeniden boyutlandırılmış, yeniden sıkıştırılmış, döndürülmüş ya da hafifçe düzenlenmiş aynı resim: Gemello fotoğrafların baytlarını değil, nasıl göründüklerini karşılaştırır. Birebir kopyalar yinelenen dosyalar altında listelenir.',
 	'similar.analyse': 'Fotoğrafları analiz et',
@@ -684,24 +537,6 @@ const messages: Messages = {
 		other: '<strong>{n}</strong> fotoğraf analiz edildi'
 	},
 	'similar.undecodable': { one: '{n} okunamadı', other: '{n} okunamadı' },
-	'similar.tolerance': 'Tolerans',
-	'similar.strict': 'Katı',
-	'similar.loose': 'Gevşek',
-	'similar.groups': {
-		one: '<strong>{n}</strong> benzer fotoğraf grubu',
-		other: '<strong>{n}</strong> benzer fotoğraf grubu'
-	},
-	'similar.reclaimable': 'Her birinin yalnızca en iyi sürümü tutularak {size} geri kazanılabilir',
-	'similar.best': 'En iyi kalite',
-	'similar.best_title': 'En yüksek çözünürlük, ardından en büyük dosya',
-	'similar.difference': 'Δ {n}',
-	'similar.difference_title': 'En iyi sürümle görsel fark (0 = aynı görünür)',
-	'similar.copies': { one: '+{n} birebir kopya', other: '+{n} birebir kopya' },
-	'similar.open': 'Resmin tamamını aç',
-	'similar.none': 'Bu toleransta benzer fotoğraf bulunamadı.',
-	'similar.never':
-		'Fotoğraflar henüz analiz edilmedi. Analiz her resmi bir kez okur (JPEG, PNG, WebP, GIF, BMP, TIFF); sonraki çalıştırmalar yalnızca yeni veya değiştirilmiş olanlara bakar.',
-	'similar.remote_note': 'Diğer düğümlerdeki fotoğraflar henüz analiz edilmiyor.',
 
 	'nodes.title': 'Düğümler',
 	'nodes.intro':
@@ -810,7 +645,6 @@ const messages: Messages = {
 	'system.integrity.failed': 'bütünlük: {message}',
 	'system.integrity.none': 'bütünlük henüz denetlenmedi',
 	'system.updates': 'Güncellemeler',
-	'system.disabled': 'Devre dışı (<code class="mono">{flag}</code>).',
 	'system.available': '<strong>Sürüm {version}</strong> kullanılabilir {details}.',
 	'system.released': '(yayınlanma {ago}, {source})',
 	'system.schema_change':
@@ -845,31 +679,14 @@ const messages: Messages = {
 	'compare.swap': 'Tarafları değiştir',
 	'compare.coverage': 'Sol klasörün <strong>{pct}</strong> kadarı sağda zaten var',
 	'compare.coverage_label': 'Sol klasörün sağ klasör tarafından kapsanma oranı',
-	'compare.filter.diff': 'Farklar',
-	'compare.filter.same': 'Özdeş',
-	'compare.filter.moved': 'Taşınan / yeniden adlandırılan',
-	'compare.filter.changed': 'Değişen',
-	'compare.filter.only_a': 'Yalnızca sol',
-	'compare.filter.only_b': 'Yalnızca sağ',
-	'compare.filter.all': 'Tümü',
 	'compare.status.same': 'Özdeş',
 	'compare.status.moved': 'Taşınmış veya yeniden adlandırılmış',
 	'compare.status.changed': 'Değişmiş',
 	'compare.status.only_a': 'Yalnızca solda',
 	'compare.status.only_b': 'Yalnızca sağda',
 	'compare.nothing': 'Bu kategoride bir şey yok.',
-	'compare.truncated': 'Yalnızca ilk satırlar gösteriliyor.',
 	'compare.comparing': 'Karşılaştırılıyor…',
 
-	'search.title': 'Ara',
-	'search.intro': 'Dizinlenen tüm birim ve düğümlerde “{q}” içeren adlar.',
-	'search.remote': 'uzak',
-	'search.copies': { one: '{n} kopya', other: '{n} kopya' },
-	'search.none': 'Hiçbir şey bulunamadı.',
-	'search.limit': { one: 'İlk {n} sonuç.', other: 'İlk {n} sonuç.' },
-	'search.searching': 'Aranıyor…',
-
-	'empty.title': 'Boş klasörler',
 	'empty.intro':
 		'Altında tek bir dosya bile olmayan, genellikle eski düzenlemelerden kalan klasörler. Her daldan yalnızca en üstteki listelenir.',
 	'empty.total': {
@@ -878,10 +695,6 @@ const messages: Messages = {
 	},
 	'empty.none': 'Boş klasör yok.',
 
-	'nav.folders': 'Klasörler',
-	'folders.title': 'Klasörler',
-	'folders.intro':
-		'Gemello bu klasörleri kendiliğinden güncel tutar: değişiklikler gerçekleştiği anda dizinlenir ve yinelenenler kısa süre sonra yeniden analiz edilir.',
 	'folders.add': 'Klasör ekle',
 	'folders.adding': 'Ekleniyor…',
 	'folders.no_subfolders': 'Alt klasör yok',
@@ -914,14 +727,12 @@ const messages: Messages = {
 	},
 	'folders.last_scan': 'Son tarama {when}',
 	'folders.next_scan': 'sonraki {when}',
-	'folders.analysing': 'Yinelenenler analiz ediliyor…',
 	'folders.last_analysis': 'Yinelenenler analiz edildi: {when}',
 	'folders.err.not_a_folder': 'Bu bir klasör değil.',
 	'folders.err.inside': 'Zaten {path} kapsamında güncel tutuluyor.',
 	'folders.err.unreachable': 'Bu klasöre erişilemiyor.',
 	'folders.busy': 'Bu klasör taranıyor: tarama bittiğinde yeniden deneyin.',
 	'overview.empty_cta': 'Klasör ekle',
-	'folders.disks': 'Diskler',
 	'folders.disks_intro':
 		'Bir diskin tamamını tarayın ya da taranacak klasörleri işaretlemek için açın. Her disk ayrıdır: / taranırken içine bağlanmış diskler dahil edilmez.',
 	'folders.disk.system': 'Sistem diski',
@@ -971,13 +782,9 @@ const messages: Messages = {
 	'folders.watched': { one: '{n} izleniyor', other: '{n} izleniyor' },
 	'folders.budget': 'izleme sınırı {n}',
 	'nav.home': 'Ana sayfa',
-	'nav.explore': 'Keşfet',
 	'nav.settings': 'Ayarlar',
-	'nav.advanced': 'Gelişmiş görünümler',
-	'nav.advanced_hint': 'Önceki sayfalar, yeniden tasarım tamamlanana kadar korunuyor.',
 	'nav.sources': 'Kaynaklar',
 	'nav.empty': 'Boş klasörler',
-	'nav.search': 'Ara',
 	'palette.open': 'Ara veya git…',
 	'palette.placeholder': 'Bir sayfaya git, bir işlem çalıştır veya dosya ve klasör ara…',
 	'palette.pages': 'Sayfalar',
@@ -993,14 +800,10 @@ const messages: Messages = {
 	'home.explain':
 		'Her yinelenen dosyadan bir kopya tutularak boşalan alan. Sabit bağlantılar bir kez sayılır: ek yer kaplamazlar. Bu dosyaların tutulan dahil tüm kopyaları {dup} yer kaplar.',
 	'home.groups': { one: '{n} dosyanın kopyaları var', other: '{n} dosyanın kopyaları var' },
-	'home.indexed': { one: '{n} diskte {bytes} dizinlendi', other: '{n} diskte {bytes} dizinlendi' },
 	'home.analysed': '{when} analiz edildi',
 	'home.never_analysed': 'henüz analiz edilmedi',
 	'home.computing': 'Geri kazanılabilecek alan hesaplanıyor…',
 	'home.by_kind': 'Dosya türüne göre',
-	'home.by_size': 'Dosya boyutuna göre',
-	'home.size_at_least': '{size} ve üzeri',
-	'home.size_below': '{size} altı',
 	'home.files': { one: '{n} dosya', other: '{n} dosya' },
 	'home.kind.photos': 'Fotoğraflar',
 	'home.kind.videos': 'Videolar',
@@ -1010,31 +813,18 @@ const messages: Messages = {
 	'home.kind.other': 'Diğer dosyalar',
 	'home.disks': 'Diskler',
 	'home.disk_dup': '{size} başka yerlerde de var',
-	'home.disk_used': '{used} / {total}',
 	'home.offline': 'çevrimdışı',
 	'home.remote': '{node} üzerinde',
-	'home.next': 'Nereden başlamalı',
 	'home.next_twins': 'Aynı klasörler',
 	'home.next_twins_hint': 'Birden çok yerde bulunan klasörlerin tamamı: en büyük kazançlar önce.',
 	'home.next_dupes': 'En büyük yinelenen dosyalar',
 	'home.next_dupes_hint': 'Videolar, arşivler ve disk görüntüleri, kopya kopya.',
 	'home.next_similar': 'Benzer fotoğraflar',
 	'home.next_similar_hint': 'Seri çekimler ve neredeyse aynı kareler, gözle ayıklamak için.',
-	'home.next_clean': 'Temizlik yap',
-	'home.next_clean_hint':
-		'1 MiB üzerindeki tüm aynı klasör ve dosyalardan bir plan; hiçbir şey taşınmadan önce gözden geçirilir.',
-	'home.soon':
-		'Kazanca göre sıralanmış öneriler, bir sepet ve klavyeyle inceleme kuyruğu sonraki sürümlerde geliyor.',
 	'cart.title': 'Sepet',
-	'cart.intro':
-		'Herhangi bir sayfadan kaldırmaya karar verdiğiniz her şey. Sepeti çalıştırana kadar hiçbir şey taşınmaz; sonra her şey geçmişten yerine geri konabilir.',
-	'cart.add': 'Sepete ekle',
-	'cart.in_cart': 'Sepette',
 	'cart.added': 'Sepete eklendi: {size} boşalacak',
 	'cart.not_added': 'Eklenmedi: {reason}',
 	'cart.empty': 'Sepet boş',
-	'cart.empty_hint':
-		'Aynı klasörleri veya yinelenen dosyaları kendi sayfalarından “Sepete ekle” ile ekleyin. Hiçbir şey taşınmadan önce her şeyi burada gözden geçirirsiniz.',
 	'cart.groups': { one: '{n} grup', other: '{n} grup' },
 	'cart.removals': { one: 'kaldırılacak {n} kopya', other: 'kaldırılacak {n} kopya' },
 	'cart.mode':
@@ -1072,8 +862,6 @@ const messages: Messages = {
 	'cart.keep_this': 'Bunu tut',
 	'cart.remove': 'Sepetten çıkar',
 	'cart.more': { one: '{n} grup daha göster', other: '{n} grup daha göster' },
-	'cart.history': 'Geçmiş',
-	'cart.no_history': 'Henüz hiçbir şey çalıştırılmadı.',
 	'cart.purged_on': 'karantina {date} tarihinde temizlendi',
 	'cart.undo': 'Yerine geri koy',
 	'cart.purge': 'Karantinayı şimdi temizle',
@@ -1137,7 +925,6 @@ const messages: Messages = {
 	'keep.tie.newest': 'en yenisi',
 	'keep.tie.shortest': 'en kısa yol',
 	'keep.paths_hint': 'Her satıra bir yol.',
-	'keep.quarantine': 'Karantina',
 	'reason.reference': 'bir referans klasöründe',
 	'reason.others_in_transit': 'diğer kopyalar geçici bir klasörde',
 	'reason.preferred': 'tercih edilen bir klasörde',
@@ -1253,8 +1040,6 @@ const messages: Messages = {
 	'local.summary_min': '{size} altındaki dosyalar dışarıda',
 	'local.summary_ignore': 'yok sayılan: {names}',
 	'local.unit': 'Birim',
-	'nav.triage': 'Gözden geçir',
-	'triage.title': 'Gözden geçir',
 	'triage.intro':
 		'Her seferinde tek karar, önce en büyük kazanç: önce klasörler, sonra dosyalar. Gemello tutulacak kopyayı önerir ve nedenini söyler; tek tuş karar verir, sıradaki grup gelir.',
 	'triage.all': 'Tümü',
@@ -1318,8 +1103,6 @@ const messages: Messages = {
 		'Benzer, aynı değil: kabul etmeden önce bakın. ← → veya bir rakam tutulan fotoğrafı değiştirir.',
 	'triage.resolution': 'Çözünürlük',
 	'triage.size': 'Boyut',
-	'triage.no_photos':
-		'Gözden geçirilecek benzer fotoğraf yok. Parmak izleri şu sayfada hesaplanır:',
 	'reason.best_picture': 'en iyi fotoğraf (en yüksek çözünürlük, ardından en büyük dosya)',
 	'triage.zoom': 'Ayrıntıları karşılaştır',
 	'triage.preview': 'Dosyayı göster',
@@ -1365,8 +1148,6 @@ const messages: Messages = {
 	'sources.forget_confirm':
 		'{name} unutulsun mu? {n} dosyası dizinden çıkar. Yeniden takarsanız dizinlemek için tekrar ekleyin.',
 	'sources.forgetting': 'Unutuluyor…',
-	'search.unplugged': 'takılı olmayan disk',
-	'search.unplugged_seen': 'takılı olmayan disk, son görülme {when}',
 	'explore.where': 'Kopyalar nerede?',
 	'compare.thumbs': 'Küçük resimler',
 	'compare.preview_hint':

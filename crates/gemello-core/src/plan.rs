@@ -742,6 +742,15 @@ pub fn status(index: &Index, plan_id: i64) -> Result<Option<String>, IndexError>
         .optional()?)
 }
 
+/// The plan is no longer the cart being filled: the next additions start a
+/// new one.
+pub fn close_cart(index: &Index, id: i64) -> Result<(), IndexError> {
+    index
+        .conn
+        .execute("UPDATE plans SET cart = 0 WHERE id = ?1", [id])?;
+    Ok(())
+}
+
 pub(crate) fn set_status(index: &Index, plan_id: i64, status: &str) -> Result<(), IndexError> {
     index.conn.execute(
         "UPDATE plans SET status = ?2 WHERE id = ?1",

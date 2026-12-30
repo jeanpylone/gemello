@@ -71,10 +71,10 @@
 		return t(`rec.${r.kind}` as Key, { n: r.groups, disks: r.volumes.join(' · ') });
 	}
 	const review: Record<Recommendation['kind'], string> = {
-		twins: '/triage?which=folders',
-		big_files: '/triage?which=files',
-		copy_names: '/triage?which=files',
-		transit: '/triage?which=files'
+		twins: '/cleanup/folders',
+		big_files: '/cleanup/files',
+		copy_names: '/cleanup/files',
+		transit: '/cleanup/files'
 	};
 </script>
 

@@ -40,7 +40,7 @@
 		{:else}
 			<p>
 				{t('deleted.back_hint', { size: bytes(view.back_bytes) })}
-				<a href="/triage?which=deleted">{t('deleted.review')}</a>
+				<a href="/cleanup/deleted">{t('deleted.review')}</a>
 			</p>
 			<ul>
 				{#each view.back as b (b.entry_id)}

@@ -9,9 +9,6 @@
 	});
 </script>
 
-<svelte:head><title>{t('empty.title')} · Gemello</title></svelte:head>
-
-<h1>{t('empty.title')}</h1>
 <p class="sub">{t('empty.intro')}</p>
 {#if data}
 	<p class="num">{@html th('empty.total', { n: data.total })}</p>

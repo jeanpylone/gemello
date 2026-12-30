@@ -1,7 +1,5 @@
 // The triage queue: one decision at a time, at the keyboard.
 export default {
-	'nav.triage': 'Review',
-	'triage.title': 'Review',
 	'triage.intro':
 		'One decision at a time, biggest gain first: folders, then files. Gemello proposes the copy to keep and says why; one key decides, the next group comes.',
 	'triage.all': 'Everything',
@@ -60,7 +58,6 @@ export default {
 		'Similar, not identical: look before accepting. ← → or a number changes the picture kept.',
 	'triage.resolution': 'Resolution',
 	'triage.size': 'Size',
-	'triage.no_photos': 'No similar pictures to review. Their fingerprints are computed from',
 	'reason.best_picture': 'the best picture (highest resolution, then largest file)',
 	'triage.zoom': 'Compare the details',
 	'triage.preview': 'Show the file',
