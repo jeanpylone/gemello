@@ -762,6 +762,7 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
 
     // A scan right away, then changes as they happen (or periodic rescans).
     let _autoscan = if cfg.roots.is_empty() {
+        tracing::warn!("no folder to index: start the agent with --root <folder>");
         None
     } else {
         let mut settings = autoscan::Settings::new(cfg.index.clone());

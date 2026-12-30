@@ -39,6 +39,7 @@ start() {
 	[ "$ALLOW_ACTIONS" = "yes" ] && set -- "$@" --allow-actions
 
 	if [ "$ROLE" = "hub" ]; then
+		/sbin/setcfg $QPKG_NAME WebUI "/" -f $CONF
 		/sbin/setcfg $QPKG_NAME Web_Port "$WEB_PORT" -f $CONF
 		set -- "$@" --role hub --bind "0.0.0.0:$WEB_PORT" --
 		# QTS administrators signed in on this NAS skip the access key.
@@ -48,15 +49,26 @@ start() {
 		fi
 		[ "$WATCH" = "no" ] && set -- "$@" --no-watch
 	else
+		# No web UI: no "Open" button (it would lead to the NAS's port 80).
+		/sbin/setcfg $QPKG_NAME WebUI "" -f $CONF
 		/sbin/setcfg $QPKG_NAME Web_Port "" -f $CONF
 		set -- "$@" --role agent --bind 127.0.0.1:7462 -- \
 			--bind "0.0.0.0:$AGENT_PORT" --name "$NAME" --rescan-hours "$RESCAN_HOURS"
 		[ -n "$ADVERTISE" ] && set -- "$@" --advertise "$ADVERTISE"
 		[ "$WATCH" = "no" ] && set -- "$@" --no-watch
 		for r in $ROOTS; do
-			[ -d "$r" ] && set -- "$@" --root "$r"
+			if [ -d "$r" ]; then
+				set -- "$@" --root "$r"
+				FOUND=yes
+			else
+				qts_log "Folder $r does not exist: not indexed. Check ROOTS in $SETTINGS." 1
+			fi
 		done
+		[ -n "$FOUND" ] || qts_log "No folder to index: set ROOTS in $SETTINGS, then restart Gemello." 1
 	fi
+
+	# A fresh log per start: the lines looked for below are this start's.
+	[ -f "$LOG" ] && mv -f "$LOG" "$LOG.old"
 
 	# Low priority: the NAS must stay responsive while scanning.
 	PRIO="nice -n 10"
@@ -69,18 +81,24 @@ start() {
 	# line of an agent, or the access key of a hub reachable from the LAN.
 	(
 		i=0
+		READY=
 		while [ $i -lt 30 ]; do
 			if [ "$ROLE" = "hub" ]; then
 				KEY=$(grep -o 'access key: [a-z0-9]*' "$LOG" | tail -n 1 | cut -d' ' -f3)
-				[ -n "$KEY" ] && { qts_log "Gemello is ready on port $WEB_PORT. Access key: $KEY"; break; }
+				[ -n "$KEY" ] && { qts_log "Gemello is ready on port $WEB_PORT. Access key: $KEY"; READY=yes; break; }
 			else
 				LINE=$(grep -o 'gemello://[^ ]*' "$LOG" | tail -n 1)
 				CODE=$(grep -o 'Pairing code: [A-Z0-9-]*' "$LOG" | tail -n 1 | cut -d' ' -f3)
-				[ -n "$LINE" ] && { qts_log "Gemello agent ready. Pairing code: $CODE (hubs on this network list the agent), or paste: $LINE"; break; }
+				[ -n "$LINE" ] && grep -q 'agent listening on' "$LOG" && { qts_log "Gemello agent ready. Pairing code: $CODE (hubs on this network list the agent), or paste: $LINE"; READY=yes; break; }
 			fi
 			sleep 1
 			i=$((i + 1))
 		done
+		if [ -z "$READY" ]; then
+			# The program's own message, not the supervisor's "worker exited".
+			WHY=$(grep -v '^\[gemello daemon\]' "$LOG" | grep -i -A 3 '^error' | tail -n 4 | tr -s '\n ' ' ')
+			qts_log "Gemello did not start properly. ${WHY:-No error message.} See $LOG" 2
+		fi
 	) &
 	echo "$QPKG_NAME started ($ROLE)."
 }

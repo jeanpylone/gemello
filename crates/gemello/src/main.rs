@@ -120,8 +120,9 @@ enum Command {
     Agent {
         #[arg(long, default_value = "0.0.0.0:7461")]
         bind: SocketAddr,
-        /// Folder to index and serve (repeatable).
-        #[arg(long = "root", required = true)]
+        /// Folder to index and serve (repeatable). Without any, the agent
+        /// still runs and can be paired, but has nothing to serve.
+        #[arg(long = "root")]
         roots: Vec<PathBuf>,
         /// Name shown on hubs [default: host name].
         #[arg(long)]

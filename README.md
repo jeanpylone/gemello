@@ -103,6 +103,7 @@ without a digital signature. Settings live in `gemello.conf` in the app folder:
 
 - `ROLE=agent` (default): the NAS indexes `ROOTS` and your computer's hub finds it on
   the network — its pairing code appears in **QTS › System Logs** (administrators only).
+  An agent has no web page of its own, hence no *Open* button: browse the NAS from the hub.
 - `ROLE=hub`: the whole application runs on the NAS (App Center *Open* button); QTS
   administrators already signed in open it without the access key (`QTS_SSO`).
 
