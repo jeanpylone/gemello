@@ -30,7 +30,9 @@ start() {
 	running && { echo "$QPKG_NAME is already running."; return 0; }
 	mkdir -p "$GEMELLO_DATA"
 
-	set -- daemon
+	# Low priority: the NAS must stay responsive while scanning. Gemello does it
+	# itself, QTS has no nice or ionice command.
+	set -- daemon --low-priority
 	case "$UPDATE_POLICY" in
 		auto) set -- "$@" --auto-update ;;
 		off) set -- "$@" --no-update ;;
@@ -70,11 +72,7 @@ start() {
 	# A fresh log per start: the lines looked for below are this start's.
 	[ -f "$LOG" ] && mv -f "$LOG" "$LOG.old"
 
-	# Low priority: the NAS must stay responsive while scanning.
-	PRIO="nice -n 10"
-	command -v ionice >/dev/null 2>&1 && PRIO="$PRIO ionice -c 3"
-	# shellcheck disable=SC2086
-	$PRIO "$BIN" "$@" >>"$LOG" 2>&1 &
+	"$BIN" "$@" >>"$LOG" 2>&1 &
 	echo $! >"$PIDFILE"
 
 	# Hand secrets to administrators only (QTS > System Logs): the pairing
@@ -97,6 +95,8 @@ start() {
 		if [ -z "$READY" ]; then
 			# The program's own message, not the supervisor's "worker exited".
 			WHY=$(grep -v '^\[gemello daemon\]' "$LOG" | grep -i -A 3 '^error' | tail -n 4 | tr -s '\n ' ' ')
+			# Not even started (missing command, wrong architecture...).
+			[ -n "$WHY" ] || WHY=$(tail -n 1 "$LOG")
 			qts_log "Gemello did not start properly. ${WHY:-No error message.} See $LOG" 2
 		fi
 	) &

@@ -183,6 +183,9 @@ enum Command {
         /// time (afterwards: System page).
         #[arg(long)]
         allow_actions: bool,
+        /// Give way to other programs (CPU and disk), on Linux.
+        #[arg(long)]
+        low_priority: bool,
         /// Arguments passed to the worker, e.g. `-- --root /share/Photos --name nas`.
         #[arg(last = true)]
         worker_args: Vec<String>,
@@ -387,9 +390,13 @@ async fn main() -> anyhow::Result<()> {
             max_rss,
             allow_unsigned,
             allow_actions,
+            low_priority,
             role,
             worker_args,
         } => {
+            if low_priority {
+                lower_priority();
+            }
             let role = if role == "agent" {
                 gemello_supervisor::Role::Agent
             } else {
@@ -999,6 +1006,37 @@ async fn plan_cmd(idx: &mut Index, index_path: &Path, cmd: PlanCmd) -> anyhow::R
         }
     }
     Ok(())
+}
+
+/// `nice -n 10 ionice -c 3` from the inside: QTS has neither command.
+/// Linux keeps priorities per thread, and new threads and processes inherit
+/// them: every current thread is lowered.
+#[cfg(target_os = "linux")]
+fn lower_priority() {
+    const IOPRIO_WHO_PROCESS: libc::c_int = 1;
+    const IOPRIO_IDLE: libc::c_int = 3 << 13;
+    let tids = std::fs::read_dir("/proc/self/task")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| e.file_name().to_str()?.parse::<libc::c_int>().ok());
+    let mut failed = false;
+    for tid in tids {
+        // SAFETY: plain system calls on this process's own threads.
+        unsafe {
+            failed |= libc::setpriority(libc::PRIO_PROCESS, tid as libc::id_t, 10) != 0;
+            failed |=
+                libc::syscall(libc::SYS_ioprio_set, IOPRIO_WHO_PROCESS, tid, IOPRIO_IDLE) != 0;
+        }
+    }
+    if failed {
+        eprintln!("warning: running at normal priority: the system refused a lower one");
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn lower_priority() {
+    eprintln!("warning: --low-priority only works on Linux");
 }
 
 fn host_name() -> String {
