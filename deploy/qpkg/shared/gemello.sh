@@ -40,22 +40,23 @@ start() {
 	[ -n "$UPDATE_SOURCE" ] && set -- "$@" --source "$UPDATE_SOURCE"
 	[ "$ALLOW_ACTIONS" = "yes" ] && set -- "$@" --allow-actions
 
+	# "Open" in App Center: the web UI of a hub, the status page of an agent.
+	/sbin/setcfg $QPKG_NAME WebUI "/" -f $CONF
+	/sbin/setcfg $QPKG_NAME Web_Port "$WEB_PORT" -f $CONF
+	QTS_PORT=$(/sbin/getcfg System "Web Access Port" -d 8080)
+
 	if [ "$ROLE" = "hub" ]; then
-		/sbin/setcfg $QPKG_NAME WebUI "/" -f $CONF
-		/sbin/setcfg $QPKG_NAME Web_Port "$WEB_PORT" -f $CONF
 		set -- "$@" --role hub --bind "0.0.0.0:$WEB_PORT" --
 		# QTS administrators signed in on this NAS skip the access key.
 		if [ "$QTS_SSO" != "no" ]; then
-			QTS_PORT=$(/sbin/getcfg System "Web Access Port" -d 8080)
 			set -- "$@" --qts-auth "http://127.0.0.1:$QTS_PORT"
 		fi
 		[ "$WATCH" = "no" ] && set -- "$@" --no-watch
 	else
-		# No web UI: no "Open" button (it would lead to the NAS's port 80).
-		/sbin/setcfg $QPKG_NAME WebUI "" -f $CONF
-		/sbin/setcfg $QPKG_NAME Web_Port "" -f $CONF
 		set -- "$@" --role agent --bind 127.0.0.1:7462 -- \
-			--bind "0.0.0.0:$AGENT_PORT" --name "$NAME" --rescan-hours "$RESCAN_HOURS"
+			--bind "0.0.0.0:$AGENT_PORT" --name "$NAME" --rescan-hours "$RESCAN_HOURS" \
+			--web "0.0.0.0:$WEB_PORT"
+		[ "$QTS_SSO" != "no" ] && set -- "$@" --qts-auth "http://127.0.0.1:$QTS_PORT"
 		[ -n "$ADVERTISE" ] && set -- "$@" --advertise "$ADVERTISE"
 		[ "$WATCH" = "no" ] && set -- "$@" --no-watch
 		for r in $ROOTS; do

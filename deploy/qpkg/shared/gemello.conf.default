@@ -1,7 +1,8 @@
 # Gemello settings — edit, then restart Gemello in App Center.
 
 # agent: this NAS indexes its shares and a hub (e.g. on your computer) pairs
-#        with it; the pairing line appears in QTS > System Logs.
+#        with it; the pairing code is on its page (Open button) and in
+#        QTS > System Logs.
 # hub:   the whole application runs here; web UI on WEB_PORT (Open button).
 ROLE=agent
 
@@ -15,11 +16,11 @@ NAME=nas
 AGENT_PORT=7461
 ADVERTISE=""
 
-# Hub web UI port.
+# Port of the Open button: hub web UI, or status page of an agent.
 WEB_PORT=7460
 
-# Hub: QTS administrators signed in on this NAS open Gemello without the
-# access key (yes/no).
+# QTS administrators signed in on this NAS open Gemello without the access
+# key (hub) or see the whole status page (agent) (yes/no).
 QTS_SSO=yes
 
 # Watch the shares for changes and index them as they happen (yes/no).

@@ -140,6 +140,13 @@ enum Command {
         /// Plain-HTTP health endpoint for `gemello daemon` (loopback).
         #[arg(long)]
         health: Option<SocketAddr>,
+        /// Status and pairing page for a browser, e.g. 0.0.0.0:7460. Secrets
+        /// only show to QTS administrators (--qts-auth).
+        #[arg(long, value_name = "ADDR")]
+        web: Option<SocketAddr>,
+        /// On a QNAP: QTS's web server, which tells who is an administrator.
+        #[arg(long, value_name = "URL")]
+        qts_auth: Option<String>,
         /// Let paired hubs execute plans on this machine's files.
         #[arg(long)]
         allow_actions: bool,
@@ -359,6 +366,8 @@ async fn main() -> anyhow::Result<()> {
             no_watch,
             advertise,
             health,
+            web,
+            qts_auth,
             allow_actions,
             no_discovery,
         } => {
@@ -375,6 +384,8 @@ async fn main() -> anyhow::Result<()> {
                 watch: !no_watch,
                 advertise,
                 health,
+                web,
+                qts_auth,
                 allow_actions,
                 discovery: !no_discovery,
             })

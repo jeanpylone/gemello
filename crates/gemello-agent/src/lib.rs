@@ -2,7 +2,9 @@
 //! the hub-side client that pairs with agents and pulls their index.
 
 pub mod client;
+pub mod qts;
 pub mod server;
+mod web;
 
 pub use gemello_proto::DEFAULT_AGENT_PORT;
 pub use server::{AgentConfig, run};

@@ -36,6 +36,10 @@ pub struct AgentConfig {
     pub advertise: Option<String>,
     /// Plain-HTTP liveness endpoint for `gemello daemon` (keep it on loopback).
     pub health: Option<SocketAddr>,
+    /// Status and pairing page for a browser (see [`crate::web`]).
+    pub web: Option<SocketAddr>,
+    /// QTS's web server: its signed-in administrators see the whole page.
+    pub qts_auth: Option<String>,
     /// Paired hubs may execute plans on this machine (M4c).
     pub allow_actions: bool,
     /// Announce this agent on the local network (mDNS).
@@ -797,6 +801,21 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
         )
     };
 
+    if let Some(addr) = cfg.web {
+        // Only a convenience: hubs are served even when its port is taken.
+        match tokio::net::TcpListener::bind(addr).await {
+            Ok(l) => {
+                tracing::info!("status page on {addr}");
+                let page = crate::web::Page::new(
+                    cfg.qts_auth.as_deref(),
+                    status_source(&svc, &advertise, _autoscan.clone()),
+                );
+                tokio::spawn(crate::web::serve(l, page));
+            }
+            Err(e) => tracing::warn!("no status page on {addr}: {e}"),
+        }
+    }
+
     if let Some(addr) = cfg.health {
         let scanning = svc.scanning.clone();
         let l = tokio::net::TcpListener::bind(addr)
@@ -816,6 +835,42 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
         .serve_with_incoming_shutdown(incoming, shutdown_signal())
         .await?;
     Ok(())
+}
+
+/// What the status page shows, read at each request.
+fn status_source(
+    svc: &Service,
+    advertise: &str,
+    auto: Option<Arc<autoscan::AutoScan>>,
+) -> Box<dyn Fn() -> crate::web::Status + Send + Sync> {
+    let (cfg, trust) = (svc.cfg.clone(), svc.trust.clone());
+    let (id, advertise) = (svc.identity.device_id.clone(), advertise.to_string());
+    Box::new(move || {
+        let t = trust.lock().unwrap_or_else(|e| e.into_inner());
+        let auto = auto.as_ref().map(|a| a.status()).unwrap_or_default();
+        crate::web::Status {
+            name: cfg.name.clone(),
+            allow_actions: cfg.allow_actions,
+            code: pairing_code(&t.token),
+            line: pairing_line(&advertise, &id, &t.token),
+            hubs: t.peers.values().map(|p| p.name.clone()).collect(),
+            busy: auto.activity.is_some() || auto.analysing,
+            roots: cfg
+                .roots
+                .iter()
+                .enumerate()
+                .map(|(i, p)| {
+                    let s = auto.roots.iter().find(|r| r.key == i as i64);
+                    crate::web::Root {
+                        path: p.display().to_string(),
+                        mode: s.map_or(autoscan::Mode::Pending, |s| s.mode),
+                        scanned: s.and_then(|s| s.last_change_scan),
+                        error: s.and_then(|s| s.last_error.clone()),
+                    }
+                })
+                .collect(),
+        }
+    })
 }
 
 /// The address hubs should dial: `bind`, or when it is a wildcard, the LAN
