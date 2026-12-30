@@ -636,6 +636,12 @@ export type NodeView = {
 	update: { at: number; ok: boolean; message: string } | null;
 };
 
+/** Pairing accepted on the agent's own page. */
+export type Asked =
+	| { state: 'code' | 'refused' | 'expired' }
+	| { state: 'waiting'; page_port: number }
+	| { state: 'accepted'; id: number; name: string };
+
 export type Discovered = { name: string; device_id: string; addr: string; version: string };
 export type NodesView = {
 	hub_device_id: string;
@@ -1190,6 +1196,10 @@ export const api = {
 			name: string;
 			device_id: string;
 		},
+	askNode: async (d: Discovered, start: boolean) =>
+		(await (
+			await send('POST', '/api/nodes/ask', { addr: d.addr, device_id: d.device_id, start })
+		).json()) as Asked,
 	nodeAction: (id: number, action: 'sync' | 'scan' | 'update') =>
 		post(`/api/nodes/${id}/${action}`),
 	removeNode: (id: number) => send('DELETE', `/api/nodes/${id}`),

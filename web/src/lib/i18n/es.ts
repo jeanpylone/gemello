@@ -788,7 +788,14 @@ const messages: Messages = {
 	'nodes.add': 'Añadir un nodo',
 	'nodes.found': 'Encontrados en tu red',
 	'nodes.found_intro':
-		'Estos agentes se anuncian en la red local. Introduce el código de vinculación que muestra el agente (en un QNAP: <em>QTS › Registros del sistema</em>) para vincularlo.',
+		'Estos agentes se anuncian en la red local. Haz clic en <em>Vincular</em> y acepta la solicitud en la página del agente.',
+	'nodes.accept_on':
+		'Abre la página de {name}, comprueba que muestra este identificador y acepta la solicitud.',
+	'nodes.open_page': 'Abrir su página',
+	'nodes.refused': '{name} ha rechazado la solicitud.',
+	'nodes.expired': 'La solicitud ha caducado: vuelve a intentarlo.',
+	'nodes.needs_code':
+		'Este agente se vincula con un código: introduce el que muestra (su registro, o QTS › Registros del sistema).',
 	'nodes.code': 'Código de vinculación',
 	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':

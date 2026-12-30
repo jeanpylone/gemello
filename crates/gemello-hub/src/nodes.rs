@@ -174,6 +174,29 @@ pub async fn pair(State(s): State<AppState>, Json(b): Json<PairBody>) -> Respons
     }
 }
 
+#[derive(Deserialize)]
+pub struct AskBody {
+    addr: String,
+    device_id: String,
+    /// A new request; otherwise what became of the last one.
+    start: bool,
+}
+
+/// `POST /api/nodes/ask`: pairing approved on the agent's page.
+pub async fn ask(State(s): State<AppState>, Json(b): Json<AskBody>) -> Response {
+    match client::ask_pairing(&s.index_path, &b.addr, &b.device_id, b.start).await {
+        Ok(a) => {
+            if let client::Asked::Accepted { id, .. } = a
+                && !s.nodes.busy(id)
+            {
+                start(s, id, "syncing", Vec::new());
+            }
+            Json(a).into_response()
+        }
+        Err(e) => (StatusCode::BAD_REQUEST, format!("{e:#}")).into_response(),
+    }
+}
+
 /// `POST /api/nodes/{id}/{sync|scan}`.
 pub async fn action(
     State(s): State<AppState>,

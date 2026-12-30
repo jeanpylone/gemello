@@ -10,6 +10,9 @@ service Agent {
   rpc Hello(HelloRequest) returns (NodeInfo);
   // Becomes trusted by presenting the agent's pairing token.
   rpc Pair(PairRequest) returns (NodeInfo);
+  // Pairing approved on the agent's own page instead of a code (since
+  // 0.1.30): asked once with `start`, then polled.
+  rpc AskPairing(AskPairingRequest) returns (AskPairingReply);
   rpc ListVolumes(ListVolumesRequest) returns (VolumeList);
   // Rescans roots (all configured roots when empty), streaming progress.
   rpc Scan(ScanRequest) returns (stream ScanEvent);
@@ -56,6 +59,29 @@ message NodeInfo {
 message PairRequest {
   string token = 1;
   string hub_name = 2;
+}
+
+message AskPairingRequest {
+  string hub_name = 1;
+  // A new request (otherwise: what became of the last one).
+  bool start = 2;
+}
+
+message AskPairingReply {
+  enum State {
+    // No page to approve on: the pairing code is needed.
+    CODE = 0;
+    WAITING = 1;
+    ACCEPTED = 2;
+    REFUSED = 3;
+    // Never asked, or too long ago.
+    NONE = 4;
+  }
+  State state = 1;
+  // Port of the agent's page.
+  uint32 page_port = 2;
+  // Once accepted.
+  NodeInfo info = 3;
 }
 
 message ListVolumesRequest {}

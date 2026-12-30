@@ -110,6 +110,10 @@ enum Command {
         /// Do not watch folders the first time (afterwards: System page).
         #[arg(long, hide = true)]
         no_watch: bool,
+        /// On loopback, answer every user of this computer, not only the one
+        /// running the hub (needed behind a reverse proxy).
+        #[arg(long)]
+        any_user: bool,
     },
     /// Action plans: choose copies to keep, quarantine or hard-link the others.
     Plan {
@@ -140,8 +144,9 @@ enum Command {
         /// Plain-HTTP health endpoint for `gemello daemon` (loopback).
         #[arg(long)]
         health: Option<SocketAddr>,
-        /// Status and pairing page for a browser, e.g. 0.0.0.0:7460. Secrets
-        /// only show to QTS administrators (--qts-auth).
+        /// Page to approve hubs and choose folders, e.g. 0.0.0.0:7460, for QTS
+        /// administrators (--qts-auth). What is saved there wins over the
+        /// options given here.
         #[arg(long, value_name = "ADDR")]
         web: Option<SocketAddr>,
         /// On a QNAP: QTS's web server, which tells who is an administrator.
@@ -356,7 +361,18 @@ async fn main() -> anyhow::Result<()> {
             allow_actions,
             qts_auth,
             no_watch,
-        } => gemello_hub::serve(bind, index_path, allow_actions, qts_auth, !no_watch).await,
+            any_user,
+        } => {
+            gemello_hub::serve(
+                bind,
+                index_path,
+                allow_actions,
+                qts_auth,
+                !no_watch,
+                any_user,
+            )
+            .await
+        }
         Command::Plan { cmd } => plan_cmd(&mut open()?, &index_path, cmd).await,
         Command::Agent {
             bind,

@@ -1,10 +1,12 @@
 # Gemello settings — edit, then restart Gemello in App Center.
 
-# agent: this NAS indexes its shares and a hub (e.g. on your computer) pairs
-#        with it; the pairing code is on its page (Open button) and in
-#        QTS > System Logs.
+# agent: this NAS indexes its shares for a hub (e.g. on your computer). Pair
+#        it, choose folders and change settings on its page: Open button.
 # hub:   the whole application runs here; web UI on WEB_PORT (Open button).
 ROLE=agent
+
+# Agent: NAME, ROOTS, WATCH, RESCAN_HOURS and ALLOW_ACTIONS below only apply
+# until something is saved on its page (Open button); then the page wins.
 
 # Shared folders to index (space-separated, no spaces inside paths).
 ROOTS="/share/Multimedia /share/Public"

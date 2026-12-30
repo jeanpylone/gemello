@@ -661,7 +661,14 @@ const messages: Messages = {
 	'nodes.add': 'Thêm nút',
 	'nodes.found': 'Tìm thấy trên mạng của bạn',
 	'nodes.found_intro':
-		'Các agent này tự thông báo trên mạng cục bộ. Nhập mã ghép nối mà agent hiển thị (trên QNAP: <em>QTS › System Logs</em>) để ghép nối.',
+		'Các agent này tự thông báo trên mạng cục bộ. Nhấp <em>Ghép nối</em>, rồi chấp nhận yêu cầu trên trang của agent.',
+	'nodes.accept_on':
+		'Mở trang của {name}, kiểm tra xem trang có hiển thị ID này không, rồi chấp nhận yêu cầu.',
+	'nodes.open_page': 'Mở trang của agent',
+	'nodes.refused': '{name} đã từ chối yêu cầu.',
+	'nodes.expired': 'Yêu cầu đã hết hạn: hãy thử lại.',
+	'nodes.needs_code':
+		'Agent này ghép nối bằng mã: nhập mã mà nó hiển thị (nhật ký của agent, hoặc QTS › System Logs).',
 	'nodes.code': 'Mã ghép nối',
 	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':

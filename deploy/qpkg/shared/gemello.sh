@@ -59,15 +59,17 @@ start() {
 		[ "$QTS_SSO" != "no" ] && set -- "$@" --qts-auth "http://127.0.0.1:$QTS_PORT"
 		[ -n "$ADVERTISE" ] && set -- "$@" --advertise "$ADVERTISE"
 		[ "$WATCH" = "no" ] && set -- "$@" --no-watch
+		# Settings saved on the page win over ROOTS and the others.
+		SAVED="$GEMELLO_DATA/agent/agent/options.json"
 		for r in $ROOTS; do
 			if [ -d "$r" ]; then
 				set -- "$@" --root "$r"
 				FOUND=yes
-			else
-				qts_log "Folder $r does not exist: not indexed. Check ROOTS in $SETTINGS." 1
+			elif [ ! -f "$SAVED" ]; then
+				qts_log "Folder $r does not exist: not indexed. Choose folders on Gemello's page (Open in App Center)." 1
 			fi
 		done
-		[ -n "$FOUND" ] || qts_log "No folder to index: set ROOTS in $SETTINGS, then restart Gemello." 1
+		[ -n "$FOUND" ] || [ -f "$SAVED" ] || qts_log "No folder to index: choose some on Gemello's page (Open in App Center)." 1
 	fi
 
 	# A fresh log per start: the lines looked for below are this start's.
@@ -86,6 +88,7 @@ start() {
 				KEY=$(grep -o 'access key: [a-z0-9]*' "$LOG" | tail -n 1 | cut -d' ' -f3)
 				[ -n "$KEY" ] && { qts_log "Gemello is ready on port $WEB_PORT. Access key: $KEY"; READY=yes; break; }
 			else
+				grep -q 'agent listening on' "$LOG" && grep -q 'Hubs are approved' "$LOG" && { qts_log "Gemello agent ready. Hubs are approved on its page (Open in App Center)."; READY=yes; break; }
 				LINE=$(grep -o 'gemello://[^ ]*' "$LOG" | tail -n 1)
 				CODE=$(grep -o 'Pairing code: [A-Z0-9-]*' "$LOG" | tail -n 1 | cut -d' ' -f3)
 				[ -n "$LINE" ] && grep -q 'agent listening on' "$LOG" && { qts_log "Gemello agent ready. Pairing code: $CODE (hubs on this network list the agent), or paste: $LINE"; READY=yes; break; }

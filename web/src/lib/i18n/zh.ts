@@ -643,7 +643,12 @@ const messages: Messages = {
 	'nodes.add': '添加节点',
 	'nodes.found': '在本地网络中发现',
 	'nodes.found_intro':
-		'这些代理会在本地网络中广播自身。输入代理显示的配对码（QNAP 上见 <em>QTS › 系统日志</em>）即可完成配对。',
+		'这些代理会在本地网络中广播自身。点击<em>配对</em>，然后在代理的页面上接受请求。',
+	'nodes.accept_on': '打开 {name} 的页面，确认其显示此 ID，然后接受请求。',
+	'nodes.open_page': '打开其页面',
+	'nodes.refused': '{name} 拒绝了请求。',
+	'nodes.expired': '请求已过期，请重试。',
+	'nodes.needs_code': '此代理使用配对码：请输入它显示的配对码（见其日志，或 QTS › 系统日志）。',
 	'nodes.code': '配对码',
 	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':

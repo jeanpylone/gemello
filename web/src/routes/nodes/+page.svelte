@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api, type Discovered, type NodesView } from '#lib/api.ts';
+	import { api, type Asked, type Discovered, type NodesView } from '#lib/api.ts';
 	import { ago, bytes } from '#lib/format.ts';
 	import { t, th, type Key } from '#lib/i18n.svelte.ts';
 	import en from '#lib/i18n/en.ts';
@@ -11,6 +11,8 @@
 	let message = $state<string | null>(null);
 	// Pairing codes typed for discovered agents, by device ID.
 	let codes = $state<Record<string, string>>({});
+	// Requests to discovered agents, by device ID.
+	let asked = $state<Record<string, Asked>>({});
 
 	async function refresh() {
 		try {
@@ -43,6 +45,46 @@
 			pairing = false;
 		}
 	}
+
+	/** Asks an agent to pair (`start`), or what became of the request. */
+	async function ask(d: Discovered, start: boolean) {
+		if (start) {
+			pairing = true;
+			message = null;
+			error = null;
+		}
+		try {
+			const a = await api.askNode(d, start);
+			asked[d.device_id] = a;
+			if (a.state === 'accepted') {
+				message = t('nodes.paired', { name: a.name });
+				delete asked[d.device_id];
+				await refresh();
+			}
+		} catch (err) {
+			error = (err as Error).message;
+			delete asked[d.device_id];
+		} finally {
+			if (start) pairing = false;
+		}
+	}
+
+	// Follows the requests waiting for an answer, one at a time each.
+	const polling: Record<string, boolean> = {};
+	$effect(() => {
+		const timer = setInterval(async () => {
+			for (const d of view?.discovered ?? []) {
+				if (asked[d.device_id]?.state !== 'waiting' || polling[d.device_id]) continue;
+				polling[d.device_id] = true;
+				ask(d, false).finally(() => delete polling[d.device_id]);
+			}
+		}, 2000);
+		return () => clearInterval(timer);
+	});
+
+	const pageOf = (d: Discovered, port: number) =>
+		`http://${d.addr.slice(0, d.addr.lastIndexOf(':'))}:${port}/`;
+	const hubId = $derived(view?.hub_device_id.split('-').slice(0, 4).join('-') ?? '');
 
 	async function pair(e: SubmitEvent) {
 		e.preventDefault();
@@ -105,7 +147,15 @@
 		<p class="hint">{@html th('nodes.found_intro')}</p>
 		<div class="found-list">
 			{#each view.discovered as d (d.device_id)}
-				<form class="found-item" onsubmit={(e) => pairFound(e, d)}>
+				{@const a = asked[d.device_id]}
+				<form
+					class="found-item"
+					onsubmit={(e) => {
+						if (a?.state === 'code') return pairFound(e, d);
+						e.preventDefault();
+						ask(d, true);
+					}}
+				>
 					<div class="who">
 						<span class="pulse" aria-hidden="true"></span>
 						<div>
@@ -113,17 +163,41 @@
 							<p class="mono hint">{d.addr} · {d.device_id.slice(0, 9)}… · v{d.version}</p>
 						</div>
 					</div>
-					<input
-						class="mono code"
-						aria-label={t('nodes.code')}
-						placeholder={t('nodes.code_placeholder')}
-						bind:value={codes[d.device_id]}
-						spellcheck="false"
-						autocomplete="off"
-					/>
-					<button class="primary" disabled={pairing || !codeOk(codes[d.device_id])}
-						>{t('nodes.pair')}</button
-					>
+					{#if a?.state === 'code'}
+						<input
+							class="mono code"
+							aria-label={t('nodes.code')}
+							placeholder={t('nodes.code_placeholder')}
+							bind:value={codes[d.device_id]}
+							spellcheck="false"
+							autocomplete="off"
+						/>
+					{/if}
+					{#if a?.state === 'waiting'}
+						<a class="open" href={pageOf(d, a.page_port)} target="_blank" rel="noreferrer"
+							>{t('nodes.open_page')}</a
+						>
+					{:else}
+						<button
+							class="primary"
+							disabled={pairing || (a?.state === 'code' && !codeOk(codes[d.device_id]))}
+							>{t('nodes.pair')}</button
+						>
+					{/if}
+					{#if a}
+						<p class="hint answer" role="status">
+							{#if a.state === 'waiting'}
+								{t('nodes.accept_on', { name: d.name })}
+								<strong class="mono" dir="ltr">{hubId}</strong>
+							{:else if a.state === 'code'}
+								{t('nodes.needs_code')}
+							{:else if a.state === 'refused'}
+								{t('nodes.refused', { name: d.name })}
+							{:else if a.state === 'expired'}
+								{t('nodes.expired')}
+							{/if}
+						</p>
+					{/if}
 				</form>
 			{/each}
 		</div>
@@ -274,6 +348,12 @@
 	.who p {
 		margin: 2px 0 0;
 		overflow-wrap: anywhere;
+	}
+	.answer {
+		flex-basis: 100%;
+	}
+	.open {
+		font-weight: 600;
 	}
 	.code {
 		width: 210px;

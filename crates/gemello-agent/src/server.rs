@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
@@ -53,6 +53,10 @@ struct Trust {
     peers: BTreeMap<String, TrustedPeer>,
     #[serde(default)]
     token: String,
+    /// The token is replaced after each pairing (since 0.1.30; older ones
+    /// never changed, and may have been seen).
+    #[serde(default)]
+    single_use: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -74,8 +78,9 @@ impl Trust {
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
-        if t.token.is_empty() {
+        if t.token.is_empty() || !t.single_use {
             t.token = new_token()?;
+            t.single_use = true;
             t.save(dir)?;
         }
         Ok(t)
@@ -96,14 +101,14 @@ impl Trust {
     }
 }
 
-fn new_token() -> Result<String> {
+pub(crate) fn new_token() -> Result<String> {
     let mut b = [0u8; 10];
     getrandom::fill(&mut b).map_err(|e| anyhow::anyhow!("randomness: {e}"))?;
     Ok(data_encoding::BASE32_NOPAD.encode(&b).to_lowercase())
 }
 
 /// Constant-time comparison (the token is a secret).
-fn same_secret(a: &str, b: &str) -> bool {
+pub(crate) fn same_secret(a: &str, b: &str) -> bool {
     a.len() == b.len()
         && a.bytes()
             .zip(b.bytes())
@@ -111,7 +116,6 @@ fn same_secret(a: &str, b: &str) -> bool {
             == 0
 }
 
-/// What a hub pastes to pair with this agent.
 /// Checks a release sent by a hub (signed by the release keys, for this
 /// machine, newer than this version), drops it in the daemon's inbox and
 /// asks the daemon to install it. Returns its version.
@@ -166,6 +170,7 @@ fn receive_update(manifest: &[u8], signature: &str, archive: &[u8]) -> Result<St
     Ok(m.version)
 }
 
+/// What a hub pastes to pair with this agent.
 pub fn pairing_line(addr: &str, id: &DeviceId, token: &str) -> String {
     format!("gemello://{addr}?id={id}&token={token}")
 }
@@ -189,12 +194,123 @@ pub fn normalize_token(code: &str) -> String {
         .collect()
 }
 
+/// What the agent's page can change (`<data>/agent/options.json`). Until
+/// saved there, the command line applies.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Options {
+    pub name: String,
+    pub roots: Vec<PathBuf>,
+    pub allow_actions: bool,
+    pub watch: bool,
+    pub rescan_hours: u64,
+}
+
+impl Options {
+    fn path(data: &Path) -> PathBuf {
+        data.join("agent").join("options.json")
+    }
+
+    fn load(data: &Path) -> Option<Self> {
+        let raw = std::fs::read(Self::path(data)).ok()?;
+        serde_json::from_slice(&raw)
+            .inspect_err(|e| tracing::warn!("options.json ignored: {e}"))
+            .ok()
+    }
+
+    fn save(&self, data: &Path) -> Result<()> {
+        let p = Self::path(data);
+        std::fs::create_dir_all(p.parent().expect("parent"))?;
+        let tmp = p.with_extension("tmp");
+        std::fs::write(&tmp, serde_json::to_vec_pretty(self)?)?;
+        std::fs::rename(tmp, p)?;
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Answer {
+    Waiting,
+    Accepted,
+    Refused,
+}
+
+struct Ask {
+    name: String,
+    from: std::net::IpAddr,
+    answer: Answer,
+    /// Last time the hub showed up (Unix seconds).
+    seen: i64,
+}
+
+/// Hubs asking to pair, by device ID (in memory).
+#[derive(Default)]
+struct Asking(BTreeMap<String, Ask>);
+
+impl Asking {
+    /// A hub that stopped polling is forgotten after this long.
+    const TTL: i64 = 120;
+    /// Anybody on the network may ask: bounded.
+    const MAX: usize = 5;
+
+    fn expire(&mut self, now: i64) {
+        self.0.retain(|_, r| now - r.seen < Self::TTL);
+    }
+
+    /// `None`: too many hubs are waiting.
+    fn ask(&mut self, id: &str, name: &str, from: std::net::IpAddr, now: i64) -> Option<Answer> {
+        self.expire(now);
+        if self.0.len() >= Self::MAX && !self.0.contains_key(id) {
+            return None;
+        }
+        let name: String = name.chars().filter(|c| !c.is_control()).take(40).collect();
+        self.0.insert(
+            id.to_string(),
+            Ask {
+                name,
+                from,
+                answer: Answer::Waiting,
+                seen: now,
+            },
+        );
+        Some(Answer::Waiting)
+    }
+
+    fn poll(&mut self, id: &str, now: i64) -> Option<Answer> {
+        self.expire(now);
+        let r = self.0.get_mut(id)?;
+        r.seen = now;
+        Some(r.answer)
+    }
+
+    fn waiting(&mut self, now: i64) -> Vec<crate::web::Asker> {
+        self.expire(now);
+        self.0
+            .iter()
+            .filter(|(_, r)| r.answer == Answer::Waiting)
+            .map(|(id, r)| crate::web::Asker {
+                id: id.clone(),
+                name: r.name.clone(),
+                from: r.from.to_string(),
+            })
+            .collect()
+    }
+}
+
 #[derive(Clone)]
 struct Service {
     cfg: Arc<AgentConfig>,
     data: PathBuf,
     identity: Identity,
     trust: Arc<Mutex<Trust>>,
+    /// What the agent's page can change, in force now.
+    options: Arc<RwLock<Options>>,
+    /// Hubs waiting for an answer on the agent's page.
+    asking: Arc<Mutex<Asking>>,
+    /// Port of the page where pairings are approved; `None`: by code only.
+    page_port: Option<u16>,
+    advertise: String,
+    auto: Arc<Mutex<Option<autoscan::AutoScan>>>,
+    announcement: Arc<Mutex<Option<gemello_proto::discovery::Announcement>>>,
     /// One scan at a time (requested or periodic).
     scanning: Arc<tokio::sync::Mutex<()>>,
 }
@@ -220,6 +336,13 @@ impl Service {
         }
     }
 
+    pub(crate) fn options(&self) -> Options {
+        self.options
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
     fn open(&self) -> Result<Index, Status> {
         Index::open(&self.cfg.index).map_err(|e| Status::internal(e.to_string()))
     }
@@ -229,16 +352,16 @@ impl Service {
             .open()?
             .seq()
             .map_err(|e| Status::internal(e.to_string()))?;
+        let options = self.options();
         Ok(v1::NodeInfo {
             device_id: self.identity.device_id.to_string(),
-            name: self.cfg.name.clone(),
+            name: options.name.clone(),
             version: gemello_core::VERSION.into(),
             os: std::env::consts::OS.into(),
             arch: std::env::consts::ARCH.into(),
-            actions_allowed: self.cfg.allow_actions,
+            actions_allowed: options.allow_actions,
             seq,
-            roots: self
-                .cfg
+            roots: options
                 .roots
                 .iter()
                 .map(|r| r.display().to_string())
@@ -262,6 +385,11 @@ impl agent_server::Agent for Service {
 
     async fn pair(&self, req: Request<v1::PairRequest>) -> Result<Response<v1::NodeInfo>, Status> {
         let peer = Self::peer(&req)?;
+        if self.page_port.is_some() {
+            return Err(Status::permission_denied(
+                "this agent pairs without a code: ask from an up-to-date hub, then accept on the agent's page",
+            ));
+        }
         // Slow down guessing.
         tokio::time::sleep(Duration::from_millis(300)).await;
         {
@@ -282,9 +410,12 @@ impl agent_server::Agent for Service {
                     synced_seq: 0,
                 },
             );
+            // The code was used: the next hub needs another one.
+            trust.token = new_token().map_err(|e| Status::internal(e.to_string()))?;
             trust
                 .save(&self.data)
                 .map_err(|e| Status::internal(e.to_string()))?;
+            print_pairing(&self.advertise, &self.identity.device_id, &trust.token);
         }
         tracing::info!(
             "paired with {} ({})",
@@ -292,6 +423,45 @@ impl agent_server::Agent for Service {
             peer.device_id
         );
         Ok(Response::new(self.info()?))
+    }
+
+    async fn ask_pairing(
+        &self,
+        req: Request<v1::AskPairingRequest>,
+    ) -> Result<Response<v1::AskPairingReply>, Status> {
+        use v1::ask_pairing_reply::State;
+        let peer = Self::peer(&req)?;
+        let Some(port) = self.page_port else {
+            return Ok(Response::new(v1::AskPairingReply::default()));
+        };
+        let r = req.get_ref();
+        let id = peer.device_id.to_string();
+        let answer = {
+            let mut asking = self.asking.lock().unwrap_or_else(|e| e.into_inner());
+            if r.start {
+                asking.ask(&id, &r.hub_name, peer.addr.ip(), now_secs())
+            } else {
+                asking.poll(&id, now_secs())
+            }
+        };
+        let state = match answer {
+            Some(Answer::Waiting) => State::Waiting,
+            Some(Answer::Accepted) => State::Accepted,
+            Some(Answer::Refused) => State::Refused,
+            None if r.start => {
+                return Err(Status::resource_exhausted(
+                    "too many hubs are asking: answer them on the agent's page first",
+                ));
+            }
+            None => State::None,
+        };
+        Ok(Response::new(v1::AskPairingReply {
+            state: state as i32,
+            page_port: port.into(),
+            info: (state == State::Accepted)
+                .then(|| self.info())
+                .transpose()?,
+        }))
     }
 
     async fn list_volumes(
@@ -344,12 +514,13 @@ impl agent_server::Agent for Service {
             .into_iter()
             .map(PathBuf::from)
             .collect();
+        let known = self.options().roots;
         let roots = if wanted.is_empty() {
-            self.cfg.roots.clone()
+            known
         } else {
             // Only folders inside the configured roots.
             for w in &wanted {
-                if !self.cfg.roots.iter().any(|r| w.starts_with(r)) {
+                if !known.iter().any(|r| w.starts_with(r)) {
                     return Err(Status::permission_denied(format!(
                         "{} is outside this agent's roots",
                         w.display()
@@ -454,9 +625,10 @@ impl agent_server::Agent for Service {
 
     async fn act(&self, req: Request<v1::ActMessage>) -> Result<Response<v1::ActMessage>, Status> {
         let peer = self.authorize(&req)?;
-        if !self.cfg.allow_actions {
+        let options = self.options();
+        if !options.allow_actions {
             return Err(Status::permission_denied(
-                "this agent is read-only (start it with --allow-actions)",
+                "this agent is read-only (allow changes on its page, or start it with --allow-actions)",
             ));
         }
         let act: gemello_core::actions::ActRequest = serde_json::from_str(&req.get_ref().json)
@@ -473,7 +645,7 @@ impl agent_server::Agent for Service {
                     p.display()
                 )));
             }
-            let Some(root) = self.cfg.roots.iter().find(|r| p.starts_with(r)) else {
+            let Some(root) = options.roots.iter().find(|r| p.starts_with(r)) else {
                 return Err(Status::permission_denied(format!(
                     "{} is outside this agent's roots",
                     p.display()
@@ -722,98 +894,86 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
         idx.enable_sync_tracking()?;
     }
 
+    // The page's settings win over the command line once saved.
+    let options = Options::load(&data).unwrap_or_else(|| Options {
+        name: cfg.name.clone(),
+        roots: cfg.roots.clone(),
+        allow_actions: cfg.allow_actions,
+        watch: cfg.watch,
+        rescan_hours: cfg.rescan.as_secs() / 3600,
+    });
     let advertise = cfg
         .advertise
         .clone()
         .unwrap_or_else(|| advertised_addr(cfg.bind));
-    println!(
-        "Gemello agent {} — device ID {}",
-        cfg.name, identity.device_id
-    );
-    println!("Paired hubs: {}", trust.peers.len());
-    println!(
-        "Pair a hub with:\n  {}",
-        pairing_line(&advertise, &identity.device_id, &trust.token)
-    );
-    println!("Pairing code: {}", pairing_code(&trust.token));
-    // Hubs on the local network list this agent; they still need the code.
-    let _announcement = if cfg.discovery {
-        let explicit = cfg.advertise.as_deref();
-        match gemello_proto::discovery::announce(
-            &cfg.name,
-            &identity.device_id.to_string(),
-            cfg.bind.port(),
-            explicit,
-            gemello_core::VERSION,
-        ) {
-            Ok(a) => Some(a),
+    // Only a convenience: hubs are served even when its port is taken.
+    let page = match cfg.web {
+        Some(addr) => match tokio::net::TcpListener::bind(addr).await {
+            Ok(l) => Some((l, addr)),
             Err(e) => {
-                tracing::warn!("not announced on the local network: {e:#}");
+                tracing::warn!("no page on {addr}: {e}");
                 None
             }
-        }
-    } else {
-        None
+        },
+        None => None,
     };
+    // Somebody must be able to sign in there to approve hubs.
+    let page_port = page
+        .as_ref()
+        .filter(|_| cfg.qts_auth.is_some())
+        .map(|(_, a)| a.port());
+
+    println!(
+        "Gemello agent {} — device ID {}",
+        options.name, identity.device_id
+    );
+    println!("Paired hubs: {}", trust.peers.len());
+    match page_port {
+        Some(p) => println!("Hubs are approved on this machine's page, port {p}"),
+        None => print_pairing(&advertise, &identity.device_id, &trust.token),
+    }
 
     let svc = Service {
         cfg: Arc::new(cfg.clone()),
         data,
         identity: identity.clone(),
         trust: Arc::new(Mutex::new(trust)),
+        options: Arc::new(RwLock::new(options)),
+        asking: Arc::default(),
+        page_port,
+        advertise,
+        auto: Arc::default(),
+        announcement: Arc::default(),
         scanning: Arc::new(tokio::sync::Mutex::new(())),
     };
-
+    svc.announce();
     // A scan right away, then changes as they happen (or periodic rescans).
-    let _autoscan = if cfg.roots.is_empty() {
-        tracing::warn!("no folder to index: start the agent with --root <folder>");
-        None
-    } else {
-        let mut settings = autoscan::Settings::new(cfg.index.clone());
-        settings.ignore.push(svc.data.clone());
-        settings.watch = cfg.watch;
-        let every = (!cfg.rescan.is_zero()).then_some(cfg.rescan);
-        settings.poll_every = every;
-        settings.full_every = every;
-        let hooks = Arc::new(AgentHooks {
-            roots: cfg.roots.clone(),
-            index: cfg.index.clone(),
-            scanning: svc.scanning.clone(),
-        });
-        Some(Arc::new(
-            autoscan::AutoScan::start(settings, hooks).context("starting automatic scans")?,
-        ))
-    };
+    svc.start_autoscan()?;
     // Every file fingerprinted (and checked) while the agent is idle; the
     // hubs get the fingerprints with the next sync.
     let _fingerprints = {
-        let auto = _autoscan.clone();
+        let auto = svc.auto.clone();
         let scanning = svc.scanning.clone();
         gemello_core::background::Worker::start(
             cfg.index.clone(),
             Box::new(move || {
                 scanning.try_lock().is_ok()
-                    && auto.as_ref().is_none_or(|a| {
-                        let s = a.status();
-                        !s.analysing && s.activity.is_none()
-                    })
+                    && auto
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .as_ref()
+                        .is_none_or(|a| {
+                            let s = a.status();
+                            !s.analysing && s.activity.is_none()
+                        })
             }),
         )
     };
 
-    if let Some(addr) = cfg.web {
-        // Only a convenience: hubs are served even when its port is taken.
-        match tokio::net::TcpListener::bind(addr).await {
-            Ok(l) => {
-                tracing::info!("status page on {addr}");
-                let page = crate::web::Page::new(
-                    cfg.qts_auth.as_deref(),
-                    status_source(&svc, &advertise, _autoscan.clone()),
-                );
-                tokio::spawn(crate::web::serve(l, page));
-            }
-            Err(e) => tracing::warn!("no status page on {addr}: {e}"),
-        }
+    if let Some((l, addr)) = page {
+        tracing::info!("page on {addr}");
+        let page = crate::web::Page::new(cfg.qts_auth.as_deref(), Arc::new(svc.clone()))?;
+        tokio::spawn(crate::web::serve(l, page));
     }
 
     if let Some(addr) = cfg.health {
@@ -837,40 +997,207 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
     Ok(())
 }
 
-/// What the status page shows, read at each request.
-fn status_source(
-    svc: &Service,
-    advertise: &str,
-    auto: Option<Arc<autoscan::AutoScan>>,
-) -> Box<dyn Fn() -> crate::web::Status + Send + Sync> {
-    let (cfg, trust) = (svc.cfg.clone(), svc.trust.clone());
-    let (id, advertise) = (svc.identity.device_id.clone(), advertise.to_string());
-    Box::new(move || {
-        let t = trust.lock().unwrap_or_else(|e| e.into_inner());
-        let auto = auto.as_ref().map(|a| a.status()).unwrap_or_default();
+fn print_pairing(advertise: &str, id: &DeviceId, token: &str) {
+    println!("Pair a hub with:\n  {}", pairing_line(advertise, id, token));
+    println!("Pairing code: {}", pairing_code(token));
+}
+
+impl Service {
+    /// Hubs on the local network list this agent; they still need to pair.
+    fn announce(&self) {
+        if !self.cfg.discovery {
+            return;
+        }
+        let mut slot = self.announcement.lock().unwrap_or_else(|e| e.into_inner());
+        // The former name is withdrawn first.
+        *slot = None;
+        match gemello_proto::discovery::announce(
+            &self.options().name,
+            &self.identity.device_id.to_string(),
+            self.cfg.bind.port(),
+            self.cfg.advertise.as_deref(),
+            gemello_core::VERSION,
+        ) {
+            Ok(a) => *slot = Some(a),
+            Err(e) => tracing::warn!("not announced on the local network: {e:#}"),
+        }
+    }
+
+    /// (Re)starts the automatic scans with the options in force.
+    fn start_autoscan(&self) -> Result<()> {
+        let o = self.options();
+        let mut slot = self.auto.lock().unwrap_or_else(|e| e.into_inner());
+        *slot = None;
+        if o.roots.is_empty() {
+            tracing::warn!("no folder to index");
+            return Ok(());
+        }
+        let mut settings = autoscan::Settings::new(self.cfg.index.clone());
+        settings.ignore.push(self.data.clone());
+        settings.watch = o.watch;
+        let every = (o.rescan_hours > 0).then(|| Duration::from_secs(o.rescan_hours * 3600));
+        settings.poll_every = every;
+        settings.full_every = every;
+        let hooks = Arc::new(AgentHooks {
+            roots: o.roots,
+            index: self.cfg.index.clone(),
+            scanning: self.scanning.clone(),
+        });
+        *slot =
+            Some(autoscan::AutoScan::start(settings, hooks).context("starting automatic scans")?);
+        Ok(())
+    }
+}
+
+/// What the agent's page shows and changes.
+impl crate::web::Agent for Service {
+    fn state(&self) -> crate::web::Status {
+        let auto = self
+            .auto
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map(|a| a.status())
+            .unwrap_or_default();
+        let options = self.options();
+        let asking = self
+            .asking
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .waiting(now_secs());
+        let trust = self.trust.lock().unwrap_or_else(|e| e.into_inner());
         crate::web::Status {
-            name: cfg.name.clone(),
-            allow_actions: cfg.allow_actions,
-            code: pairing_code(&t.token),
-            line: pairing_line(&advertise, &id, &t.token),
-            hubs: t.peers.values().map(|p| p.name.clone()).collect(),
             busy: auto.activity.is_some() || auto.analysing,
-            roots: cfg
+            hubs: trust
+                .peers
+                .iter()
+                .map(|(id, p)| crate::web::Hub {
+                    id: id.clone(),
+                    name: p.name.clone(),
+                })
+                .collect(),
+            asking,
+            roots: options
                 .roots
                 .iter()
                 .enumerate()
                 .map(|(i, p)| {
                     let s = auto.roots.iter().find(|r| r.key == i as i64);
                     crate::web::Root {
-                        path: p.display().to_string(),
+                        path: p.clone(),
                         mode: s.map_or(autoscan::Mode::Pending, |s| s.mode),
                         scanned: s.and_then(|s| s.last_change_scan),
                         error: s.and_then(|s| s.last_error.clone()),
                     }
                 })
                 .collect(),
+            options,
         }
-    })
+    }
+
+    fn answer(&self, hub: &str, accept: bool) -> Result<()> {
+        // Trusted before the hub is told so.
+        let mut asking = self.asking.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(r) = asking
+            .0
+            .get_mut(hub)
+            .filter(|r| r.answer == Answer::Waiting)
+        else {
+            anyhow::bail!("this hub is not asking any more");
+        };
+        if accept {
+            let mut trust = self.trust.lock().unwrap_or_else(|e| e.into_inner());
+            trust.peers.insert(
+                hub.to_string(),
+                TrustedPeer {
+                    name: r.name.clone(),
+                    paired_at: now_secs(),
+                    synced_seq: 0,
+                },
+            );
+            trust.save(&self.data)?;
+            r.answer = Answer::Accepted;
+        } else {
+            r.answer = Answer::Refused;
+        }
+        tracing::info!(
+            "{} ({hub}): pairing {}",
+            r.name,
+            if accept { "accepted" } else { "refused" }
+        );
+        Ok(())
+    }
+
+    fn unpair(&self, hub: &str) -> Result<()> {
+        // Nor may an earlier approval be read again.
+        self.asking
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .0
+            .remove(hub);
+        let mut trust = self.trust.lock().unwrap_or_else(|e| e.into_inner());
+        if trust.peers.remove(hub).is_some() {
+            trust.save(&self.data)?;
+            tracing::info!("{hub} is not paired any more");
+        }
+        Ok(())
+    }
+
+    fn change(&self, f: &mut dyn FnMut(&mut Options) -> Result<()>) -> Result<()> {
+        let (old, new) = {
+            let mut o = self.options.write().unwrap_or_else(|e| e.into_inner());
+            let mut new = o.clone();
+            f(&mut new)?;
+            new.save(&self.data)?;
+            (std::mem::replace(&mut *o, new.clone()), new)
+        };
+        if old.name != new.name {
+            self.announce();
+        }
+        // Folders not followed any more leave the index (and the hubs).
+        let dropped: Vec<PathBuf> = old
+            .roots
+            .iter()
+            .filter(|r| !new.roots.iter().any(|n| r.starts_with(n)))
+            .cloned()
+            .collect();
+        if old.roots != new.roots || old.watch != new.watch {
+            self.start_autoscan()?;
+        }
+        if !dropped.is_empty() {
+            let svc = self.clone();
+            std::thread::spawn(move || svc.forget(&dropped));
+        }
+        Ok(())
+    }
+}
+
+impl Service {
+    fn forget(&self, dropped: &[PathBuf]) {
+        let _guard = self.scanning.blocking_lock();
+        for p in dropped {
+            // Followed again in the meantime?
+            if self.options().roots.iter().any(|r| p.starts_with(r)) {
+                continue;
+            }
+            let r = Index::open(&self.cfg.index)
+                .and_then(|i| gemello_core::folders::forget_path(&i, p));
+            match r {
+                Ok(n) => tracing::info!("{} left the index: {n} entries", p.display()),
+                Err(e) => tracing::warn!("removing {} from the index: {e}", p.display()),
+            }
+        }
+        // A folder still followed inside a dropped one left with it.
+        if self
+            .options()
+            .roots
+            .iter()
+            .any(|r| dropped.iter().any(|p| r.starts_with(p)))
+            && let Some(a) = &*self.auto.lock().unwrap_or_else(|e| e.into_inner())
+        {
+            a.rescan_all();
+        }
+    }
 }
 
 /// The address hubs should dial: `bind`, or when it is a wildcard, the LAN
@@ -952,5 +1279,35 @@ mod tests {
         let t = new_token().unwrap();
         assert_eq!(t.len(), 16);
         assert_ne!(t, new_token().unwrap());
+    }
+
+    #[test]
+    fn asking_is_bounded_and_expires() {
+        let ip = "192.0.2.1".parse().unwrap();
+        let mut a = Asking::default();
+        for i in 0..Asking::MAX {
+            assert_eq!(a.ask(&format!("h{i}"), "x", ip, 0), Some(Answer::Waiting));
+        }
+        assert_eq!(a.ask("late", "x", ip, 1), None);
+        // Asking again is not a second request.
+        assert_eq!(a.ask("h0", "x", ip, 100), Some(Answer::Waiting));
+        assert_eq!(a.poll("h0", 130), Some(Answer::Waiting));
+        assert_eq!(a.poll("h1", 130), None);
+        assert_eq!(a.waiting(130).len(), 1);
+    }
+
+    #[test]
+    fn old_codes_are_replaced() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(d.path().join("agent")).unwrap();
+        std::fs::write(
+            Trust::path(d.path()),
+            r#"{"peers":{"A":{"name":"desk","paired_at":1}},"token":"abcdefghijklmnop"}"#,
+        )
+        .unwrap();
+        let t = Trust::load(d.path()).unwrap();
+        assert_ne!(t.token, "abcdefghijklmnop");
+        assert!(t.peers.contains_key("A"));
+        assert_eq!(Trust::load(d.path()).unwrap().token, t.token);
     }
 }

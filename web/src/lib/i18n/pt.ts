@@ -791,7 +791,14 @@ const messages: Messages = {
 	'nodes.add': 'Adicionar um nó',
 	'nodes.found': 'Encontrados na sua rede',
 	'nodes.found_intro':
-		'Estes agentes se anunciam na rede local. Digite o código de pareamento exibido pelo agente (em um QNAP: <em>QTS › Logs do sistema</em>) para pareá-lo.',
+		'Estes agentes se anunciam na rede local. Clique em <em>Parear</em> e aceite a solicitação na página do agente.',
+	'nodes.accept_on':
+		'Abra a página de {name}, confira se ela mostra este ID e aceite a solicitação.',
+	'nodes.open_page': 'Abrir a página dele',
+	'nodes.refused': '{name} recusou a solicitação.',
+	'nodes.expired': 'A solicitação expirou: tente de novo.',
+	'nodes.needs_code':
+		'Este agente é pareado com um código: digite o que ele mostra (no log dele ou em QTS › Logs do sistema).',
 	'nodes.code': 'Código de pareamento',
 	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':

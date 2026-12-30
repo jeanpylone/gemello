@@ -655,7 +655,13 @@ const messages: Messages = {
 	'nodes.add': '노드 추가',
 	'nodes.found': '네트워크에서 발견됨',
 	'nodes.found_intro':
-		'이 에이전트들은 로컬 네트워크에 자신을 알립니다. 에이전트가 표시하는 페어링 코드(QNAP에서는 <em>QTS › 시스템 로그</em>)를 입력해 페어링하세요.',
+		'이 에이전트들은 로컬 네트워크에 자신을 알립니다. <em>페어링</em>을 클릭한 다음 에이전트 페이지에서 요청을 수락하세요.',
+	'nodes.accept_on': '{name} 페이지를 열어 이 ID가 표시되는지 확인한 후 요청을 수락하세요.',
+	'nodes.open_page': '페이지 열기',
+	'nodes.refused': '{name}에서 요청을 거부했습니다.',
+	'nodes.expired': '요청이 만료되었습니다. 다시 시도하세요.',
+	'nodes.needs_code':
+		'이 에이전트는 코드로 페어링합니다. 표시된 코드를 입력하세요(에이전트 로그 또는 QTS › 시스템 로그).',
 	'nodes.code': '페어링 코드',
 	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':

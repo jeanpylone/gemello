@@ -99,12 +99,12 @@ Build it yourself with `cargo xtask deb [--target aarch64-unknown-linux-musl]`.
 Install `Gemello_<version>_x86_64.qpkg` from App Center (*Install manually*), or add
 the release's `repo.xml` as a third-party *App Repository* to get updates from App
 Center. The package is not signed by QNAP yet: App Center must allow applications
-without a digital signature. Settings live in `gemello.conf` in the app folder:
+without a digital signature. The role and the ports live in `gemello.conf` in the app folder:
 
-- `ROLE=agent` (default): the NAS indexes `ROOTS` and your computer's hub finds it on
-  the network — its pairing code appears in **QTS › System Logs** (administrators only).
-  App Center's *Open* button shows the same code, the indexed folders and the paired hubs
-  to signed-in QTS administrators; browse the files themselves from the hub.
+- `ROLE=agent` (default): the NAS indexes its shares and your computer's hub finds it on
+  the network. Click *Pair* there, then accept the request on the NAS's page (App Center
+  *Open* button, for signed-in QTS administrators). The same page chooses the folders and
+  whether hubs may change files; browse the files themselves from the hub.
 - `ROLE=hub`: the whole application runs on the NAS (App Center *Open* button); QTS
   administrators already signed in open it without the access key (`QTS_SSO`).
 

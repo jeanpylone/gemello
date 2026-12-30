@@ -728,7 +728,14 @@ const messages: Messages = {
 	'nodes.add': 'Knoten hinzufügen',
 	'nodes.found': 'Im Netzwerk gefunden',
 	'nodes.found_intro':
-		'Diese Agents melden sich im lokalen Netzwerk. Zum Koppeln den Kopplungscode eingeben, den der Agent anzeigt (auf einem QNAP: <em>QTS › Systemprotokolle</em>).',
+		'Diese Agents melden sich im lokalen Netzwerk. Auf <em>Koppeln</em> klicken und die Anfrage dann auf der Seite des Agents annehmen.',
+	'nodes.accept_on':
+		'Die Seite von {name} öffnen, prüfen, ob sie diese ID anzeigt, und die Anfrage annehmen.',
+	'nodes.open_page': 'Seite öffnen',
+	'nodes.refused': '{name} hat die Anfrage abgelehnt.',
+	'nodes.expired': 'Die Anfrage ist abgelaufen: bitte erneut anfragen.',
+	'nodes.needs_code':
+		'Dieser Agent wird mit einem Code gekoppelt: den angezeigten Code eingeben (sein Protokoll oder QTS › Systemprotokolle).',
 	'nodes.code': 'Kopplungscode',
 	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':

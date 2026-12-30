@@ -205,6 +205,19 @@ pub fn forget_excluded(index: &Index, e: &Excluded) -> Result<usize, IndexError>
     }
 }
 
+/// Removes the files of a mounted local folder from the index, whether or not
+/// it is in the followed ones (an agent keeps its own list). Returns the
+/// number of entries removed.
+pub fn forget_path(index: &Index, path: &Path) -> Result<usize, IndexError> {
+    let Ok(loc) = volume::locate(path) else {
+        return Ok(0);
+    };
+    match entry_at(index, &loc.volume.fs_uuid, path)? {
+        Some(id) => Ok(crate::scan::delete_subtree_batched(&index.conn, id)?),
+        None => Ok(0),
+    }
+}
+
 /// A disk of this machine, not connected now: it can be forgotten.
 pub fn forgettable(index: &Index, volume: i64) -> Result<bool, IndexError> {
     let local: Option<bool> = index

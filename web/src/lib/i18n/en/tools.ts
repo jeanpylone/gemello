@@ -6,7 +6,13 @@ export default {
 	'nodes.add': 'Add a node',
 	'nodes.found': 'Found on your network',
 	'nodes.found_intro':
-		'These agents announce themselves on the local network. Enter the pairing code the agent shows (on a QNAP: <em>QTS › System Logs</em>) to pair it.',
+		'These agents announce themselves on the local network. Click <em>Pair</em>, then accept the request on the agent’s page.',
+	'nodes.accept_on': 'Open {name}’s page, check that it shows this ID, and accept the request.',
+	'nodes.open_page': 'Open its page',
+	'nodes.refused': '{name} refused the request.',
+	'nodes.expired': 'The request expired: ask again.',
+	'nodes.needs_code':
+		'This agent pairs with a code: type the one it shows (its log, or QTS › System Logs).',
 	'nodes.code': 'Pairing code',
 	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':

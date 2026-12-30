@@ -227,6 +227,64 @@ pub async fn pair(index_path: &Path, line: &str) -> Result<(i64, v1::NodeInfo)> 
     Ok((node, info))
 }
 
+/// Where a pairing without a code stands (see [`ask_pairing`]).
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum Asked {
+    /// This agent needs its code: older than 0.1.30, or without a page.
+    Code,
+    /// To be accepted on the agent's page.
+    Waiting {
+        page_port: u32,
+    },
+    Accepted {
+        id: i64,
+        name: String,
+    },
+    Refused,
+    Expired,
+}
+
+/// Asks the agent at `addr` to pair (`start`), or what became of it.
+pub async fn ask_pairing(
+    index_path: &Path,
+    addr: &str,
+    device: &str,
+    start: bool,
+) -> Result<Asked> {
+    use v1::ask_pairing_reply::State;
+    let device = DeviceId::parse(device)?;
+    let id = identity(index_path)?;
+    let mut c = client(&id, addr, &device).await?;
+    let r = match c
+        .ask_pairing(v1::AskPairingRequest {
+            hub_name: hub_name(),
+            start,
+        })
+        .await
+    {
+        Ok(r) => r.into_inner(),
+        Err(s) if s.code() == tonic::Code::Unimplemented => return Ok(Asked::Code),
+        Err(s) => bail!("{}", s.message()),
+    };
+    Ok(match r.state() {
+        State::Code => Asked::Code,
+        State::Waiting => Asked::Waiting {
+            page_port: r.page_port,
+        },
+        State::Refused => Asked::Refused,
+        State::None => Asked::Expired,
+        State::Accepted => {
+            let info = r.info.context("incomplete answer")?;
+            let idx = Index::open(index_path)?;
+            Asked::Accepted {
+                id: sync::upsert_node(&idx, device.as_str(), &info.name, addr)?,
+                name: info.name,
+            }
+        }
+    })
+}
+
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct SyncReport {
     pub node: String,

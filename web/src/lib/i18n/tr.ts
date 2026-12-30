@@ -709,7 +709,14 @@ const messages: Messages = {
 	'nodes.add': 'Düğüm ekle',
 	'nodes.found': 'Ağınızda bulunanlar',
 	'nodes.found_intro':
-		'Bu ajanlar kendilerini yerel ağda duyurur. Eşleştirmek için ajanın gösterdiği eşleştirme kodunu girin (QNAP’ta: <em>QTS › System Logs</em>).',
+		'Bu ajanlar kendilerini yerel ağda duyurur. <em>Eşleştir</em> düğmesine tıklayın, ardından isteği ajanın sayfasında kabul edin.',
+	'nodes.accept_on':
+		'{name} sayfasını açın, bu kimliği gösterdiğini doğrulayın ve isteği kabul edin.',
+	'nodes.open_page': 'Sayfasını aç',
+	'nodes.refused': '{name} isteği reddetti.',
+	'nodes.expired': 'İsteğin süresi doldu: yeniden deneyin.',
+	'nodes.needs_code':
+		'Bu ajan bir kodla eşleşir: gösterdiği kodu girin (günlüğü veya QTS › System Logs).',
 	'nodes.code': 'Eşleştirme kodu',
 	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':

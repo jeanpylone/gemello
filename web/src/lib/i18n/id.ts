@@ -663,7 +663,13 @@ const messages: Messages = {
 	'nodes.add': 'Tambah node',
 	'nodes.found': 'Ditemukan di jaringan Anda',
 	'nodes.found_intro':
-		'Agent ini mengumumkan dirinya di jaringan lokal. Masukkan kode pemasangan yang ditampilkan agent (di QNAP: <em>QTS › System Logs</em>) untuk memasangkannya.',
+		'Agent ini mengumumkan dirinya di jaringan lokal. Klik <em>Pasangkan</em>, lalu terima permintaannya di halaman agent.',
+	'nodes.accept_on': 'Buka halaman {name}, pastikan ID ini ditampilkan, lalu terima permintaannya.',
+	'nodes.open_page': 'Buka halamannya',
+	'nodes.refused': '{name} menolak permintaan.',
+	'nodes.expired': 'Permintaan kedaluwarsa: coba lagi.',
+	'nodes.needs_code':
+		'Agent ini dipasangkan dengan kode: masukkan kode yang ditampilkannya (di lognya, atau QTS › System Logs).',
 	'nodes.code': 'Kode pemasangan',
 	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':

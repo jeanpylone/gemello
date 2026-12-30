@@ -1,6 +1,6 @@
 //! Access key for hubs reachable from the network.
 //!
-//! On loopback the hub is open (only local users reach it). Bound to any
+//! On loopback the hub answers the user running it ([`crate::local`]). Bound to any
 //! other address it requires the access key, generated once and stored in
 //! `<data>/hub/access.key`; a login exchanges it for a session cookie
 //! (HttpOnly, SameSite=Strict). `/api/health` stays public for the daemon.
@@ -15,11 +15,12 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use axum::{
-    Json,
-    extract::{Request, State},
+    Extension, Json,
+    extract::{ConnectInfo, Request, State, connect_info::Connected},
     http::{HeaderMap, StatusCode, header},
     middleware::Next,
     response::{IntoResponse, Response},
+    serve::IncomingStream,
 };
 use gemello_agent::qts::{Qts, cookie};
 use serde::Deserialize;
@@ -132,6 +133,50 @@ fn same_secret(a: &str, b: &str) -> bool {
             .zip(b.bytes())
             .fold(0u8, |acc, (x, y)| acc | (x ^ y))
             == 0
+}
+
+/// User the hub answers to, on loopback (see [`crate::local`]).
+#[derive(Clone, Copy)]
+pub struct Owner(pub Option<u32>);
+
+/// Both ends of a connection.
+#[derive(Clone, Copy)]
+pub struct Ends {
+    peer: std::net::SocketAddr,
+    local: Option<std::net::SocketAddr>,
+}
+
+impl Connected<IncomingStream<'_, tokio::net::TcpListener>> for Ends {
+    fn connect_info(s: IncomingStream<'_, tokio::net::TcpListener>) -> Self {
+        Self {
+            peer: *s.remote_addr(),
+            local: s.io().local_addr().ok(),
+        }
+    }
+}
+
+/// Turns other users of this computer away (health stays public).
+pub async fn same_user(
+    Extension(Owner(owner)): Extension<Owner>,
+    ConnectInfo(ends): ConnectInfo<Ends>,
+    req: Request,
+    next: Next,
+) -> Response {
+    let Some(owner) = owner else {
+        return next.run(req).await;
+    };
+    let ok = req.uri().path() == "/api/health"
+        || ends
+            .local
+            .is_some_and(|local| crate::local::allowed(owner, ends.peer, local));
+    if ok {
+        return next.run(req).await;
+    }
+    (
+        StatusCode::FORBIDDEN,
+        "This Gemello belongs to another user of this computer.\n",
+    )
+        .into_response()
 }
 
 /// Guards `/api/*` except health, config and login.

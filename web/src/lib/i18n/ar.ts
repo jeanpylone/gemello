@@ -954,7 +954,13 @@ const messages: Messages = {
 	'nodes.add': 'إضافة عقدة',
 	'nodes.found': 'عُثر عليها في شبكتك',
 	'nodes.found_intro':
-		'تُعلن هذه الوكلاء عن نفسها على الشبكة المحلية. أدخل رمز الإقران الذي يعرضه الوكيل (على QNAP: <em>QTS › System Logs</em>) لإقرانه.',
+		'تُعلن هذه الوكلاء عن نفسها على الشبكة المحلية. انقر على <em>إقران</em>، ثم اقبل الطلب في صفحة الوكيل.',
+	'nodes.accept_on': 'افتح صفحة {name}، وتأكد من أنها تعرض هذا المعرّف، ثم اقبل الطلب.',
+	'nodes.open_page': 'فتح صفحته',
+	'nodes.refused': 'رفض {name} الطلب.',
+	'nodes.expired': 'انتهت صلاحية الطلب: أعد المحاولة.',
+	'nodes.needs_code':
+		'يُقرن هذا الوكيل برمز: أدخل الرمز الذي يعرضه (في سجله أو في QTS › System Logs).',
 	'nodes.code': 'رمز الإقران',
 	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':

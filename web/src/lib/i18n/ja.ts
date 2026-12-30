@@ -663,7 +663,14 @@ const messages: Messages = {
 	'nodes.add': 'ノードを追加',
 	'nodes.found': 'ネットワーク上で検出',
 	'nodes.found_intro':
-		'これらのエージェントはローカルネットワーク上で自身を通知しています。エージェントが表示するペアリングコード（QNAP では <em>QTS › システムログ</em>）を入力してペアリングします。',
+		'これらのエージェントはローカルネットワーク上で自身を通知しています。<em>ペアリング</em>をクリックし、エージェントのページで要求を承認してください。',
+	'nodes.accept_on':
+		'{name} のページを開き、この ID が表示されていることを確認して、要求を承認してください。',
+	'nodes.open_page': 'ページを開く',
+	'nodes.refused': '{name} が要求を拒否しました。',
+	'nodes.expired': '要求の有効期限が切れました。もう一度お試しください。',
+	'nodes.needs_code':
+		'このエージェントはコードでペアリングします。表示されているコードを入力してください（エージェントのログ、または QTS › システムログ）。',
 	'nodes.code': 'ペアリングコード',
 	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':

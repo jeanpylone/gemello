@@ -801,7 +801,14 @@ const messages: Messages = {
 	'nodes.add': 'Ajouter un nœud',
 	'nodes.found': 'Trouvés sur votre réseau',
 	'nodes.found_intro':
-		'Ces agents s’annoncent sur le réseau local. Saisissez le code d’association affiché par l’agent (sur un QNAP : <em>QTS › Journaux système</em>) pour l’associer.',
+		'Ces agents s’annoncent sur le réseau local. Cliquez sur <em>Associer</em>, puis acceptez la demande sur la page de l’agent.',
+	'nodes.accept_on':
+		'Ouvrez la page de {name}, vérifiez qu’elle affiche cet identifiant, puis acceptez la demande.',
+	'nodes.open_page': 'Ouvrir sa page',
+	'nodes.refused': '{name} a refusé la demande.',
+	'nodes.expired': 'La demande a expiré : recommencez.',
+	'nodes.needs_code':
+		'Cet agent s’associe avec un code : saisissez celui qu’il affiche (son journal, ou QTS › Journaux système).',
 	'nodes.code': 'Code d’association',
 	'nodes.code_placeholder': 'ABCD-EFGH-IJKL-MNOP',
 	'nodes.step_run':

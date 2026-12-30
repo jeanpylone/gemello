@@ -22,6 +22,7 @@ mod cart;
 mod files;
 mod folders;
 mod library;
+mod local;
 mod nodes;
 mod ops;
 mod peek;
@@ -717,6 +718,7 @@ fn router(state: AppState) -> Router {
         .route("/api/exclusions/suggestions", get(exclusion_suggestions))
         .route("/api/disks", get(folders::disks))
         .route("/api/nodes", get(nodes::list).post(nodes::pair))
+        .route("/api/nodes/ask", post(nodes::ask))
         .route("/api/nodes/{id}", axum::routing::delete(nodes::remove))
         .route("/api/nodes/{id}/{action}", post(nodes::action))
         .route("/api/login", post(auth::login))
@@ -736,6 +738,7 @@ pub async fn serve(
     allow_actions: bool,
     qts_auth: Option<String>,
     watch: bool,
+    any_user: bool,
 ) -> anyhow::Result<()> {
     STARTED.get_or_init(std::time::Instant::now);
     let index = Index::open(&index_path)?;
@@ -819,7 +822,15 @@ pub async fn serve(
             tokio::time::sleep(std::time::Duration::from_secs(10)).await;
         }
     });
-    axum::serve(listener, router(state))
+    let owner = local::owner(addr, any_user);
+    if owner.is_some() {
+        tracing::info!("only this user's programs are answered (--any-user: everybody's)");
+    }
+    let app = router(state)
+        .layer(axum::middleware::from_fn(auth::same_user))
+        .layer(axum::Extension(auth::Owner(owner)))
+        .into_make_service_with_connect_info::<auth::Ends>();
+    axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
