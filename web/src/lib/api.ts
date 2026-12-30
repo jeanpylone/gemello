@@ -781,10 +781,14 @@ async function get<T>(path: string, params: Record<string, string | number> = {}
 /** This machine's own files, shown to other machines. */
 export type Machine = { id: string; name: string; from?: string };
 export type ShareView = {
-	on: boolean;
+	state: 'off' | 'starting' | 'on' | 'failed';
 	error: string | null;
+	/** Turned on from the command line (a NAS). */
+	forced: boolean;
 	name: string;
-	address: string | null;
+	/** Other machines may change files, while file actions are on. */
+	changes: boolean;
+	port: number;
 	machines: Machine[];
 	asking: Machine[];
 };
@@ -1215,7 +1219,7 @@ export const api = {
 		post(`/api/nodes/${id}/${action}`),
 	removeNode: (id: number) => send('DELETE', `/api/nodes/${id}`),
 	share: () => get<ShareView>('/api/share'),
-	renameShare: (name: string) => send('PUT', '/api/share', { name }),
+	setShare: (c: { name?: string; on?: boolean; changes?: boolean }) => send('PUT', '/api/share', c),
 	answerShare: (id: string, accept: boolean) => post('/api/share/answer', { id, accept }),
 	unpairShare: (id: string) => send('DELETE', `/api/share/machines/${encodeURIComponent(id)}`),
 	folders: () => get<FoldersView>('/api/folders'),

@@ -382,6 +382,9 @@ impl Index {
     /// they are never passed on. Costs a little write throughput, hence off
     /// when nothing is shared.
     pub fn enable_sync_tracking(&self) -> Result<(), IndexError> {
+        if self.tracks_changes()? {
+            return Ok(());
+        }
         self.conn.execute_batch(
             // Dropped first: those created before 0.1.31 count every entry.
             "BEGIN IMMEDIATE;
@@ -446,7 +449,20 @@ impl Index {
                  COMMIT;",
             )?;
         }
+        self.conn.execute(
+            "INSERT OR REPLACE INTO counters (name, value) VALUES ('tracking', 2)",
+            [],
+        )?;
         Ok(())
+    }
+
+    /// [`Index::enable_sync_tracking`] was done (it stays in force).
+    pub fn tracks_changes(&self) -> Result<bool, IndexError> {
+        Ok(self.conn.query_row(
+            "SELECT count(*) FROM counters WHERE name = 'tracking' AND value = 2",
+            [],
+            |r| r.get::<_, i64>(0),
+        )? > 0)
     }
 
     /// Number of analyses run so far: results derived from the analysis

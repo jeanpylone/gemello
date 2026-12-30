@@ -7,4 +7,4 @@ pub mod server;
 mod web;
 
 pub use gemello_proto::DEFAULT_AGENT_PORT;
-pub use server::{AgentConfig, Host, Machine, Share, ShareConfig, run, share};
+pub use server::{AgentConfig, Host, Machine, Offer, Share, ShareConfig, run, share};

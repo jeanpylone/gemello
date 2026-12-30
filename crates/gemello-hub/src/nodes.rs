@@ -188,10 +188,8 @@ pub struct AskBody {
 pub async fn ask(State(s): State<AppState>, Json(b): Json<AskBody>) -> Response {
     match client::ask_pairing(&s.index_path, &b.addr, &b.device_id, b.start).await {
         Ok(a) => {
-            if let client::Asked::Accepted { id, .. } = a
-                && !s.nodes.busy(id)
-            {
-                start(s, id, "syncing", Vec::new());
+            if let client::Asked::Accepted { id, .. } = a {
+                sync_soon(&s, id);
             }
             Json(a).into_response()
         }
@@ -253,8 +251,13 @@ pub async fn remove(State(s): State<AppState>, Path(id): Path<i64>) -> Response 
         return (StatusCode::CONFLICT, "this node is busy").into_response();
     }
     let path = s.index_path.clone();
+    let share = s.share.clone();
     let res = tokio::task::spawn_blocking(move || {
         let mut idx = Index::open(&path)?;
+        // It may still see this machine's files: not added again by itself.
+        if let (Some(r), Some(n)) = (share.running(), sync::node(&idx, id)?) {
+            r.one_way(&n.device_id);
+        }
         sync::remove_node(&idx, id)?;
         twins::analyze(&mut idx).map(|_| ())
     })
@@ -263,6 +266,13 @@ pub async fn remove(State(s): State<AppState>, Path(id): Path<i64>) -> Response 
         Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
         Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+/// Syncs node `id` in the background, unless it is busy.
+pub(crate) fn sync_soon(s: &AppState, id: i64) {
+    if !s.nodes.busy(id) {
+        start(s.clone(), id, "syncing", Vec::new());
     }
 }
 
@@ -283,6 +293,9 @@ fn start(s: AppState, id: i64, kind: &'static str, roots: Vec<String>) {
                 s.nodes.set(id, "syncing", String::new());
             }
             let report = client::sync_node(&s.index_path, id).await?;
+            if !client::worth_comparing(&report) {
+                return Ok(());
+            }
             s.nodes.set(
                 id,
                 "syncing",
@@ -307,25 +320,28 @@ fn start(s: AppState, id: i64, kind: &'static str, roots: Vec<String>) {
     });
 }
 
+/// Syncs every node now.
+pub(crate) async fn sync_all(s: &AppState) {
+    let path = s.index_path.clone();
+    let ids = tokio::task::spawn_blocking(move || {
+        Index::open(&path)
+            .and_then(|i| sync::nodes(&i))
+            .map(|n| n.into_iter().map(|n| n.id).collect::<Vec<_>>())
+            .unwrap_or_default()
+    })
+    .await
+    .unwrap_or_default();
+    for id in ids {
+        sync_soon(s, id);
+    }
+}
+
 /// Syncs every node every [`PERIOD`].
 pub fn spawn_periodic_sync(s: AppState) {
     tokio::spawn(async move {
         loop {
             tokio::time::sleep(PERIOD).await;
-            let path = s.index_path.clone();
-            let ids = tokio::task::spawn_blocking(move || {
-                Index::open(&path)
-                    .and_then(|i| sync::nodes(&i))
-                    .map(|n| n.into_iter().map(|n| n.id).collect::<Vec<_>>())
-                    .unwrap_or_default()
-            })
-            .await
-            .unwrap_or_default();
-            for id in ids {
-                if !s.nodes.busy(id) {
-                    start(s.clone(), id, "syncing", Vec::new());
-                }
-            }
+            sync_all(&s).await;
         }
     });
 }

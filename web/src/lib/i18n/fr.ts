@@ -820,13 +820,23 @@ const messages: Messages = {
 	'nodes.encrypted':
 		'La connexion est chiffrée et les deux machines sont authentifiées par leur identifiant d’appareil.',
 	'nodes.hub': 'Cette machine',
+	'nodes.unreachable':
+		'Injoignable : éteinte, en veille ou plus partagée. Ses fichiers sont affichés tels qu’à la dernière synchronisation.',
 	'share.asks': '{name} ({from}) demande à voir les fichiers de cette machine',
 	'share.check': 'N’acceptez que si elle affiche ce code :',
 	'share.accept': 'Accepter',
 	'share.refuse': 'Refuser',
+	'share.on': 'Montrer les fichiers de cette machine aux autres',
+	'share.on_hint':
+		'Tous les dossiers listés dans Sources. Chaque machine doit en faire la demande, et vous l’acceptez ici. Ouvre le port {port} sur le réseau local.',
+	'share.starting': 'Préparation…',
+	'share.changes': 'Elles peuvent aussi modifier des fichiers ici',
+	'share.changes_hint': 'Seulement si les actions sur les fichiers sont activées, dans Système.',
+	'share.firewall':
+		'Aucune demande n’apparaît ? Le pare-feu de cette machine bloque peut-être le port {port}.',
 	'share.title': 'Visible par d’autres machines',
 	'share.intro':
-		'Ces machines voient le nom, la taille et l’empreinte des fichiers indexés ici, et peuvent en afficher un aperçu. Elles ne modifient des fichiers que si les actions sur les fichiers sont activées.',
+		'Ces machines voient le nom, la taille et l’empreinte des fichiers indexés ici, et peuvent en afficher un aperçu.',
 	'share.none':
 		'Aucune pour l’instant. Dans Gemello sur l’autre ordinateur, ouvrez Réglages › Nœuds et cliquez sur Associer : la demande apparaîtra ici.',
 	'share.name': 'Nom affiché aux autres machines',

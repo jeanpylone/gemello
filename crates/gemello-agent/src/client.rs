@@ -119,6 +119,7 @@ pub async fn push_update(index_path: &Path, node_id: i64, sources: &[String]) ->
         .hello(v1::HelloRequest {
             hub_name: hub_name(index_path),
             hub_version: gemello_core::VERSION.into(),
+            share_port: crate::server::share_port(),
         })
         .await
         .map_err(|s| anyhow::anyhow!("{}", s.message()))?
@@ -193,7 +194,7 @@ pub fn identity(index_path: &Path) -> Result<Identity> {
 
 /// How this machine introduces itself: the name it shares its files under,
 /// if it does, or the host name.
-fn hub_name(index_path: &Path) -> String {
+pub fn hub_name(index_path: &Path) -> String {
     use gemello_core::settings::{self, SHARE, ShareOptions};
     if let Ok(Some(o)) =
         Index::open(index_path).and_then(|i| settings::get::<ShareOptions>(&i, SHARE))
@@ -268,6 +269,7 @@ pub async fn ask_pairing(
         .ask_pairing(v1::AskPairingRequest {
             hub_name: hub_name(index_path),
             start,
+            share_port: crate::server::share_port(),
         })
         .await
     {
@@ -362,6 +364,7 @@ pub async fn sync_node(index_path: &Path, node_id: i64) -> Result<SyncReport> {
             .hello(v1::HelloRequest {
                 hub_name: hub_name(index_path),
                 hub_version: gemello_core::VERSION.into(),
+                share_port: crate::server::share_port(),
             })
             .await
             .map_err(|s| anyhow::anyhow!("{}", s.message()))?
@@ -664,6 +667,16 @@ impl gemello_core::similar::RemotePictures for RemoteHashers {
     }
 }
 
+/// The last comparison did not finish, or missed fingerprints (a machine
+/// was off): to be done again even if nothing changed.
+static UNFINISHED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Comparing again after this sync may find something new.
+pub fn worth_comparing(r: &SyncReport) -> bool {
+    r.stats.upserted + r.stats.deleted + r.stats.orphans > 0
+        || UNFINISHED.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// Hashing funnel over local and remote volumes, then analysis: run after
 /// syncing nodes so duplicates across machines are found. Blocking.
 pub fn hash_and_analyze(index_path: &Path) -> Result<gemello_core::dupes::HashReport> {
@@ -677,6 +690,7 @@ pub fn hash_and_analyze_with(
     progress: &gemello_core::dupes::HashProgress,
 ) -> Result<gemello_core::dupes::HashReport> {
     use gemello_core::dupes::{self, HashOptions};
+    UNFINISHED.store(true, std::sync::atomic::Ordering::SeqCst);
     let mut idx = Index::open(index_path)?;
     let remote = RemoteHashers::new(index_path)?;
     let report = dupes::hash_candidates_with(
@@ -690,6 +704,7 @@ pub fn hash_and_analyze_with(
         std::sync::atomic::Ordering::Relaxed,
     );
     gemello_core::twins::analyze(&mut idx)?;
+    UNFINISHED.store(report.errors > 0, std::sync::atomic::Ordering::SeqCst);
     Ok(report)
 }
 

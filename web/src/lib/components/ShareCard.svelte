@@ -34,38 +34,71 @@
 	}
 	function rename(e: SubmitEvent) {
 		e.preventDefault();
-		act(() => api.renameShare(name));
+		act(() => api.setShare({ name }));
+	}
+	async function set(c: { on?: boolean; changes?: boolean }) {
+		await act(() => api.setShare(c));
+		if (c.on) window.dispatchEvent(new Event('gemello:share'));
 	}
 	function unpair(m: Machine) {
 		if (confirm(t('share.confirm', { name: m.name }))) act(() => api.unpairShare(m.id));
 	}
 </script>
 
-{#if view?.error}
-	<p class="error">⚠ {t('share.error', { msg: view.error })}</p>
-{:else if view?.on}
+{#if view}
 	<section class="card">
 		<h2>{t('share.title')}</h2>
-		<p class="hint">{t('share.intro')}</p>
-		{#if view.machines.length}
-			<ul>
-				{#each view.machines as m (m.id)}
-					<li>
-						<div>
-							<strong>{m.name}</strong>
-							<span class="mono hint" dir="ltr">{m.id.split('-').slice(0, 4).join('-')}</span>
-						</div>
-						<button onclick={() => unpair(m)}>{t('share.remove')}</button>
-					</li>
-				{/each}
-			</ul>
-		{:else}
-			<p>{t('share.none')}</p>
+		{#if !view.forced}
+			<label class="switch">
+				<input
+					type="checkbox"
+					checked={view.state !== 'off'}
+					onchange={(e) => set({ on: e.currentTarget.checked })}
+				/>
+				<span>
+					<b>{t('share.on')}</b>
+					<small class="hint">{t('share.on_hint', { port: String(view.port) })}</small>
+				</span>
+			</label>
 		{/if}
-		<form onsubmit={rename}>
-			<label>{t('share.name')} <input bind:value={name} maxlength="40" /></label>
-			<button disabled={!name.trim() || name.trim() === view.name}>{t('common.save')}</button>
-		</form>
+		{#if view.state === 'starting'}
+			<p class="hint" role="status">{t('share.starting')}</p>
+		{:else if view.state === 'failed'}
+			<p class="error">⚠ {t('share.error', { msg: view.error ?? '' })}</p>
+		{:else if view.state === 'on'}
+			<label class="switch">
+				<input
+					type="checkbox"
+					checked={view.changes}
+					onchange={(e) => set({ changes: e.currentTarget.checked })}
+				/>
+				<span>
+					<b>{t('share.changes')}</b>
+					<small class="hint">{t('share.changes_hint')}</small>
+				</span>
+			</label>
+			{#if view.machines.length}
+				<p class="hint">{t('share.intro')}</p>
+				<ul>
+					{#each view.machines as m (m.id)}
+						<li>
+							<div>
+								<strong>{m.name}</strong>
+								<span class="mono hint" dir="ltr">{m.id.split('-').slice(0, 4).join('-')}</span>
+							</div>
+							<button onclick={() => unpair(m)}>{t('share.remove')}</button>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p>{t('share.none')}</p>
+				<p class="hint">{t('share.firewall', { port: String(view.port) })}</p>
+			{/if}
+			<form onsubmit={rename}>
+				<label>{t('share.name')} <input bind:value={name} maxlength="40" /></label>
+				<button disabled={!name.trim() || name.trim() === view.name}>{t('common.save')}</button>
+			</form>
+		{/if}
 		{#if error}<p class="error">{error}</p>{/if}
 	</section>
 {/if}
@@ -94,6 +127,15 @@
 		padding: 8px 0;
 		border-top: 1px solid var(--border);
 	}
+	.switch {
+		display: flex;
+		gap: 10px;
+		align-items: flex-start;
+		margin: 12px 0;
+	}
+	.switch small {
+		display: block;
+	}
 	form {
 		display: flex;
 		flex-wrap: wrap;
@@ -101,7 +143,7 @@
 		gap: 8px;
 		margin-top: 12px;
 	}
-	input {
+	form input {
 		margin-inline-start: 8px;
 		width: 14em;
 	}

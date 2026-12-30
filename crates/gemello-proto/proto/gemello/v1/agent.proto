@@ -38,6 +38,9 @@ service Agent {
 message HelloRequest {
   string hub_name = 1;
   string hub_version = 2;
+  // The caller shows its own files too, on this port of its address: the
+  // agent may ask to pair back (0: it does not). Since 0.1.32.
+  uint32 share_port = 3;
 }
 
 message NodeInfo {
@@ -65,6 +68,8 @@ message AskPairingRequest {
   string hub_name = 1;
   // A new request (otherwise: what became of the last one).
   bool start = 2;
+  // As in HelloRequest.
+  uint32 share_port = 3;
 }
 
 message AskPairingReply {
@@ -78,7 +83,7 @@ message AskPairingReply {
     NONE = 4;
   }
   State state = 1;
-  // Port of the agent's page.
+  // Port of the agent's page; 0 when it only opens on the agent itself.
   uint32 page_port = 2;
   // Once accepted.
   NodeInfo info = 3;

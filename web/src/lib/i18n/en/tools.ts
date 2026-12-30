@@ -24,13 +24,22 @@ export default {
 	'nodes.encrypted':
 		'The connection is encrypted and both machines are authenticated by their device ID.',
 	'nodes.hub': 'This machine',
+	'nodes.unreachable':
+		'Not reachable: switched off, asleep or no longer shared. Its files are shown as of the last sync.',
 	'share.asks': '{name} ({from}) wants to see this machine’s files',
 	'share.check': 'Accept only if it shows this code:',
 	'share.accept': 'Accept',
 	'share.refuse': 'Refuse',
+	'share.on': 'Show this machine’s files to other machines',
+	'share.on_hint':
+		'All the folders listed in Sources. Each machine has to ask, and you accept it here. Opens port {port} on the local network.',
+	'share.starting': 'Getting ready…',
+	'share.changes': 'They may also change files here',
+	'share.changes_hint': 'Only while file actions are turned on, in System.',
+	'share.firewall': 'No request showing up? This machine’s firewall may be blocking port {port}.',
 	'share.title': 'Shown to other machines',
 	'share.intro':
-		'These machines see the names, sizes and fingerprints of the files indexed here, and open them for previews. They only change files if file actions are turned on.',
+		'These machines see the names, sizes and fingerprints of the files indexed here, and open them for previews.',
 	'share.none':
 		'None yet. In Gemello on the other computer, open Settings › Nodes and click Pair: the request will show up here.',
 	'share.name': 'Name shown to other machines',

@@ -680,13 +680,22 @@ const messages: Messages = {
 	'nodes.pairing': 'Memasangkan…',
 	'nodes.encrypted': 'Koneksi dienkripsi dan kedua mesin diautentikasi dengan ID perangkatnya.',
 	'nodes.hub': 'Mesin ini',
+	'nodes.unreachable':
+		'Tidak terjangkau: mati, tidur, atau tidak lagi dibagikan. File ditampilkan sesuai sinkronisasi terakhir.',
 	'share.asks': '{name} ({from}) ingin melihat file di mesin ini',
 	'share.check': 'Terima hanya jika kode ini ditampilkan di sana:',
 	'share.accept': 'Terima',
 	'share.refuse': 'Tolak',
+	'share.on': 'Tampilkan file mesin ini ke mesin lain',
+	'share.on_hint':
+		'Semua folder yang tercantum di Sumber. Setiap mesin harus meminta, dan Anda menerimanya di sini. Membuka port {port} di jaringan lokal.',
+	'share.starting': 'Menyiapkan…',
+	'share.changes': 'Mereka juga boleh mengubah file di sini',
+	'share.changes_hint': 'Hanya selama tindakan file diaktifkan, di Sistem.',
+	'share.firewall': 'Tidak ada permintaan? Firewall mesin ini mungkin memblokir port {port}.',
 	'share.title': 'Terlihat oleh mesin lain',
 	'share.intro':
-		'Mesin-mesin ini melihat nama, ukuran, dan sidik file yang diindeks di sini, serta dapat membuka pratinjaunya. Mereka hanya mengubah file jika tindakan file diaktifkan.',
+		'Mesin-mesin ini melihat nama, ukuran, dan sidik file yang diindeks di sini, serta dapat membuka pratinjaunya.',
 	'share.none':
 		'Belum ada. Di Gemello pada komputer lain, buka Pengaturan › Node lalu klik Pasangkan: permintaannya akan muncul di sini.',
 	'share.name': 'Nama yang dilihat mesin lain',

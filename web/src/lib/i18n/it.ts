@@ -813,13 +813,23 @@ const messages: Messages = {
 	'nodes.encrypted':
 		'La connessione è cifrata ed entrambe le macchine sono autenticate tramite il loro ID dispositivo.',
 	'nodes.hub': 'Questa macchina',
+	'nodes.unreachable':
+		'Non raggiungibile: spenta, in sospensione o non più condivisa. I file sono mostrati come all’ultima sincronizzazione.',
 	'share.asks': '{name} ({from}) chiede di vedere i file di questa macchina',
 	'share.check': 'Accettare solo se mostra questo codice:',
 	'share.accept': 'Accetta',
 	'share.refuse': 'Rifiuta',
+	'share.on': 'Mostra i file di questa macchina alle altre',
+	'share.on_hint':
+		'Tutte le cartelle elencate in Sorgenti. Ogni macchina deve chiederlo e la si accetta qui. Apre la porta {port} sulla rete locale.',
+	'share.starting': 'Preparazione…',
+	'share.changes': 'Possono anche modificare i file qui',
+	'share.changes_hint': 'Solo finché le azioni sui file sono attive, in Sistema.',
+	'share.firewall':
+		'Nessuna richiesta? Il firewall di questa macchina potrebbe bloccare la porta {port}.',
 	'share.title': 'Visibile ad altre macchine',
 	'share.intro':
-		'Queste macchine vedono nome, dimensione e impronta dei file indicizzati qui e possono aprirne le anteprime. Modificano i file solo se le azioni sui file sono attive.',
+		'Queste macchine vedono nome, dimensione e impronta dei file indicizzati qui e possono aprirne le anteprime.',
 	'share.none':
 		'Nessuna per ora. In Gemello sull’altro computer, aprire Impostazioni › Nodi e fare clic su Associa: la richiesta apparirà qui.',
 	'share.name': 'Nome mostrato alle altre macchine',

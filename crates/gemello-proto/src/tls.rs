@@ -283,7 +283,12 @@ pub fn incoming(
     let (tx, rx) = tokio::sync::mpsc::channel(64);
     tokio::spawn(async move {
         loop {
-            let Ok((tcp, addr)) = listener.accept().await else {
+            // The port is freed once nobody serves the connections any more.
+            let accepted = tokio::select! {
+                a = listener.accept() => a,
+                () = tx.closed() => return,
+            };
+            let Ok((tcp, addr)) = accepted else {
                 continue;
             };
             let (acceptor, tx) = (acceptor.clone(), tx.clone());

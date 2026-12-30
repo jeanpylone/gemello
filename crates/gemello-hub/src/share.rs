@@ -1,11 +1,16 @@
 //! This machine's own files, shown to other machines: the agent service on
-//! the hub's own index (`gemello serve --share`). Requests to pair are
-//! answered in the web UI.
+//! the hub's own index, turned on in the web UI or by `gemello serve
+//! --share`. Requests to pair are answered in the web UI.
+//!
+//! A machine that sees these files and shows its own is asked to pair back,
+//! by itself: its user accepts there, as for any machine.
 
-use std::net::SocketAddr;
+use std::collections::HashSet;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
+use std::time::Duration;
 
 use axum::{
     Json,
@@ -13,13 +18,15 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use gemello_agent::{Host, Machine, Share, ShareConfig};
+use gemello_agent::client::{self, Asked};
+use gemello_agent::{DEFAULT_AGENT_PORT, Host, Machine, Offer, Share, ShareConfig};
 use gemello_core::autoscan::{Hooks, Root};
 use gemello_core::dupes::HashProgress;
 use gemello_core::scan::ScanStats;
 use gemello_core::settings::{self, HubOptions, ShareOptions};
-use gemello_core::{Index, folders};
+use gemello_core::{Index, folders, sync};
 use serde::{Deserialize, Serialize};
+use tokio::sync::mpsc;
 
 use crate::AppState;
 use crate::folders::HubHooks;
@@ -35,18 +42,87 @@ pub struct ShareArgs {
     pub roots: Vec<PathBuf>,
 }
 
-/// The service, or why it does not run.
-#[derive(Default)]
+#[derive(Clone, Default)]
+enum Service {
+    #[default]
+    Off,
+    /// A large index takes a while the first time.
+    Starting,
+    On(Box<Share>),
+    Failed(String),
+}
+
 pub(crate) struct Sharing {
-    running: Option<Share>,
-    error: Option<String>,
-    name: Arc<RwLock<String>>,
+    service: Mutex<Service>,
+    /// One start or stop at a time.
+    switching: tokio::sync::Mutex<()>,
+    host: Arc<HubHost>,
+    index_path: PathBuf,
+    /// The command line decides, not the web UI.
+    forced: bool,
+    bind: SocketAddr,
+    advertise: Option<String>,
+    page_port: u16,
+}
+
+impl Sharing {
+    fn service(&self) -> Service {
+        self.service
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    fn set(&self, s: Service) {
+        *self.service.lock().unwrap_or_else(|e| e.into_inner()) = s;
+    }
+
+    pub(crate) fn running(&self) -> Option<Share> {
+        match self.service() {
+            Service::On(s) => Some(*s),
+            _ => None,
+        }
+    }
+
+    /// The web UI works even when the files cannot be shared (port taken…).
+    async fn start(&self) {
+        let _one = self.switching.lock().await;
+        if self.running().is_some() {
+            return;
+        }
+        self.set(Service::Starting);
+        let cfg = ShareConfig {
+            index: self.index_path.clone(),
+            bind: self.bind,
+            advertise: self.advertise.clone(),
+            page_port: self.page_port,
+            discovery: true,
+        };
+        self.set(match gemello_agent::share(cfg, self.host.clone()).await {
+            Ok(s) => Service::On(Box::new(s)),
+            Err(e) => {
+                tracing::warn!("this machine's files are not shared: {e:#}");
+                Service::Failed(format!("{e:#}"))
+            }
+        });
+    }
+
+    async fn stop(&self) {
+        let _one = self.switching.lock().await;
+        if let Some(s) = self.running() {
+            s.stop().await;
+        }
+        self.set(Service::Off);
+    }
 }
 
 struct HubHost {
     hooks: HubHooks,
     name: Arc<RwLock<String>>,
+    /// File actions are on at all, and for other machines.
     actions: Arc<AtomicBool>,
+    changes: AtomicBool,
+    offers: mpsc::UnboundedSender<Offer>,
 }
 
 impl Host for HubHost {
@@ -55,7 +131,11 @@ impl Host for HubHost {
     }
 
     fn allow_actions(&self) -> bool {
-        self.actions.load(Ordering::Relaxed)
+        self.actions.load(Ordering::Relaxed) && self.changes.load(Ordering::Relaxed)
+    }
+
+    fn offered(&self, offer: Offer) {
+        let _ = self.offers.send(offer);
     }
 }
 
@@ -75,15 +155,17 @@ impl Hooks for HubHost {
 }
 
 /// Settings of the first start with `--share`, from the page of the agent
-/// that ran on this index before, or else from the command line. Returns the
-/// name shown to other machines.
+/// that ran on this index before, or else from the command line.
 pub(crate) fn first_time(
     index: &Index,
     index_path: &Path,
     args: &ShareArgs,
-) -> anyhow::Result<String> {
-    if let Some(o) = settings::get::<ShareOptions>(index, settings::SHARE)? {
-        return Ok(o.name);
+    allow_actions: bool,
+) -> anyhow::Result<()> {
+    // Before the scans start: quick, but not while they write.
+    index.enable_sync_tracking()?;
+    if settings::get::<ShareOptions>(index, settings::SHARE)?.is_some() {
+        return Ok(());
     }
     let data = index_path.parent().unwrap_or(Path::new("."));
     let agent = gemello_agent::server::Options::load(data);
@@ -106,70 +188,173 @@ pub(crate) fn first_time(
         };
         settings::set(index, settings::HUB, &o)?;
     }
-    settings::set(index, settings::SHARE, &ShareOptions { name: name.clone() })?;
-    Ok(name)
+    settings::set(
+        index,
+        settings::SHARE,
+        &ShareOptions {
+            name,
+            on: false,
+            changes: agent.as_ref().map_or(allow_actions, |a| a.allow_actions),
+        },
+    )?;
+    Ok(())
 }
 
-/// The web UI works even when the files cannot be shared (port taken…).
-pub(crate) async fn start(
+/// What `--share` or the settings ask for; started by [`follow`].
+pub(crate) fn new(
     args: Option<ShareArgs>,
-    name: String,
+    index: &Index,
     index_path: &Path,
-    page_port: u16,
+    page: SocketAddr,
     actions: Arc<AtomicBool>,
-) -> Sharing {
-    let Some(args) = args else {
-        return Sharing::default();
+) -> anyhow::Result<(Sharing, mpsc::UnboundedReceiver<Offer>)> {
+    let o = settings::get::<ShareOptions>(index, settings::SHARE)?;
+    let (offers, offered) = mpsc::unbounded_channel();
+    let forced = args.is_some();
+    let service = if forced || o.as_ref().is_some_and(|o| o.on) {
+        Service::Starting
+    } else {
+        Service::Off
     };
-    let name = Arc::new(RwLock::new(name));
-    let host = Arc::new(HubHost {
-        hooks: HubHooks {
+    Ok((
+        Sharing {
+            service: Mutex::new(service),
+            switching: tokio::sync::Mutex::default(),
+            host: Arc::new(HubHost {
+                hooks: HubHooks {
+                    index_path: index_path.to_path_buf(),
+                },
+                changes: AtomicBool::new(o.as_ref().is_some_and(|o| o.changes)),
+                name: Arc::new(RwLock::new(
+                    o.map_or_else(|| client::hub_name(index_path), |o| o.name),
+                )),
+                actions,
+                offers,
+            }),
             index_path: index_path.to_path_buf(),
+            forced,
+            bind: args.as_ref().map_or(
+                SocketAddr::from((Ipv4Addr::UNSPECIFIED, DEFAULT_AGENT_PORT)),
+                |a| a.bind,
+            ),
+            advertise: args.and_then(|a| a.advertise),
+            page_port: if page.ip().is_loopback() {
+                0
+            } else {
+                page.port()
+            },
         },
-        name: name.clone(),
-        actions,
-    });
-    let cfg = ShareConfig {
-        index: index_path.to_path_buf(),
-        bind: args.bind,
-        advertise: args.advertise,
-        page_port,
-        discovery: true,
-    };
-    let (running, error) = match gemello_agent::share(cfg, host).await {
-        Ok(s) => (Some(s), None),
-        Err(e) => {
-            tracing::warn!("this machine's files are not shared: {e:#}");
-            (None, Some(format!("{e:#}")))
-        }
-    };
-    Sharing {
-        running,
-        error,
-        name,
+        offered,
+    ))
+}
+
+/// Starts sharing if it should, then asks the machines that show their own
+/// files to pair back.
+pub(crate) fn follow(s: AppState, mut offered: mpsc::UnboundedReceiver<Offer>) {
+    if matches!(s.share.service(), Service::Starting) {
+        let share = s.share.clone();
+        tokio::spawn(async move { share.start().await });
     }
+    tokio::spawn(async move {
+        let asking: Arc<Mutex<HashSet<String>>> = Arc::default();
+        while let Some(o) = offered.recv().await {
+            let id = o.device_id.clone();
+            if !asking
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(id.clone())
+            {
+                continue;
+            }
+            let (s, asking) = (s.clone(), asking.clone());
+            tokio::spawn(async move {
+                if let Err(e) = pair_back(&s, &o).await {
+                    tracing::warn!("{} shows its files, but not to this machine: {e:#}", o.name);
+                }
+                asking.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
+            });
+        }
+    });
+}
+
+async fn pair_back(s: &AppState, o: &Offer) -> anyhow::Result<()> {
+    let (path, offer) = (s.index_path.clone(), o.clone());
+    let known = tokio::task::spawn_blocking(move || {
+        let idx = Index::open(&path)?;
+        let node = sync::nodes(&idx)?
+            .into_iter()
+            .find(|n| n.device_id == offer.device_id);
+        if let Some(n) = &node
+            && n.address.as_deref() != Some(&offer.addr)
+        {
+            // It moved (DHCP).
+            sync::upsert_node(&idx, &n.device_id, &n.name, &offer.addr)?;
+        }
+        Ok::<_, gemello_core::index::IndexError>(node.is_some())
+    })
+    .await??;
+    if known {
+        return Ok(());
+    }
+    // Its user may take a while; asked again at its next sync otherwise.
+    let mut start = true;
+    for _ in 0..200 {
+        match client::ask_pairing(&s.index_path, &o.addr, &o.device_id, start).await? {
+            Asked::Waiting { .. } => {}
+            Asked::Accepted { id, name } => {
+                tracing::info!("paired back with {name}");
+                crate::nodes::sync_soon(s, id);
+                return Ok(());
+            }
+            Asked::Refused => {
+                if let Some(r) = s.share.running() {
+                    r.one_way(&o.device_id);
+                }
+                return Ok(());
+            }
+            Asked::Code | Asked::Expired => return Ok(()),
+        }
+        start = false;
+        tokio::time::sleep(Duration::from_secs(3)).await;
+    }
+    Ok(())
 }
 
 #[derive(Serialize)]
 struct View {
-    /// Other machines can connect.
-    on: bool,
+    /// `off`, `starting`, `on` or `failed`.
+    state: &'static str,
     error: Option<String>,
+    /// Turned on from the command line: not in the web UI.
+    forced: bool,
     name: String,
-    address: Option<String>,
+    changes: bool,
+    port: u16,
     machines: Vec<Machine>,
     asking: Vec<Machine>,
 }
 
 pub(crate) async fn view(State(s): State<AppState>) -> Response {
     let sh = &s.share;
+    let service = sh.service();
+    let running = sh.running();
     Json(View {
-        on: sh.running.is_some(),
-        error: sh.error.clone(),
-        name: sh.name.read().unwrap_or_else(|e| e.into_inner()).clone(),
-        address: sh.running.as_ref().map(|r| r.address().to_string()),
-        machines: sh.running.as_ref().map(Share::machines).unwrap_or_default(),
-        asking: sh.running.as_ref().map(Share::asking).unwrap_or_default(),
+        state: match &service {
+            Service::Off => "off",
+            Service::Starting => "starting",
+            Service::On(_) => "on",
+            Service::Failed(_) => "failed",
+        },
+        error: match service {
+            Service::Failed(e) => Some(e),
+            _ => None,
+        },
+        forced: sh.forced,
+        name: sh.host.name(),
+        changes: sh.host.changes.load(Ordering::Relaxed),
+        port: sh.bind.port(),
+        machines: running.as_ref().map(Share::machines).unwrap_or_default(),
+        asking: running.as_ref().map(Share::asking).unwrap_or_default(),
     })
     .into_response()
 }
@@ -189,35 +374,74 @@ pub(crate) struct Answer {
 }
 
 pub(crate) async fn answer(State(s): State<AppState>, Json(a): Json<Answer>) -> Response {
-    done(s.share.running.as_ref().map(|r| r.answer(&a.id, a.accept)))
+    done(s.share.running().map(|r| r.answer(&a.id, a.accept)))
 }
 
 pub(crate) async fn unpair(State(s): State<AppState>, UrlPath(id): UrlPath<String>) -> Response {
-    done(s.share.running.as_ref().map(|r| r.unpair(&id)))
+    done(s.share.running().map(|r| r.unpair(&id)))
 }
 
-pub(crate) async fn rename(State(s): State<AppState>, Json(o): Json<ShareOptions>) -> Response {
-    let name: String = o
-        .name
-        .trim()
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(40)
-        .collect();
-    if name.is_empty() {
+#[derive(Deserialize)]
+pub(crate) struct Change {
+    name: Option<String>,
+    on: Option<bool>,
+    changes: Option<bool>,
+}
+
+/// `PUT /api/share`: changes what is given.
+pub(crate) async fn change(State(s): State<AppState>, Json(c): Json<Change>) -> Response {
+    let name: Option<String> = c.name.map(|n| {
+        n.trim()
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(40)
+            .collect()
+    });
+    if name.as_deref() == Some("") {
         return StatusCode::BAD_REQUEST.into_response();
     }
-    let Some(share) = s.share.running.clone() else {
-        return StatusCode::NOT_FOUND.into_response();
-    };
-    let slot = s.share.name.clone();
-    crate::query(s, move |idx| {
-        settings::set(idx, settings::SHARE, &ShareOptions { name: name.clone() })?;
-        *slot.write().unwrap_or_else(|e| e.into_inner()) = name;
-        share.renamed();
+    if c.on.is_some() && s.share.forced {
+        return StatusCode::CONFLICT.into_response();
+    }
+    let sh = s.share.clone();
+    let renamed = name.is_some();
+    let saved = crate::query(s.clone(), move |idx| {
+        let old = settings::get::<ShareOptions>(idx, settings::SHARE)?;
+        let new = ShareOptions {
+            name: name.unwrap_or_else(|| sh.host.name()),
+            on: c.on.unwrap_or(old.as_ref().is_some_and(|o| o.on)),
+            changes: c.changes.unwrap_or(old.as_ref().is_some_and(|o| o.changes)),
+        };
+        settings::set(idx, settings::SHARE, &new)?;
+        sh.host.changes.store(new.changes, Ordering::SeqCst);
+        *sh.host.name.write().unwrap_or_else(|e| e.into_inner()) = new.name;
         Ok(true)
     })
-    .await
+    .await;
+    if !saved.status().is_success() {
+        return saved;
+    }
+    if renamed && let Some(r) = s.share.running() {
+        r.renamed();
+    }
+    match c.on {
+        Some(true) => {
+            // The page follows: `starting`, then `on` or `failed`.
+            if s.share.running().is_none() {
+                s.share.set(Service::Starting);
+            }
+            tokio::spawn(async move {
+                s.share.start().await;
+                // Paired machines learn it now rather than at the next sync.
+                if s.share.running().is_some() {
+                    crate::nodes::sync_all(&s).await;
+                }
+            });
+        }
+        Some(false) => s.share.stop().await,
+        None => {}
+    }
+    saved
 }
 
 #[cfg(test)]
@@ -262,10 +486,10 @@ mod tests {
                 .collect()
         };
 
-        assert_eq!(
-            first_time(&idx, &path, &args(vec![music])).unwrap(),
-            "attic"
-        );
+        first_time(&idx, &path, &args(vec![music]), false).unwrap();
+        let o: ShareOptions = settings::get(&idx, settings::SHARE).unwrap().unwrap();
+        assert_eq!(o.name, "attic");
+        assert!(o.changes);
         let photos = std::fs::canonicalize(&photos).unwrap();
         assert_eq!(paths(&idx), [photos]);
         let (o, saved) = settings::hub_options(&idx).unwrap();
@@ -274,7 +498,7 @@ mod tests {
         // Folders removed since do not come back.
         let id = folders::list(&idx).unwrap()[0].id;
         folders::remove(&idx, id, false).unwrap();
-        assert_eq!(first_time(&idx, &path, &args(vec![])).unwrap(), "attic");
+        first_time(&idx, &path, &args(vec![]), false).unwrap();
         assert!(paths(&idx).is_empty());
     }
 
@@ -287,7 +511,7 @@ mod tests {
         let path = d.path().join("index.db");
         let idx = Index::open(&path).unwrap();
         folders::add(&idx, &a).unwrap();
-        assert_eq!(first_time(&idx, &path, &args(vec![b])).unwrap(), "nas");
+        first_time(&idx, &path, &args(vec![b]), false).unwrap();
         assert_eq!(folders::list(&idx).unwrap().len(), 1);
     }
 }

@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
@@ -69,6 +70,9 @@ struct TrustedPeer {
     /// Highest sequence this hub confirmed having (its last `Pull.since`).
     #[serde(default)]
     synced_seq: u64,
+    /// Not wanted here in return, even if it shows its files.
+    #[serde(default)]
+    one_way: bool,
 }
 
 impl Trust {
@@ -244,6 +248,8 @@ struct Ask {
     answer: Answer,
     /// Last time the hub showed up (Unix seconds).
     seen: i64,
+    /// Where it shows its own files (0: it does not).
+    share_port: u16,
 }
 
 /// Hubs asking to pair, by device ID (in memory).
@@ -261,7 +267,14 @@ impl Asking {
     }
 
     /// `None`: too many hubs are waiting.
-    fn ask(&mut self, id: &str, name: &str, from: std::net::IpAddr, now: i64) -> Option<Answer> {
+    fn ask(
+        &mut self,
+        id: &str,
+        name: &str,
+        from: std::net::IpAddr,
+        share_port: u16,
+        now: i64,
+    ) -> Option<Answer> {
         self.expire(now);
         if self.0.len() >= Self::MAX && !self.0.contains_key(id) {
             return None;
@@ -274,6 +287,7 @@ impl Asking {
                 from,
                 answer: Answer::Waiting,
                 seen: now,
+                share_port,
             },
         );
         Some(Answer::Waiting)
@@ -307,6 +321,24 @@ pub trait Host: autoscan::Hooks {
     fn name(&self) -> String;
     /// Paired machines may change files here.
     fn allow_actions(&self) -> bool;
+    /// A machine paired with this one shows its own files too.
+    fn offered(&self, _: Offer) {}
+}
+
+/// A machine that sees this one's files and shows its own.
+#[derive(Debug, Clone)]
+pub struct Offer {
+    pub device_id: String,
+    pub name: String,
+    /// host:port to dial.
+    pub addr: String,
+}
+
+/// Port this process shows its files on, told to the machines it calls.
+static SHARE_PORT: AtomicU16 = AtomicU16::new(0);
+
+pub(crate) fn share_port() -> u32 {
+    SHARE_PORT.load(Ordering::Relaxed).into()
 }
 
 #[derive(Clone)]
@@ -322,8 +354,11 @@ struct Service {
     trust: Arc<Mutex<Trust>>,
     /// Machines waiting for an answer on the page.
     asking: Arc<Mutex<Asking>>,
-    /// Port of the page where pairings are approved; `None`: by code only.
+    /// Port of the page where pairings are approved (0 when it only opens on
+    /// this machine); `None`: by code only.
     page_port: Option<u16>,
+    /// Stopped: nobody is answered any more, open connections included.
+    closed: Arc<AtomicBool>,
     advertise: String,
     announcement: Arc<Mutex<Option<gemello_proto::discovery::Announcement>>>,
 }
@@ -346,6 +381,9 @@ impl Service {
 
     fn authorize<T>(&self, req: &Request<T>) -> Result<Peer, Status> {
         let peer = Self::peer(req)?;
+        if self.closed.load(Ordering::Relaxed) {
+            return Err(Status::unavailable("this machine shares nothing any more"));
+        }
         let trust = self.trust.lock().unwrap_or_else(|e| e.into_inner());
         if trust.peers.contains_key(peer.device_id.as_str()) {
             Ok(peer)
@@ -397,7 +435,14 @@ impl agent_server::Agent for Service {
         req: Request<v1::HelloRequest>,
     ) -> Result<Response<v1::NodeInfo>, Status> {
         let peer = self.authorize(&req)?;
-        tracing::debug!("hello from {} ({})", req.get_ref().hub_name, peer.device_id);
+        let r = req.get_ref();
+        tracing::debug!("hello from {} ({})", r.hub_name, peer.device_id);
+        self.offered(
+            &peer.device_id.to_string(),
+            &r.hub_name,
+            peer.addr.ip(),
+            r.share_port as u16,
+        );
         Ok(Response::new(self.info()?))
     }
 
@@ -426,6 +471,7 @@ impl agent_server::Agent for Service {
                     name: req.get_ref().hub_name.clone(),
                     paired_at: now_secs(),
                     synced_seq: 0,
+                    one_way: false,
                 },
             );
             // The code was used: the next hub needs another one.
@@ -457,7 +503,13 @@ impl agent_server::Agent for Service {
         let answer = {
             let mut asking = self.asking.lock().unwrap_or_else(|e| e.into_inner());
             if r.start {
-                asking.ask(&id, &r.hub_name, peer.addr.ip(), now_secs())
+                asking.ask(
+                    &id,
+                    &r.hub_name,
+                    peer.addr.ip(),
+                    r.share_port as u16,
+                    now_secs(),
+                )
             } else {
                 asking.poll(&id, now_secs())
             }
@@ -937,7 +989,8 @@ pub struct ShareConfig {
     pub bind: SocketAddr,
     /// Address to tell others (defaults to `bind`).
     pub advertise: Option<String>,
-    /// Port of the web UI, where pairings are approved.
+    /// Port of the web UI, where pairings are approved; 0 when it only opens
+    /// on this machine.
     pub page_port: u16,
     pub discovery: bool,
 }
@@ -954,18 +1007,32 @@ pub struct Machine {
 
 /// The service running inside a hub.
 #[derive(Clone)]
-pub struct Share(Service);
+pub struct Share {
+    svc: Service,
+    stop: Arc<tokio::sync::Notify>,
+    task: Arc<Mutex<Option<tokio::task::JoinHandle<()>>>>,
+}
 
-/// Serves this machine's own files from the index of a hub, until the
-/// program ends.
+/// Serves this machine's own files from the index of a hub, until
+/// [`Share::stop`]. One at a time per process.
 pub async fn share(cfg: ShareConfig, host: Arc<dyn Host>) -> Result<Share> {
     let data = cfg
         .index
         .parent()
         .context("index path has no parent directory")?
         .to_path_buf();
-    let index = cfg.index.clone();
-    tokio::task::spawn_blocking(move || Index::open(&index)?.enable_sync_tracking()).await??;
+    // The first time only; long on a large index.
+    let (index, h) = (cfg.index.clone(), host.clone());
+    tokio::task::spawn_blocking(move || {
+        let idx = Index::open(&index)?;
+        if idx.tracks_changes()? {
+            return Ok(());
+        }
+        let mut done = Ok(());
+        h.exclusive(&mut || done = idx.enable_sync_tracking());
+        done
+    })
+    .await??;
     let identity = Identity::load_or_create(&data.join("identity"))?;
     let listener = tokio::net::TcpListener::bind(cfg.bind)
         .await
@@ -985,50 +1052,88 @@ pub async fn share(cfg: ShareConfig, host: Arc<dyn Host>) -> Result<Share> {
         identity,
         asking: Arc::default(),
         page_port: Some(cfg.page_port),
+        closed: Arc::default(),
         announcement: Arc::default(),
     };
     svc.announce();
     tracing::info!("sharing this machine's files on {}", listener.local_addr()?);
-    let served = svc.clone();
-    tokio::spawn(async move {
-        if let Err(e) = served.serve(listener, std::future::pending()).await {
+    SHARE_PORT.store(svc.bind.port(), Ordering::Relaxed);
+    let stop = Arc::new(tokio::sync::Notify::new());
+    let (served, until) = (svc.clone(), stop.clone());
+    let task = tokio::spawn(async move {
+        if let Err(e) = served.serve(listener, until.notified()).await {
             tracing::warn!("files are not shared any more: {e:#}");
         }
     });
-    Ok(Share(svc))
+    Ok(Share {
+        svc,
+        stop,
+        task: Arc::new(Mutex::new(Some(task))),
+    })
 }
 
 impl Share {
-    pub fn device_id(&self) -> String {
-        self.0.identity.device_id.to_string()
+    /// Stops answering and announcing, and frees the port.
+    pub async fn stop(&self) {
+        self.svc.closed.store(true, Ordering::Relaxed);
+        SHARE_PORT.store(0, Ordering::Relaxed);
+        *self
+            .svc
+            .announcement
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = None;
+        self.stop.notify_one();
+        let task = self.task.lock().unwrap_or_else(|e| e.into_inner()).take();
+        if let Some(mut t) = task
+            && tokio::time::timeout(Duration::from_secs(3), &mut t)
+                .await
+                .is_err()
+        {
+            // A connection still open: cut.
+            t.abort();
+        }
+        tracing::info!("this machine's files are not shared any more");
+    }
+
+    /// The files of machine `id` are not wanted here, even if it offers them.
+    pub fn one_way(&self, id: &str) {
+        let mut trust = self.svc.trust.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(p) = trust.peers.get_mut(id)
+            && !p.one_way
+        {
+            p.one_way = true;
+            if let Err(e) = trust.save(&self.svc.data) {
+                tracing::warn!("trust.json: {e:#}");
+            }
+        }
     }
 
     /// Where other machines connect.
     pub fn address(&self) -> &str {
-        &self.0.advertise
+        &self.svc.advertise
     }
 
     /// Machines allowed to see this one's files.
     pub fn machines(&self) -> Vec<Machine> {
-        self.0.machines()
+        self.svc.machines()
     }
 
     /// Machines waiting for an answer.
     pub fn asking(&self) -> Vec<Machine> {
-        self.0.waiting()
+        self.svc.waiting()
     }
 
     pub fn answer(&self, id: &str, accept: bool) -> Result<()> {
-        self.0.answer(id, accept)
+        self.svc.answer(id, accept)
     }
 
     pub fn unpair(&self, id: &str) -> Result<()> {
-        self.0.unpair(id)
+        self.svc.unpair(id)
     }
 
     /// The host's name changed.
     pub fn renamed(&self) {
-        self.0.announce();
+        self.svc.announce();
     }
 }
 
@@ -1101,6 +1206,7 @@ pub async fn run(cfg: AgentConfig) -> Result<()> {
         trust: Arc::new(Mutex::new(trust)),
         asking: Arc::default(),
         page_port,
+        closed: Arc::default(),
         advertise,
         announcement: Arc::default(),
     };
@@ -1193,6 +1299,25 @@ impl Service {
         }
     }
 
+    /// Tells the host about a paired machine showing its files on `port`.
+    fn offered(&self, id: &str, name: &str, ip: std::net::IpAddr, port: u16) {
+        let wanted = port != 0
+            && self
+                .trust
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .peers
+                .get(id)
+                .is_some_and(|p| !p.one_way);
+        if wanted {
+            self.host.offered(Offer {
+                device_id: id.to_string(),
+                name: name.to_string(),
+                addr: SocketAddr::new(ip, port).to_string(),
+            });
+        }
+    }
+
     /// Machines allowed to see this one's files.
     fn machines(&self) -> Vec<Machine> {
         self.trust
@@ -1234,6 +1359,7 @@ impl Service {
                     name: r.name.clone(),
                     paired_at: now_secs(),
                     synced_seq: 0,
+                    one_way: false,
                 },
             );
             trust.save(&self.data)?;
@@ -1246,6 +1372,11 @@ impl Service {
             r.name,
             if accept { "accepted" } else { "refused" }
         );
+        let (name, from, port) = (r.name.clone(), r.from, r.share_port);
+        drop(asking);
+        if accept {
+            self.offered(hub, &name, from, port);
+        }
         Ok(())
     }
 
@@ -1474,11 +1605,14 @@ mod tests {
         let ip = "192.0.2.1".parse().unwrap();
         let mut a = Asking::default();
         for i in 0..Asking::MAX {
-            assert_eq!(a.ask(&format!("h{i}"), "x", ip, 0), Some(Answer::Waiting));
+            assert_eq!(
+                a.ask(&format!("h{i}"), "x", ip, 0, 0),
+                Some(Answer::Waiting)
+            );
         }
-        assert_eq!(a.ask("late", "x", ip, 1), None);
+        assert_eq!(a.ask("late", "x", ip, 0, 1), None);
         // Asking again is not a second request.
-        assert_eq!(a.ask("h0", "x", ip, 100), Some(Answer::Waiting));
+        assert_eq!(a.ask("h0", "x", ip, 0, 100), Some(Answer::Waiting));
         assert_eq!(a.poll("h0", 130), Some(Answer::Waiting));
         assert_eq!(a.poll("h1", 130), None);
         assert_eq!(a.waiting(130).len(), 1);

@@ -807,13 +807,23 @@ const messages: Messages = {
 	'nodes.encrypted':
 		'La conexión está cifrada y ambas máquinas se autentican con su ID de dispositivo.',
 	'nodes.hub': 'Esta máquina',
+	'nodes.unreachable':
+		'No disponible: apagada, en reposo o ya no compartida. Sus archivos se muestran según la última sincronización.',
 	'share.asks': '{name} ({from}) quiere ver los archivos de esta máquina',
 	'share.check': 'Acepte solo si muestra este código:',
 	'share.accept': 'Aceptar',
 	'share.refuse': 'Rechazar',
+	'share.on': 'Mostrar los archivos de esta máquina a otras',
+	'share.on_hint':
+		'Todas las carpetas de Fuentes. Cada máquina debe solicitarlo y usted la acepta aquí. Abre el puerto {port} en la red local.',
+	'share.starting': 'Preparando…',
+	'share.changes': 'También pueden modificar archivos aquí',
+	'share.changes_hint': 'Solo mientras las acciones sobre archivos estén activadas, en Sistema.',
+	'share.firewall':
+		'¿No aparece ninguna solicitud? Quizá el cortafuegos de esta máquina bloquee el puerto {port}.',
 	'share.title': 'Visible para otras máquinas',
 	'share.intro':
-		'Estas máquinas ven el nombre, el tamaño y la huella de los archivos indexados aquí, y pueden abrir vistas previas. Solo modifican archivos si las acciones sobre archivos están activadas.',
+		'Estas máquinas ven el nombre, el tamaño y la huella de los archivos indexados aquí, y pueden abrir vistas previas.',
 	'share.none':
 		'Ninguna todavía. En Gemello, en el otro ordenador, abra Ajustes › Nodos y haga clic en Vincular: la solicitud aparecerá aquí.',
 	'share.name': 'Nombre que ven las otras máquinas',

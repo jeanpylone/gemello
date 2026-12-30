@@ -809,13 +809,23 @@ const messages: Messages = {
 	'nodes.encrypted':
 		'A conexão é criptografada e as duas máquinas são autenticadas pelo ID do dispositivo.',
 	'nodes.hub': 'Esta máquina',
+	'nodes.unreachable':
+		'Inacessível: desligada, suspensa ou não mais compartilhada. Os arquivos são mostrados como na última sincronização.',
 	'share.asks': '{name} ({from}) quer ver os arquivos desta máquina',
 	'share.check': 'Aceite somente se ela mostrar este código:',
 	'share.accept': 'Aceitar',
 	'share.refuse': 'Recusar',
+	'share.on': 'Mostrar os arquivos desta máquina às outras',
+	'share.on_hint':
+		'Todas as pastas listadas em Fontes. Cada máquina precisa pedir, e você aceita aqui. Abre a porta {port} na rede local.',
+	'share.starting': 'Preparando…',
+	'share.changes': 'Elas também podem alterar arquivos aqui',
+	'share.changes_hint': 'Somente enquanto as ações em arquivos estiverem ativadas, em Sistema.',
+	'share.firewall':
+		'Nenhum pedido aparece? O firewall desta máquina pode estar bloqueando a porta {port}.',
 	'share.title': 'Visível para outras máquinas',
 	'share.intro':
-		'Essas máquinas veem o nome, o tamanho e a impressão digital dos arquivos indexados aqui e podem abrir prévias. Só alteram arquivos se as ações em arquivos estiverem ativadas.',
+		'Essas máquinas veem o nome, o tamanho e a impressão digital dos arquivos indexados aqui e podem abrir prévias.',
 	'share.none':
 		'Nenhuma ainda. No Gemello do outro computador, abra Configurações › Nós e clique em Parear: o pedido aparecerá aqui.',
 	'share.name': 'Nome mostrado às outras máquinas',

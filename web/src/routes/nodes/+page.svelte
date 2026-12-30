@@ -174,7 +174,9 @@
 							autocomplete="off"
 						/>
 					{/if}
-					{#if a?.state === 'waiting'}
+					{#if a?.state === 'waiting' && !a.page_port}
+						<span class="pulse" aria-hidden="true"></span>
+					{:else if a?.state === 'waiting'}
 						<a class="open" href={pageOf(d, a.page_port)} target="_blank" rel="noreferrer"
 							>{t('nodes.open_page')}</a
 						>
@@ -278,7 +280,11 @@
 						{/if}
 					</span>
 				</div>
-				{#if n.last_error && !n.activity}<p class="error small">⚠ {n.last_error}</p>{/if}
+				{#if n.last_error?.startsWith('connecting to ') && !n.activity}
+					<p class="hint small" title={n.last_error}>{t('nodes.unreachable')}</p>
+				{:else if n.last_error && !n.activity}
+					<p class="error small">⚠ {n.last_error}</p>
+				{/if}
 				{#if n.agent && view}
 					<div class="version hint">
 						<span>{t('nodes.agent_version', { v: n.agent.version })}</span>

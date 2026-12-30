@@ -10,19 +10,23 @@
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let stopped = false;
 		const poll = async () => {
+			clearTimeout(timer);
 			let on = true;
 			try {
 				const s = await api.share();
 				asking = s.asking;
-				on = s.on;
+				on = s.state !== 'off';
 			} catch {
 				// Restarting, or signed out: asked again later.
 			}
-			if (on && !stopped) timer = setTimeout(poll, 4000);
+			if (!stopped) timer = setTimeout(poll, on ? 4000 : 20_000);
 		};
 		poll();
+		// Just turned on, in the Nodes page.
+		window.addEventListener('gemello:share', poll);
 		return () => {
 			stopped = true;
+			window.removeEventListener('gemello:share', poll);
 			clearTimeout(timer);
 		};
 	});

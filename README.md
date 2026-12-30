@@ -107,6 +107,10 @@ other machines: in Gemello on your computer, click *Pair* in Settings › Nodes,
 the request in Gemello on the NAS. Each machine fingerprints its own disks and only passes
 on its own files.
 
+To see your computer's files from the NAS as well, turn on *Show this machine's files to
+other machines* in Settings › Nodes on the computer: the NAS then asks by itself, and you
+accept on the computer. This opens port 7461 on the local network, for accepted machines only.
+
 Ports and first-time settings live in `gemello.conf` in the app folder. With
 `INTERFACE=no`, the NAS only indexes its shares for another machine, which does the rest:
 *Open* then shows a small page to approve machines and choose folders.

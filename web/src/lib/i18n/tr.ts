@@ -727,13 +727,23 @@ const messages: Messages = {
 	'nodes.pairing': 'Eşleştiriliyor…',
 	'nodes.encrypted': 'Bağlantı şifrelidir ve her iki makine de cihaz kimlikleriyle doğrulanır.',
 	'nodes.hub': 'Bu makine',
+	'nodes.unreachable':
+		'Ulaşılamıyor: kapalı, uykuda ya da artık paylaşılmıyor. Dosyaları son eşitlemedeki hâliyle gösteriliyor.',
 	'share.asks': '{name} ({from}) bu makinenin dosyalarını görmek istiyor',
 	'share.check': 'Yalnızca orada bu kod görünüyorsa kabul edin:',
 	'share.accept': 'Kabul et',
 	'share.refuse': 'Reddet',
+	'share.on': 'Bu makinenin dosyalarını diğerlerine göster',
+	'share.on_hint':
+		'Kaynaklar’da listelenen tüm klasörler. Her makine istekte bulunur, siz de burada kabul edersiniz. Yerel ağda {port} bağlantı noktasını açar.',
+	'share.starting': 'Hazırlanıyor…',
+	'share.changes': 'Buradaki dosyaları değiştirebilsinler',
+	'share.changes_hint': 'Yalnızca Sistem’de dosya işlemleri açıkken.',
+	'share.firewall':
+		'İstek görünmüyor mu? Bu makinenin güvenlik duvarı {port} bağlantı noktasını engelliyor olabilir.',
 	'share.title': 'Diğer makinelere görünür',
 	'share.intro':
-		'Bu makineler burada dizinlenen dosyaların adını, boyutunu ve parmak izini görür, önizlemelerini açabilir. Dosyaları yalnızca dosya işlemleri açıksa değiştirirler.',
+		'Bu makineler burada dizinlenen dosyaların adını, boyutunu ve parmak izini görür, önizlemelerini açabilir.',
 	'share.none':
 		'Henüz yok. Diğer bilgisayardaki Gemello’da Ayarlar › Düğümler’i açıp Eşleştir’e tıklayın: istek burada görünür.',
 	'share.name': 'Diğer makinelere gösterilen ad',

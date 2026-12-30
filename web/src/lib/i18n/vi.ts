@@ -679,13 +679,22 @@ const messages: Messages = {
 	'nodes.pairing': 'Đang ghép nối…',
 	'nodes.encrypted': 'Kết nối được mã hóa và cả hai máy được xác thực bằng ID thiết bị.',
 	'nodes.hub': 'Máy này',
+	'nodes.unreachable':
+		'Không kết nối được: đã tắt, đang ngủ hoặc không còn chia sẻ. Tệp được hiển thị theo lần đồng bộ gần nhất.',
 	'share.asks': '{name} ({from}) muốn xem các tệp của máy này',
 	'share.check': 'Chỉ chấp nhận nếu máy đó hiển thị mã này:',
 	'share.accept': 'Chấp nhận',
 	'share.refuse': 'Từ chối',
+	'share.on': 'Hiển thị tệp của máy này cho các máy khác',
+	'share.on_hint':
+		'Tất cả thư mục trong mục Nguồn. Mỗi máy phải gửi yêu cầu và bạn chấp nhận tại đây. Mở cổng {port} trên mạng nội bộ.',
+	'share.starting': 'Đang chuẩn bị…',
+	'share.changes': 'Chúng cũng được phép thay đổi tệp ở đây',
+	'share.changes_hint': 'Chỉ khi thao tác trên tệp được bật, trong Hệ thống.',
+	'share.firewall': 'Không thấy yêu cầu nào? Tường lửa của máy này có thể đang chặn cổng {port}.',
 	'share.title': 'Hiển thị với các máy khác',
 	'share.intro':
-		'Các máy này thấy tên, kích thước và dấu vân tay của các tệp được lập chỉ mục tại đây, và có thể mở bản xem trước. Chúng chỉ thay đổi tệp nếu thao tác trên tệp được bật.',
+		'Các máy này thấy tên, kích thước và dấu vân tay của các tệp được lập chỉ mục tại đây, và có thể mở bản xem trước.',
 	'share.none':
 		'Chưa có. Trong Gemello trên máy tính kia, mở Cài đặt › Nút rồi nhấp Ghép nối: yêu cầu sẽ xuất hiện ở đây.',
 	'share.name': 'Tên hiển thị với các máy khác',

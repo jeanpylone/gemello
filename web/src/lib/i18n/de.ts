@@ -747,13 +747,23 @@ const messages: Messages = {
 	'nodes.encrypted':
 		'Die Verbindung ist verschlüsselt, und beide Geräte werden über ihre Geräte-ID authentifiziert.',
 	'nodes.hub': 'Dieser Rechner',
+	'nodes.unreachable':
+		'Nicht erreichbar: ausgeschaltet, im Ruhezustand oder nicht mehr geteilt. Die Dateien entsprechen der letzten Synchronisierung.',
 	'share.asks': '{name} ({from}) möchte die Dateien dieses Rechners sehen',
 	'share.check': 'Nur annehmen, wenn dort dieser Code angezeigt wird:',
 	'share.accept': 'Annehmen',
 	'share.refuse': 'Ablehnen',
+	'share.on': 'Dateien dieses Rechners anderen zeigen',
+	'share.on_hint':
+		'Alle unter Quellen aufgeführten Ordner. Jeder Rechner muss anfragen, und Sie nehmen hier an. Öffnet Port {port} im lokalen Netz.',
+	'share.starting': 'Wird vorbereitet…',
+	'share.changes': 'Sie dürfen hier auch Dateien ändern',
+	'share.changes_hint': 'Nur solange Dateiaktionen unter System eingeschaltet sind.',
+	'share.firewall':
+		'Keine Anfrage zu sehen? Vielleicht blockiert die Firewall dieses Rechners Port {port}.',
 	'share.title': 'Für andere Rechner sichtbar',
 	'share.intro':
-		'Diese Rechner sehen Namen, Größen und Prüfsummen der hier indizierten Dateien und können Vorschauen öffnen. Sie ändern Dateien nur, wenn Dateiaktionen eingeschaltet sind.',
+		'Diese Rechner sehen Namen, Größen und Prüfsummen der hier indizierten Dateien und können Vorschauen öffnen.',
 	'share.none':
 		'Noch keine. Öffnen Sie in Gemello auf dem anderen Rechner Einstellungen › Knoten und klicken Sie auf Koppeln: Die Anfrage erscheint hier.',
 	'share.name': 'Name für andere Rechner',

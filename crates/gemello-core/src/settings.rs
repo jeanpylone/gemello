@@ -37,6 +37,11 @@ impl Default for HubOptions {
     }
 }
 
+/// 0.1.31 only had the switch of file actions.
+fn yes() -> bool {
+    true
+}
+
 /// Sharing this machine's files with others (`GLOBAL`, key [`SHARE`]); absent
 /// until shared a first time.
 pub const SHARE: &str = "share";
@@ -45,6 +50,12 @@ pub const SHARE: &str = "share";
 pub struct ShareOptions {
     /// Name shown to other machines.
     pub name: String,
+    /// Shared, when not already decided by `gemello serve --share`.
+    #[serde(default)]
+    pub on: bool,
+    /// Those machines may change files, while file actions are on.
+    #[serde(default = "yes")]
+    pub changes: bool,
 }
 
 /// Updates of a supervised hub (`gemello daemon`), key [`UPDATES`]. When

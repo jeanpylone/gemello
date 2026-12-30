@@ -726,7 +726,7 @@ fn router(state: AppState) -> Router {
         .route("/api/nodes/ask", post(nodes::ask))
         .route("/api/nodes/{id}", axum::routing::delete(nodes::remove))
         .route("/api/nodes/{id}/{action}", post(nodes::action))
-        .route("/api/share", get(share::view).put(share::rename))
+        .route("/api/share", get(share::view).put(share::change))
         .route("/api/share/answer", post(share::answer))
         .route(
             "/api/share/machines/{id}",
@@ -770,10 +770,9 @@ pub async fn serve(
             None => a,
         }
     };
-    let share_name = match &share {
-        Some(a) => share::first_time(&index, &index_path, a)?,
-        None => String::new(),
-    };
+    if let Some(a) = &share {
+        share::first_time(&index, &index_path, a, allow_actions)?;
+    }
     // Options are settings; the old flags only set them the first time.
     let (mut options, saved) = gemello_core::settings::hub_options(&index)?;
     if !saved {
@@ -786,9 +785,9 @@ pub async fn serve(
         );
     }
     let actions = Arc::new(std::sync::atomic::AtomicBool::new(options.actions));
+    let (share, offered) = share::new(share, &index, &index_path, addr, actions.clone())?;
     let pool = pool::Pool::new(index_path.clone(), index);
     let autoscan = folders::start(&index_path, options.watch);
-    let share = share::start(share, share_name, &index_path, addr.port(), actions.clone()).await;
     let state = AppState {
         share: Arc::new(share),
         index: pool.clone(),
@@ -813,6 +812,7 @@ pub async fn serve(
         autoscan,
         auth,
     };
+    share::follow(state.clone(), offered);
     nodes::spawn_periodic_sync(state.clone());
     if options.actions {
         tracing::warn!("actions enabled: files can be changed from the web UI");
