@@ -513,7 +513,7 @@ const messages: Messages = {
 
 	'nodes.title': '노드',
 	'nodes.intro':
-		'다른 기기(NAS나 다른 컴퓨터)에서 <code class="mono">{cmd}</code>를 실행합니다. 각 기기는 자신의 디스크를 색인하고 메타데이터와 다이제스트만 이곳으로 보내며, 파일 내용은 절대 보내지 않습니다.',
+		'다른 기기(NAS나 다른 컴퓨터)에서 <code class="mono">{cmd}</code>를 실행합니다. 각 기기는 자신의 디스크를 색인하고 메타데이터와 다이제스트만 이곳으로 보냅니다. 파일 내용은 파일을 열 때만 전송됩니다.',
 	'nodes.add': '노드 추가',
 	'nodes.found': '네트워크에서 발견됨',
 	'nodes.found_intro':
@@ -1077,7 +1077,8 @@ const messages: Messages = {
 	'compare.close': '닫기 (Esc)',
 	'compare.absent': '이쪽에는 없음',
 	'preview.none': '이 종류의 파일은 미리보기가 없습니다.',
-	'preview.remote': '다른 기기에 있음: 이미지만 미리 볼 수 있습니다.',
+	'preview.remote':
+		'이 파일을 표시할 수 없습니다. 다른 기기에 있는 파일입니다. 그 기기가 켜져 있고 Gemello가 최신 버전인지 확인하세요.',
 	'preview.failed': '이 파일은 여기에서 표시할 수 없습니다.',
 	'preview.truncated': '파일의 앞부분만 표시됩니다.',
 	'preview.open': '새 탭에서 열기',

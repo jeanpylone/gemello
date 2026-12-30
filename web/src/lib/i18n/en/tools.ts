@@ -2,7 +2,7 @@
 export default {
 	'nodes.title': 'Nodes',
 	'nodes.intro':
-		'Other machines (a NAS, another computer) run <code class="mono">{cmd}</code>: they index their own disks and send only metadata and digests here, never file contents.',
+		'Other machines (a NAS, another computer) run <code class="mono">{cmd}</code>: they index their own disks and send only metadata and digests here; a file’s contents only come when you open it.',
 	'nodes.add': 'Add a node',
 	'nodes.found': 'Found on your network',
 	'nodes.found_intro':
@@ -177,7 +177,8 @@ export default {
 	'compare.close': 'Close (Esc)',
 	'compare.absent': 'Not on this side',
 	'preview.none': 'No preview for this kind of file.',
-	'preview.remote': 'On another machine: only pictures can be previewed.',
+	'preview.remote':
+		'This file cannot be shown. It is on another machine: check that it is on, and that its Gemello is up to date.',
 	'preview.failed': 'This file cannot be shown here.',
 	'preview.truncated': 'Only the beginning of the file is shown.',
 	'preview.open': 'Open in a new tab',

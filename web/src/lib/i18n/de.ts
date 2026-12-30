@@ -557,7 +557,7 @@ const messages: Messages = {
 
 	'nodes.title': 'Knoten',
 	'nodes.intro':
-		'Andere Geräte (ein NAS, ein weiterer Computer) führen <code class="mono">{cmd}</code> aus: Sie indexieren ihre eigenen Laufwerke und senden nur Metadaten und Prüfsummen hierher, niemals Dateiinhalte.',
+		'Andere Geräte (ein NAS, ein weiterer Computer) führen <code class="mono">{cmd}</code> aus: Sie indexieren ihre eigenen Laufwerke und senden nur Metadaten und Prüfsummen hierher; der Inhalt einer Datei wird nur beim Öffnen übertragen.',
 	'nodes.add': 'Knoten hinzufügen',
 	'nodes.found': 'Im Netzwerk gefunden',
 	'nodes.found_intro':
@@ -1190,7 +1190,8 @@ const messages: Messages = {
 	'compare.close': 'Schließen (Esc)',
 	'compare.absent': 'Auf dieser Seite nicht vorhanden',
 	'preview.none': 'Keine Vorschau für diese Art von Datei.',
-	'preview.remote': 'Auf einem anderen Rechner: Nur Bilder haben eine Vorschau.',
+	'preview.remote':
+		'Diese Datei kann nicht angezeigt werden. Sie liegt auf einem anderen Gerät: Prüfen Sie, ob es eingeschaltet und sein Gemello aktuell ist.',
 	'preview.failed': 'Diese Datei kann hier nicht angezeigt werden.',
 	'preview.truncated': 'Nur der Anfang der Datei wird angezeigt.',
 	'preview.open': 'In neuem Tab öffnen',

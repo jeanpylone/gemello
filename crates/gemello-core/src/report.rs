@@ -1157,6 +1157,50 @@ pub fn file_path(index: &Index, entry_id: i64) -> Result<Option<std::path::PathB
     path_of_kind(index, entry_id, i64::MAX, &|_| true)
 }
 
+/// Local path of a file of this machine's own disks (what other machines
+/// may open), a link put in its place excepted.
+pub fn own_file(index: &Index, entry_id: i64) -> Result<Option<std::path::PathBuf>, IndexError> {
+    let own: bool = index.conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM entries WHERE id = ?1 AND kind = 0 AND remote_id IS NULL)",
+        [entry_id],
+        |r| r.get(0),
+    )?;
+    if !own {
+        return Ok(None);
+    }
+    Ok(file_path(index, entry_id)?
+        .filter(|p| std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file())))
+}
+
+/// A file indexed from another machine.
+#[derive(Debug, Clone)]
+pub struct RemoteFile {
+    pub volume_id: i64,
+    /// Its id there.
+    pub remote_id: i64,
+    pub name: String,
+    pub size: u64,
+}
+
+pub fn remote_file(index: &Index, entry_id: i64) -> Result<Option<RemoteFile>, IndexError> {
+    Ok(index
+        .conn
+        .query_row(
+            "SELECT volume_id, remote_id, name, size FROM entries
+             WHERE id = ?1 AND kind = 0 AND remote_id IS NOT NULL",
+            [entry_id],
+            |r| {
+                Ok(RemoteFile {
+                    volume_id: r.get(0)?,
+                    remote_id: r.get(1)?,
+                    name: display(&r.get::<_, Vec<u8>>(2)?),
+                    size: r.get::<_, i64>(3)?.max(0) as u64,
+                })
+            },
+        )
+        .optional()?)
+}
+
 /// Local path of a picture a thumbnail can be made of (camera raw and HEIF
 /// included), if reachable.
 pub fn picture_path(

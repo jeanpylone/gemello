@@ -18,8 +18,8 @@ two folders share 92 % of their content — and shows it all on a visual map.
   **included** in bigger ones (renamed subsets, partial backups) — with a side-by-side
   comparison that matches files by content.
 - **Duplication map**: a treemap coloured by how much of each folder exists elsewhere.
-- **Across machines**: agents on a NAS or other computers send metadata and digests (never
-  file contents) over pinned, mutually authenticated TLS; duplicates between machines are
+- **Across machines**: agents on a NAS or other computers send metadata and digests (a
+  file's contents only when you open it) over pinned, mutually authenticated TLS; duplicates between machines are
   found and can be cleaned where the files live.
 - **Safe, reversible clean-up**: reviewed plans, quarantine or hard links, byte-by-byte
   verification right before acting, undo, and a purge that re-checks every kept copy.

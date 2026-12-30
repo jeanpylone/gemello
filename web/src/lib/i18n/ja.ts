@@ -518,7 +518,7 @@ const messages: Messages = {
 
 	'nodes.title': 'ノード',
 	'nodes.intro':
-		'他のマシン（NAS や別のコンピューター）で <code class="mono">{cmd}</code> を実行します。各マシンは自分のディスクをインデックスし、メタデータとダイジェストだけをここに送信します。ファイルの内容は送信しません。',
+		'他のマシン（NAS や別のコンピューター）で <code class="mono">{cmd}</code> を実行します。各マシンは自分のディスクをインデックスし、メタデータとダイジェストだけをここに送信します。ファイルの内容は、開いたときにだけ送信されます。',
 	'nodes.add': 'ノードを追加',
 	'nodes.found': 'ネットワーク上で検出',
 	'nodes.found_intro':
@@ -1096,7 +1096,8 @@ const messages: Messages = {
 	'compare.close': '閉じる (Esc)',
 	'compare.absent': 'この側にはありません',
 	'preview.none': 'この種類のファイルにはプレビューがありません。',
-	'preview.remote': '別のマシン上にあります：プレビューできるのは画像のみです。',
+	'preview.remote':
+		'このファイルは表示できません。別のマシン上にあります。そのマシンの電源が入っていて、Gemello が最新であることを確認してください。',
 	'preview.failed': 'このファイルはここでは表示できません。',
 	'preview.truncated': 'ファイルの先頭部分のみ表示しています。',
 	'preview.open': '新しいタブで開く',

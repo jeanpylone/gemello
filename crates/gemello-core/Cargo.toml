@@ -21,6 +21,7 @@ image.workspace = true
 jpeg-decoder.workspace = true
 kamadak-exif.workspace = true
 lofty.workspace = true
+zip.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true

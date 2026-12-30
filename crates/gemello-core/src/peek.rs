@@ -5,16 +5,9 @@
 use std::io::Read;
 use std::path::Path;
 
-use axum::{
-    Json,
-    extract::{Path as UrlPath, State},
-    http::StatusCode,
-    response::{IntoResponse, Response},
-};
-use gemello_core::{report, similar};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-use crate::AppState;
+use crate::similar;
 
 /// Text shown at most (characters).
 const MAX_TEXT: usize = 64 * 1024;
@@ -23,7 +16,7 @@ const MAX_ENTRIES: usize = 500;
 /// An XML part of a document read at most (uncompressed bytes).
 const MAX_PART: u64 = 32 << 20;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Peek {
     /// The words of a document, without its layout.
@@ -44,26 +37,11 @@ pub enum Peek {
     None,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Member {
     pub name: String,
     pub size: u64,
     pub dir: bool,
-}
-
-pub(crate) async fn peek(State(s): State<AppState>, UrlPath(id): UrlPath<i64>) -> Response {
-    let res = tokio::task::spawn_blocking(move || {
-        let path = {
-            let idx = s.index.get().ok()?;
-            report::file_path(&idx, id).ok().flatten()
-        }?;
-        Some(look(&path))
-    })
-    .await;
-    match res {
-        Ok(Some(p)) => Json(p).into_response(),
-        _ => StatusCode::NOT_FOUND.into_response(),
-    }
 }
 
 fn ext_of(path: &Path) -> String {

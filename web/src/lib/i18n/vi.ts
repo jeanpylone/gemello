@@ -518,7 +518,7 @@ const messages: Messages = {
 
 	'nodes.title': 'Nút',
 	'nodes.intro':
-		'Các máy khác (NAS, máy tính khác) chạy <code class="mono">{cmd}</code>: chúng lập chỉ mục ổ đĩa của chính mình và chỉ gửi siêu dữ liệu cùng mã băm về đây, không bao giờ gửi nội dung tệp.',
+		'Các máy khác (NAS, máy tính khác) chạy <code class="mono">{cmd}</code>: chúng lập chỉ mục ổ đĩa của chính mình và chỉ gửi siêu dữ liệu cùng mã băm về đây; nội dung tệp chỉ được gửi khi bạn mở tệp đó.',
 	'nodes.add': 'Thêm nút',
 	'nodes.found': 'Tìm thấy trên mạng của bạn',
 	'nodes.found_intro':
@@ -1088,7 +1088,8 @@ const messages: Messages = {
 	'compare.close': 'Đóng (Esc)',
 	'compare.absent': 'Không có ở bên này',
 	'preview.none': 'Không có bản xem trước cho loại tệp này.',
-	'preview.remote': 'Trên máy khác: chỉ ảnh mới có bản xem trước.',
+	'preview.remote':
+		'Không thể hiển thị tệp này. Tệp nằm trên máy khác: hãy kiểm tra máy đó đang bật và Gemello trên đó đã được cập nhật.',
 	'preview.failed': 'Không thể hiển thị tệp này ở đây.',
 	'preview.truncated': 'Chỉ hiển thị phần đầu của tệp.',
 	'preview.open': 'Mở trong thẻ mới',

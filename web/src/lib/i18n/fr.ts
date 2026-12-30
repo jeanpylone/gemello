@@ -608,7 +608,7 @@ const messages: Messages = {
 
 	'nodes.title': 'Nœuds',
 	'nodes.intro':
-		'D’autres machines (un NAS, un autre ordinateur) exécutent <code class="mono">{cmd}</code> : elles indexent leurs propres disques et n’envoient ici que des métadonnées et des empreintes, jamais le contenu des fichiers.',
+		'D’autres machines (un NAS, un autre ordinateur) exécutent <code class="mono">{cmd}</code> : elles indexent leurs propres disques et n’envoient ici que des métadonnées et des empreintes ; le contenu d’un fichier ne vient que lorsque vous l’ouvrez.',
 	'nodes.add': 'Ajouter un nœud',
 	'nodes.found': 'Trouvés sur votre réseau',
 	'nodes.found_intro':
@@ -650,7 +650,7 @@ const messages: Messages = {
 		'Aucune demande n’apparaît ? Le pare-feu de cette machine bloque peut-être le port {port}.',
 	'share.title': 'Visible par d’autres machines',
 	'share.intro':
-		'Ces machines voient le nom, la taille et l’empreinte des fichiers indexés ici, et peuvent en afficher un aperçu.',
+		'Ces machines voient le nom, la taille et l’empreinte des fichiers indexés ici, et peuvent les ouvrir.',
 	'share.none':
 		'Aucune pour l’instant. Dans Gemello sur l’autre ordinateur, ouvrez Réglages › Nœuds et cliquez sur Associer : la demande apparaîtra ici.',
 	'share.name': 'Nom affiché aux autres machines',
@@ -1309,7 +1309,8 @@ const messages: Messages = {
 	'compare.close': 'Fermer (Échap)',
 	'compare.absent': 'Absent de ce côté',
 	'preview.none': 'Pas d’aperçu pour ce type de fichier.',
-	'preview.remote': 'Sur une autre machine : seules les images ont un aperçu.',
+	'preview.remote':
+		'Ce fichier ne peut pas être affiché. Il est sur une autre machine : vérifiez qu’elle est allumée et que son Gemello est à jour.',
 	'preview.failed': 'Ce fichier ne peut pas être affiché ici.',
 	'preview.truncated': 'Seul le début du fichier est affiché.',
 	'preview.open': 'Ouvrir dans un nouvel onglet',

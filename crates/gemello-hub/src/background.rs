@@ -7,7 +7,7 @@ use std::sync::atomic::Ordering;
 use axum::{
     Json,
     extract::{Path, State},
-    response::Response,
+    response::{IntoResponse, Response},
 };
 use gemello_core::background::{self, Config, Worker};
 use gemello_core::have;
@@ -70,6 +70,23 @@ pub(crate) async fn damaged(State(s): State<AppState>) -> Response {
 }
 
 pub(crate) async fn accept(State(s): State<AppState>, Path(id): Path<i64>) -> Response {
+    // On another machine: it must know too, or it would report it again.
+    let at = s.clone();
+    let there = tokio::task::spawn_blocking(move || {
+        let idx = at.index.get()?;
+        Ok::<_, gemello_core::index::IndexError>((
+            gemello_core::report::remote_file(&idx, id)?,
+            background::found(&idx, id)?,
+        ))
+    })
+    .await;
+    if let Ok(Ok((Some(f), Some(found)))) = there {
+        let told =
+            gemello_agent::client::accept_damage(&s.index_path, f.volume_id, f.remote_id, found);
+        if let Err(e) = told.await {
+            return (axum::http::StatusCode::BAD_GATEWAY, format!("{e:#}")).into_response();
+        }
+    }
     crate::query(s, move |idx| background::accept(idx, id)).await
 }
 

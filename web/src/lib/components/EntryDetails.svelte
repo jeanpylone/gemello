@@ -221,7 +221,8 @@
 			{/if}
 			<dt>{t('files.disk')}</dt>
 			<dd>
-				{d.volume}{#if !d.online}<span class="muted"> · {t('files.offline')}</span>{/if}
+				{d.volume}{#if !d.online && !d.remote}<span class="muted">&nbsp;· {t('files.offline')}</span
+					>{/if}
 			</dd>
 			{#if d.changed_seen}
 				<dt>{t('files.seen')}</dt>
@@ -238,18 +239,18 @@
 				<h3>{t('files.where_title')}</h3>
 				<ul class="copies">
 					<li>
-						<span class={['dot', d.online ? 'on' : 'off']} aria-hidden="true"></span>
+						<span class={['dot', d.online || d.remote ? 'on' : 'off']} aria-hidden="true"></span>
 						<span class="grow">
 							<small>{d.volume} · {t('files.this_copy')}</small>
-							<PathLabel path={d.path} online={d.online} />
+							<PathLabel path={d.path} online={d.online || d.remote} />
 						</span>
 					</li>
 					{#each d.others as o (o.entry_id)}
 						<li>
-							<span class={['dot', o.online ? 'on' : 'off']} aria-hidden="true"></span>
+							<span class={['dot', o.online || o.remote ? 'on' : 'off']} aria-hidden="true"></span>
 							<span class="grow">
 								<small
-									>{o.volume}{#if !o.online}
+									>{o.volume}{#if !o.online && !o.remote}
 										· {t('files.offline')}{/if}</small
 								>
 								<PathLabel path={o.path} online={o.online || o.remote} />
@@ -259,7 +260,7 @@
 				</ul>
 			</section>
 		{:else}
-			<p class="path"><PathLabel path={d.path} online={d.online} /></p>
+			<p class="path"><PathLabel path={d.path} online={d.online || d.remote} /></p>
 		{/if}
 
 		{#if d.history.length}

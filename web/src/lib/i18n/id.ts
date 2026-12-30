@@ -519,7 +519,7 @@ const messages: Messages = {
 
 	'nodes.title': 'Node',
 	'nodes.intro':
-		'Mesin lain (NAS, komputer lain) menjalankan <code class="mono">{cmd}</code>: mesin tersebut mengindeks disknya sendiri dan hanya mengirim metadata serta digest ke sini, tidak pernah isi file.',
+		'Mesin lain (NAS, komputer lain) menjalankan <code class="mono">{cmd}</code>: mesin tersebut mengindeks disknya sendiri dan hanya mengirim metadata serta digest ke sini; isi file hanya dikirim saat Anda membukanya.',
 	'nodes.add': 'Tambah node',
 	'nodes.found': 'Ditemukan di jaringan Anda',
 	'nodes.found_intro':
@@ -1097,7 +1097,8 @@ const messages: Messages = {
 	'compare.close': 'Tutup (Esc)',
 	'compare.absent': 'Tidak ada di sisi ini',
 	'preview.none': 'Tidak ada pratinjau untuk jenis file ini.',
-	'preview.remote': 'Di mesin lain: hanya gambar yang punya pratinjau.',
+	'preview.remote':
+		'File ini tidak dapat ditampilkan. File berada di mesin lain: pastikan mesin itu menyala dan Gemello-nya versi terbaru.',
 	'preview.failed': 'File ini tidak dapat ditampilkan di sini.',
 	'preview.truncated': 'Hanya bagian awal file yang ditampilkan.',
 	'preview.open': 'Buka di tab baru',

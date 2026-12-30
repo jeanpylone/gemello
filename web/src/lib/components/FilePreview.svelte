@@ -186,7 +186,6 @@
 		cover = true;
 		text = hex = null;
 		peek = null;
-		if (remote) return;
 		const ctl = new AbortController();
 		const k = kind;
 		const look = () =>
@@ -239,9 +238,7 @@
 
 <div class="preview">
 	{#if failed}
-		<p class="msg">{t('preview.failed')}</p>
-	{:else if remote && kind !== 'image' && kind !== 'picture'}
-		<p class="msg">{t('preview.remote')}</p>
+		<p class="msg">{t(remote ? 'preview.remote' : 'preview.failed')}</p>
 	{:else if kind === 'image' && !remote}
 		<img src={api.fileUrl(id)} alt={name} onerror={() => (failed = true)} />
 	{:else if kind === 'image' || kind === 'picture'}
@@ -292,9 +289,7 @@
 	{:else if peek}
 		<p class="msg">{t('preview.none')}</p>
 	{/if}
-	{#if !remote}
-		<a class="open" href={api.fileUrl(id)} target="_blank" rel="noopener">{t('preview.open')} ↗</a>
-	{/if}
+	<a class="open" href={api.fileUrl(id)} target="_blank" rel="noopener">{t('preview.open')} ↗</a>
 </div>
 
 <style>

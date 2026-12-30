@@ -563,18 +563,43 @@ pub fn damaged(index: &Index) -> Result<Vec<Damaged>, IndexError> {
     Ok(out)
 }
 
-/// The user says the new contents are right (edited on purpose): they
-/// become the file's fingerprint.
-pub fn accept(index: &Index, entry_id: i64) -> Result<bool, IndexError> {
-    let found: Option<Vec<u8>> = index
+/// The digest found in a file reported damaged.
+pub fn found(index: &Index, entry_id: i64) -> Result<Option<Vec<u8>>, IndexError> {
+    Ok(index
         .conn
         .query_row(
             "SELECT found FROM integrity WHERE entry_id = ?1",
             [entry_id],
             |r| r.get(0),
         )
+        .optional()?)
+}
+
+/// [`accept`], asked by another machine about a file of this one: only the
+/// contents its user saw. False when others were found since.
+pub fn accept_found(index: &Index, entry_id: i64, seen: &[u8]) -> Result<bool, IndexError> {
+    type Digests = (Option<Vec<u8>>, Option<Vec<u8>>);
+    let row: Option<Digests> = index
+        .conn
+        .query_row(
+            "SELECT e.full_h, i.found FROM entries e LEFT JOIN integrity i ON i.entry_id = e.id
+             WHERE e.id = ?1 AND e.remote_id IS NULL",
+            [entry_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
         .optional()?;
-    let Some(found) = found else {
+    Ok(match row {
+        Some((_, Some(f))) if f == seen => accept(index, entry_id)?,
+        // Accepted already.
+        Some((Some(h), None)) => h == seen,
+        _ => false,
+    })
+}
+
+/// The user says the new contents are right (edited on purpose): they
+/// become the file's fingerprint.
+pub fn accept(index: &Index, entry_id: i64) -> Result<bool, IndexError> {
+    let Some(found) = found(index, entry_id)? else {
         return Ok(false);
     };
     let tx = index.conn.unchecked_transaction()?;
@@ -590,6 +615,28 @@ pub fn accept(index: &Index, entry_id: i64) -> Result<bool, IndexError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn accepted_from_another_machine() {
+        let idx = Index::open_in_memory().unwrap();
+        let node = idx.local_node_id().unwrap();
+        idx.conn
+            .execute_batch(&format!(
+                "INSERT INTO volumes (id, node_id, fs_uuid) VALUES (1, {node}, 'u');
+                 INSERT INTO entries (id, volume_id, name, kind, size, mtime, full_h, changed_rev)
+                   VALUES (5, 1, x'61', 0, 1, 1, x'01', 1);
+                 INSERT INTO integrity VALUES (5, x'01', x'02', 42);"
+            ))
+            .unwrap();
+        assert!(
+            !accept_found(&idx, 5, &[3]).unwrap(),
+            "other contents since"
+        );
+        assert!(accept_found(&idx, 5, &[2]).unwrap());
+        assert!(accept_found(&idx, 5, &[2]).unwrap(), "asked twice");
+        assert_eq!(found(&idx, 5).unwrap(), None);
+        assert!(!accept_found(&idx, 6, &[2]).unwrap(), "unknown file");
+    }
 
     #[test]
     fn throttle_waits() {

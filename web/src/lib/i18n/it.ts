@@ -602,7 +602,7 @@ const messages: Messages = {
 
 	'nodes.title': 'Nodi',
 	'nodes.intro':
-		'Altre macchine (un NAS, un altro computer) eseguono <code class="mono">{cmd}</code>: indicizzano i propri dischi e inviano qui solo metadati e impronte, mai il contenuto dei file.',
+		'Altre macchine (un NAS, un altro computer) eseguono <code class="mono">{cmd}</code>: indicizzano i propri dischi e inviano qui solo metadati e impronte; il contenuto di un file arriva solo quando lo apri.',
 	'nodes.add': 'Aggiungi un nodo',
 	'nodes.found': 'Trovati sulla tua rete',
 	'nodes.found_intro':
@@ -1289,7 +1289,8 @@ const messages: Messages = {
 	'compare.close': 'Chiudi (Esc)',
 	'compare.absent': 'Assente su questo lato',
 	'preview.none': 'Nessuna anteprima per questo tipo di file.',
-	'preview.remote': 'Su un’altra macchina: solo le immagini hanno un’anteprima.',
+	'preview.remote':
+		'Questo file non può essere mostrato. Si trova su un’altra macchina: verifica che sia accesa e che il suo Gemello sia aggiornato.',
 	'preview.failed': 'Questo file non può essere mostrato qui.',
 	'preview.truncated': 'Viene mostrato solo l’inizio del file.',
 	'preview.open': 'Apri in una nuova scheda',

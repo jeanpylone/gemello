@@ -401,6 +401,18 @@ impl Service {
         self.host.roots().into_iter().map(|r| r.path).collect()
     }
 
+    /// Where one of this machine's indexed files is.
+    async fn own_file(&self, id: i64) -> Result<PathBuf, Status> {
+        let path = self.index.clone();
+        tokio::task::spawn_blocking(move || {
+            Index::open(&path).and_then(|idx| gemello_core::report::own_file(&idx, id))
+        })
+        .await
+        .map_err(|e| Status::internal(e.to_string()))?
+        .map_err(|e| Status::internal(e.to_string()))?
+        .ok_or_else(|| Status::not_found("not indexed, or its disk is away"))
+    }
+
     fn open(&self) -> Result<Index, Status> {
         Index::open(&self.index).map_err(|e| Status::internal(e.to_string()))
     }
@@ -770,6 +782,88 @@ impl agent_server::Agent for Service {
         Ok(Response::new(v1::DecisionsReply { json }))
     }
 
+    type ReadStream = ReceiverStream<Result<v1::ReadChunk, Status>>;
+
+    async fn read(
+        &self,
+        req: Request<v1::ReadRequest>,
+    ) -> Result<Response<Self::ReadStream>, Status> {
+        use tokio::io::{AsyncReadExt, AsyncSeekExt};
+        self.authorize(&req)?;
+        let r = req.into_inner();
+        let path = self.own_file(r.id).await?;
+        let gone = |e: std::io::Error| Status::not_found(e.to_string());
+        let mut f = tokio::fs::File::open(&path).await.map_err(gone)?;
+        let size = f.metadata().await.map_err(gone)?.len();
+        let (tx, rx) = tokio::sync::mpsc::channel(4);
+        tokio::spawn(async move {
+            let head = v1::ReadChunk {
+                size,
+                data: Vec::new(),
+            };
+            if tx.send(Ok(head)).await.is_err() || size != r.size {
+                return;
+            }
+            if let Err(e) = f.seek(std::io::SeekFrom::Start(r.offset)).await {
+                let _ = tx.send(Err(Status::internal(e.to_string()))).await;
+                return;
+            }
+            let mut left = f.take(r.length);
+            // Ends when the reader goes away (a player that seeks elsewhere).
+            loop {
+                let mut data = Vec::with_capacity(READ_CHUNK as usize);
+                let part = match (&mut left).take(READ_CHUNK).read_to_end(&mut data).await {
+                    Ok(0) => return,
+                    Ok(_) => Ok(v1::ReadChunk { size: 0, data }),
+                    Err(e) => Err(Status::internal(e.to_string())),
+                };
+                let failed = part.is_err();
+                if tx.send(part).await.is_err() || failed {
+                    return;
+                }
+            }
+        });
+        Ok(Response::new(ReceiverStream::new(rx)))
+    }
+
+    async fn peek(&self, req: Request<v1::PeekRequest>) -> Result<Response<v1::PeekReply>, Status> {
+        self.authorize(&req)?;
+        let path = self.own_file(req.into_inner().id).await?;
+        let json = tokio::task::spawn_blocking(move || {
+            serde_json::to_string(&gemello_core::peek::look(&path))
+        })
+        .await
+        .map_err(|e| Status::internal(e.to_string()))?
+        .map_err(|e| Status::internal(e.to_string()))?;
+        Ok(Response::new(v1::PeekReply { json }))
+    }
+
+    async fn accept_damage(
+        &self,
+        req: Request<v1::AcceptDamageRequest>,
+    ) -> Result<Response<v1::AcceptDamageReply>, Status> {
+        let peer = self.authorize(&req)?;
+        let v1::AcceptDamageRequest { id, found } = req.into_inner();
+        let path = self.index.clone();
+        let done = tokio::task::spawn_blocking(move || {
+            Index::open(&path)
+                .and_then(|idx| gemello_core::background::accept_found(&idx, id, &found))
+        })
+        .await
+        .map_err(|e| Status::internal(e.to_string()))?
+        .map_err(|e| Status::internal(e.to_string()))?;
+        if !done {
+            return Err(Status::failed_precondition(
+                "the file changed again since: sync, then look at it again",
+            ));
+        }
+        tracing::info!(
+            "{} accepted the contents of file {id}",
+            peer.device_id.short()
+        );
+        Ok(Response::new(v1::AcceptDamageReply {}))
+    }
+
     type PullStream = ReceiverStream<Result<v1::PullBatch, Status>>;
 
     async fn pull(
@@ -834,6 +928,9 @@ impl agent_server::Agent for Service {
         Ok(Response::new(ReceiverStream::new(rx)))
     }
 }
+
+/// Bytes sent at a time ([`v1::ReadRequest`]).
+const READ_CHUNK: u64 = 256 << 10;
 
 fn to_proto(e: sync::SyncEntry) -> v1::Entry {
     v1::Entry {

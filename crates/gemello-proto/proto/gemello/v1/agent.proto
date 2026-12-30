@@ -4,7 +4,8 @@ package gemello.v1;
 
 // Service exposed by every agent (NAS, PC, removable-drive host).
 // Transport: TLS with self-signed certificates pinned by device ID (SHA-256
-// of the certificate). Only metadata and digests travel, never file contents.
+// of the certificate). Indexing sends metadata and digests only; the contents of
+// a file travel when someone opens it (Read, Peek, Pictures).
 service Agent {
   // Identity and state of the agent (any paired peer).
   rpc Hello(HelloRequest) returns (NodeInfo);
@@ -37,7 +38,45 @@ service Agent {
   // it, since a position in its register (gemello_core::decisions, as JSON).
   // Since 0.1.34.
   rpc Decisions(DecisionsRequest) returns (DecisionsReply);
+  // Part of an indexed file, for its preview: its size first, then the
+  // bytes. Since 0.1.35.
+  rpc Read(ReadRequest) returns (stream ReadChunk);
+  // The words of a document, the list of an archive, the facts of a video
+  // (gemello_core::peek::Peek, as JSON). Since 0.1.35.
+  rpc Peek(PeekRequest) returns (PeekReply);
+  // The new contents of a file reported damaged are right. Since 0.1.35.
+  rpc AcceptDamage(AcceptDamageRequest) returns (AcceptDamageReply);
 }
+
+message ReadRequest {
+  int64 id = 1;
+  uint64 offset = 2;
+  uint64 length = 3;
+  // The size the caller knows: when the file has another, only its size is
+  // sent, for the caller to ask again.
+  uint64 size = 4;
+}
+
+message ReadChunk {
+  uint64 size = 1;
+  bytes data = 2;
+}
+
+message PeekRequest {
+  int64 id = 1;
+}
+
+message PeekReply {
+  string json = 1;
+}
+
+message AcceptDamageRequest {
+  int64 id = 1;
+  // The digest the user accepted: refused if other contents were found since.
+  bytes found = 2;
+}
+
+message AcceptDamageReply {}
 
 message DecisionsRequest {
   // The register last read and how far; empty and 0 the first time.

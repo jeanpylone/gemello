@@ -505,7 +505,7 @@ const messages: Messages = {
 
 	'nodes.title': '节点',
 	'nodes.intro':
-		'其他机器（NAS 或另一台电脑）运行 <code class="mono">{cmd}</code>：它们为自己的磁盘建立索引，只把元数据和摘要发送到这里，从不发送文件内容。',
+		'其他机器（NAS 或另一台电脑）运行 <code class="mono">{cmd}</code>：它们为自己的磁盘建立索引，只把元数据和摘要发送到这里；只有在您打开文件时才会传输其内容。',
 	'nodes.add': '添加节点',
 	'nodes.found': '在本地网络中发现',
 	'nodes.found_intro':
@@ -1042,7 +1042,8 @@ const messages: Messages = {
 	'compare.close': '关闭 (Esc)',
 	'compare.absent': '此侧不存在',
 	'preview.none': '此类文件无法预览。',
-	'preview.remote': '位于另一台机器上：只有图片可以预览。',
+	'preview.remote':
+		'无法显示此文件。它位于另一台设备上：请确认该设备已开机，且其 Gemello 为最新版本。',
 	'preview.failed': '此文件无法在这里显示。',
 	'preview.truncated': '仅显示文件的开头部分。',
 	'preview.open': '在新标签页中打开',

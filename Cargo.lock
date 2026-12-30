@@ -776,7 +776,7 @@ dependencies = [
 
 [[package]]
 name = "gemello"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "anyhow",
  "clap",
@@ -793,7 +793,7 @@ dependencies = [
 
 [[package]]
 name = "gemello-agent"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "anyhow",
  "axum",
@@ -814,7 +814,7 @@ dependencies = [
 
 [[package]]
 name = "gemello-core"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "blake3",
  "crossbeam-channel",
@@ -831,11 +831,12 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+ "zip",
 ]
 
 [[package]]
 name = "gemello-hub"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "anyhow",
  "axum",
@@ -851,15 +852,15 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
+ "tokio-stream",
  "tokio-util",
  "tracing",
  "ureq",
- "zip",
 ]
 
 [[package]]
 name = "gemello-proto"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "anyhow",
  "data-encoding",
@@ -882,7 +883,7 @@ dependencies = [
 
 [[package]]
 name = "gemello-supervisor"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -2995,7 +2996,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "anyhow",
  "clap",

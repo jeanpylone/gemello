@@ -286,7 +286,11 @@ pub fn pictures_of(
             return RemotePicture {
                 remote_id: *id,
                 fingerprint: None,
-                thumbnail: self::thumbnail(path, thumbnail),
+                thumbnail: if is_media(path) {
+                    media_frame(path, thumbnail)
+                } else {
+                    self::thumbnail(path, thumbnail)
+                },
                 error: None,
             };
         }
@@ -667,6 +671,13 @@ pub fn run_for(cmd: &mut std::process::Command, secs: u64) -> bool {
             }
         }
     }
+}
+
+fn is_media(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_lowercase)
+        .is_some_and(|e| VIDEO.contains(&e.as_str()) || AUDIO.contains(&e.as_str()))
 }
 
 /// A frame of a video (a few seconds in), or the cover of a sound file, as a

@@ -20,6 +20,7 @@ pub mod index;
 pub mod media;
 pub mod ops;
 pub mod paths;
+pub mod peek;
 pub mod plan;
 pub mod query;
 pub mod recommend;

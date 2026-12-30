@@ -540,7 +540,7 @@ const messages: Messages = {
 
 	'nodes.title': 'Düğümler',
 	'nodes.intro':
-		'Diğer makineler (bir NAS, başka bir bilgisayar) <code class="mono">{cmd}</code> çalıştırır: kendi disklerini dizinler ve buraya yalnızca meta verileri ve özetleri gönderir, dosya içeriklerini asla göndermez.',
+		'Diğer makineler (bir NAS, başka bir bilgisayar) <code class="mono">{cmd}</code> çalıştırır: kendi disklerini dizinler ve buraya yalnızca meta verileri ve özetleri gönderir; bir dosyanın içeriği yalnızca onu açtığınızda gelir.',
 	'nodes.add': 'Düğüm ekle',
 	'nodes.found': 'Ağınızda bulunanlar',
 	'nodes.found_intro':
@@ -1161,7 +1161,8 @@ const messages: Messages = {
 	'compare.close': 'Kapat (Esc)',
 	'compare.absent': 'Bu tarafta yok',
 	'preview.none': 'Bu tür dosyalar için önizleme yok.',
-	'preview.remote': 'Başka bir makinede: yalnızca resimlerin önizlemesi var.',
+	'preview.remote':
+		'Bu dosya gösterilemiyor. Dosya başka bir makinede: açık olduğunu ve Gemello sürümünün güncel olduğunu kontrol edin.',
 	'preview.failed': 'Bu dosya burada gösterilemiyor.',
 	'preview.truncated': 'Dosyanın yalnızca başı gösteriliyor.',
 	'preview.open': 'Yeni sekmede aç',

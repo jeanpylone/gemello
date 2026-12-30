@@ -25,7 +25,6 @@ mod library;
 mod local;
 mod nodes;
 mod ops;
-mod peek;
 mod plans;
 mod pool;
 mod results;
@@ -646,7 +645,7 @@ fn router(state: AppState) -> Router {
         .route("/api/searches", get(browse::saved).put(browse::set_saved))
         .route("/api/elsewhere/{id}", get(files::elsewhere))
         .route("/api/thumb/{id}", get(similar::thumb))
-        .route("/api/peek/{id}", get(peek::peek))
+        .route("/api/peek/{id}", get(files::peek))
         .route("/api/tags", get(tags::list).post(tags::create))
         .route("/api/tags/of", post(tags::of))
         .route("/api/tags/folders", get(tags::folders))

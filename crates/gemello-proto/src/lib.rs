@@ -1,6 +1,6 @@
 //! Gemello agent <-> hub protocol (see SPEC §6).
 //!
-//! Only metadata and digests travel over the wire, never file contents.
+//! Indexing sends metadata and digests only; a file's contents travel when it is opened.
 
 pub mod discovery;
 pub mod tls;

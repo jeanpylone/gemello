@@ -708,6 +708,99 @@ pub fn hash_and_analyze_with(
     Ok(report)
 }
 
+/// The agent holding a disk indexed from another machine, on a connection
+/// of its own: a paused player must not hold up the others.
+async fn agent_of(
+    index_path: &Path,
+    volume_id: i64,
+) -> Result<AgentClient<tonic::transport::Channel>> {
+    let path = index_path.to_path_buf();
+    let node = tokio::task::spawn_blocking(move || {
+        let idx = Index::open(&path)?;
+        let volume = idx.volumes()?.into_iter().find(|v| v.id == volume_id);
+        volume.map_or(Ok(None), |v| sync::node(&idx, v.node_id))
+    })
+    .await??
+    .context("unknown machine")?;
+    let addr = node.address.context("node has no address")?;
+    let id = identity(index_path)?;
+    client(&id, &addr, &DeviceId::parse(&node.device_id)?).await
+}
+
+/// A file being read from another machine.
+pub struct Reading {
+    pub size: u64,
+    stream: tonic::Streaming<v1::ReadChunk>,
+}
+
+impl Reading {
+    /// The next bytes; None at the end.
+    pub async fn next(&mut self) -> Result<Option<Vec<u8>>> {
+        match self.stream.message().await {
+            Ok(m) => Ok(m.map(|c| c.data)),
+            Err(s) => anyhow::bail!("{}", s.message()),
+        }
+    }
+}
+
+/// Reads `length` bytes from `offset`. When the file is not of the size
+/// expected any more, only [`Reading::size`] comes.
+pub async fn read_file(
+    index_path: &Path,
+    volume_id: i64,
+    id: i64,
+    size: u64,
+    offset: u64,
+    length: u64,
+) -> Result<Reading> {
+    let mut c = agent_of(index_path, volume_id).await?;
+    let mut stream = c
+        .read(v1::ReadRequest {
+            id,
+            offset,
+            length,
+            size,
+        })
+        .await
+        .map_err(|s| anyhow::anyhow!("{}", s.message()))?
+        .into_inner();
+    let head = stream
+        .message()
+        .await
+        .map_err(|s| anyhow::anyhow!("{}", s.message()))?
+        .context("no answer")?;
+    Ok(Reading {
+        size: head.size,
+        stream,
+    })
+}
+
+/// What is inside a file of another machine.
+pub async fn peek(index_path: &Path, volume_id: i64, id: i64) -> Result<gemello_core::peek::Peek> {
+    let mut c = agent_of(index_path, volume_id).await?;
+    let reply = c
+        .peek(v1::PeekRequest { id })
+        .await
+        .map_err(|s| anyhow::anyhow!("{}", s.message()))?
+        .into_inner();
+    Ok(serde_json::from_str(&reply.json)?)
+}
+
+/// Tells the machine holding a file reported damaged that its contents are
+/// right. An agent older than 0.1.35 cannot be told.
+pub async fn accept_damage(
+    index_path: &Path,
+    volume_id: i64,
+    id: i64,
+    found: Vec<u8>,
+) -> Result<()> {
+    let mut c = agent_of(index_path, volume_id).await?;
+    match c.accept_damage(v1::AcceptDamageRequest { id, found }).await {
+        Err(s) if s.code() != tonic::Code::Unimplemented => anyhow::bail!("{}", s.message()),
+        _ => Ok(()),
+    }
+}
+
 /// Takes in what was decided on node `node_id` (tags, roles, triage) since
 /// last time. Returns how many decisions changed something here; an agent
 /// that does not share them (older, or turned off) has none.
