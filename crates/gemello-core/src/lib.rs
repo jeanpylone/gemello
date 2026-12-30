@@ -10,6 +10,7 @@ pub mod background;
 pub mod big;
 pub mod browse;
 pub mod cart;
+pub mod decisions;
 pub mod deleted;
 pub mod dupes;
 pub mod folders;

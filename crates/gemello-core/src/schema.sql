@@ -300,3 +300,30 @@ CREATE TABLE meta (
 );
 CREATE INDEX meta_kind ON meta(kind) WHERE kind > 0;
 CREATE INDEX meta_artist ON meta(lower(artist), lower(album)) WHERE kind = 2;
+
+-- v18: tags, folder roles and triage decisions, as shared between machines (decisions.rs)
+CREATE TABLE decisions (
+  key    TEXT PRIMARY KEY,          -- JSON: what it is about, the same on every machine
+  value  TEXT,                      -- JSON; NULL: taken back
+  stamp  INTEGER NOT NULL,          -- when it was decided (ms); the latest wins
+  seq    INTEGER NOT NULL,          -- order of arrival here (what others ask for)
+  target INTEGER,                   -- the folder or tag it is applied to here (NULL: not yet)
+  part   INTEGER NOT NULL DEFAULT 0 -- a role whose other folder is not known here
+) WITHOUT ROWID;
+CREATE INDEX decisions_seq ON decisions(seq);
+INSERT INTO counters VALUES ('choices', 0);
+-- Counts changes, so that looking for new decisions costs nothing when there are none.
+CREATE TRIGGER choices_tags_insert AFTER INSERT ON tags BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+CREATE TRIGGER choices_tags_update AFTER UPDATE ON tags BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+CREATE TRIGGER choices_tags_delete AFTER DELETE ON tags BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+CREATE TRIGGER choices_content_tags_insert AFTER INSERT ON content_tags BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+CREATE TRIGGER choices_content_tags_delete AFTER DELETE ON content_tags BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+CREATE TRIGGER choices_dir_tags_insert AFTER INSERT ON dir_tags BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+CREATE TRIGGER choices_dir_tags_delete AFTER DELETE ON dir_tags BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+CREATE TRIGGER choices_roles_insert AFTER INSERT ON roles BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+CREATE TRIGGER choices_roles_update AFTER UPDATE ON roles BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+CREATE TRIGGER choices_roles_delete AFTER DELETE ON roles BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+CREATE TRIGGER choices_dismissed_insert AFTER INSERT ON dismissed BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+CREATE TRIGGER choices_dismissed_delete AFTER DELETE ON dismissed BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+CREATE TRIGGER choices_deleted_insert AFTER INSERT ON deleted BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+CREATE TRIGGER choices_deleted_delete AFTER DELETE ON deleted BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;

@@ -542,6 +542,9 @@ const messages: Messages = {
 	'nodes.hub': 'Máy này',
 	'nodes.unreachable':
 		'Không kết nối được: đã tắt, đang ngủ hoặc không còn chia sẻ. Tệp được hiển thị theo lần đồng bộ gần nhất.',
+	'share.decisions': 'Cùng nhãn, vai trò và quyết định trên mọi máy',
+	'share.decisions_hint':
+		'Nhãn, vai trò thư mục và “không phải bản trùng” được trao đổi giữa các máy đã ghép nối; lựa chọn mới nhất được áp dụng. Mỗi máy nhận chúng từ những máy mà nó thấy tệp.',
 	'share.asks': '{name} ({from}) muốn xem các tệp của máy này',
 	'share.check': 'Chỉ chấp nhận nếu máy đó hiển thị mã này:',
 	'share.accept': 'Chấp nhận',

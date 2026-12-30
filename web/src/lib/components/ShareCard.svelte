@@ -36,7 +36,7 @@
 		e.preventDefault();
 		act(() => api.setShare({ name }));
 	}
-	async function set(c: { on?: boolean; changes?: boolean }) {
+	async function set(c: { on?: boolean; changes?: boolean; decisions?: boolean }) {
 		await act(() => api.setShare(c));
 		if (c.on) window.dispatchEvent(new Event('gemello:share'));
 	}
@@ -99,6 +99,17 @@
 				<button disabled={!name.trim() || name.trim() === view.name}>{t('common.save')}</button>
 			</form>
 		{/if}
+		<label class="switch">
+			<input
+				type="checkbox"
+				checked={view.decisions}
+				onchange={(e) => set({ decisions: e.currentTarget.checked })}
+			/>
+			<span>
+				<b>{t('share.decisions')}</b>
+				<small class="hint">{t('share.decisions_hint')}</small>
+			</span>
+		</label>
 		{#if error}<p class="error">{error}</p>{/if}
 	</section>
 {/if}

@@ -525,6 +525,9 @@ const messages: Messages = {
 	'nodes.encrypted': '连接经过加密，双方机器都通过设备 ID 进行身份验证。',
 	'nodes.hub': '本机',
 	'nodes.unreachable': '无法连接：已关机、休眠或不再共享。其文件按上次同步时的状态显示。',
+	'share.decisions': '所有设备使用相同的标签、角色和决定',
+	'share.decisions_hint':
+		'标签、文件夹角色和“不是重复项”会在已配对的设备之间同步，以最新的选择为准。每台设备从其可查看文件的设备获取这些内容。',
 	'share.asks': '{name}（{from}）请求查看本机的文件',
 	'share.check': '仅当对方显示此代码时才接受：',
 	'share.accept': '接受',

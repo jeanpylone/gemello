@@ -72,7 +72,7 @@ pub fn list(index: &Index) -> Result<Vec<Tag>, IndexError> {
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
-fn clean_name(name: &str) -> Result<String, TagError> {
+pub(crate) fn clean_name(name: &str) -> Result<String, TagError> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > 60 {
         return Err(TagError::Invalid(
@@ -82,7 +82,7 @@ fn clean_name(name: &str) -> Result<String, TagError> {
     Ok(name.to_string())
 }
 
-fn clean_color(color: Option<&str>) -> Result<Option<String>, TagError> {
+pub(crate) fn clean_color(color: Option<&str>) -> Result<Option<String>, TagError> {
     match color {
         None | Some("") => Ok(None),
         Some(c)

@@ -814,6 +814,7 @@ pub async fn serve(
     };
     share::follow(state.clone(), offered);
     nodes::spawn_periodic_sync(state.clone());
+    nodes::spawn_decisions(state.clone());
     if options.actions {
         tracing::warn!("actions enabled: files can be changed from the web UI");
     }

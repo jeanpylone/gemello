@@ -13,6 +13,7 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use gemello_core::Index;
 use gemello_core::autoscan;
+use gemello_core::decisions;
 use gemello_core::dupes::{self, HashOptions, HashProgress};
 use gemello_core::scan::{self, ScanOptions, ScanProgress};
 use gemello_core::sync;
@@ -741,6 +742,32 @@ impl agent_server::Agent for Service {
         .map_err(|e| Status::internal(e.to_string()))?;
         let json = serde_json::to_string(&outcome).map_err(|e| Status::internal(e.to_string()))?;
         Ok(Response::new(v1::ActMessage { json }))
+    }
+
+    async fn decisions(
+        &self,
+        req: Request<v1::DecisionsRequest>,
+    ) -> Result<Response<v1::DecisionsReply>, Status> {
+        let peer = self.authorize(&req)?;
+        let v1::DecisionsRequest { epoch, since } = req.into_inner();
+        let (path, me) = (self.index.clone(), self.identity.device_id.to_string());
+        let json = tokio::task::spawn_blocking(move || {
+            let idx = Index::open(&path)?;
+            if !decisions::enabled(&idx)? {
+                return Ok(None);
+            }
+            if since == 0 {
+                // Asked for the first time: what was decided until now.
+                decisions::capture(&idx, &me)?;
+            }
+            let page = decisions::read(&idx, &me, peer.device_id.as_str(), &epoch, since)?;
+            Ok::<_, gemello_core::index::IndexError>(serde_json::to_string(&page).ok())
+        })
+        .await
+        .map_err(|e| Status::internal(e.to_string()))?
+        .map_err(|e| Status::internal(e.to_string()))?
+        .ok_or_else(|| Status::unimplemented("decisions are not shared by this machine"))?;
+        Ok(Response::new(v1::DecisionsReply { json }))
     }
 
     type PullStream = ReceiverStream<Result<v1::PullBatch, Status>>;

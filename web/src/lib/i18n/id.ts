@@ -542,6 +542,9 @@ const messages: Messages = {
 	'nodes.hub': 'Mesin ini',
 	'nodes.unreachable':
 		'Tidak terjangkau: mati, tidur, atau tidak lagi dibagikan. File ditampilkan sesuai sinkronisasi terakhir.',
+	'share.decisions': 'Tag, peran, dan keputusan yang sama di semua mesin',
+	'share.decisions_hint':
+		'Tag, peran folder, dan “bukan duplikat” dibagikan antar mesin yang dipasangkan; pilihan terbaru yang berlaku. Setiap mesin menerimanya dari mesin yang filenya dapat dilihat.',
 	'share.asks': '{name} ({from}) ingin melihat file di mesin ini',
 	'share.check': 'Terima hanya jika kode ini ditampilkan di sana:',
 	'share.accept': 'Terima',

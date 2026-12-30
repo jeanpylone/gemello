@@ -329,12 +329,19 @@ struct View {
     forced: bool,
     name: String,
     changes: bool,
+    /// Tags, roles and triage decisions are exchanged with paired machines.
+    decisions: bool,
     port: u16,
     machines: Vec<Machine>,
     asking: Vec<Machine>,
 }
 
 pub(crate) async fn view(State(s): State<AppState>) -> Response {
+    let decisions = s
+        .index
+        .get()
+        .and_then(|idx| gemello_core::decisions::enabled(&idx))
+        .unwrap_or(true);
     let sh = &s.share;
     let service = sh.service();
     let running = sh.running();
@@ -352,6 +359,7 @@ pub(crate) async fn view(State(s): State<AppState>) -> Response {
         forced: sh.forced,
         name: sh.host.name(),
         changes: sh.host.changes.load(Ordering::Relaxed),
+        decisions,
         port: sh.bind.port(),
         machines: running.as_ref().map(Share::machines).unwrap_or_default(),
         asking: running.as_ref().map(Share::asking).unwrap_or_default(),
@@ -386,6 +394,7 @@ pub(crate) struct Change {
     name: Option<String>,
     on: Option<bool>,
     changes: Option<bool>,
+    decisions: Option<bool>,
 }
 
 /// `PUT /api/share`: changes what is given.
@@ -406,6 +415,12 @@ pub(crate) async fn change(State(s): State<AppState>, Json(c): Json<Change>) -> 
     let sh = s.share.clone();
     let renamed = name.is_some();
     let saved = crate::query(s.clone(), move |idx| {
+        if let Some(d) = c.decisions {
+            settings::set(idx, gemello_core::decisions::SHARED, &d)?;
+        }
+        if c.on.is_none() && c.changes.is_none() && name.is_none() {
+            return Ok(true);
+        }
         let old = settings::get::<ShareOptions>(idx, settings::SHARE)?;
         let new = ShareOptions {
             name: name.unwrap_or_else(|| sh.host.name()),

@@ -26,6 +26,9 @@ export default {
 	'nodes.hub': 'This machine',
 	'nodes.unreachable':
 		'Not reachable: switched off, asleep or no longer shared. Its files are shown as of the last sync.',
+	'share.decisions': 'Same tags, roles and decisions on every machine',
+	'share.decisions_hint':
+		'Tags, folder roles and “not a duplicate” travel between paired machines; the latest choice wins. Each machine learns them from those whose files it sees.',
 	'share.asks': '{name} ({from}) wants to see this machine’s files',
 	'share.check': 'Accept only if it shows this code:',
 	'share.accept': 'Accept',

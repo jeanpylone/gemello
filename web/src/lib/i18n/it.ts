@@ -627,6 +627,9 @@ const messages: Messages = {
 	'nodes.hub': 'Questa macchina',
 	'nodes.unreachable':
 		'Non raggiungibile: spenta, in sospensione o non più condivisa. I file sono mostrati come all’ultima sincronizzazione.',
+	'share.decisions': 'Stesse etichette, ruoli e decisioni su tutte le macchine',
+	'share.decisions_hint':
+		'Etichette, ruoli delle cartelle e «non è un duplicato» circolano tra le macchine associate; vale la scelta più recente. Ogni macchina li riceve da quelle di cui vede i file.',
 	'share.asks': '{name} ({from}) chiede di vedere i file di questa macchina',
 	'share.check': 'Accettare solo se mostra questo codice:',
 	'share.accept': 'Accetta',

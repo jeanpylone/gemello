@@ -336,6 +336,68 @@ pub(crate) async fn sync_all(s: &AppState) {
     }
 }
 
+/// How often decisions are exchanged: seen on the other machines soon after.
+const DECISIONS: Duration = Duration::from_secs(20);
+/// Folders come back or move without a decision being made: looked at less often.
+const DECISIONS_AGAIN: Duration = Duration::from_secs(5 * 60);
+
+/// Records the tags, roles and triage decisions made here, and takes in
+/// those of the paired machines.
+pub fn spawn_decisions(s: AppState) {
+    use gemello_core::decisions;
+    tokio::spawn(async move {
+        let mut last: Option<std::time::Instant> = None;
+        loop {
+            tokio::time::sleep(DECISIONS).await;
+            let path = s.index_path.clone();
+            let ids = tokio::task::spawn_blocking(move || {
+                let idx = Index::open(&path)?;
+                let nodes = sync::nodes(&idx)?;
+                let shown = gemello_core::settings::get::<gemello_core::settings::ShareOptions>(
+                    &idx,
+                    gemello_core::settings::SHARE,
+                )?
+                .is_some();
+                // Alone: nobody to tell, nobody to listen to.
+                if (nodes.is_empty() && !shown) || !decisions::enabled(&idx)? {
+                    return Ok((Vec::new(), None));
+                }
+                let ids = nodes.into_iter().map(|n| n.id).collect();
+                if last.is_some_and(|at| at.elapsed() < DECISIONS_AGAIN)
+                    && !decisions::pending(&idx)?
+                {
+                    return Ok((ids, last));
+                }
+                let me = client::identity(&path)?.device_id.to_string();
+                decisions::capture(&idx, &me)?;
+                Ok::<_, anyhow::Error>((ids, Some(std::time::Instant::now())))
+            })
+            .await;
+            let ids = match ids {
+                Ok(Ok((ids, seen))) => {
+                    last = seen;
+                    ids
+                }
+                Ok(Err(e)) => {
+                    tracing::debug!("decisions: {e:#}");
+                    continue;
+                }
+                Err(_) => continue,
+            };
+            for id in ids {
+                let one = client::sync_decisions(&s.index_path, id);
+                match tokio::time::timeout(Duration::from_secs(60), one).await {
+                    Ok(Ok(0)) => {}
+                    Ok(Ok(n)) => tracing::info!("node {id}: {n} decisions taken in"),
+                    // Off or asleep: its regular sync says so.
+                    Ok(Err(e)) => tracing::debug!("node {id}: decisions: {e:#}"),
+                    Err(_) => tracing::debug!("node {id}: decisions: no answer"),
+                }
+            }
+        }
+    });
+}
+
 /// Syncs every node every [`PERIOD`].
 pub fn spawn_periodic_sync(s: AppState) {
     tokio::spawn(async move {

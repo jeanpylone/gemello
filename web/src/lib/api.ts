@@ -790,6 +790,8 @@ export type ShareView = {
 	name: string;
 	/** Other machines may change files, while file actions are on. */
 	changes: boolean;
+	/** Tags, roles and sorting decisions are exchanged with paired machines. */
+	decisions: boolean;
 	port: number;
 	machines: Machine[];
 	asking: Machine[];
@@ -1221,7 +1223,8 @@ export const api = {
 		post(`/api/nodes/${id}/${action}`),
 	removeNode: (id: number) => send('DELETE', `/api/nodes/${id}`),
 	share: () => get<ShareView>('/api/share'),
-	setShare: (c: { name?: string; on?: boolean; changes?: boolean }) => send('PUT', '/api/share', c),
+	setShare: (c: { name?: string; on?: boolean; changes?: boolean; decisions?: boolean }) =>
+		send('PUT', '/api/share', c),
 	answerShare: (id: string, accept: boolean) => post('/api/share/answer', { id, accept }),
 	unpairShare: (id: string) => send('DELETE', `/api/share/machines/${encodeURIComponent(id)}`),
 	folders: () => get<FoldersView>('/api/folders'),

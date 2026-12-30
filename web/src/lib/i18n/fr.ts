@@ -633,6 +633,9 @@ const messages: Messages = {
 	'nodes.hub': 'Cette machine',
 	'nodes.unreachable':
 		'Injoignable : éteinte, en veille ou plus partagée. Ses fichiers sont affichés tels qu’à la dernière synchronisation.',
+	'share.decisions': 'Mêmes étiquettes, rôles et décisions sur toutes les machines',
+	'share.decisions_hint':
+		'Étiquettes, rôles des dossiers et « pas un doublon » circulent entre les machines associées ; le choix le plus récent l’emporte. Chaque machine les reçoit de celles dont elle voit les fichiers.',
 	'share.asks': '{name} ({from}) demande à voir les fichiers de cette machine',
 	'share.check': 'N’acceptez que si elle affiche ce code :',
 	'share.accept': 'Accepter',

@@ -622,6 +622,9 @@ const messages: Messages = {
 	'nodes.hub': 'Esta máquina',
 	'nodes.unreachable':
 		'No disponible: apagada, en reposo o ya no compartida. Sus archivos se muestran según la última sincronización.',
+	'share.decisions': 'Las mismas etiquetas, roles y decisiones en todas las máquinas',
+	'share.decisions_hint':
+		'Las etiquetas, los roles de carpetas y «no es un duplicado» circulan entre las máquinas emparejadas; prevalece la elección más reciente. Cada máquina los recibe de aquellas cuyos archivos ve.',
 	'share.asks': '{name} ({from}) quiere ver los archivos de esta máquina',
 	'share.check': 'Acepte solo si muestra este código:',
 	'share.accept': 'Aceptar',

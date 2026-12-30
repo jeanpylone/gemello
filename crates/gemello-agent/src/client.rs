@@ -708,6 +708,50 @@ pub fn hash_and_analyze_with(
     Ok(report)
 }
 
+/// Takes in what was decided on node `node_id` (tags, roles, triage) since
+/// last time. Returns how many decisions changed something here; an agent
+/// that does not share them (older, or turned off) has none.
+pub async fn sync_decisions(index_path: &Path, node_id: i64) -> Result<usize> {
+    use gemello_core::decisions;
+    let id = identity(index_path)?;
+    let path = index_path.to_path_buf();
+    let node = tokio::task::spawn_blocking(move || {
+        Index::open(&path).and_then(|idx| sync::node(&idx, node_id))
+    })
+    .await??
+    .context("unknown node")?;
+    let addr = node.address.context("node has no address")?;
+    let device = DeviceId::parse(&node.device_id)?;
+    let mut c = client(&id, &addr, &device).await?;
+    let mut changed = 0;
+    loop {
+        let (path, peer) = (index_path.to_path_buf(), node.device_id.clone());
+        let (epoch, since) = tokio::task::spawn_blocking(move || {
+            Index::open(&path).and_then(|idx| decisions::position(&idx, &peer))
+        })
+        .await??;
+        let reply = match c.decisions(v1::DecisionsRequest { epoch, since }).await {
+            Ok(r) => r.into_inner(),
+            Err(s) if s.code() == tonic::Code::Unimplemented => return Ok(changed),
+            Err(s) => anyhow::bail!("{}", s.message()),
+        };
+        let page: decisions::Page = serde_json::from_str(&reply.json)?;
+        let more = page.more;
+        let (path, peer, me) = (
+            index_path.to_path_buf(),
+            node.device_id.clone(),
+            id.device_id.to_string(),
+        );
+        changed += tokio::task::spawn_blocking(move || {
+            Index::open(&path).and_then(|idx| decisions::merge(&idx, &me, &peer, &page))
+        })
+        .await??;
+        if !more {
+            return Ok(changed);
+        }
+    }
+}
+
 /// After plan operations on other machines: ask each agent to rescan the
 /// touched folders, sync it, then compare across machines again.
 pub async fn refresh_remote(

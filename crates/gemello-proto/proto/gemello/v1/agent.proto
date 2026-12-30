@@ -33,6 +33,21 @@ service Agent {
   // restore, unlink, purge, digests). JSON-encoded gemello_core
   // ActRequest / Outcome. Refused unless the agent runs --allow-actions.
   rpc Act(ActMessage) returns (ActMessage);
+  // Tags, folder roles and triage decisions made on this machine or known to
+  // it, since a position in its register (gemello_core::decisions, as JSON).
+  // Since 0.1.34.
+  rpc Decisions(DecisionsRequest) returns (DecisionsReply);
+}
+
+message DecisionsRequest {
+  // The register last read and how far; empty and 0 the first time.
+  string epoch = 1;
+  int64 since = 2;
+}
+
+message DecisionsReply {
+  // gemello_core::decisions::Page
+  string json = 1;
 }
 
 message HelloRequest {

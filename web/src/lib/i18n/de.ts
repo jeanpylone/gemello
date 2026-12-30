@@ -582,6 +582,9 @@ const messages: Messages = {
 	'nodes.hub': 'Dieser Rechner',
 	'nodes.unreachable':
 		'Nicht erreichbar: ausgeschaltet, im Ruhezustand oder nicht mehr geteilt. Die Dateien entsprechen der letzten Synchronisierung.',
+	'share.decisions': 'Gleiche Tags, Rollen und Entscheidungen auf allen Geräten',
+	'share.decisions_hint':
+		'Tags, Ordnerrollen und „kein Duplikat“ werden zwischen gekoppelten Geräten ausgetauscht; die neueste Wahl gilt. Jedes Gerät erhält sie von denen, deren Dateien es sieht.',
 	'share.asks': '{name} ({from}) möchte die Dateien dieses Rechners sehen',
 	'share.check': 'Nur annehmen, wenn dort dieser Code angezeigt wird:',
 	'share.accept': 'Annehmen',

@@ -535,6 +535,9 @@ const messages: Messages = {
 	'nodes.hub': '이 컴퓨터',
 	'nodes.unreachable':
 		'연결할 수 없음: 꺼져 있거나 절전 중이거나 더 이상 공유되지 않습니다. 파일은 마지막 동기화 시점 기준으로 표시됩니다.',
+	'share.decisions': '모든 기기에서 같은 태그, 역할, 결정 사용',
+	'share.decisions_hint':
+		'태그, 폴더 역할, ‘중복 아님’ 결정이 페어링된 기기 간에 공유되며 가장 최근 선택이 적용됩니다. 각 기기는 파일을 볼 수 있는 기기로부터 이를 받습니다.',
 	'share.asks': '{name}({from})이(가) 이 컴퓨터의 파일을 보려고 합니다',
 	'share.check': '상대 화면에 이 코드가 표시될 때만 수락하세요:',
 	'share.accept': '수락',

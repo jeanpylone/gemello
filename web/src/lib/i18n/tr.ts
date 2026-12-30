@@ -564,6 +564,9 @@ const messages: Messages = {
 	'nodes.hub': 'Bu makine',
 	'nodes.unreachable':
 		'Ulaşılamıyor: kapalı, uykuda ya da artık paylaşılmıyor. Dosyaları son eşitlemedeki hâliyle gösteriliyor.',
+	'share.decisions': 'Tüm makinelerde aynı etiketler, roller ve kararlar',
+	'share.decisions_hint':
+		'Etiketler, klasör rolleri ve “kopya değil” kararları eşleştirilmiş makineler arasında paylaşılır; en son seçim geçerlidir. Her makine bunları dosyalarını gördüğü makinelerden alır.',
 	'share.asks': '{name} ({from}) bu makinenin dosyalarını görmek istiyor',
 	'share.check': 'Yalnızca orada bu kod görünüyorsa kabul edin:',
 	'share.accept': 'Kabul et',
