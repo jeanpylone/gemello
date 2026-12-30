@@ -402,8 +402,20 @@ fn all_inclusions(
     idx: &Index,
     opts: twins::TwinOptions,
 ) -> Result<Arc<Vec<twins::Inclusion>>, IndexError> {
-    let key = format!("inclusions/{}/{}", opts.min_bytes, opts.min_files);
-    results.get(idx, key, move |idx| twins::find_inclusions(idx, &opts))
+    // Computed once: a threshold only leaves some of them out.
+    let all = results.get(idx, "inclusions".into(), |idx| {
+        let every = twins::TwinOptions {
+            min_bytes: 1,
+            min_files: 1,
+        };
+        twins::find_inclusions(idx, &every)
+    })?;
+    Ok(Arc::new(
+        all.iter()
+            .filter(|i| i.bytes >= opts.min_bytes && i.files >= opts.min_files)
+            .cloned()
+            .collect(),
+    ))
 }
 
 type EmptyDirs = (u64, Vec<report::EmptyDir>);
@@ -453,9 +465,9 @@ pub(crate) fn warm(state: &AppState) -> Result<(), IndexError> {
             min_bytes,
             min_files: 1,
         };
-        all_twins(r, &idx, opts.clone())?;
-        all_inclusions(r, &idx, opts)?;
+        all_twins(r, &idx, opts)?;
     }
+    all_inclusions(r, &idx, twins::TwinOptions::default())?;
     empty_dirs(r, &idx)?;
     rules::warm(r, &idx)?;
     Ok(())

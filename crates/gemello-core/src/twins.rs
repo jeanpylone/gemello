@@ -5,8 +5,8 @@
 //! - **content**: an order-independent multiset hash of the identities of all
 //!   files in the subtree (lane-wise wrapping sum of their digests). Equal for
 //!   folders holding the same files, whatever their names and layout.
-//! - **strict**: BLAKE3 over the children sorted by name (name, kind,
-//!   identity / sub-directory strict digest). Equal for exact copies.
+//! - **strict**: the same over the children (name, kind, identity /
+//!   sub-directory strict digest). Equal for exact copies.
 //!
 //! A file's identity is its full digest. Files never hashed by the funnel had
 //! no candidate twin anywhere, so they get a unique identity: they can never
@@ -15,12 +15,13 @@
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
-use rusqlite::{OptionalExtension, params};
+use rusqlite::params;
 use serde::Serialize;
 
 use crate::dupes::is_junk;
 use crate::index::{Index, IndexError, Kind};
 use crate::paths::{PathResolver, VolumeLocator};
+use crate::settings::{self, IGNORED_STATS, IgnoredStats};
 use crate::util::now_secs;
 
 type Digest = [u8; 32];
@@ -36,8 +37,8 @@ struct Dir {
     id: i64,
     parent: Option<usize>,
     name: Vec<u8>,
-    /// Hash of the directory's own files (sorted by name), if any.
-    files_part: Option<Digest>,
+    /// Sum of the hashes of the directory's own files (name and identity).
+    listing: [u64; 4],
     content: [u64; 4],
     bytes: u64,
     files: u64,
@@ -50,17 +51,7 @@ struct Dir {
     strict: Digest,
 }
 
-/// Rebuilds `dup_groups` from the digests in `entries`.
-pub(crate) const DUP_GROUPS_SQL: &str = "DELETE FROM dup_groups;
-     INSERT INTO dup_groups (full_h, size, phys, reclaim)
-       SELECT full_h, size, phys, size * (phys - 1) FROM (
-         SELECT full_h, max(size) AS size,
-                count(DISTINCT volume_id || ':' || coalesce(dev, '') || ':' || coalesce(inode, -id)) AS phys
-         FROM entries WHERE kind = 0 AND full_h IS NOT NULL AND ignored = 0
-         GROUP BY full_h
-       ) WHERE phys > 1;";
-
-/// [`DUP_GROUPS_SQL`] before entries could be ignored (schema v4 to v9).
+/// Fills `dup_groups` when migrating to schema v4.
 pub(crate) const DUP_GROUPS_SQL_V4: &str = "DELETE FROM dup_groups;
      INSERT INTO dup_groups (full_h, size, phys, reclaim)
        SELECT full_h, size, phys, size * (phys - 1) FROM (
@@ -70,7 +61,11 @@ pub(crate) const DUP_GROUPS_SQL_V4: &str = "DELETE FROM dup_groups;
          GROUP BY full_h
        ) WHERE phys > 1;";
 
-/// Recomputes `dir_digests` for every indexed directory.
+/// Recomputes `dir_digests` and `dup_groups`.
+///
+/// The table of files is read twice, in its own order (a disk reads that
+/// fast; following an index would jump around in it), with a few bytes kept
+/// in memory per file. Only rows that differ are written.
 pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
     let started = Instant::now();
     let conn = &index.conn;
@@ -85,26 +80,18 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
         let mut stmt = conn.prepare(
             "SELECT id, parent_id, name, volume_id, ignored FROM entries WHERE kind = 1",
         )?;
-        let rows = stmt.query_map([], |r| {
-            Ok((
-                r.get::<_, i64>(0)?,
-                r.get::<_, Option<i64>>(1)?,
-                r.get::<_, Vec<u8>>(2)?,
-                r.get::<_, i64>(3)?,
-                r.get::<_, bool>(4)?,
-            ))
-        })?;
-        for row in rows {
-            let (id, parent, name, volume, was_ignored) = row?;
+        let mut rows = stmt.query([])?;
+        while let Some(r) = rows.next()? {
+            let id = r.get(0)?;
             idx_of.insert(id, dirs.len());
-            parent_ids.push(parent);
-            dir_volume.push(volume);
-            dir_was_ignored.push(was_ignored);
+            parent_ids.push(r.get(1)?);
+            dir_volume.push(r.get(3)?);
+            dir_was_ignored.push(r.get(4)?);
             dirs.push(Dir {
                 id,
                 parent: None,
-                name,
-                files_part: None,
+                name: r.get(2)?,
+                listing: [0; 4],
                 content: [0; 4],
                 bytes: 0,
                 files: 0,
@@ -131,113 +118,98 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
     }
     let mut k = 0;
     while k < order.len() {
-        let i = order[k];
-        children[i].sort_by(|&a, &b| dirs[a].name.cmp(&dirs[b].name));
-        order.extend_from_slice(&children[i]);
+        order.extend_from_slice(&children[order[k]]);
         k += 1;
     }
 
-    // What the settings leave out (Global › Machine › Disk › Folder), then
-    // the duplicate groups without it.
-    apply_settings(
-        conn,
-        index,
-        &mut dirs,
-        &order,
-        &children,
-        &dir_volume,
-        &dir_was_ignored,
-    )?;
-    drop((dir_volume, dir_was_ignored));
+    // What the settings leave out (Global › Machine › Disk › Folder).
+    let settings = InEffect::new(index, &mut dirs, &order, &children, &dir_volume)?;
+    let mut changed: Vec<(i64, bool)> = dirs
+        .iter()
+        .zip(&dir_was_ignored)
+        .filter(|(d, was)| d.ignored != **was)
+        .map(|(d, _)| (d.id, d.ignored))
+        .collect();
+    drop(dir_was_ignored);
 
-    // Duplicate groups: digests shared by at least two distinct physical
-    // files (hard links count once). Materialised for fast paging.
-    conn.execute_batch(&format!("BEGIN; {DUP_GROUPS_SQL} COMMIT;"))?;
-    let dup: HashSet<Digest> = {
-        let mut stmt = conn.prepare("SELECT full_h FROM dup_groups")?;
-        stmt.query_map([], |r| r.get::<_, Vec<u8>>(0))?
-            .filter_map(|r| r.ok().and_then(|v| v.try_into().ok()))
-            .collect()
-    };
-
-    // Files and symlinks, streamed in (parent, name) order: one hasher alive at a time.
+    // First reading: every folder's own files, and the start of every digest.
+    let mut stats = IgnoredStats::default();
     let mut file_count = 0u64;
+    let mut starts: Vec<u64> = Vec::new();
     {
         let mut stmt = conn.prepare(
-            "SELECT id, parent_id, name, kind, size, full_h, nlink, ignored FROM entries
-             WHERE kind IN (0, 2) ORDER BY parent_id, name",
+            "SELECT id, parent_id, name, kind, size, full_h, nlink, ignored FROM entries NOT INDEXED
+             WHERE kind IN (0, 2)",
         )?;
         let mut rows = stmt.query([])?;
-        let mut current: Option<(usize, blake3::Hasher)> = None;
-        let flush = |cur: Option<(usize, blake3::Hasher)>, dirs: &mut Vec<Dir>| {
-            if let Some((i, h)) = cur {
-                dirs[i].files_part = Some(*h.finalize().as_bytes());
-            }
-        };
         while let Some(r) = rows.next()? {
             let id: i64 = r.get(0)?;
-            let Some(&di) = r.get::<_, Option<i64>>(1)?.and_then(|p| idx_of.get(&p)) else {
-                continue;
+            let name = r.get_ref(2)?.as_blob().unwrap_or_default();
+            let is_file = r.get::<_, i64>(3)? == Kind::File as i64;
+            let size = r.get::<_, i64>(4)?.max(0) as u64;
+            let full = digest_of(r.get_ref(5)?);
+            let was_ignored: bool = r.get(7)?;
+            let di = r
+                .get::<_, Option<i64>>(1)?
+                .and_then(|p| idx_of.get(&p).copied());
+            let ignored = match di {
+                Some(di) => {
+                    let ignored = settings.ignores(&dirs, di, name, size, is_file, &mut stats);
+                    if ignored != was_ignored {
+                        changed.push((id, ignored));
+                    }
+                    ignored
+                }
+                None => was_ignored,
             };
-            let name: Vec<u8> = r.get(2)?;
-            let kind = Kind::from_i64(r.get(3)?);
-            let size = r.get::<_, i64>(4)? as u64;
-            let full: Option<Digest> = r
-                .get::<_, Option<Vec<u8>>>(5)?
-                .and_then(|v| v.try_into().ok());
-
-            if current.as_ref().is_none_or(|(i, _)| *i != di) {
-                flush(current.take(), &mut dirs);
-                current = Some((di, blake3::Hasher::new()));
+            if let Some(f) = &full
+                && is_file
+                && !ignored
+            {
+                starts.push(lanes(f)[0]);
             }
-            let h = &mut current.as_mut().expect("set above").1;
-            let ignored: bool = r.get(7)?;
-            match kind {
-                Some(Kind::File) if !is_junk(&name) && !ignored => {
-                    let identity = file_identity(id, size, full);
-                    h.update(b"F");
-                    h.update(&(name.len() as u64).to_le_bytes());
-                    h.update(&name);
-                    h.update(&identity);
-                    let d = &mut dirs[di];
-                    add_lanes(&mut d.content, &lanes(&identity));
-                    d.bytes += size;
-                    d.files += 1;
-                    if full.is_some_and(|f| dup.contains(&f)) {
-                        d.dup_bytes += size;
-                    }
-                    if r.get::<_, Option<i64>>(6)?.is_some_and(|n| n > 1) {
-                        d.linked_bytes += size;
-                    }
-                    file_count += 1;
+            let Some(di) = di else { continue };
+            let d = &mut dirs[di];
+            if !is_file {
+                add_lanes(&mut d.listing, &listed(b"L", name, &[0; 32]));
+            } else if !ignored && !is_junk(name) {
+                let identity = file_identity(id, size, full);
+                add_lanes(&mut d.listing, &listed(b"F", name, &identity));
+                add_lanes(&mut d.content, &lanes(&identity));
+                d.bytes += size;
+                d.files += 1;
+                if r.get::<_, Option<i64>>(6)?.is_some_and(|n| n > 1) {
+                    d.linked_bytes += size;
                 }
-                Some(Kind::Symlink) => {
-                    h.update(b"L");
-                    h.update(&(name.len() as u64).to_le_bytes());
-                    h.update(&name);
-                }
-                _ => {}
+                file_count += 1;
             }
         }
-        flush(current, &mut dirs);
+    }
+    if settings::get::<IgnoredStats>(index, IGNORED_STATS)?.as_ref() != Some(&stats) {
+        settings::set(index, IGNORED_STATS, &stats)?;
+    }
+    if !changed.is_empty() {
+        let tx = conn.unchecked_transaction()?;
+        {
+            let mut stmt = tx.prepare_cached("UPDATE entries SET ignored = ?2 WHERE id = ?1")?;
+            for (id, flag) in changed {
+                stmt.execute(params![id, flag])?;
+            }
+        }
+        tx.commit()?;
     }
 
+    // Second reading: the files whose digest seems shared.
+    let groups = duplicate_groups(conn, starts, &idx_of, &mut dirs)?;
+
     for &i in order.iter().rev() {
-        let mut h = blake3::Hasher::new();
-        h.update(b"D");
-        h.update(&dirs[i].files_part.unwrap_or([0; 32]));
-        let (mut content, mut bytes, mut files, mut dup_bytes, mut linked) = (
-            dirs[i].content,
-            dirs[i].bytes,
-            dirs[i].files,
-            dirs[i].dup_bytes,
-            dirs[i].linked_bytes,
-        );
+        let d = &dirs[i];
+        let mut listing = d.listing;
+        let (mut content, mut bytes, mut files, mut dup_bytes, mut linked) =
+            (d.content, d.bytes, d.files, d.dup_bytes, d.linked_bytes);
         for &c in children[i].iter().filter(|&&c| !dirs[c].ignored) {
             let c = &dirs[c];
-            h.update(&(c.name.len() as u64).to_le_bytes());
-            h.update(&c.name);
-            h.update(&c.strict);
+            add_lanes(&mut listing, &listed(b"D", &c.name, &c.strict));
             add_lanes(&mut content, &c.content);
             bytes += c.bytes;
             files += c.files;
@@ -245,44 +217,255 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
             linked += c.linked_bytes;
         }
         let d = &mut dirs[i];
-        d.strict = *h.finalize().as_bytes();
+        d.strict = *blake3::hash(&lanes_to_bytes(&listing)).as_bytes();
         (d.content, d.bytes, d.files, d.dup_bytes, d.linked_bytes) =
             (content, bytes, files, dup_bytes, linked);
     }
 
-    // Persist.
-    let rev = now_secs();
-    conn.execute_batch("BEGIN; DELETE FROM dir_digests;")?;
-    {
-        let mut stmt = conn.prepare(
-            "INSERT INTO dir_digests (entry_id, strict_h, content_h, total_bytes, file_count, dup_bytes, analysis_rev, linked_bytes)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-        )?;
-        for d in &dirs {
-            stmt.execute(params![
-                d.id,
-                &d.strict[..],
-                &lanes_to_bytes(&d.content)[..],
-                d.bytes as i64,
-                d.files as i64,
-                d.dup_bytes as i64,
-                rev,
-                d.linked_bytes as i64
-            ])?;
-        }
+    conn.execute_batch("BEGIN IMMEDIATE")?;
+    let saved = save_groups(conn, &groups)
+        .and_then(|()| save_dirs(conn, &dirs, &idx_of))
+        // Tells readers caching results (the hub) that they changed.
+        .and_then(|()| {
+            Ok(conn.execute_batch(
+                "INSERT INTO counters (name, value) VALUES ('analysis', 1)
+                   ON CONFLICT(name) DO UPDATE SET value = value + 1;
+                 COMMIT",
+            )?)
+        });
+    if let Err(e) = saved {
+        let _ = conn.execute_batch("ROLLBACK");
+        return Err(e);
     }
-    // Tells readers caching results (the hub) that they changed.
-    conn.execute_batch(
-        "INSERT INTO counters (name, value) VALUES ('analysis', 1)
-           ON CONFLICT(name) DO UPDATE SET value = value + 1;
-         COMMIT",
-    )?;
 
     Ok(AnalyzeReport {
         dirs: dirs.len() as u64,
         files: file_count,
         elapsed_ms: started.elapsed().as_millis() as u64,
     })
+}
+
+/// A digest shared by at least two distinct physical files (hard links count
+/// once).
+struct DupGroup {
+    full: Digest,
+    size: u64,
+    phys: u64,
+}
+
+/// Finds the duplicate groups, by digest, and adds up every folder's own
+/// duplicated bytes. `starts`: the first 8 bytes of every digest.
+fn duplicate_groups(
+    conn: &rusqlite::Connection,
+    mut starts: Vec<u64>,
+    idx_of: &HashMap<i64, usize>,
+    dirs: &mut [Dir],
+) -> Result<Vec<DupGroup>, IndexError> {
+    use std::hash::{BuildHasher, RandomState};
+    starts.sort_unstable();
+    let mut shared: Vec<u64> = starts
+        .chunk_by(|a, b| a == b)
+        .filter(|c| c.len() > 1)
+        .map(|c| c[0])
+        .collect();
+    drop(starts);
+    shared.shrink_to_fit();
+
+    struct Copy {
+        group: u32,
+        /// `u32::MAX`: not counted in a folder.
+        dir: u32,
+        phys: u64,
+        size: u64,
+    }
+    let mut groups: Vec<DupGroup> = shared
+        .iter()
+        .map(|_| DupGroup {
+            full: [0; 32],
+            size: 0,
+            phys: 0,
+        })
+        .collect();
+    let mut met = vec![false; groups.len()];
+    // Different digests that start alike (as good as never).
+    let mut twins: HashMap<Digest, usize> = HashMap::new();
+    let mut copies: Vec<Copy> = Vec::new();
+    let hasher = RandomState::new();
+    let mut stmt = conn.prepare(
+        "SELECT id, parent_id, name, size, full_h, volume_id, dev, inode FROM entries NOT INDEXED
+         WHERE kind = 0 AND full_h IS NOT NULL AND ignored = 0",
+    )?;
+    let mut rows = stmt.query([])?;
+    while let Some(r) = rows.next()? {
+        let Some(full) = digest_of(r.get_ref(4)?) else {
+            continue;
+        };
+        let Ok(mut g) = shared.binary_search(&lanes(&full)[0]) else {
+            continue;
+        };
+        if !met[g] {
+            met[g] = true;
+            groups[g].full = full;
+        } else if groups[g].full != full {
+            g = *twins.entry(full).or_insert_with(|| {
+                groups.push(DupGroup {
+                    full,
+                    size: 0,
+                    phys: 0,
+                });
+                groups.len() - 1
+            });
+        }
+        let size = r.get::<_, i64>(3)?.max(0) as u64;
+        groups[g].size = groups[g].size.max(size);
+        let (volume, dev): (i64, Option<i64>) = (r.get(5)?, r.get(6)?);
+        let file = match r.get::<_, Option<i64>>(7)? {
+            Some(inode) => (true, inode),
+            None => (false, r.get(0)?),
+        };
+        let dir = r
+            .get::<_, Option<i64>>(1)?
+            .and_then(|p| idx_of.get(&p))
+            .filter(|_| {
+                !r.get_ref(2)
+                    .is_ok_and(|n| is_junk(n.as_blob().unwrap_or_default()))
+            });
+        copies.push(Copy {
+            group: g as u32,
+            dir: dir.map_or(u32::MAX, |&d| d as u32),
+            phys: hasher.hash_one((volume, dev, file)),
+            size,
+        });
+    }
+    copies.sort_unstable_by_key(|c| (c.group, c.phys));
+    for c in copies.chunk_by(|a, b| a.group == b.group) {
+        let phys = c.chunk_by(|a, b| a.phys == b.phys).count() as u64;
+        groups[c[0].group as usize].phys = phys;
+        if phys > 1 {
+            for c in c.iter().filter(|c| c.dir != u32::MAX) {
+                dirs[c.dir as usize].dup_bytes += c.size;
+            }
+        }
+    }
+    groups.retain(|g| g.phys > 1);
+    groups.sort_unstable_by_key(|g| g.full);
+    Ok(groups)
+}
+
+/// Brings `dup_groups` up to date with `groups` (sorted by digest).
+fn save_groups(conn: &rusqlite::Connection, groups: &[DupGroup]) -> Result<(), IndexError> {
+    let mut gone: Vec<Vec<u8>> = Vec::new();
+    let mut fresh: Vec<&DupGroup> = Vec::new();
+    {
+        let mut stmt = conn.prepare("SELECT full_h, size, phys FROM dup_groups ORDER BY full_h")?;
+        let mut rows = stmt.query([])?;
+        let mut new = groups.iter().peekable();
+        while let Some(r) = rows.next()? {
+            let old = r.get_ref(0)?.as_blob().unwrap_or_default();
+            while let Some(g) = new.next_if(|g| g.full[..] < *old) {
+                fresh.push(g);
+            }
+            match new.next_if(|g| g.full[..] == *old) {
+                Some(g) => {
+                    if (g.size as i64, g.phys as i64) != (r.get(1)?, r.get(2)?) {
+                        fresh.push(g);
+                    }
+                }
+                None => gone.push(old.to_vec()),
+            }
+        }
+        fresh.extend(new);
+    }
+    let mut del = conn.prepare("DELETE FROM dup_groups WHERE full_h = ?1")?;
+    for h in gone {
+        del.execute([h])?;
+    }
+    let mut ins = conn.prepare(
+        "INSERT OR REPLACE INTO dup_groups (full_h, size, phys, reclaim) VALUES (?1, ?2, ?3, ?4)",
+    )?;
+    for g in fresh {
+        ins.execute(params![
+            &g.full[..],
+            g.size as i64,
+            g.phys as i64,
+            (g.size * (g.phys - 1)) as i64
+        ])?;
+    }
+    Ok(())
+}
+
+/// Brings `dir_digests` up to date with `dirs`.
+fn save_dirs(
+    conn: &rusqlite::Connection,
+    dirs: &[Dir],
+    idx_of: &HashMap<i64, usize>,
+) -> Result<(), IndexError> {
+    let mut same = vec![false; dirs.len()];
+    let mut gone: Vec<i64> = Vec::new();
+    {
+        let mut stmt = conn.prepare(
+            "SELECT entry_id, strict_h, content_h, total_bytes, file_count, dup_bytes, linked_bytes
+             FROM dir_digests",
+        )?;
+        let mut rows = stmt.query([])?;
+        while let Some(r) = rows.next()? {
+            let id: i64 = r.get(0)?;
+            let Some(&i) = idx_of.get(&id) else {
+                gone.push(id);
+                continue;
+            };
+            let d = &dirs[i];
+            same[i] = r.get_ref(1)?.as_blob().is_ok_and(|b| *b == d.strict)
+                && r.get_ref(2)?
+                    .as_blob()
+                    .is_ok_and(|b| *b == lanes_to_bytes(&d.content))
+                && r.get::<_, i64>(3)? == d.bytes as i64
+                && r.get::<_, i64>(4)? == d.files as i64
+                && r.get::<_, i64>(5)? == d.dup_bytes as i64
+                && r.get::<_, i64>(6)? == d.linked_bytes as i64;
+        }
+    }
+    // The latest `analysis_rev` tells when the analysis was done.
+    if let Some(first) = same.first_mut() {
+        *first = false;
+    }
+    let mut del = conn.prepare("DELETE FROM dir_digests WHERE entry_id = ?1")?;
+    for id in gone {
+        del.execute([id])?;
+    }
+    let rev = now_secs();
+    // A folder may be gone since it was read.
+    let mut ins = conn.prepare(
+        "INSERT OR REPLACE INTO dir_digests (entry_id, strict_h, content_h, total_bytes, file_count, dup_bytes, analysis_rev, linked_bytes)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE EXISTS (SELECT 1 FROM entries WHERE id = ?1)",
+    )?;
+    for d in dirs.iter().zip(&same).filter(|(_, s)| !**s).map(|(d, _)| d) {
+        ins.execute(params![
+            d.id,
+            &d.strict[..],
+            &lanes_to_bytes(&d.content)[..],
+            d.bytes as i64,
+            d.files as i64,
+            d.dup_bytes as i64,
+            rev,
+            d.linked_bytes as i64
+        ])?;
+    }
+    Ok(())
+}
+
+fn digest_of(v: rusqlite::types::ValueRef<'_>) -> Option<Digest> {
+    v.as_blob().ok()?.try_into().ok()
+}
+
+/// One line of a folder's listing, to be added to the others.
+fn listed(kind: &[u8; 1], name: &[u8], identity: &Digest) -> [u64; 4] {
+    let mut h = blake3::Hasher::new();
+    h.update(kind);
+    h.update(&(name.len() as u64).to_le_bytes());
+    h.update(name);
+    h.update(identity);
+    lanes(h.finalize().as_bytes())
 }
 
 fn file_identity(id: i64, size: u64, full: Option<Digest>) -> Digest {
@@ -594,6 +777,112 @@ pub struct Inclusion {
     pub reclaimable: u64,
 }
 
+/// Every folder of the index, as of the last analysis, by position in the
+/// order of ids.
+struct Tree {
+    ids: Vec<i64>,
+    nodes: Vec<TreeDir>,
+    /// Folders inside each folder: `children[first..last]` of its position.
+    children: Vec<u32>,
+    spans: Vec<(u32, u32)>,
+}
+
+struct TreeDir {
+    /// `u32::MAX`: none.
+    parent: u32,
+    depth: u32,
+    volume: i64,
+    bytes: u64,
+    files: u64,
+    dup_bytes: u64,
+    /// The first bytes of its content digest: folders with others differ.
+    content: u64,
+}
+
+impl Tree {
+    fn load(conn: &rusqlite::Connection) -> Result<Self, IndexError> {
+        let (mut ids, mut nodes, mut parents) = (Vec::new(), Vec::new(), Vec::new());
+        let mut stmt = conn.prepare(
+            "SELECT d.entry_id, e.parent_id, e.volume_id, d.total_bytes, d.file_count, d.dup_bytes, d.content_h
+             FROM dir_digests d CROSS JOIN entries e ON e.id = d.entry_id ORDER BY d.entry_id",
+        )?;
+        let mut rows = stmt.query([])?;
+        while let Some(r) = rows.next()? {
+            ids.push(r.get::<_, i64>(0)?);
+            parents.push(r.get::<_, Option<i64>>(1)?);
+            nodes.push(TreeDir {
+                parent: u32::MAX,
+                depth: 0,
+                volume: r.get(2)?,
+                bytes: r.get::<_, i64>(3)?.max(0) as u64,
+                files: r.get::<_, i64>(4)?.max(0) as u64,
+                dup_bytes: r.get::<_, i64>(5)?.max(0) as u64,
+                content: digest_of(r.get_ref(6)?).map_or(0, |d| lanes(&d)[0]),
+            });
+        }
+        let mut spans = vec![(0u32, 0u32); ids.len()];
+        for (n, p) in nodes.iter_mut().zip(&parents) {
+            if let Some(p) = p.and_then(|p| ids.binary_search(&p).ok()) {
+                n.parent = p as u32;
+                spans[p].1 += 1;
+            }
+        }
+        let mut at = 0;
+        for s in &mut spans {
+            let n = s.1;
+            *s = (at, at);
+            at += n;
+        }
+        let mut children = vec![0; at as usize];
+        for (i, n) in nodes.iter().enumerate() {
+            if n.parent != u32::MAX {
+                let s = &mut spans[n.parent as usize];
+                children[s.1 as usize] = i as u32;
+                s.1 += 1;
+            }
+        }
+        let mut t = Self {
+            ids,
+            nodes,
+            children,
+            spans,
+        };
+        let mut todo: Vec<u32> = (0..t.nodes.len() as u32)
+            .filter(|&i| t.nodes[i as usize].parent == u32::MAX)
+            .collect();
+        while let Some(i) = todo.pop() {
+            let depth = t.nodes[i as usize].depth + 1;
+            let (a, b) = t.spans[i as usize];
+            for k in a..b {
+                let c = t.children[k as usize];
+                t.nodes[c as usize].depth = depth;
+                todo.push(c);
+            }
+        }
+        Ok(t)
+    }
+
+    fn find(&self, id: i64) -> Option<u32> {
+        self.ids.binary_search(&id).ok().map(|i| i as u32)
+    }
+
+    fn inside(&self, i: u32) -> &[u32] {
+        let (a, b) = self.spans[i as usize];
+        &self.children[a as usize..b as usize]
+    }
+
+    /// `i`, its parent, and so on up to the root of the disk.
+    fn up(&self, i: u32) -> impl Iterator<Item = u32> {
+        std::iter::successors(Some(i), |&i| {
+            Some(self.nodes[i as usize].parent).filter(|&p| p != u32::MAX)
+        })
+    }
+
+    fn is_within(&self, i: u32, above: u32) -> bool {
+        self.up(i).any(|p| p == above)
+    }
+}
+
 /// Folders entirely duplicated elsewhere but not twins of another folder
 /// (renamed subsets, sorted copies, partial backups), largest first.
 /// Only the highest such folder of a branch is reported.
@@ -601,32 +890,31 @@ pub fn find_inclusions(index: &Index, opts: &TwinOptions) -> Result<Vec<Inclusio
     const MAX_CANDIDATES: usize = 2000;
     const MAX_FILES: usize = 20_000;
     let conn = &index.conn;
+    let tree = Tree::load(conn)?;
+    let wanted = |n: &TreeDir| {
+        n.bytes >= opts.min_bytes && n.files >= opts.min_files.max(1) && n.dup_bytes == n.bytes
+    };
     // Fully duplicated folders whose parent is not fully duplicated.
-    let cands: Vec<(i64, i64, u64, u64, Vec<u8>)> = conn
-        .prepare(
-            "SELECT d.entry_id, e.volume_id, d.total_bytes, d.file_count, d.content_h
-             FROM dir_digests d JOIN entries e ON e.id = d.entry_id
-             LEFT JOIN dir_digests pd ON pd.entry_id = e.parent_id
-             WHERE d.total_bytes >= ?1 AND d.file_count >= ?2 AND d.dup_bytes = d.total_bytes
-               AND NOT (pd.entry_id IS NOT NULL AND pd.dup_bytes = pd.total_bytes AND pd.total_bytes > d.total_bytes)
-             ORDER BY d.total_bytes DESC
-             LIMIT ?3",
-        )?
-        .query_map(
-            params![opts.min_bytes as i64, opts.min_files.max(1) as i64, MAX_CANDIDATES as i64],
-            |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get::<_, i64>(2)? as u64,
-                    r.get::<_, i64>(3)? as u64,
-                    r.get(4)?,
-                ))
-            },
-        )?
-        .collect::<Result<_, _>>()?;
+    let mut cands: Vec<u32> = (0..tree.nodes.len() as u32)
+        .filter(|&i| {
+            let n = &tree.nodes[i as usize];
+            wanted(n)
+                && tree
+                    .nodes
+                    .get(n.parent as usize)
+                    .is_none_or(|p| p.dup_bytes != p.bytes || p.bytes <= n.bytes)
+        })
+        .collect();
+    cands.sort_by_key(|&i| std::cmp::Reverse(tree.nodes[i as usize].bytes));
+    cands.truncate(MAX_CANDIDATES);
+    let mut by_content: Vec<(u64, u32)> = tree
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (n.content, i as u32))
+        .collect();
+    by_content.sort_unstable();
 
-    let mut parents = ParentCache::new(index);
     let locator = VolumeLocator::new(index)?;
     let mut resolver = PathResolver::new(index);
     let volumes: HashMap<i64, String> = index
@@ -634,42 +922,63 @@ pub fn find_inclusions(index: &Index, opts: &TwinOptions) -> Result<Vec<Inclusio
         .into_iter()
         .map(|v| (v.id, v.display_name()))
         .collect();
-    let mut same_content = conn.prepare_cached(
-        "SELECT entry_id FROM dir_digests WHERE content_h = ?1 AND entry_id != ?2",
+    let mut digest = conn.prepare("SELECT content_h FROM dir_digests WHERE entry_id = ?1")?;
+    let mut digest = |i: u32| -> Result<Vec<u8>, IndexError> {
+        Ok(digest.query_row([tree.ids[i as usize]], |r| r.get(0))?)
+    };
+    let mut files_in = conn.prepare(
+        "SELECT full_h FROM entries WHERE parent_id = ?1 AND kind = 0 AND full_h IS NOT NULL",
     )?;
-    let mut wrapped_child = conn.prepare_cached(
-        "SELECT count(*) FROM entries c JOIN dir_digests cd ON cd.entry_id = c.id
-         WHERE c.parent_id = ?1 AND c.kind = 1 AND cd.total_bytes = ?2 AND cd.file_count = ?3",
-    )?;
+    let mut copies_of =
+        conn.prepare("SELECT parent_id FROM entries WHERE full_h = ?1 AND kind = 0")?;
+    let mut describe = |i: u32| -> Result<TwinDir, IndexError> {
+        let (id, volume_id) = (tree.ids[i as usize], tree.nodes[i as usize].volume);
+        let loc = locator.locate(volume_id, &resolver.dir(id)?);
+        Ok(TwinDir {
+            entry_id: id,
+            volume_id,
+            volume: volumes.get(&volume_id).cloned().unwrap_or_default(),
+            online: loc.online,
+            remote: loc.remote,
+            path: loc.path,
+            variant: 0,
+        })
+    };
+
+    // Marks on folders, all cleared at once by moving to the next number.
+    let mut own = Marks::new(tree.nodes.len());
+    let mut held = Marks::new(tree.nodes.len());
 
     // Worklist: maximal candidates first; a scattered folder is explored
     // further, since a sub-folder of it may be fully contained somewhere.
-    let mut work: std::collections::VecDeque<(i64, i64, u64, u64, Vec<u8>, bool)> = cands
-        .into_iter()
-        .map(|(d, v, b, f, c)| (d, v, b, f, c, true))
-        .collect();
+    let mut work: std::collections::VecDeque<(u32, bool)> =
+        cands.into_iter().map(|i| (i, true)).collect();
     let mut evaluated = 0usize;
     let mut out = Vec::new();
-    while let Some((dir, volume_id, bytes, files, content, top)) = work.pop_front() {
+    while let Some((dir, top)) = work.pop_front() {
         evaluated += 1;
         if evaluated > 5 * MAX_CANDIDATES {
             break;
         }
+        let me = &tree.nodes[dir as usize];
         // A folder that only wraps a sub-folder: report the sub-folder.
-        if wrapped_child.query_row(params![dir, bytes as i64, files as i64], |r| {
-            r.get::<_, i64>(0)
-        })? > 0
-        {
+        if tree.inside(dir).iter().any(|&c| {
+            let c = &tree.nodes[c as usize];
+            c.bytes == me.bytes && c.files == me.files
+        }) {
             continue;
         }
         // Exact twins (other than its own wrappers) are reported by `find_twins`.
-        let same: Vec<i64> = same_content
-            .query_map(params![content, dir], |r| r.get(0))?
-            .collect::<Result<_, _>>()?;
+        let first = by_content.partition_point(|&(c, _)| c < me.content);
         let mut is_twin = false;
-        for other in same {
-            let related = parents.is_ancestor(other, dir)? || parents.is_ancestor(dir, other)?;
-            if !related {
+        for &(_, other) in by_content[first..]
+            .iter()
+            .take_while(|&&(c, _)| c == me.content)
+        {
+            if !tree.is_within(other, dir)
+                && !tree.is_within(dir, other)
+                && digest(other)? == digest(dir)?
+            {
                 is_twin = true;
                 break;
             }
@@ -677,157 +986,107 @@ pub fn find_inclusions(index: &Index, opts: &TwinOptions) -> Result<Vec<Inclusio
         if is_twin {
             continue;
         }
-        // Files of the subtree with their digest.
-        let mine: Vec<(i64, Vec<u8>)> = conn
-            .prepare_cached(
-                "WITH RECURSIVE sub(id) AS (
-                   SELECT ?1 UNION ALL SELECT e.id FROM entries e JOIN sub ON e.parent_id = sub.id
-                 )
-                 SELECT e.id, e.full_h FROM entries e JOIN sub ON e.id = sub.id
-                 WHERE e.kind = 0 AND e.full_h IS NOT NULL",
-            )?
-            .query_map([dir], |r| Ok((r.get(0)?, r.get(1)?)))?
-            .collect::<Result<_, _>>()?;
-        if mine.is_empty() || mine.len() > MAX_FILES {
+        // The digests of the files below it.
+        own.clear();
+        let mut hashes: Vec<Digest> = Vec::new();
+        let mut count = 0;
+        let mut todo = vec![dir];
+        while let Some(i) = todo.pop() {
+            own.set(i);
+            todo.extend_from_slice(tree.inside(i));
+            let mut rows = files_in.query([tree.ids[i as usize]])?;
+            while let Some(r) = rows.next()? {
+                count += 1;
+                hashes.extend(digest_of(r.get_ref(0)?));
+            }
+            if count > MAX_FILES {
+                break;
+            }
+        }
+        if count == 0 || count > MAX_FILES {
             continue;
         }
-        let own: HashSet<i64> = mine.iter().map(|m| m.0).collect();
-        let mut hashes: Vec<Vec<u8>> = mine.into_iter().map(|m| m.1).collect();
-        hashes.sort();
+        hashes.sort_unstable();
         hashes.dedup();
 
-        // Folders holding a copy of every file, outside this folder.
-        let mut common: Option<HashSet<i64>> = None;
+        // Folders holding a copy of every file, outside this folder. (Those
+        // above it trivially do: left out.)
+        let mut common: Option<Vec<u32>> = None;
         let mut complete = true;
         for h in &hashes {
-            let copies: Vec<i64> = conn
-                .prepare_cached("SELECT id FROM entries WHERE full_h = ?1 AND kind = 0")?
-                .query_map([h], |r| r.get(0))?
-                .collect::<Result<Vec<i64>, _>>()?
-                .into_iter()
-                .filter(|id| !own.contains(id))
-                .collect();
-            if copies.is_empty() {
+            held.clear();
+            let mut elsewhere = false;
+            // Once no folder holds them all, only that copies exist matters.
+            let hopeless = common.as_ref().is_some_and(Vec::is_empty);
+            let mut met = Vec::new();
+            let mut rows = copies_of.query([&h[..]])?;
+            while let Some(r) = rows.next()? {
+                let Some(at) = r.get::<_, Option<i64>>(0)?.and_then(|p| tree.find(p)) else {
+                    // In a folder newer than the last analysis.
+                    elsewhere = true;
+                    continue;
+                };
+                if own.has(at) {
+                    continue;
+                }
+                elsewhere = true;
+                if hopeless {
+                    break;
+                }
+                for p in tree.up(at) {
+                    if !held.set(p) {
+                        break;
+                    }
+                    if common.is_none() {
+                        met.push(p);
+                    }
+                }
+            }
+            if !elsewhere {
                 complete = false; // only duplicated inside the folder itself
                 break;
             }
-            let mut holders = HashSet::new();
-            for c in copies {
-                let mut cur = parents.get(c)?;
-                while let Some(p) = cur {
-                    holders.insert(p);
-                    cur = parents.get(p)?;
+            match &mut common {
+                None => {
+                    met.retain(|&p| !tree.is_within(dir, p));
+                    common = Some(met);
                 }
+                Some(c) => c.retain(|&p| held.has(p)),
             }
-            common = Some(match common {
-                None => holders,
-                Some(prev) => prev.intersection(&holders).copied().collect(),
-            });
         }
         if !complete {
             continue;
         }
-        // An ancestor trivially "holds" the folder: drop them.
-        let mut ancestors = HashSet::new();
-        let mut cur = Some(dir);
-        while let Some(p) = cur {
-            ancestors.insert(p);
-            cur = parents.get(p)?;
-        }
         // The deepest holder, i.e. the smallest folder holding them all.
-        let mut holders = Vec::new();
-        for c in common.unwrap_or_default() {
-            if ancestors.contains(&c) {
-                continue;
-            }
-            let mut depth = 0;
-            let mut cur = parents.get(c)?;
-            while let Some(p) = cur {
-                depth += 1;
-                cur = parents.get(p)?;
-            }
-            holders.push((depth, c));
-        }
-        holders.sort_unstable_by(|a, b| b.cmp(a));
-        // Folders scanned since the last analysis have no totals yet.
-        let mut best = None;
-        for (_, c) in holders {
-            let row: Option<(i64, i64, i64)> = conn
-                .query_row(
-                    "SELECT e.volume_id, d.total_bytes, d.file_count FROM entries e
-                     JOIN dir_digests d ON d.entry_id = e.id WHERE e.id = ?1",
-                    [c],
-                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-                )
-                .optional()?;
-            if let Some(row) = row {
-                best = Some((c, row));
-                break;
-            }
-        }
-
-        let describe =
-            |id: i64, vol: i64, resolver: &mut PathResolver| -> Result<TwinDir, IndexError> {
-                let rel = resolver.dir(id)?;
-                let loc = locator.locate(vol, &rel);
-                Ok(TwinDir {
-                    entry_id: id,
-                    volume_id: vol,
-                    volume: volumes.get(&vol).cloned().unwrap_or_default(),
-                    online: loc.online,
-                    remote: loc.remote,
-                    path: loc.path,
-                    variant: 0,
-                })
-            };
-        let d = describe(dir, volume_id, &mut resolver)?;
-        let (kind, container, cb, cf) = match best {
-            Some((c, (cvol, cbytes, cfiles))) => (
-                InclusionKind::Contained,
-                Some(describe(c, cvol, &mut resolver)?),
-                cbytes as u64,
-                cfiles as u64,
-            ),
-            None => (InclusionKind::Scattered, None, 0, 0),
-        };
-        if kind == InclusionKind::Scattered {
-            let children: Vec<(i64, i64, u64, u64, Vec<u8>)> = conn
-                .prepare_cached(
-                    "SELECT c.id, c.volume_id, cd.total_bytes, cd.file_count, cd.content_h
-                     FROM entries c JOIN dir_digests cd ON cd.entry_id = c.id
-                     WHERE c.parent_id = ?1 AND c.kind = 1 AND cd.dup_bytes = cd.total_bytes
-                       AND cd.total_bytes >= ?2 AND cd.file_count >= ?3",
-                )?
-                .query_map(
-                    params![dir, opts.min_bytes as i64, opts.min_files.max(1) as i64],
-                    |r| {
-                        Ok((
-                            r.get(0)?,
-                            r.get(1)?,
-                            r.get::<_, i64>(2)? as u64,
-                            r.get::<_, i64>(3)? as u64,
-                            r.get(4)?,
-                        ))
-                    },
-                )?
-                .collect::<Result<_, _>>()?;
-            for (c, v, b, f, h) in children {
-                work.push_back((c, v, b, f, h, false));
-            }
+        let best = common
+            .unwrap_or_default()
+            .into_iter()
+            .max_by_key(|&i| (tree.nodes[i as usize].depth, i));
+        if best.is_none() {
+            work.extend(
+                tree.inside(dir)
+                    .iter()
+                    .filter(|&&c| wanted(&tree.nodes[c as usize]))
+                    .map(|&c| (c, false)),
+            );
             // Below the top, only containments are worth reporting.
             if !top {
                 continue;
             }
         }
         out.push(Inclusion {
-            kind,
-            dir: d,
-            bytes,
-            files,
-            container,
-            container_bytes: cb,
-            container_files: cf,
-            reclaimable: bytes,
+            kind: if best.is_some() {
+                InclusionKind::Contained
+            } else {
+                InclusionKind::Scattered
+            },
+            dir: describe(dir)?,
+            bytes: me.bytes,
+            files: me.files,
+            container: best.map(&mut describe).transpose()?,
+            container_bytes: best.map_or(0, |b| tree.nodes[b as usize].bytes),
+            container_files: best.map_or(0, |b| tree.nodes[b as usize].files),
+            reclaimable: me.bytes,
         });
     }
     out.sort_by(|a, b| {
@@ -838,116 +1097,139 @@ pub fn find_inclusions(index: &Index, opts: &TwinOptions) -> Result<Vec<Inclusio
     Ok(out)
 }
 
-/// Flags entries that the settings leave out (`entries.ignored`): files
-/// below the minimum size or matching an ignored pattern, folders matching
-/// one (with all their content). Only changed flags are written.
-fn apply_settings(
-    conn: &rusqlite::Connection,
-    index: &Index,
-    dirs: &mut [Dir],
-    order: &[usize],
-    children: &[Vec<usize>],
-    dir_volume: &[i64],
-    dir_was_ignored: &[bool],
-) -> Result<(), IndexError> {
-    use crate::settings::{IGNORED_STATS, IgnoredStats};
-    let resolver = crate::settings::Resolver::load(index)?;
-    if resolver.is_default() {
-        conn.execute("UPDATE entries SET ignored = 0 WHERE ignored = 1", [])?;
-        crate::settings::set(index, IGNORED_STATS, &IgnoredStats::default())?;
-        return Ok(());
-    }
-    let nodes: HashMap<i64, i64> = index
-        .volumes()?
-        .into_iter()
-        .map(|v| (v.id, v.node_id))
-        .collect();
-    // Settings in effect in each folder (shared between folders that have
-    // no local settings of their own).
-    let mut table: Vec<crate::settings::Effective> = Vec::new();
-    let mut eff: Vec<usize> = vec![0; dirs.len()];
-    // The closest folder above (or at) each folder with settings of its own,
-    // and the one above that: ignored files are counted for all of them.
-    let mut scope: Vec<Option<usize>> = vec![None; dirs.len()];
-    let mut scope_up: HashMap<usize, Option<usize>> = HashMap::new();
-    for &i in order {
-        let base = match dirs[i].parent {
-            Some(p) => eff[p],
-            None => {
-                let v = dir_volume[i];
-                table.push(resolver.volume(nodes.get(&v).copied().unwrap_or(0), v));
-                table.len() - 1
-            }
-        };
-        let above = dirs[i].parent.and_then(|p| scope[p]);
-        eff[i] = match resolver.dir(&table[base], dirs[i].id) {
-            Some(e) => {
-                table.push(e);
-                scope[i] = Some(i);
-                scope_up.insert(i, above);
-                table.len() - 1
-            }
-            None => {
-                scope[i] = above;
-                base
-            }
-        };
-        for &c in &children[i] {
-            dirs[c].ignored = dirs[i].ignored || table[eff[i]].ignores(&dirs[c].name);
+/// A set of folders, emptied at no cost.
+struct Marks {
+    marks: Vec<u32>,
+    now: u32,
+}
+
+impl Marks {
+    fn new(n: usize) -> Self {
+        Self {
+            marks: vec![0; n],
+            now: 0,
         }
     }
 
-    let mut changed: Vec<(i64, bool)> = dirs
-        .iter()
-        .zip(dir_was_ignored)
-        .filter(|(d, was)| d.ignored != **was)
-        .map(|(d, _)| (d.id, d.ignored))
-        .collect();
-    let idx_of: HashMap<i64, usize> = dirs.iter().enumerate().map(|(i, d)| (d.id, i)).collect();
-    let mut stats = IgnoredStats::default();
-    {
-        let mut stmt = conn.prepare(
-            "SELECT id, parent_id, name, size, ignored, kind FROM entries WHERE kind IN (0, 2)",
-        )?;
-        let mut rows = stmt.query([])?;
-        while let Some(r) = rows.next()? {
-            let (id, parent, size, was, kind): (i64, Option<i64>, i64, bool, i64) =
-                (r.get(0)?, r.get(1)?, r.get(3)?, r.get(4)?, r.get(5)?);
-            let Some(&p) = parent.and_then(|p| idx_of.get(&p)) else {
-                continue;
-            };
-            let e = &table[eff[p]];
-            let size = size.max(0) as u64;
-            let named =
-                dirs[p].ignored || (!e.ignore.is_empty() && e.ignores(&r.get::<_, Vec<u8>>(2)?));
-            let now = named || size < e.min_file_size;
-            if now && kind == 0 {
-                stats
-                    .volumes
-                    .entry(dir_volume[p])
-                    .or_default()
-                    .add(!named, size);
-                let mut at = scope[p];
-                while let Some(d) = at {
-                    stats.dirs.entry(dirs[d].id).or_default().add(!named, size);
-                    at = scope_up.get(&d).copied().flatten();
+    fn clear(&mut self) {
+        self.now = self.now.wrapping_add(1);
+        if self.now == 0 {
+            self.marks.fill(0);
+            self.now = 1;
+        }
+    }
+
+    /// False when it was there already.
+    fn set(&mut self, i: u32) -> bool {
+        std::mem::replace(&mut self.marks[i as usize], self.now) != self.now
+    }
+
+    fn has(&self, i: u32) -> bool {
+        self.marks[i as usize] == self.now
+    }
+}
+
+/// The settings in effect in every folder: which files are left out (below
+/// the minimum size or matching an ignored pattern), and which folders
+/// (matching one, with all their content).
+struct InEffect<'a> {
+    nothing: bool,
+    /// Settings shared between folders that have none of their own.
+    table: Vec<settings::Effective>,
+    of: Vec<usize>,
+    /// The closest folder above (or at) each folder with settings of its own,
+    /// and the one above that: ignored files are counted for all of them.
+    scope: Vec<Option<usize>>,
+    scope_up: HashMap<usize, Option<usize>>,
+    volume: &'a [i64],
+}
+
+impl<'a> InEffect<'a> {
+    /// Also sets [`Dir::ignored`].
+    fn new(
+        index: &Index,
+        dirs: &mut [Dir],
+        order: &[usize],
+        children: &[Vec<usize>],
+        volume: &'a [i64],
+    ) -> Result<Self, IndexError> {
+        let resolver = settings::Resolver::load(index)?;
+        let mut s = Self {
+            nothing: resolver.is_default(),
+            table: Vec::new(),
+            of: Vec::new(),
+            scope: Vec::new(),
+            scope_up: HashMap::new(),
+            volume,
+        };
+        if s.nothing {
+            return Ok(s);
+        }
+        s.of = vec![0; dirs.len()];
+        s.scope = vec![None; dirs.len()];
+        let nodes: HashMap<i64, i64> = index
+            .volumes()?
+            .into_iter()
+            .map(|v| (v.id, v.node_id))
+            .collect();
+        for &i in order {
+            let base = match dirs[i].parent {
+                Some(p) => s.of[p],
+                None => {
+                    let v = volume[i];
+                    s.table
+                        .push(resolver.volume(nodes.get(&v).copied().unwrap_or(0), v));
+                    s.table.len() - 1
                 }
-            }
-            if now != was {
-                changed.push((id, now));
+            };
+            let above = dirs[i].parent.and_then(|p| s.scope[p]);
+            s.of[i] = match resolver.dir(&s.table[base], dirs[i].id) {
+                Some(e) => {
+                    s.table.push(e);
+                    s.scope[i] = Some(i);
+                    s.scope_up.insert(i, above);
+                    s.table.len() - 1
+                }
+                None => {
+                    s.scope[i] = above;
+                    base
+                }
+            };
+            for &c in &children[i] {
+                dirs[c].ignored = dirs[i].ignored || s.table[s.of[i]].ignores(&dirs[c].name);
             }
         }
+        Ok(s)
     }
-    crate::settings::set(index, IGNORED_STATS, &stats)?;
-    if !changed.is_empty() {
-        let tx = conn.unchecked_transaction()?;
-        {
-            let mut stmt = tx.prepare_cached("UPDATE entries SET ignored = ?2 WHERE id = ?1")?;
-            for (id, flag) in changed {
-                stmt.execute(params![id, flag])?;
+
+    /// Whether a file (or link) of the folder `dir` is left out; counts it.
+    fn ignores(
+        &self,
+        dirs: &[Dir],
+        dir: usize,
+        name: &[u8],
+        size: u64,
+        is_file: bool,
+        stats: &mut IgnoredStats,
+    ) -> bool {
+        if self.nothing {
+            return false;
+        }
+        let e = &self.table[self.of[dir]];
+        let named = dirs[dir].ignored || (!e.ignore.is_empty() && e.ignores(name));
+        let ignored = named || size < e.min_file_size;
+        if ignored && is_file {
+            stats
+                .volumes
+                .entry(self.volume[dir])
+                .or_default()
+                .add(!named, size);
+            let mut at = self.scope[dir];
+            while let Some(d) = at {
+                stats.dirs.entry(dirs[d].id).or_default().add(!named, size);
+                at = self.scope_up.get(&d).copied().flatten();
             }
         }
-        tx.commit()?;
+        ignored
     }
-    Ok(())
 }

@@ -1171,3 +1171,98 @@ fn where_the_copies_of_a_folder_are() {
     );
     assert_eq!(e.more, 0);
 }
+
+/// The analysis only writes what changed: the result must be what a first
+/// analysis would give.
+#[test]
+fn updating_gives_what_starting_over_does() {
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    let mut seed = 7u32;
+    let mut rnd = move |n: u32| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (seed >> 16) % n
+    };
+    let path = |i: u32| root.join(format!("d{}/e{}/f{i}.bin", i % 4, i % 3));
+    let write = |i: u32, content: u32| {
+        fs::create_dir_all(path(i).parent().unwrap()).unwrap();
+        fs::write(path(i), data(content as u8 + 1, 5_000 + content as usize)).unwrap();
+    };
+    for i in 0..60 {
+        write(i, rnd(12));
+    }
+    let mut idx = index_of(&root, &tmp.path().join("index.db"));
+    fn state(idx: &Index) -> Vec<String> {
+        let mut out = Vec::new();
+        for sql in [
+            "SELECT entry_id || hex(strict_h) || hex(content_h) || ':' || total_bytes || ':' || file_count
+                    || ':' || dup_bytes || ':' || linked_bytes FROM dir_digests ORDER BY entry_id",
+            "SELECT hex(full_h) || ':' || size || ':' || phys || ':' || reclaim FROM dup_groups ORDER BY full_h",
+        ] {
+            let mut stmt = idx.connection().prepare(sql).unwrap();
+            let rows = stmt.query_map([], |r| r.get::<_, String>(0)).unwrap();
+            out.extend(rows.map(Result::unwrap));
+        }
+        out
+    }
+    for round in 0..6 {
+        for _ in 0..8 {
+            let i = rnd(60);
+            match rnd(3) {
+                0 => {
+                    let _ = fs::remove_file(path(i));
+                }
+                1 => write(i, 20 + round),
+                _ => write(i, rnd(12)),
+            }
+        }
+        if round == 3 {
+            fs::remove_dir_all(root.join("d1")).unwrap();
+        }
+        #[cfg(unix)]
+        if round == 4 {
+            write(50, 3);
+            let link = root.join("d0/linked.bin");
+            fs::hard_link(path(50), link).unwrap();
+        }
+        scan::scan(
+            &mut idx,
+            &root,
+            &ScanOptions::default(),
+            &ScanProgress::default(),
+        )
+        .unwrap();
+        dupes::hash_candidates(&mut idx, &HashOptions::default(), &HashProgress::default())
+            .unwrap();
+        twins::analyze(&mut idx).unwrap();
+        let updated = state(&idx);
+        idx.connection()
+            .execute_batch("DELETE FROM dir_digests; DELETE FROM dup_groups;")
+            .unwrap();
+        twins::analyze(&mut idx).unwrap();
+        assert_eq!(updated, state(&idx), "round {round}");
+        // And what SQL says of the duplicates.
+        let (n, reclaim): (i64, i64) = idx
+            .connection()
+            .query_row(
+                "SELECT count(*), coalesce(sum(size * (phys - 1)), 0) FROM (
+                   SELECT max(size) AS size, count(DISTINCT volume_id || ':' || coalesce(dev, '')
+                          || ':' || coalesce(inode, -id)) AS phys
+                   FROM entries WHERE kind = 0 AND full_h IS NOT NULL AND ignored = 0 GROUP BY full_h)
+                 WHERE phys > 1",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        let got: (i64, i64) = idx
+            .connection()
+            .query_row(
+                "SELECT count(*), coalesce(sum(reclaim), 0) FROM dup_groups",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(got, (n, reclaim));
+        assert!(n > 0);
+    }
+}
