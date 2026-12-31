@@ -205,8 +205,14 @@ fn dates_order_and_names_in_use() {
 
 #[test]
 fn a_plan_as_a_table() {
+    // Windows refuses quotes in names.
+    let (name, written) = if cfg!(windows) {
+        ("=one, x.txt", "=one, x.txt")
+    } else {
+        ("=one, \"x\".txt", "=one, \"\"x\"\".txt")
+    };
     let mut f = fixture(&[
-        ("a/=one, \"x\".txt", "same text"),
+        (&format!("a/{name}"), "same text"),
         ("b/two.txt", "same text"),
     ]);
     let id = plan::create(
@@ -229,7 +235,7 @@ fn a_plan_as_a_table() {
         )
     );
     assert!(
-        csv.contains("/a/=one, \"\"x\"\".txt\",9,2024-06-15T12:00:00Z"),
+        csv.contains(&format!("{written}\",9,2024-06-15T12:00:00Z")),
         "{csv}"
     );
 }
