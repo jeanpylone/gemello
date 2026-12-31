@@ -38,11 +38,15 @@ pub fn put(path: &Path) -> std::io::Result<PathBuf> {
     if dev(existing(&home)) == dev(canon.parent().unwrap_or(&canon)) {
         return put_in(&canon, &home, None);
     }
-    let top = crate::volume::locate(&canon)?.mount.mount_point;
     let uid = rustix::process::geteuid().as_raw();
     if cfg!(target_os = "macos") {
-        return put_in(&canon, &top.join(format!(".Trashes/{uid}")), None);
+        return put_in(
+            &canon,
+            &top_of(&canon).join(format!(".Trashes/{uid}")),
+            None,
+        );
     }
+    let top = crate::volume::locate(&canon)?.mount.mount_point;
     put_in(&canon, &top.join(format!(".Trash-{uid}")), Some(&top))
 }
 
@@ -55,6 +59,18 @@ pub fn put(_: &Path) -> std::io::Result<PathBuf> {
 #[cfg(unix)]
 fn existing(p: &Path) -> &Path {
     p.ancestors().find(|a| a.is_dir()).unwrap_or(p)
+}
+
+/// The highest folder on the same disk (mounts are not listed on macOS).
+#[cfg(unix)]
+fn top_of(p: &Path) -> &Path {
+    let parent = p.parent().unwrap_or(p);
+    let disk = dev(parent);
+    parent
+        .ancestors()
+        .take_while(|a| dev(a) == disk)
+        .last()
+        .unwrap_or(parent)
 }
 
 #[cfg(unix)]
@@ -179,6 +195,11 @@ fn encode(p: &Path) -> String {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn top_of_a_disk() {
+        assert_eq!(top_of(Path::new("/proc/self/status")), Path::new("/proc"));
+    }
 
     #[test]
     fn put_and_take_out() {
