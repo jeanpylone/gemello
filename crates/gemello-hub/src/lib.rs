@@ -671,6 +671,7 @@ fn router(state: AppState) -> Router {
         .route("/api/dupes", get(dupe_list))
         .route("/api/inclusions", get(inclusion_list))
         .route("/api/near", get(near_list))
+        .route("/api/alike", get(library::alike))
         .route("/api/near/complete", post(ops::complete))
         .route("/api/compare", get(compare))
         .route("/api/search", get(search))

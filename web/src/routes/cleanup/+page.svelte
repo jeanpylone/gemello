@@ -80,6 +80,15 @@
 			value: undefined
 		},
 		{
+			id: 'versions',
+			tone: 'plain',
+			title: 'cleanup.versions',
+			text: 'cleanup.versions_text',
+			action: 'cleanup.versions_go',
+			href: '/cleanup/versions',
+			value: undefined
+		},
+		{
 			id: 'empty',
 			tone: 'plain',
 			title: 'cleanup.empty',
@@ -165,6 +174,17 @@
 			)
 		)
 		.catch(failed('photos'));
+	api
+		.alike('video', 0, 1)
+		.then((a) => {
+			const n = a.counts.reduce((x, y) => x + y, 0);
+			set('versions', n ? t('cleanup.versions_value', { n }) : null);
+			// Straight to the first kind that has some.
+			const c = cards.find((x) => x.id === 'versions');
+			const first = (['video', 'audio', 'document'] as const).find((_, i) => a.counts[i]);
+			if (c && first) c.href = `/cleanup/versions?show=${first}`;
+		})
+		.catch(failed('versions'));
 	api
 		.emptyDirs()
 		.then((e) => set('empty', e.total ? t('cleanup.empty_value', { n: e.total }) : null))

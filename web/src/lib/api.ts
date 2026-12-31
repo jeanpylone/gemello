@@ -182,6 +182,38 @@ export type Near = {
 	key: string;
 };
 
+/** Videos, sounds or documents in several versions. */
+export type AlikeKind = 'video' | 'audio' | 'document';
+export type AlikeGroup = {
+	kind: AlikeKind;
+	/** The best first (documents: the latest). */
+	versions: {
+		/** Its copies: they go together. */
+		entries: number[];
+		path: string;
+		online: boolean;
+		size: number;
+		/** Nanoseconds. */
+		mtime: number;
+		format: string;
+		seconds: number | null;
+		width: number | null;
+		height: number | null;
+	}[];
+	bytes: number;
+	key: string;
+};
+export type AlikeList = {
+	groups: AlikeGroup[];
+	total: number;
+	bytes: number;
+	/** Groups of videos, sounds, documents. */
+	counts: [number, number, number];
+	progress: { done: number; left: number };
+	/** A tool to install to compare them. */
+	needs: string | null;
+};
+
 export type CompareStatus = 'same' | 'moved' | 'changed' | 'unverified' | 'only_a' | 'only_b';
 export type CompareRow = {
 	status: CompareStatus;
@@ -1465,6 +1497,8 @@ export const api = {
 		get<Page<DupGroup>>('/api/dupes', p),
 	near: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>
 		get<Page<Near>>('/api/near', p),
+	alike: (kind: AlikeKind, offset = 0, limit = 50) =>
+		get<AlikeList>('/api/alike', { kind, offset, limit }),
 	/** Copies into a folder what only the other holds. */
 	nearComplete: async (from: number, into: number) =>
 		(await send('POST', '/api/near/complete', { from, into })).json() as Promise<number>,

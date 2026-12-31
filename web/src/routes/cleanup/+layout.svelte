@@ -13,6 +13,7 @@
 		{ href: '/cleanup/near', label: 'triage.near' },
 		{ href: '/cleanup/files', label: 'triage.files' },
 		{ href: '/cleanup/photos', label: 'triage.photos' },
+		{ href: '/cleanup/versions', label: 'triage.versions' },
 		{ href: '/cleanup/big', label: 'triage.big' },
 		{ href: '/cleanup/deleted', label: 'triage.deleted' },
 		{ href: '/cleanup/empty', label: 'nav.empty' }

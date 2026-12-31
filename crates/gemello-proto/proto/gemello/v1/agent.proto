@@ -197,7 +197,7 @@ message Entry {
 }
 
 message Media {
-  uint32 kind = 1;  // 1 photo, 2 audio, 3 video
+  uint32 kind = 1;  // 1 photo, 2 audio, 3 video, 4 document (since 0.1.42)
   optional int64 taken = 2;
   optional string camera = 3;
   optional uint32 width = 4;
@@ -210,6 +210,8 @@ message Media {
   optional uint32 track = 11;
   optional double lat = 12;
   optional double lon = 13;
+  // To compare it with other versions (gemello_core::alike). Since 0.1.42.
+  bytes sign = 14;
 }
 
 message Damage {

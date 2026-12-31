@@ -347,3 +347,9 @@ ALTER TABLE dir_digests ADD COLUMN shared_bytes INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE dir_digests ADD COLUMN held_bytes INTEGER NOT NULL DEFAULT 0;
 -- Size of the file, as checked before acting; `bytes`: what removing it frees.
 ALTER TABLE plan_items ADD COLUMN size INTEGER;
+
+-- v21: other versions of a video, sound or document (alike.rs); meta.kind 4: a document
+-- What it shows, sounds like or says, to compare it with others. Empty: nothing to compare.
+ALTER TABLE meta ADD COLUMN sign BLOB;
+CREATE INDEX meta_unsigned ON meta(kind) WHERE kind > 1 AND sign IS NULL;
+CREATE INDEX meta_signed ON meta(kind) WHERE kind > 1 AND length(sign) > 0;

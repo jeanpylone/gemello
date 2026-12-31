@@ -328,7 +328,7 @@ pub fn pick(index: &Index, n: usize) -> Result<Vec<Job>, IndexError> {
     let mut jobs = Vec::new();
     // Other files get a row with no kind, so that they are not looked at
     // again until they change.
-    let mut others: Vec<(i64, i64)> = Vec::new();
+    let mut others: Vec<(i64, i64, i64)> = Vec::new();
     // Entries are walked by id from where the last pick stopped, so that
     // each call looks at new rows instead of the same non-media files.
     let mut q = index.conn.prepare_cached(
@@ -350,8 +350,10 @@ pub fn pick(index: &Index, n: usize) -> Result<Vec<Job>, IndexError> {
             after = last.0;
             let more = rows.len() == 2000;
             for (id, parent, name, mtime) in rows {
-                let Some(kind) = Kind::of(&String::from_utf8_lossy(&name)) else {
-                    others.push((id, mtime));
+                let label = String::from_utf8_lossy(&name);
+                let Some(kind) = Kind::of(&label) else {
+                    let doc = crate::alike::is_document(&label);
+                    others.push((id, mtime, if doc { crate::alike::DOCUMENT } else { 0 }));
                     continue;
                 };
                 let rel = resolver.child(parent, &name)?;
@@ -379,10 +381,10 @@ pub fn pick(index: &Index, n: usize) -> Result<Vec<Job>, IndexError> {
     let tx = index.conn.unchecked_transaction()?;
     {
         let mut q = tx.prepare_cached(
-            "INSERT OR REPLACE INTO meta (entry_id, mtime, kind) VALUES (?1, ?2, 0)",
+            "INSERT OR REPLACE INTO meta (entry_id, mtime, kind) VALUES (?1, ?2, ?3)",
         )?;
-        for (id, mtime) in others {
-            q.execute(params![id, mtime])?;
+        for (id, mtime, kind) in others {
+            q.execute(params![id, mtime, kind])?;
         }
     }
     tx.commit()?;

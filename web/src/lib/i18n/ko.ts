@@ -1334,6 +1334,23 @@ const messages: Messages = {
 	'near.complete_hint':
 		'여기에만 있는 파일을 다른 폴더로 복사합니다. 그곳의 파일은 바뀌지 않으며 실행 취소할 수 있습니다.',
 	'near.none': '거의 같은 폴더가 없습니다.',
-	'ops.kind.merge': '폴더 채우기'
+	'ops.kind.merge': '폴더 채우기',
+	'triage.versions': '다른 버전',
+	'cleanup.versions': '같은 것의 다른 버전',
+	'cleanup.versions_text': '두 가지 화질의 영화, 두 가지 형식의 노래, 문서의 두 초안.',
+	'cleanup.versions_go': '비교하기',
+	'cleanup.versions_value': { other: '여러 버전이 있는 파일 {n}개' },
+	'alike.sounds': '소리',
+	'alike.documents': '문서',
+	'alike.video':
+		'화면으로 판단한 같은 동영상: 화질, 크기, 형식이 다른 것. 가장 좋은 것이 먼저입니다.',
+	'alike.audio':
+		'이름이 아니라 소리로 판단한 같은 녹음: 음질이나 형식이 다른 것. 가장 좋은 것이 먼저입니다.',
+	'alike.document': '대부분의 단어가 같은 글: 초안, 내보낸 파일. 가장 최근 것이 먼저입니다.',
+	'alike.total': { other: '여러 버전이 있는 항목 {n}개 · {size} 확보 가능' },
+	'alike.left': { other: '백그라운드에서 살펴볼 파일 {n}개 남음' },
+	'alike.needs': '이 파일들을 비교하려면 파일이 있는 컴퓨터에 {tool}을(를) 설치하세요.',
+	'alike.none': '아직 찾은 것이 없습니다.',
+	'alike.look': '보기'
 };
 export default messages;

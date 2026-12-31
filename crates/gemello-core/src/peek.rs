@@ -97,6 +97,13 @@ pub fn look(path: &Path) -> Peek {
     }
 }
 
+/// The words of an office document or e-book.
+pub(crate) fn words_of(path: &Path) -> Option<String> {
+    let f = std::fs::File::open(path).ok()?;
+    let mut zip = zip::ZipArchive::new(std::io::BufReader::new(f)).ok()?;
+    document_text(&mut zip)
+}
+
 /// The XML parts holding a document's words, in reading order.
 fn document_text<R: Read + std::io::Seek>(zip: &mut zip::ZipArchive<R>) -> Option<String> {
     let names: Vec<String> = zip.file_names().map(str::to_string).collect();

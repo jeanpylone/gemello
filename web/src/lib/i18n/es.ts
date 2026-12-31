@@ -1658,6 +1658,37 @@ const messages: Messages = {
 	'near.complete_hint':
 		'Copia en la otra carpeta los archivos que solo están aquí. Allí no se sustituye nada y se puede deshacer.',
 	'near.none': 'Ninguna carpeta casi igual.',
-	'ops.kind.merge': 'Completar una carpeta'
+	'ops.kind.merge': 'Completar una carpeta',
+	'triage.versions': 'Otras versiones',
+	'cleanup.versions': 'Lo mismo en otra versión',
+	'cleanup.versions_text':
+		'Una película en dos calidades, una canción en dos formatos, dos borradores de un documento.',
+	'cleanup.versions_go': 'Compararlos',
+	'cleanup.versions_value': {
+		one: '{n} archivo en varias versiones',
+		many: '{n} de archivos en varias versiones',
+		other: '{n} archivos en varias versiones'
+	},
+	'alike.sounds': 'Sonidos',
+	'alike.documents': 'Documentos',
+	'alike.video':
+		'El mismo vídeo, según sus imágenes: otra calidad, tamaño o formato. El mejor primero.',
+	'alike.audio':
+		'La misma grabación, de oído y no por el nombre: otra calidad o formato. La mejor primero.',
+	'alike.document':
+		'Textos con la mayoría de sus palabras en común: borradores, exportaciones. El más reciente primero.',
+	'alike.total': {
+		one: '{n} en varias versiones · {size} por liberar',
+		many: '{n} en varias versiones · {size} por liberar',
+		other: '{n} en varias versiones · {size} por liberar'
+	},
+	'alike.left': {
+		one: 'Queda {n} archivo por examinar, en segundo plano',
+		many: 'Quedan {n} de archivos por examinar, en segundo plano',
+		other: 'Quedan {n} archivos por examinar, en segundo plano'
+	},
+	'alike.needs': 'Para comparar estos archivos, instale {tool} en el ordenador que los contiene.',
+	'alike.none': 'Nada encontrado por ahora.',
+	'alike.look': 'Ver'
 };
 export default messages;

@@ -58,5 +58,33 @@ export default {
 	'near.complete_hint':
 		'Copies the files found only here into the other folder. Nothing there is replaced, and it can be undone.',
 	'near.none': 'No nearly identical folders.',
-	'ops.kind.merge': 'Complete a folder'
+	'ops.kind.merge': 'Complete a folder',
+	'triage.versions': 'Other versions',
+	'cleanup.versions': 'The same in another version',
+	'cleanup.versions_text':
+		'One film in two qualities, one song in two formats, two drafts of a document.',
+	'cleanup.versions_go': 'Compare them',
+	'cleanup.versions_value': {
+		one: '{n} file in several versions',
+		other: '{n} files in several versions'
+	},
+	'alike.sounds': 'Sounds',
+	'alike.documents': 'Documents',
+	'alike.video':
+		'The same video, by its pictures: another quality, size or format. The best comes first.',
+	'alike.audio':
+		'The same recording, by ear and not by its name: another quality or format. The best comes first.',
+	'alike.document':
+		'Texts with most of their words in common: drafts, exports. The latest comes first.',
+	'alike.total': {
+		one: '{n} in several versions · {size} to free',
+		other: '{n} in several versions · {size} to free'
+	},
+	'alike.left': {
+		one: '{n} file still to look at, in the background',
+		other: '{n} files still to look at, in the background'
+	},
+	'alike.needs': 'To compare these files, install {tool} on the computer that holds them.',
+	'alike.none': 'None found so far.',
+	'alike.look': 'Look'
 };

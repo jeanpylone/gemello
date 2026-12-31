@@ -97,7 +97,7 @@ impl Key {
 /// Keys of the triage that name a content (others use this index's ids).
 fn by_content(key: &str) -> bool {
     key.split_once(':').is_some_and(|(kind, h)| {
-        matches!(kind, "files" | "folders" | "big" | "near")
+        matches!(kind, "files" | "folders" | "big" | "near" | "alike")
             && from_hex(h).is_some_and(|b| !b.is_empty())
     })
 }

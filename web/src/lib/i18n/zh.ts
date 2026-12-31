@@ -1284,6 +1284,21 @@ const messages: Messages = {
 	'near.complete': '添加到另一个',
 	'near.complete_hint': '把仅在此处的文件复制到另一个文件夹。那里的内容不会被替换，并且可以撤销。',
 	'near.none': '没有几乎相同的文件夹。',
-	'ops.kind.merge': '补全文件夹'
+	'ops.kind.merge': '补全文件夹',
+	'triage.versions': '其他版本',
+	'cleanup.versions': '同一内容的其他版本',
+	'cleanup.versions_text': '同一部影片的两种画质、同一首歌的两种格式、同一文档的两份草稿。',
+	'cleanup.versions_go': '比较',
+	'cleanup.versions_value': { other: '{n} 个文件有多个版本' },
+	'alike.sounds': '声音',
+	'alike.documents': '文档',
+	'alike.video': '根据画面判断的同一视频：画质、尺寸或格式不同。最好的排在最前。',
+	'alike.audio': '根据声音而非名称判断的同一录音：音质或格式不同。最好的排在最前。',
+	'alike.document': '大部分词语相同的文本：草稿、导出文件。最新的排在最前。',
+	'alike.total': { other: '{n} 项有多个版本 · 可释放 {size}' },
+	'alike.left': { other: '还有 {n} 个文件将在后台检查' },
+	'alike.needs': '要比较这些文件，请在存放它们的电脑上安装 {tool}。',
+	'alike.none': '目前没有找到。',
+	'alike.look': '查看'
 };
 export default messages;

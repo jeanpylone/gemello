@@ -154,7 +154,7 @@ impl Moves {
                 known.meta = columns(
                     conn,
                     "SELECT mtime, kind, taken, camera, width, height, duration, artist, album,
-                            title, year, track, lat, lon
+                            title, year, track, lat, lon, sign
                      FROM meta WHERE entry_id = ?1 AND kind > 0",
                     id,
                 )?;
@@ -216,8 +216,8 @@ fn give(conn: &Connection, s: &Same, id: i64, k: &Known) -> rusqlite::Result<()>
     if let Some(m) = &k.meta {
         conn.prepare_cached(
             "INSERT OR IGNORE INTO meta (entry_id, mtime, kind, taken, camera, width, height,
-               duration, artist, album, title, year, track, lat, lon)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+               duration, artist, album, title, year, track, lat, lon, sign)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
         )?
         .execute(with_id(m))?;
     }

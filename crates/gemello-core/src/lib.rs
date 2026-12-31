@@ -5,6 +5,7 @@
 
 pub mod actions;
 pub mod alerts;
+pub mod alike;
 pub mod autoscan;
 pub mod background;
 pub mod big;

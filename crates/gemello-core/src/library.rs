@@ -576,7 +576,7 @@ pub fn songs(index: &Index) -> Result<Vec<Song>, IndexError> {
 }
 
 /// `other` may leave when the user keeps `keep`: a photo of the same burst,
-/// or another version of the same song.
+/// or another version of the same song, video or document.
 pub(crate) fn same_moment_or_song(
     index: &Index,
     keep: i64,
@@ -615,7 +615,7 @@ pub(crate) fn same_moment_or_song(
     let (Some(a), Some(b)) = (load(keep)?, load(other)?) else {
         return Ok(false);
     };
-    Ok(match (a.0, b.0) {
+    let near = match (a.0, b.0) {
         // A long burst: minutes at most.
         (1, 1) => {
             a.6 == b.6
@@ -630,7 +630,8 @@ pub(crate) fn same_moment_or_song(
                 && matches!((a.5, b.5), (Some(x), Some(y)) if (x - y).abs() <= SAME_LENGTH)
         }
         _ => false,
-    })
+    };
+    Ok(near || crate::alike::versions_of_one(index, keep, other)?)
 }
 
 #[cfg(test)]

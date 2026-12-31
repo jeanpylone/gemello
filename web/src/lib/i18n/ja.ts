@@ -1361,6 +1361,22 @@ const messages: Messages = {
 	'near.complete_hint':
 		'ここだけにあるファイルをもう一方のフォルダーにコピーします。そこにあるものは置き換えられず、元に戻せます。',
 	'near.none': 'ほぼ同じフォルダーはありません。',
-	'ops.kind.merge': 'フォルダーの補完'
+	'ops.kind.merge': 'フォルダーの補完',
+	'triage.versions': '別の版',
+	'cleanup.versions': '同じものの別の版',
+	'cleanup.versions_text': '2 つの画質の同じ映画、2 つの形式の同じ曲、文書の 2 つの下書き。',
+	'cleanup.versions_go': '比べる',
+	'cleanup.versions_value': { other: '複数の版があるファイル {n} 個' },
+	'alike.sounds': '音声',
+	'alike.documents': '文書',
+	'alike.video': '映像から判断した同じ動画：画質、サイズ、形式が違うもの。最良のものが先頭です。',
+	'alike.audio': '名前ではなく音から判断した同じ録音：音質や形式が違うもの。最良のものが先頭です。',
+	'alike.document': 'ほとんどの言葉が共通する文書：下書きや書き出し。最新のものが先頭です。',
+	'alike.total': { other: '複数の版があるもの {n} 個・{size} を解放できます' },
+	'alike.left': { other: 'あと {n} 個のファイルをバックグラウンドで調べます' },
+	'alike.needs':
+		'これらのファイルを比べるには、保存しているコンピューターに {tool} をインストールしてください。',
+	'alike.none': 'まだ見つかっていません。',
+	'alike.look': '見る'
 };
 export default messages;

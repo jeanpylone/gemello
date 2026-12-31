@@ -10,8 +10,8 @@ use axum::{
     response::Response,
 };
 use gemello_core::library::{self, Filter, Timeline};
-use gemello_core::{Index, index::IndexError, media};
-use serde::Deserialize;
+use gemello_core::{Index, alike, index::IndexError, media};
+use serde::{Deserialize, Serialize};
 
 use crate::{AppState, query};
 
@@ -143,6 +143,92 @@ pub(crate) async fn songs(State(s): State<AppState>, Query(q): Query<ShotsQuery>
                 .take(q.limit.unwrap_or(100).clamp(1, 5000))
                 .filter_map(|s| serde_json::to_value(s).ok())
                 .collect(),
+        })
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct AlikeQuery {
+    /// video, audio or document.
+    kind: String,
+    offset: Option<usize>,
+    limit: Option<usize>,
+}
+
+#[derive(Serialize)]
+struct Alike {
+    groups: Vec<alike::Group>,
+    total: usize,
+    bytes: u64,
+    /// Groups of each kind: videos, sounds, documents.
+    counts: [usize; 3],
+    progress: alike::Progress,
+    /// What is missing on this machine to compare them all.
+    needs: Option<&'static str>,
+}
+
+/// Signatures come one by one, apart from the analysis: compared again at
+/// most this often while they do.
+const ALIKE_EVERY: std::time::Duration = std::time::Duration::from_secs(30);
+
+type AlikeCache = (
+    (u64, u64, u64),
+    std::time::Instant,
+    std::sync::Arc<Vec<alike::Group>>,
+);
+static ALIKE: std::sync::Mutex<Option<AlikeCache>> = std::sync::Mutex::new(None);
+
+fn alike_groups(
+    idx: &gemello_core::Index,
+) -> Result<std::sync::Arc<Vec<alike::Group>>, gemello_core::index::IndexError> {
+    let (signs, analysis, rules) = (
+        alike::state(idx)?,
+        idx.analysis_generation()?,
+        idx.rules_generation()?,
+    );
+    // Held while comparing: pages opened meanwhile wait for the result.
+    let mut cache = ALIKE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((of, at, v)) = &*cache
+        && (*of == (signs, analysis, rules)
+            || (of.1, of.2) == (analysis, rules) && at.elapsed() < ALIKE_EVERY)
+    {
+        return Ok(v.clone());
+    }
+    let v = std::sync::Arc::new(alike::groups(idx)?);
+    *cache = Some((
+        (signs, analysis, rules),
+        std::time::Instant::now(),
+        v.clone(),
+    ));
+    Ok(v)
+}
+
+/// Videos, sounds and documents in several versions.
+pub(crate) async fn alike(State(s): State<AppState>, Query(q): Query<AlikeQuery>) -> Response {
+    use alike::Kind;
+    let kind = match q.kind.as_str() {
+        "audio" => Kind::Audio,
+        "document" => Kind::Document,
+        _ => Kind::Video,
+    };
+    query(s, move |idx| {
+        let all = alike_groups(idx)?;
+        let of = |k: Kind| all.iter().filter(move |g| g.kind == k);
+        Ok(Alike {
+            total: of(kind).count(),
+            bytes: of(kind).map(|g| g.bytes).sum(),
+            counts: [Kind::Video, Kind::Audio, Kind::Document].map(|k| of(k).count()),
+            groups: of(kind)
+                .skip(q.offset.unwrap_or(0))
+                .take(q.limit.unwrap_or(50).clamp(1, 500))
+                .cloned()
+                .collect(),
+            progress: alike::progress(idx, kind)?,
+            needs: match kind {
+                Kind::Document => (!alike::pdftotext()).then_some("pdftotext"),
+                _ => (!gemello_core::similar::ffmpeg()).then_some("ffmpeg"),
+            },
         })
     })
     .await

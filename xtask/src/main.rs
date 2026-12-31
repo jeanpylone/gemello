@@ -609,7 +609,7 @@ Architecture: {arch}
 Maintainer: Gemello <jeanpylone@users.noreply.github.com>
 Installed-Size: {size_kib}
 Depends: adduser
-Recommends: xdg-utils, libheif-examples
+Recommends: xdg-utils, libheif-examples, poppler-utils
 Suggests: ffmpeg
 Section: utils
 Priority: optional

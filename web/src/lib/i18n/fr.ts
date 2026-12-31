@@ -1711,6 +1711,37 @@ const messages: Messages = {
 	'near.complete_hint':
 		'Copie dans l’autre dossier les fichiers qui ne sont qu’ici. Rien n’y est remplacé, et cela peut être annulé.',
 	'near.none': 'Aucun dossier presque identique.',
-	'ops.kind.merge': 'Compléter un dossier'
+	'ops.kind.merge': 'Compléter un dossier',
+	'triage.versions': 'Autres versions',
+	'cleanup.versions': 'La même chose en une autre version',
+	'cleanup.versions_text':
+		'Un film en deux qualités, un morceau en deux formats, deux versions d’un document.',
+	'cleanup.versions_go': 'Les comparer',
+	'cleanup.versions_value': {
+		one: '{n} fichier en plusieurs versions',
+		many: '{n} de fichiers en plusieurs versions',
+		other: '{n} fichiers en plusieurs versions'
+	},
+	'alike.sounds': 'Sons',
+	'alike.documents': 'Documents',
+	'alike.video':
+		'La même vidéo, d’après ses images : autre qualité, autre taille, autre format. La meilleure en premier.',
+	'alike.audio':
+		'Le même enregistrement, à l’oreille et non d’après son nom : autre qualité, autre format. Le meilleur en premier.',
+	'alike.document':
+		'Des textes qui ont l’essentiel de leurs mots en commun : versions successives, exports. Le plus récent en premier.',
+	'alike.total': {
+		one: '{n} en plusieurs versions · {size} à libérer',
+		many: '{n} en plusieurs versions · {size} à libérer',
+		other: '{n} en plusieurs versions · {size} à libérer'
+	},
+	'alike.left': {
+		one: '{n} fichier encore à examiner, en arrière-plan',
+		many: '{n} de fichiers encore à examiner, en arrière-plan',
+		other: '{n} fichiers encore à examiner, en arrière-plan'
+	},
+	'alike.needs': 'Pour comparer ces fichiers, installez {tool} sur l’ordinateur qui les contient.',
+	'alike.none': 'Rien trouvé pour l’instant.',
+	'alike.look': 'Voir'
 };
 export default messages;

@@ -1361,6 +1361,25 @@ const messages: Messages = {
 	'near.complete_hint':
 		'Menyalin file yang hanya ada di sini ke folder lain. Tidak ada yang diganti di sana, dan ini bisa dibatalkan.',
 	'near.none': 'Tidak ada folder yang hampir sama.',
-	'ops.kind.merge': 'Melengkapi folder'
+	'ops.kind.merge': 'Melengkapi folder',
+	'triage.versions': 'Versi lain',
+	'cleanup.versions': 'Hal yang sama dalam versi lain',
+	'cleanup.versions_text':
+		'Satu film dalam dua kualitas, satu lagu dalam dua format, dua draf dokumen.',
+	'cleanup.versions_go': 'Bandingkan',
+	'cleanup.versions_value': { other: '{n} file dalam beberapa versi' },
+	'alike.sounds': 'Suara',
+	'alike.documents': 'Dokumen',
+	'alike.video':
+		'Video yang sama, dilihat dari gambarnya: kualitas, ukuran, atau format lain. Yang terbaik lebih dulu.',
+	'alike.audio':
+		'Rekaman yang sama, dari bunyinya dan bukan namanya: kualitas atau format lain. Yang terbaik lebih dulu.',
+	'alike.document':
+		'Teks yang sebagian besar katanya sama: draf, hasil ekspor. Yang terbaru lebih dulu.',
+	'alike.total': { other: '{n} dalam beberapa versi · {size} dapat dikosongkan' },
+	'alike.left': { other: '{n} file lagi akan diperiksa di latar belakang' },
+	'alike.needs': 'Untuk membandingkan file ini, pasang {tool} di komputer yang menyimpannya.',
+	'alike.none': 'Belum ada yang ditemukan.',
+	'alike.look': 'Lihat'
 };
 export default messages;

@@ -1342,6 +1342,25 @@ const messages: Messages = {
 	'near.complete_hint':
 		'Sao chép các tệp chỉ có ở đây sang thư mục kia. Không có gì ở đó bị thay thế và có thể hoàn tác.',
 	'near.none': 'Không có thư mục nào gần giống nhau.',
-	'ops.kind.merge': 'Bổ sung thư mục'
+	'ops.kind.merge': 'Bổ sung thư mục',
+	'triage.versions': 'Phiên bản khác',
+	'cleanup.versions': 'Cùng một thứ ở phiên bản khác',
+	'cleanup.versions_text':
+		'Một bộ phim ở hai chất lượng, một bài hát ở hai định dạng, hai bản nháp của một tài liệu.',
+	'cleanup.versions_go': 'So sánh',
+	'cleanup.versions_value': { other: '{n} tệp có nhiều phiên bản' },
+	'alike.sounds': 'Âm thanh',
+	'alike.documents': 'Tài liệu',
+	'alike.video':
+		'Cùng một video, xét theo hình ảnh: chất lượng, kích thước hoặc định dạng khác. Bản tốt nhất đứng đầu.',
+	'alike.audio':
+		'Cùng một bản ghi, xét theo âm thanh chứ không theo tên: chất lượng hoặc định dạng khác. Bản tốt nhất đứng đầu.',
+	'alike.document':
+		'Các văn bản có phần lớn từ giống nhau: bản nháp, bản xuất. Bản mới nhất đứng đầu.',
+	'alike.total': { other: '{n} mục có nhiều phiên bản · có thể giải phóng {size}' },
+	'alike.left': { other: 'Còn {n} tệp cần xem xét trong nền' },
+	'alike.needs': 'Để so sánh các tệp này, hãy cài {tool} trên máy tính chứa chúng.',
+	'alike.none': 'Chưa tìm thấy gì.',
+	'alike.look': 'Xem'
 };
 export default messages;

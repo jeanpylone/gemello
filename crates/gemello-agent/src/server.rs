@@ -960,6 +960,7 @@ fn to_proto(e: sync::SyncEntry) -> v1::Entry {
             track: m.track,
             lat: m.lat,
             lon: m.lon,
+            sign: e.sign.clone().unwrap_or_default(),
         }),
         damage: e.damage.map(|d| v1::Damage {
             expected: d.expected,

@@ -105,6 +105,7 @@ fn run(path: &std::path::Path, idle: &dyn Fn() -> bool, stop: &AtomicBool, live:
     let mut wait = Duration::from_secs(20);
     // Media metadata: looked for again 5 min after a pass that found none.
     let mut media_at = Instant::now();
+    let mut signs_at = Instant::now();
     loop {
         let until = Instant::now() + wait;
         while Instant::now() < until {
@@ -151,6 +152,18 @@ fn run(path: &std::path::Path, idle: &dyn Fn() -> bool, stop: &AtomicBool, live:
                 }
             }
         }
+        // Then what tells versions of a file apart, for a while at a time.
+        if Instant::now() >= signs_at {
+            let go = || !stop.load(Ordering::SeqCst) && idle();
+            match crate::alike::run_batch(&idx, Duration::from_secs(10), &go) {
+                Ok(0) => signs_at = Instant::now() + Duration::from_secs(300),
+                Ok(n) => media_read += n,
+                Err(e) => {
+                    eprintln!("[gemello] versions: {e}");
+                    signs_at = Instant::now() + Duration::from_secs(600);
+                }
+            }
+        }
         let due = (cfg.verify_days > 0).then(|| now_secs() - i64::from(cfg.verify_days) * 86_400);
         let jobs = match pick(&idx, due, BATCH) {
             Ok(j) => j,
@@ -167,8 +180,9 @@ fn run(path: &std::path::Path, idle: &dyn Fn() -> bool, stop: &AtomicBool, live:
                 // Wake up for new media files sooner than for fingerprints.
                 wait = wait.min(
                     media_at
+                        .min(signs_at)
                         .saturating_duration_since(Instant::now())
-                        .max(Duration::from_secs(60)),
+                        .max(Duration::from_secs(30)),
                 );
             }
             continue;
@@ -203,6 +217,9 @@ fn run(path: &std::path::Path, idle: &dyn Fn() -> bool, stop: &AtomicBool, live:
         }
         if let Err(e) = store(&idx, &done) {
             eprintln!("[gemello] fingerprints: {e}");
+        } else if !done.is_empty() {
+            // Files are signed once they have their digest.
+            signs_at = signs_at.min(Instant::now() + Duration::from_secs(30));
         }
         set(&mut |l| l.current = None);
         wait = Duration::from_secs(1);

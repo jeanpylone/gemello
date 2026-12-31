@@ -35,6 +35,8 @@ pub struct SyncEntry {
     pub full: Option<Vec<u8>>,
     /// What a photo, song or video says of itself (kind 1, 2 or 3), when read.
     pub media: Option<(i64, Meta)>,
+    /// To compare it with other versions (see [`crate::alike`]).
+    pub sign: Option<Vec<u8>>,
     /// Contents that changed although size and date did not.
     pub damage: Option<Damage>,
 }
@@ -96,7 +98,7 @@ pub fn read_changes(
                     e.nlink, e.partial_h, e.full_h,
                     m.kind, m.taken, m.camera, m.width, m.height, m.duration, m.artist, m.album,
                     m.title, m.year, m.track, m.lat, m.lon,
-                    i.expected, i.found, i.seen
+                    i.expected, i.found, i.seen, m.sign
              FROM entries e
              LEFT JOIN meta m ON m.entry_id = e.id AND m.kind > 0 AND m.mtime = e.mtime
              LEFT JOIN integrity i ON i.entry_id = e.id
@@ -138,6 +140,7 @@ pub fn read_changes(
                         },
                     )),
                 },
+                sign: r.get(28)?,
                 damage: match r.get::<_, Option<Vec<u8>>>(25)? {
                     None => None,
                     Some(expected) => Some(Damage {
@@ -413,12 +416,12 @@ pub fn apply_changes(
                 tx.prepare_cached(
                     "INSERT OR REPLACE INTO meta
                        (entry_id, mtime, kind, taken, camera, width, height, duration,
-                        artist, album, title, year, track, lat, lon)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                        artist, album, title, year, track, lat, lon, sign)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
                 )?
                 .execute(params![
                     id, e.mtime, kind, m.taken, m.camera, m.width, m.height, m.duration, m.artist,
-                    m.album, m.title, m.year, m.track, m.lat, m.lon
+                    m.album, m.title, m.year, m.track, m.lat, m.lon, e.sign
                 ])?;
             }
             None => {
@@ -636,7 +639,8 @@ mod tests {
                    VALUES ({song}, {mtime}, 2, 'Miles Davis', 'Kind of Blue', 545.5);
                  INSERT INTO meta (entry_id, mtime, kind)
                    SELECT {notes}, mtime, 0 FROM entries WHERE id = {notes};
-                 INSERT INTO integrity VALUES ({notes}, x'01', x'02', 42);"
+                 INSERT INTO integrity VALUES ({notes}, x'01', x'02', 42);
+                 UPDATE meta SET sign = x'0a0b' WHERE entry_id = {song};"
             ))
             .unwrap();
         let (seq2, s2) = pull(&agent, &hub, node, seq1);
@@ -652,6 +656,14 @@ mod tests {
             )
             .unwrap();
         assert_eq!(row, (2, "Miles Davis".into(), 545.5));
+        let sign = |h: &Index| -> Option<Vec<u8>> {
+            h.conn
+                .query_row("SELECT sign FROM meta WHERE entry_id = ?1", [hsong], |r| {
+                    r.get(0)
+                })
+                .unwrap()
+        };
+        assert_eq!(sign(&hub), Some(vec![10, 11]));
         let none: i64 = hub
             .conn
             .query_row(

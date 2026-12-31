@@ -318,6 +318,11 @@ fn from_proto(e: v1::Entry) -> SyncEntry {
         nlink: e.nlink,
         partial: (!e.partial.is_empty()).then_some(e.partial),
         full: (!e.full.is_empty()).then_some(e.full),
+        sign: e
+            .media
+            .as_ref()
+            .map(|m| m.sign.clone())
+            .filter(|s| !s.is_empty()),
         media: e.media.map(|m| {
             (
                 m.kind as i64,

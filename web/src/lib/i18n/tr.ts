@@ -1448,6 +1448,33 @@ const messages: Messages = {
 	'near.complete_hint':
 		'Yalnızca burada bulunan dosyaları diğer klasöre kopyalar. Orada hiçbir şey değiştirilmez ve geri alınabilir.',
 	'near.none': 'Neredeyse aynı klasör yok.',
-	'ops.kind.merge': 'Klasör tamamlama'
+	'ops.kind.merge': 'Klasör tamamlama',
+	'triage.versions': 'Diğer sürümler',
+	'cleanup.versions': 'Aynısının başka bir sürümü',
+	'cleanup.versions_text':
+		'İki kalitede bir film, iki biçimde bir şarkı, bir belgenin iki taslağı.',
+	'cleanup.versions_go': 'Karşılaştır',
+	'cleanup.versions_value': {
+		one: '{n} dosyanın birden çok sürümü var',
+		other: '{n} dosyanın birden çok sürümü var'
+	},
+	'alike.sounds': 'Sesler',
+	'alike.documents': 'Belgeler',
+	'alike.video': 'Görüntülerine göre aynı video: başka kalite, boyut veya biçim. En iyisi önce.',
+	'alike.audio':
+		'Adına göre değil, kulağa göre aynı kayıt: başka kalite veya biçim. En iyisi önce.',
+	'alike.document':
+		'Sözcüklerinin çoğu ortak olan metinler: taslaklar, dışa aktarımlar. En yenisi önce.',
+	'alike.total': {
+		one: '{n} öğe birden çok sürümde · {size} boşaltılabilir',
+		other: '{n} öğe birden çok sürümde · {size} boşaltılabilir'
+	},
+	'alike.left': {
+		one: 'Arka planda incelenecek {n} dosya kaldı',
+		other: 'Arka planda incelenecek {n} dosya kaldı'
+	},
+	'alike.needs': 'Bu dosyaları karşılaştırmak için bulundukları bilgisayara {tool} kurun.',
+	'alike.none': 'Şimdilik bir şey bulunamadı.',
+	'alike.look': 'Bak'
 };
 export default messages;

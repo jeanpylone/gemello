@@ -10,7 +10,7 @@ use crate::util::now_secs;
 use crate::volume::VolumeId;
 
 /// Current schema version, stored in `PRAGMA user_version`.
-pub const SCHEMA_VERSION: i32 = 20;
+pub const SCHEMA_VERSION: i32 = 21;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -191,7 +191,18 @@ impl Index {
                     conn.execute_batch(section("-- v19:", Some("-- v20:")))?;
                 }
                 if v < 20 {
-                    conn.execute_batch(section("-- v20:", None))?;
+                    conn.execute_batch(section("-- v20:", Some("-- v21:")))?;
+                }
+                if v < 21 {
+                    conn.execute_batch(section("-- v21:", None))?;
+                    // Documents seen before they were compared: looked at again.
+                    conn.execute_batch(
+                        "DELETE FROM meta WHERE kind = 0 AND entry_id IN (
+                           SELECT id FROM entries WHERE kind = 0
+                             AND (lower(substr(CAST(name AS TEXT), -5)) IN
+                               ('.docx', '.docm', '.pptx', '.pptm', '.epub')
+                              OR lower(substr(CAST(name AS TEXT), -4)) IN ('.pdf', '.odt', '.odp')))",
+                    )?;
                 }
                 // Only when migrating: a write here would make every opening
                 // wait for (and time out behind) long writers such as hashing.
@@ -405,6 +416,7 @@ impl Index {
              DROP TRIGGER IF EXISTS entries_seq_upd;
              DROP TRIGGER IF EXISTS entries_seq_del;
              DROP TRIGGER IF EXISTS meta_seq;
+             DROP TRIGGER IF EXISTS sign_seq;
              DROP TRIGGER IF EXISTS integrity_seq_ins;
              DROP TRIGGER IF EXISTS integrity_seq_del;
              CREATE TRIGGER entries_seq_ins AFTER INSERT ON entries WHEN NEW.remote_id IS NULL BEGIN
@@ -428,6 +440,11 @@ impl Index {
              -- What a file says of itself, and damage, travel with the entry.
              CREATE TRIGGER meta_seq AFTER INSERT ON meta
              WHEN NEW.kind > 0 AND (SELECT remote_id IS NULL FROM entries WHERE id = NEW.entry_id) BEGIN
+               UPDATE counters SET value = value + 1 WHERE name = 'seq';
+               UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq') WHERE id = NEW.entry_id;
+             END;
+             CREATE TRIGGER sign_seq AFTER UPDATE OF sign ON meta
+             WHEN length(NEW.sign) > 0 AND (SELECT remote_id IS NULL FROM entries WHERE id = NEW.entry_id) BEGIN
                UPDATE counters SET value = value + 1 WHERE name = 'seq';
                UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq') WHERE id = NEW.entry_id;
              END;
@@ -463,7 +480,7 @@ impl Index {
             )?;
         }
         self.conn.execute(
-            "INSERT OR REPLACE INTO counters (name, value) VALUES ('tracking', 2)",
+            "INSERT OR REPLACE INTO counters (name, value) VALUES ('tracking', 3)",
             [],
         )?;
         Ok(())
@@ -472,7 +489,7 @@ impl Index {
     /// [`Index::enable_sync_tracking`] was done (it stays in force).
     pub fn tracks_changes(&self) -> Result<bool, IndexError> {
         Ok(self.conn.query_row(
-            "SELECT count(*) FROM counters WHERE name = 'tracking' AND value = 2",
+            "SELECT count(*) FROM counters WHERE name = 'tracking' AND value = 3",
             [],
             |r| r.get::<_, i64>(0),
         )? > 0)

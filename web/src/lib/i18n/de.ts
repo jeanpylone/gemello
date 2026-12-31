@@ -1484,6 +1484,35 @@ const messages: Messages = {
 	'near.complete_hint':
 		'Kopiert die Dateien, die es nur hier gibt, in den anderen Ordner. Dort wird nichts ersetzt, und es lässt sich rückgängig machen.',
 	'near.none': 'Keine fast gleichen Ordner.',
-	'ops.kind.merge': 'Ordner vervollständigen'
+	'ops.kind.merge': 'Ordner vervollständigen',
+	'triage.versions': 'Andere Fassungen',
+	'cleanup.versions': 'Dasselbe in anderer Fassung',
+	'cleanup.versions_text':
+		'Ein Film in zwei Qualitäten, ein Lied in zwei Formaten, zwei Entwürfe eines Dokuments.',
+	'cleanup.versions_go': 'Vergleichen',
+	'cleanup.versions_value': {
+		one: '{n} Datei in mehreren Fassungen',
+		other: '{n} Dateien in mehreren Fassungen'
+	},
+	'alike.sounds': 'Töne',
+	'alike.documents': 'Dokumente',
+	'alike.video':
+		'Dasselbe Video, nach seinen Bildern: andere Qualität, Größe oder anderes Format. Das beste zuerst.',
+	'alike.audio':
+		'Dieselbe Aufnahme, nach Gehör und nicht nach Namen: andere Qualität oder anderes Format. Die beste zuerst.',
+	'alike.document':
+		'Texte, die die meisten Wörter gemeinsam haben: Entwürfe, Exporte. Der neueste zuerst.',
+	'alike.total': {
+		one: '{n} in mehreren Fassungen · {size} freizugeben',
+		other: '{n} in mehreren Fassungen · {size} freizugeben'
+	},
+	'alike.left': {
+		one: '{n} Datei wird noch im Hintergrund untersucht',
+		other: '{n} Dateien werden noch im Hintergrund untersucht'
+	},
+	'alike.needs':
+		'Um diese Dateien zu vergleichen, installieren Sie {tool} auf dem Computer, der sie enthält.',
+	'alike.none': 'Bisher nichts gefunden.',
+	'alike.look': 'Ansehen'
 };
 export default messages;
