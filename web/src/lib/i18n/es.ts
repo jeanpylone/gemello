@@ -1635,6 +1635,29 @@ const messages: Messages = {
 	'usage.first':
 		'{size} hoy. Gemello anota desde ahora el espacio ocupado cada día: la curva empieza mañana.',
 	'usage.table': 'Ver las cifras',
-	'usage.used': 'Ocupado en el disco'
+	'usage.used': 'Ocupado en el disco',
+	'triage.near': 'Casi iguales',
+	'cleanup.near': 'Carpetas casi iguales',
+	'cleanup.near_text':
+		'Dos versiones de una misma carpeta: casi todo en común, algunos archivos en un solo lado.',
+	'cleanup.near_go': 'Compararlas',
+	'cleanup.near_value': { one: '{n} par', many: '{n} de pares', other: '{n} pares' },
+	'near.intro':
+		'Carpetas con casi todos sus archivos en común. Copie en una lo que le falta: la otra ya puede irse, sin perder nada.',
+	'near.alike': '{pc} en común',
+	'near.inside': 'El {pc} de la primera está en la segunda',
+	'near.only': {
+		one: '{n} archivo solo aquí ({size})',
+		many: '{n} de archivos solo aquí ({size})',
+		other: '{n} archivos solo aquí ({size})'
+	},
+	'near.all_there': 'Todo lo de aquí está también en la otra',
+	'near.compare': 'Ver las diferencias',
+	'near.remove': 'Quitar esta',
+	'near.complete': 'Añadirlos a la otra',
+	'near.complete_hint':
+		'Copia en la otra carpeta los archivos que solo están aquí. Allí no se sustituye nada y se puede deshacer.',
+	'near.none': 'Ninguna carpeta casi igual.',
+	'ops.kind.merge': 'Completar una carpeta'
 };
 export default messages;

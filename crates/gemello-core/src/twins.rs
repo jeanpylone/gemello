@@ -599,7 +599,7 @@ fn save_dirs(
     Ok(())
 }
 
-fn digest_of(v: rusqlite::types::ValueRef<'_>) -> Option<Digest> {
+pub(crate) fn digest_of(v: rusqlite::types::ValueRef<'_>) -> Option<Digest> {
     v.as_blob().ok()?.try_into().ok()
 }
 
@@ -924,28 +924,28 @@ pub struct Inclusion {
 
 /// Every folder of the index, as of the last analysis, by position in the
 /// order of ids.
-struct Tree {
-    ids: Vec<i64>,
-    nodes: Vec<TreeDir>,
+pub(crate) struct Tree {
+    pub ids: Vec<i64>,
+    pub nodes: Vec<TreeDir>,
     /// Folders inside each folder: `children[first..last]` of its position.
-    children: Vec<u32>,
-    spans: Vec<(u32, u32)>,
+    pub children: Vec<u32>,
+    pub spans: Vec<(u32, u32)>,
 }
 
-struct TreeDir {
+pub(crate) struct TreeDir {
     /// `u32::MAX`: none.
-    parent: u32,
-    depth: u32,
-    volume: i64,
-    bytes: u64,
-    files: u64,
-    dup_bytes: u64,
+    pub parent: u32,
+    pub depth: u32,
+    pub volume: i64,
+    pub bytes: u64,
+    pub files: u64,
+    pub dup_bytes: u64,
     /// The first bytes of its content digest: folders with others differ.
-    content: u64,
+    pub content: u64,
 }
 
 impl Tree {
-    fn load(conn: &rusqlite::Connection) -> Result<Self, IndexError> {
+    pub(crate) fn load(conn: &rusqlite::Connection) -> Result<Self, IndexError> {
         let (mut ids, mut nodes, mut parents) = (Vec::new(), Vec::new(), Vec::new());
         let mut stmt = conn.prepare(
             "SELECT d.entry_id, e.parent_id, e.volume_id, d.total_bytes, d.file_count, d.dup_bytes, d.content_h
@@ -1007,23 +1007,23 @@ impl Tree {
         Ok(t)
     }
 
-    fn find(&self, id: i64) -> Option<u32> {
+    pub(crate) fn find(&self, id: i64) -> Option<u32> {
         self.ids.binary_search(&id).ok().map(|i| i as u32)
     }
 
-    fn inside(&self, i: u32) -> &[u32] {
+    pub(crate) fn inside(&self, i: u32) -> &[u32] {
         let (a, b) = self.spans[i as usize];
         &self.children[a as usize..b as usize]
     }
 
     /// `i`, its parent, and so on up to the root of the disk.
-    fn up(&self, i: u32) -> impl Iterator<Item = u32> {
+    pub(crate) fn up(&self, i: u32) -> impl Iterator<Item = u32> {
         std::iter::successors(Some(i), |&i| {
             Some(self.nodes[i as usize].parent).filter(|&p| p != u32::MAX)
         })
     }
 
-    fn is_within(&self, i: u32, above: u32) -> bool {
+    pub(crate) fn is_within(&self, i: u32, above: u32) -> bool {
         self.up(i).any(|p| p == above)
     }
 }
@@ -1243,20 +1243,20 @@ pub fn find_inclusions(index: &Index, opts: &TwinOptions) -> Result<Vec<Inclusio
 }
 
 /// A set of folders, emptied at no cost.
-struct Marks {
+pub(crate) struct Marks {
     marks: Vec<u32>,
     now: u32,
 }
 
 impl Marks {
-    fn new(n: usize) -> Self {
+    pub(crate) fn new(n: usize) -> Self {
         Self {
             marks: vec![0; n],
             now: 0,
         }
     }
 
-    fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.now = self.now.wrapping_add(1);
         if self.now == 0 {
             self.marks.fill(0);
@@ -1265,11 +1265,11 @@ impl Marks {
     }
 
     /// False when it was there already.
-    fn set(&mut self, i: u32) -> bool {
+    pub(crate) fn set(&mut self, i: u32) -> bool {
         std::mem::replace(&mut self.marks[i as usize], self.now) != self.now
     }
 
-    fn has(&self, i: u32) -> bool {
+    pub(crate) fn has(&self, i: u32) -> bool {
         self.marks[i as usize] == self.now
     }
 }

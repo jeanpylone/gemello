@@ -490,6 +490,7 @@ pub(crate) fn warm(state: &AppState) -> Result<(), IndexError> {
         all_twins(r, &idx, opts)?;
     }
     all_inclusions(r, &idx, twins::TwinOptions::default())?;
+    all_near(r, &idx)?;
     empty_dirs(r, &idx)?;
     rules::warm(r, &idx)?;
     Ok(())
@@ -605,6 +606,30 @@ async fn inclusion_list(State(s): State<AppState>, Query(q): Query<ListQuery>) -
     .await
 }
 
+fn all_near(
+    results: &results::Results,
+    idx: &Index,
+) -> Result<Arc<Vec<gemello_core::near::Near>>, IndexError> {
+    results.get(idx, "near".into(), |idx| {
+        gemello_core::near::find_near(idx, 1 << 20)
+    })
+}
+
+/// Folders nearly the same as another.
+async fn near_list(State(s): State<AppState>, Query(q): Query<ListQuery>) -> Response {
+    let results = s.results.clone();
+    query(s, move |idx| {
+        let min = q.min_size.unwrap_or(0);
+        let all: Vec<_> = all_near(&results, idx)?
+            .iter()
+            .filter(|n| n.common_bytes >= min)
+            .cloned()
+            .collect();
+        Ok(page(&all, |n| n.common_bytes, q.offset, q.limit))
+    })
+    .await
+}
+
 async fn dupe_list(State(s): State<AppState>, Query(q): Query<ListQuery>) -> Response {
     query(s, move |idx| {
         dupes::duplicates_page(idx, q.min_size.unwrap_or(1), q.offset, q.limit.min(500))
@@ -645,6 +670,8 @@ fn router(state: AppState) -> Router {
         .route("/api/twins", get(twin_list))
         .route("/api/dupes", get(dupe_list))
         .route("/api/inclusions", get(inclusion_list))
+        .route("/api/near", get(near_list))
+        .route("/api/near/complete", post(ops::complete))
         .route("/api/compare", get(compare))
         .route("/api/search", get(search))
         .route("/api/empty", get(empty))

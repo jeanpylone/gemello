@@ -53,6 +53,15 @@
 			value: undefined
 		},
 		{
+			id: 'near',
+			tone: 'plain',
+			title: 'cleanup.near',
+			text: 'cleanup.near_text',
+			action: 'cleanup.near_go',
+			href: '/cleanup/near',
+			value: undefined
+		},
+		{
 			id: 'big',
 			tone: 'plain',
 			title: 'cleanup.big',
@@ -132,6 +141,10 @@
 		.twins({ limit: 1 })
 		.then((p) => set('folders', p.total ? t('cleanup.folders_value', { n: p.total }) : null))
 		.catch(failed('folders'));
+	api
+		.near({ limit: 1 })
+		.then((p) => set('near', p.total ? t('cleanup.near_value', { n: p.total }) : null))
+		.catch(failed('near'));
 	api
 		.big({ min_size: 1 << 30, limit: 1 })
 		.then((b) =>

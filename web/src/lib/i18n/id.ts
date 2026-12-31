@@ -1342,6 +1342,25 @@ const messages: Messages = {
 	'usage.first':
 		'{size} hari ini. Mulai sekarang Gemello mencatat ruang terpakai setiap hari: kurvanya dimulai besok.',
 	'usage.table': 'Lihat angkanya',
-	'usage.used': 'Terpakai di disk'
+	'usage.used': 'Terpakai di disk',
+	'triage.near': 'Hampir sama',
+	'cleanup.near': 'Folder yang hampir sama',
+	'cleanup.near_text':
+		'Dua versi dari satu folder: sebagian besar file sama, beberapa hanya di satu sisi.',
+	'cleanup.near_go': 'Bandingkan',
+	'cleanup.near_value': { other: '{n} pasang' },
+	'near.intro':
+		'Folder yang sebagian besar filenya sama. Salin yang kurang ke salah satunya: yang lain lalu bisa dihapus tanpa kehilangan apa pun.',
+	'near.alike': '{pc} sama',
+	'near.inside': '{pc} dari yang pertama ada di yang kedua',
+	'near.only': { other: '{n} file hanya di sini ({size})' },
+	'near.all_there': 'Semua yang di sini juga ada di yang lain',
+	'near.compare': 'Lihat perbedaannya',
+	'near.remove': 'Hapus yang ini',
+	'near.complete': 'Tambahkan ke yang lain',
+	'near.complete_hint':
+		'Menyalin file yang hanya ada di sini ke folder lain. Tidak ada yang diganti di sana, dan ini bisa dibatalkan.',
+	'near.none': 'Tidak ada folder yang hampir sama.',
+	'ops.kind.merge': 'Melengkapi folder'
 };
 export default messages;

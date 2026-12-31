@@ -163,6 +163,25 @@ export type Inclusion = {
 	reclaimable: number;
 };
 
+/** Folders with most of their files in common. */
+export type Near = {
+	/** Two versions of one folder, or `a` mostly inside `b`. */
+	kind: 'alike' | 'inside';
+	a: TwinDir;
+	b: TwinDir;
+	a_files: number;
+	a_bytes: number;
+	b_files: number;
+	b_bytes: number;
+	common_files: number;
+	common_bytes: number;
+	only_a: number;
+	only_a_bytes: number;
+	only_b: number;
+	only_b_bytes: number;
+	key: string;
+};
+
 export type CompareStatus = 'same' | 'moved' | 'changed' | 'unverified' | 'only_a' | 'only_b';
 export type CompareRow = {
 	status: CompareStatus;
@@ -1098,7 +1117,7 @@ export type HubOptions = {
 };
 
 /** File operations, queued and run one at a time by the hub. */
-export type OpKind = 'rename' | 'renames' | 'mkdir' | 'move' | 'copy' | 'undo';
+export type OpKind = 'rename' | 'renames' | 'mkdir' | 'move' | 'copy' | 'merge' | 'undo';
 export type OpStatus =
 	'proposed' | 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'undone';
 export type FileOp = {
@@ -1444,6 +1463,11 @@ export const api = {
 		get<Page<TwinGroup>>('/api/twins', p),
 	dupes: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>
 		get<Page<DupGroup>>('/api/dupes', p),
+	near: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>
+		get<Page<Near>>('/api/near', p),
+	/** Copies into a folder what only the other holds. */
+	nearComplete: async (from: number, into: number) =>
+		(await send('POST', '/api/near/complete', { from, into })).json() as Promise<number>,
 	inclusions: (p: { min_size?: number; offset?: number; limit?: number } = {}) =>
 		get<Page<Inclusion>>('/api/inclusions', p)
 };

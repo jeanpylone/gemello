@@ -1267,6 +1267,23 @@ const messages: Messages = {
 	'usage.change': '自 {date} 起 {size}',
 	'usage.first': '今天为 {size}。Gemello 从现在起每天记录占用的空间：曲线从明天开始。',
 	'usage.table': '查看数据',
-	'usage.used': '磁盘已用'
+	'usage.used': '磁盘已用',
+	'triage.near': '几乎相同',
+	'cleanup.near': '几乎相同的文件夹',
+	'cleanup.near_text': '同一文件夹的两个版本：大部分文件相同，少数只在一边。',
+	'cleanup.near_go': '比较',
+	'cleanup.near_value': { other: '{n} 对' },
+	'near.intro':
+		'大部分文件相同的文件夹。把缺少的文件复制到其中一个，另一个就可以移除，不会丢失任何内容。',
+	'near.alike': '{pc} 相同',
+	'near.inside': '第一个的 {pc} 在第二个中',
+	'near.only': { other: '{n} 个文件仅在此处（{size}）' },
+	'near.all_there': '这里的全部内容另一个中也有',
+	'near.compare': '查看差异',
+	'near.remove': '移除这个',
+	'near.complete': '添加到另一个',
+	'near.complete_hint': '把仅在此处的文件复制到另一个文件夹。那里的内容不会被替换，并且可以撤销。',
+	'near.none': '没有几乎相同的文件夹。',
+	'ops.kind.merge': '补全文件夹'
 };
 export default messages;

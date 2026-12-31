@@ -10,6 +10,7 @@
 		{ href: '/cleanup', label: 'nav.overview' },
 		{ href: '/cleanup/all', label: 'triage.all' },
 		{ href: '/cleanup/folders', label: 'triage.folders' },
+		{ href: '/cleanup/near', label: 'triage.near' },
 		{ href: '/cleanup/files', label: 'triage.files' },
 		{ href: '/cleanup/photos', label: 'triage.photos' },
 		{ href: '/cleanup/big', label: 'triage.big' },

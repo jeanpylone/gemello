@@ -454,6 +454,8 @@ pub enum Kind {
     Mkdir,
     Move,
     Copy,
+    /// What a folder lacks of another copied into it (see [`crate::near`]).
+    Merge,
     Undo,
 }
 
@@ -465,6 +467,7 @@ impl Kind {
             Kind::Mkdir => "mkdir",
             Kind::Move => "move",
             Kind::Copy => "copy",
+            Kind::Merge => "merge",
             Kind::Undo => "undo",
         }
     }
@@ -475,6 +478,7 @@ impl Kind {
             "mkdir" => Kind::Mkdir,
             "move" => Kind::Move,
             "copy" => Kind::Copy,
+            "merge" => Kind::Merge,
             _ => Kind::Undo,
         }
     }
@@ -513,7 +517,7 @@ fn is_dir(index: &Index, id: i64) -> Result<Option<bool>, IndexError> {
 }
 
 /// Whether folder `dir` is `id` or lies inside it.
-fn inside(index: &Index, dir: i64, id: i64) -> Result<bool, IndexError> {
+pub(crate) fn inside(index: &Index, dir: i64, id: i64) -> Result<bool, IndexError> {
     let mut cur = Some(dir);
     while let Some(c) = cur {
         if c == id {
@@ -553,7 +557,7 @@ pub fn queue(index: &Index, op: &NewOp, rule: Option<i64>, proposed: bool) -> Re
         Kind::Move | Kind::Copy if op.entry.is_none() || op.dest.is_none() => {
             return bad("move and copy need an item and a folder");
         }
-        Kind::Undo | Kind::Renames => return bad("not queued this way"),
+        Kind::Undo | Kind::Renames | Kind::Merge => return bad("not queued this way"),
         _ => {}
     }
     if let Some(e) = op.entry {
@@ -754,7 +758,7 @@ struct Row {
     name: Option<String>,
     subdir: Option<String>,
     undo_of: Option<i64>,
-    /// JSON of [`crate::rename::Item`]s.
+    /// JSON of [`crate::rename::Item`]s, or of [`crate::near::Missing`].
     items: Option<String>,
 }
 
@@ -1221,8 +1225,103 @@ fn run_op(index: &Index, places: &Places, row: &Row, p: &Progress) -> Result<Ran
                     .map_err(|e| e.to_string())?;
             run_renames(index, places, &items, p)
         }
+        Kind::Merge => run_merge(index, places, row, p),
         Kind::Undo => Err("not here".into()),
     }
+}
+
+/// The folders where files were written, to be listed again.
+fn received(root: &Path, c: &Copied, digests: bool) -> Vec<Refresh> {
+    let mut dirs: BTreeMap<PathBuf, Vec<(PathBuf, Full)>> = BTreeMap::new();
+    for (rel, d) in &c.files {
+        // New folders are walked with the one they are in.
+        let mut dir = rel.parent();
+        while let Some(d) = dir.filter(|d| c.dirs.iter().any(|n| n == d)) {
+            dir = d.parent();
+        }
+        let list = dirs
+            .entry(dir.map(|d| root.join(d)).unwrap_or_else(|| root.into()))
+            .or_default();
+        if digests && let Some(d) = from_hex(d).and_then(|d| d.try_into().ok()) {
+            list.push((root.join(rel), d));
+        }
+    }
+    dirs.into_iter()
+        .map(|(dir, digests)| Refresh::Rescan { dir, digests })
+        .collect()
+}
+
+fn run_merge(index: &Index, places: &Places, row: &Row, p: &Progress) -> Result<Ran, String> {
+    let items: Vec<crate::near::Missing> =
+        serde_json::from_str(row.items.as_deref().unwrap_or("[]")).map_err(|e| e.to_string())?;
+    let src = places.entry(index, row.entry.ok_or("no item")?)?;
+    let dest = places.entry(index, row.dest.ok_or("no folder")?)?;
+    if !matches!(dest.end.stat(&dest.path)?, Some((true, ..))) {
+        return Err(format!("{} is gone", dest.path.display()));
+    }
+    let mut copied = Copied::default();
+    let mut errors = Vec::new();
+    for it in &items {
+        if p.cancel.load(Relaxed) {
+            errors.push("cancelled".to_string());
+            break;
+        }
+        let rel = PathBuf::from(&it.to);
+        let one = (|| -> Result<Full, String> {
+            // The folders it needs, from the top.
+            let above: Vec<&Path> = rel.ancestors().skip(1).collect();
+            for d in above
+                .into_iter()
+                .rev()
+                .filter(|d| !d.as_os_str().is_empty())
+            {
+                if copied.dirs.iter().any(|x| x == d)
+                    || dest.end.stat(&dest.path.join(d))?.is_some()
+                {
+                    continue;
+                }
+                dest.end.ok(ActRequest::Mkdir {
+                    path: dest.path.join(d),
+                })?;
+                copied.dirs.push(d.to_path_buf());
+            }
+            copy_file(
+                src.end,
+                &src.path.join(&it.from),
+                dest.end,
+                &dest.path.join(&rel),
+                p,
+            )
+        })();
+        match one {
+            Ok(d) => copied.files.push((rel, hex(&d))),
+            Err(e) => errors.push(e),
+        }
+    }
+    if copied.files.is_empty() {
+        let _ = remove_copied(dest.end, &dest.path, &copied, false);
+        return Err(errors.pop().unwrap_or_else(|| "nothing to copy".into()));
+    }
+    let refresh = match dest.end {
+        End::Local => received(&dest.path, &copied, true),
+        End::Remote(..) => Vec::new(),
+    };
+    let left = items.len() - copied.files.len();
+    let note = errors
+        .first()
+        .map(|e| format!("{left} of {} not copied: {e}", items.len()));
+    Ok((
+        Some(Undo {
+            kind: Kind::Merge,
+            from: (src.volume, src.path),
+            to: (dest.volume, dest.path.clone()),
+            copied: Some(copied),
+            renames: Vec::new(),
+        }),
+        Some(dest.path.display().to_string()),
+        refresh,
+        note,
+    ))
 }
 
 /// Files of one folder given their new names, in an order (and through
@@ -1422,8 +1521,11 @@ fn run_undo(index: &Index, places: &Places, row: &Row, p: &Progress) -> Result<R
             parent_rescan(from, &u.from.1, &mut refresh);
         }
         // A copy: the copy goes (if unchanged).
-        (Kind::Copy, Some(c)) => {
+        (Kind::Copy | Kind::Merge, Some(c)) => {
             remove_copied(to, &u.to.1, c, true)?;
+            if u.kind == Kind::Merge && matches!(to, End::Local) {
+                refresh = received(&u.to.1, c, false);
+            }
             parent_rescan(to, &u.to.1, &mut refresh);
         }
         // Moved between disks: copied back, then removed from there.

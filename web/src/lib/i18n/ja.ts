@@ -1342,6 +1342,25 @@ const messages: Messages = {
 	'usage.first':
 		'今日は {size}。これから Gemello が毎日の使用容量を記録します。グラフは明日から始まります。',
 	'usage.table': '数値を見る',
-	'usage.used': 'ディスクの使用量'
+	'usage.used': 'ディスクの使用量',
+	'triage.near': 'ほぼ同じ',
+	'cleanup.near': 'ほぼ同じフォルダー',
+	'cleanup.near_text':
+		'同じフォルダーの 2 つの版：ほとんどのファイルが共通で、一部は片方だけにあります。',
+	'cleanup.near_go': '比べる',
+	'cleanup.near_value': { other: '{n} 組' },
+	'near.intro':
+		'ほとんどのファイルが共通のフォルダーです。足りないものを一方にコピーすれば、もう一方は何も失わずに片付けられます。',
+	'near.alike': '{pc} が共通',
+	'near.inside': '1 つ目の {pc} が 2 つ目にあります',
+	'near.only': { other: 'ここだけのファイル {n} 個（{size}）' },
+	'near.all_there': 'ここにあるものはすべてもう一方にもあります',
+	'near.compare': '違いを見る',
+	'near.remove': 'こちらを取り除く',
+	'near.complete': 'もう一方に追加',
+	'near.complete_hint':
+		'ここだけにあるファイルをもう一方のフォルダーにコピーします。そこにあるものは置き換えられず、元に戻せます。',
+	'near.none': 'ほぼ同じフォルダーはありません。',
+	'ops.kind.merge': 'フォルダーの補完'
 };
 export default messages;

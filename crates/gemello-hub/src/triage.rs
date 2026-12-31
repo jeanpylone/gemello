@@ -84,7 +84,7 @@ pub async fn undismiss(State(s): State<AppState>, Json(v): Json<Key>) -> Respons
 
 async fn set(s: AppState, id: String, on: bool) -> Response {
     let all = !on && id == "*";
-    let known = ["files:", "folders:", "photos:"];
+    let known = ["files:", "folders:", "photos:", "near:"];
     if !(all || known.iter().any(|k| id.starts_with(k))) {
         return (StatusCode::BAD_REQUEST, "unknown group").into_response();
     }

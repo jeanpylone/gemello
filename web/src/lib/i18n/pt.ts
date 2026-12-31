@@ -1637,6 +1637,29 @@ const messages: Messages = {
 	'usage.first':
 		'{size} hoje. A partir de agora o Gemello anota o espaço ocupado a cada dia: a curva começa amanhã.',
 	'usage.table': 'Ver os números',
-	'usage.used': 'Ocupado no disco'
+	'usage.used': 'Ocupado no disco',
+	'triage.near': 'Quase iguais',
+	'cleanup.near': 'Pastas quase iguais',
+	'cleanup.near_text':
+		'Duas versões da mesma pasta: quase tudo em comum, alguns arquivos só de um lado.',
+	'cleanup.near_go': 'Compará-las',
+	'cleanup.near_value': { one: '{n} par', many: '{n} de pares', other: '{n} pares' },
+	'near.intro':
+		'Pastas com quase todos os arquivos em comum. Copie para uma o que lhe falta: a outra pode então sair, sem perder nada.',
+	'near.alike': '{pc} em comum',
+	'near.inside': '{pc} da primeira está na segunda',
+	'near.only': {
+		one: '{n} arquivo só aqui ({size})',
+		many: '{n} de arquivos só aqui ({size})',
+		other: '{n} arquivos só aqui ({size})'
+	},
+	'near.all_there': 'Tudo o que está aqui também está na outra',
+	'near.compare': 'Ver as diferenças',
+	'near.remove': 'Remover esta',
+	'near.complete': 'Adicioná-los à outra',
+	'near.complete_hint':
+		'Copia para a outra pasta os arquivos que só estão aqui. Nada é substituído lá, e isso pode ser desfeito.',
+	'near.none': 'Nenhuma pasta quase igual.',
+	'ops.kind.merge': 'Completar uma pasta'
 };
 export default messages;

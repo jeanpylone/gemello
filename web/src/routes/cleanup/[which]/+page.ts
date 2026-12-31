@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 
-const TABS = ['all', 'folders', 'files', 'photos', 'big', 'deleted', 'empty'] as const;
+const TABS = ['all', 'folders', 'near', 'files', 'photos', 'big', 'deleted', 'empty'] as const;
 
 export const load: PageLoad = ({ params }) => {
 	const which = TABS.find((x) => x === params.which);

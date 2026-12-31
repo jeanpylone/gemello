@@ -40,5 +40,23 @@ export default {
 		'Every file gets a fingerprint and is read again from time to time: a file whose contents changed by themselves is damaged.',
 	'cleanup.damaged_go': 'See them',
 	'cleanup.damaged_value': { one: '{n} damaged file', other: '{n} damaged files' },
-	'cleanup.damaged_progress': '{pc} of the files fingerprinted'
+	'cleanup.damaged_progress': '{pc} of the files fingerprinted',
+	'triage.near': 'Nearly the same',
+	'cleanup.near': 'Nearly the same folders',
+	'cleanup.near_text': 'Two versions of one folder: most files in common, a few on one side only.',
+	'cleanup.near_go': 'Compare them',
+	'cleanup.near_value': { one: '{n} pair', other: '{n} pairs' },
+	'near.intro':
+		'Folders with most of their files in common. Copy what is missing from one into the other: then the first can go, and nothing is lost.',
+	'near.alike': '{pc} in common',
+	'near.inside': '{pc} of the first is in the second',
+	'near.only': { one: '{n} file only here ({size})', other: '{n} files only here ({size})' },
+	'near.all_there': 'Everything here is also in the other',
+	'near.compare': 'See the differences',
+	'near.remove': 'Remove this one',
+	'near.complete': 'Add these to the other',
+	'near.complete_hint':
+		'Copies the files found only here into the other folder. Nothing there is replaced, and it can be undone.',
+	'near.none': 'No nearly identical folders.',
+	'ops.kind.merge': 'Complete a folder'
 };

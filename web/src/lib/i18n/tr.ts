@@ -1426,6 +1426,28 @@ const messages: Messages = {
 	'usage.first':
 		'Bugün {size}. Gemello artık kullanılan alanı her gün not ediyor: eğri yarın başlıyor.',
 	'usage.table': 'Rakamları gör',
-	'usage.used': 'Diskte kullanılan'
+	'usage.used': 'Diskte kullanılan',
+	'triage.near': 'Neredeyse aynı',
+	'cleanup.near': 'Neredeyse aynı klasörler',
+	'cleanup.near_text':
+		'Bir klasörün iki sürümü: dosyaların çoğu ortak, birkaçı yalnızca bir tarafta.',
+	'cleanup.near_go': 'Karşılaştır',
+	'cleanup.near_value': { one: '{n} çift', other: '{n} çift' },
+	'near.intro':
+		'Dosyalarının çoğu ortak olan klasörler. Eksik olanları birine kopyalayın: diğeri hiçbir şey kaybedilmeden kaldırılabilir.',
+	'near.alike': '{pc} ortak',
+	'near.inside': 'Birincinin {pc} kadarı ikincide',
+	'near.only': {
+		one: '{n} dosya yalnızca burada ({size})',
+		other: '{n} dosya yalnızca burada ({size})'
+	},
+	'near.all_there': 'Buradaki her şey diğerinde de var',
+	'near.compare': 'Farkları gör',
+	'near.remove': 'Bunu kaldır',
+	'near.complete': 'Bunları diğerine ekle',
+	'near.complete_hint':
+		'Yalnızca burada bulunan dosyaları diğer klasöre kopyalar. Orada hiçbir şey değiştirilmez ve geri alınabilir.',
+	'near.none': 'Neredeyse aynı klasör yok.',
+	'ops.kind.merge': 'Klasör tamamlama'
 };
 export default messages;

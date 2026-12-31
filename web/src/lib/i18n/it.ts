@@ -1638,6 +1638,29 @@ const messages: Messages = {
 	'usage.first':
 		'{size} oggi. Da ora Gemello annota ogni giorno lo spazio occupato: la curva comincia domani.',
 	'usage.table': 'Vedi le cifre',
-	'usage.used': 'Occupato sul disco'
+	'usage.used': 'Occupato sul disco',
+	'triage.near': 'Quasi uguali',
+	'cleanup.near': 'Cartelle quasi uguali',
+	'cleanup.near_text':
+		'Due versioni della stessa cartella: quasi tutto in comune, alcuni file da un solo lato.',
+	'cleanup.near_go': 'Confrontale',
+	'cleanup.near_value': { one: '{n} coppia', many: '{n} di coppie', other: '{n} coppie' },
+	'near.intro':
+		'Cartelle con quasi tutti i file in comune. Copia in una ciò che le manca: l’altra può allora sparire, senza perdere nulla.',
+	'near.alike': '{pc} in comune',
+	'near.inside': 'Il {pc} della prima è nella seconda',
+	'near.only': {
+		one: '{n} file solo qui ({size})',
+		many: '{n} di file solo qui ({size})',
+		other: '{n} file solo qui ({size})'
+	},
+	'near.all_there': 'Tutto ciò che è qui è anche nell’altra',
+	'near.compare': 'Vedi le differenze',
+	'near.remove': 'Rimuovi questa',
+	'near.complete': 'Aggiungili all’altra',
+	'near.complete_hint':
+		'Copia nell’altra cartella i file che sono solo qui. Lì non viene sostituito nulla e si può annullare.',
+	'near.none': 'Nessuna cartella quasi uguale.',
+	'ops.kind.merge': 'Completa una cartella'
 };
 export default messages;

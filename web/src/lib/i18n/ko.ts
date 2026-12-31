@@ -1316,6 +1316,24 @@ const messages: Messages = {
 	'usage.first':
 		'오늘 {size}. 이제부터 Gemello가 매일 사용 공간을 기록합니다. 그래프는 내일부터 시작됩니다.',
 	'usage.table': '수치 보기',
-	'usage.used': '디스크 사용량'
+	'usage.used': '디스크 사용량',
+	'triage.near': '거의 같음',
+	'cleanup.near': '거의 같은 폴더',
+	'cleanup.near_text': '한 폴더의 두 버전: 대부분의 파일이 같고 일부는 한쪽에만 있습니다.',
+	'cleanup.near_go': '비교하기',
+	'cleanup.near_value': { other: '{n}쌍' },
+	'near.intro':
+		'대부분의 파일이 같은 폴더입니다. 부족한 것을 한쪽에 복사하면 다른 쪽은 아무것도 잃지 않고 치울 수 있습니다.',
+	'near.alike': '{pc} 공통',
+	'near.inside': '첫 번째의 {pc}가 두 번째에 있음',
+	'near.only': { other: '여기에만 있는 파일 {n}개({size})' },
+	'near.all_there': '여기 있는 것은 모두 다른 쪽에도 있음',
+	'near.compare': '차이 보기',
+	'near.remove': '이쪽 제거',
+	'near.complete': '다른 쪽에 추가',
+	'near.complete_hint':
+		'여기에만 있는 파일을 다른 폴더로 복사합니다. 그곳의 파일은 바뀌지 않으며 실행 취소할 수 있습니다.',
+	'near.none': '거의 같은 폴더가 없습니다.',
+	'ops.kind.merge': '폴더 채우기'
 };
 export default messages;

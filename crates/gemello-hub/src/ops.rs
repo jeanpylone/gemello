@@ -180,6 +180,23 @@ pub(crate) async fn rename(State(s): State<AppState>, Json(r): Json<rename::Requ
 }
 
 #[derive(Deserialize)]
+pub(crate) struct Complete {
+    from: i64,
+    into: i64,
+}
+
+/// Copies into a folder what only another one holds.
+pub(crate) async fn complete(State(s): State<AppState>, Json(c): Json<Complete>) -> Response {
+    if !s.actions() {
+        return refused();
+    }
+    blocking(s, move |idx| {
+        gemello_core::near::complete(idx, c.from, c.into)
+    })
+    .await
+}
+
+#[derive(Deserialize)]
 pub(crate) struct Decision {
     ids: Vec<i64>,
     approve: bool,

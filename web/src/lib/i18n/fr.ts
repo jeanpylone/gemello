@@ -1688,6 +1688,29 @@ const messages: Messages = {
 	'usage.first':
 		'{size} aujourd’hui. Gemello note désormais la place occupée chaque jour : la courbe commence demain.',
 	'usage.table': 'Voir les chiffres',
-	'usage.used': 'Occupé sur le disque'
+	'usage.used': 'Occupé sur le disque',
+	'triage.near': 'Presque identiques',
+	'cleanup.near': 'Dossiers presque identiques',
+	'cleanup.near_text':
+		'Deux versions d’un même dossier : presque tout en commun, quelques fichiers d’un seul côté.',
+	'cleanup.near_go': 'Les comparer',
+	'cleanup.near_value': { one: '{n} paire', many: '{n} de paires', other: '{n} paires' },
+	'near.intro':
+		'Des dossiers qui ont presque tous leurs fichiers en commun. Copiez dans l’un ce qui lui manque : l’autre peut alors partir, sans rien perdre.',
+	'near.alike': '{pc} en commun',
+	'near.inside': '{pc} du premier est dans le second',
+	'near.only': {
+		one: '{n} fichier seulement ici ({size})',
+		many: '{n} de fichiers seulement ici ({size})',
+		other: '{n} fichiers seulement ici ({size})'
+	},
+	'near.all_there': 'Tout ce qui est ici est aussi dans l’autre',
+	'near.compare': 'Voir les différences',
+	'near.remove': 'Retirer celui-ci',
+	'near.complete': 'Les ajouter à l’autre',
+	'near.complete_hint':
+		'Copie dans l’autre dossier les fichiers qui ne sont qu’ici. Rien n’y est remplacé, et cela peut être annulé.',
+	'near.none': 'Aucun dossier presque identique.',
+	'ops.kind.merge': 'Compléter un dossier'
 };
 export default messages;

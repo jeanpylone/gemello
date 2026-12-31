@@ -1465,6 +1465,25 @@ const messages: Messages = {
 	'usage.first':
 		'{size} heute. Gemello notiert ab jetzt täglich den belegten Platz: Die Kurve beginnt morgen.',
 	'usage.table': 'Zahlen ansehen',
-	'usage.used': 'Auf dem Datenträger belegt'
+	'usage.used': 'Auf dem Datenträger belegt',
+	'triage.near': 'Fast gleich',
+	'cleanup.near': 'Fast gleiche Ordner',
+	'cleanup.near_text':
+		'Zwei Fassungen eines Ordners: fast alles gemeinsam, einige Dateien nur auf einer Seite.',
+	'cleanup.near_go': 'Vergleichen',
+	'cleanup.near_value': { one: '{n} Paar', other: '{n} Paare' },
+	'near.intro':
+		'Ordner, die fast alle Dateien gemeinsam haben. Kopieren Sie das Fehlende in einen davon: Dann kann der andere weg, ohne dass etwas verloren geht.',
+	'near.alike': '{pc} gemeinsam',
+	'near.inside': '{pc} des ersten ist im zweiten',
+	'near.only': { one: '{n} Datei nur hier ({size})', other: '{n} Dateien nur hier ({size})' },
+	'near.all_there': 'Alles hier ist auch im anderen',
+	'near.compare': 'Unterschiede ansehen',
+	'near.remove': 'Diesen entfernen',
+	'near.complete': 'Zum anderen hinzufügen',
+	'near.complete_hint':
+		'Kopiert die Dateien, die es nur hier gibt, in den anderen Ordner. Dort wird nichts ersetzt, und es lässt sich rückgängig machen.',
+	'near.none': 'Keine fast gleichen Ordner.',
+	'ops.kind.merge': 'Ordner vervollständigen'
 };
 export default messages;

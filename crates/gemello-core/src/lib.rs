@@ -21,6 +21,7 @@ pub mod index;
 pub mod library;
 pub mod media;
 pub mod moves;
+pub mod near;
 pub mod ops;
 pub mod paths;
 pub mod peek;

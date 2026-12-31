@@ -1323,6 +1323,25 @@ const messages: Messages = {
 	'usage.first':
 		'Hôm nay {size}. Từ giờ Gemello ghi lại dung lượng đã dùng mỗi ngày: đường biểu diễn bắt đầu từ ngày mai.',
 	'usage.table': 'Xem số liệu',
-	'usage.used': 'Đã dùng trên ổ đĩa'
+	'usage.used': 'Đã dùng trên ổ đĩa',
+	'triage.near': 'Gần giống nhau',
+	'cleanup.near': 'Thư mục gần giống nhau',
+	'cleanup.near_text':
+		'Hai phiên bản của một thư mục: phần lớn tệp giống nhau, vài tệp chỉ có ở một bên.',
+	'cleanup.near_go': 'So sánh',
+	'cleanup.near_value': { other: '{n} cặp' },
+	'near.intro':
+		'Các thư mục có phần lớn tệp giống nhau. Sao chép phần còn thiếu vào một bên: bên kia có thể bỏ đi mà không mất gì.',
+	'near.alike': '{pc} giống nhau',
+	'near.inside': '{pc} của thư mục đầu có trong thư mục thứ hai',
+	'near.only': { other: '{n} tệp chỉ có ở đây ({size})' },
+	'near.all_there': 'Mọi thứ ở đây cũng có ở bên kia',
+	'near.compare': 'Xem khác biệt',
+	'near.remove': 'Bỏ thư mục này',
+	'near.complete': 'Thêm vào bên kia',
+	'near.complete_hint':
+		'Sao chép các tệp chỉ có ở đây sang thư mục kia. Không có gì ở đó bị thay thế và có thể hoàn tác.',
+	'near.none': 'Không có thư mục nào gần giống nhau.',
+	'ops.kind.merge': 'Bổ sung thư mục'
 };
 export default messages;

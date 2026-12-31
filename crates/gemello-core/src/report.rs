@@ -631,16 +631,16 @@ pub struct Comparison {
     pub truncated: bool,
 }
 
-struct FileRow {
-    id: i64,
-    rel: String,
-    size: u64,
-    mtime: i64,
-    hash: Option<Vec<u8>>,
-    partial: Option<Vec<u8>>,
+pub(crate) struct FileRow {
+    pub id: i64,
+    pub rel: String,
+    pub size: u64,
+    pub mtime: i64,
+    pub hash: Option<Vec<u8>>,
+    pub partial: Option<Vec<u8>>,
 }
 
-fn files_below(index: &Index, dir: i64) -> Result<Vec<FileRow>, IndexError> {
+pub(crate) fn files_below(index: &Index, dir: i64) -> Result<Vec<FileRow>, IndexError> {
     let mut stmt = index.conn.prepare_cached(
         "WITH RECURSIVE sub(id, path) AS (
            SELECT ?1, ''
