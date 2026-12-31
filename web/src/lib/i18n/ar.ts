@@ -2007,6 +2007,14 @@ const messages: Messages = {
 	'nodes.source_name': 'الاسم (اختياري)',
 	'nodes.source_add': 'اتصال',
 	'nodes.source_added': 'تم الاتصال بـ {name}. يجري سرد ملفاته.',
-	'nodes.state.comparing': 'مقارنة'
+	'nodes.state.comparing': 'مقارنة',
+	'week.title': 'خلال أسبوع',
+	'week.files': 'الملفات: {count} ({size})',
+	'week.dup': 'المكررات: {size}',
+	'week.freed': 'حرّر Gemello مساحة {size}',
+	'week.notice_title': 'Gemello: أسبوعك',
+	'week.notice': 'يمكن تحرير {size} من النسخ. التغيّر خلال أسبوع: {change}.',
+	'options.weekly': 'ملخّص كل أسبوع',
+	'options.weekly_hint': 'إشعار على سطح مكتب هذا الجهاز: ما يمكن تحريره وما تغيّر. يصل الأول فورًا.'
 };
 export default messages;

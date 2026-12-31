@@ -1758,6 +1758,15 @@ const messages: Messages = {
 	'nodes.source_name': 'Nom (facultatif)',
 	'nodes.source_add': 'Connecter',
 	'nodes.source_added': '{name} est connecté. La liste de ses fichiers est en cours.',
-	'nodes.state.comparing': 'comparaison'
+	'nodes.state.comparing': 'comparaison',
+	'week.title': 'En une semaine',
+	'week.files': '{count} fichiers ({size})',
+	'week.dup': 'doublons {size}',
+	'week.freed': '{size} libérés par Gemello',
+	'week.notice_title': 'Gemello : votre semaine',
+	'week.notice': '{size} de copies peuvent être libérés. Évolution en une semaine : {change}.',
+	'options.weekly': 'Un résumé chaque semaine',
+	'options.weekly_hint':
+		'Une notification sur le bureau de cette machine : la place récupérable et ce qui a changé. La première arrive tout de suite.'
 };
 export default messages;

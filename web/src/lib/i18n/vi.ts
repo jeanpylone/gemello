@@ -1377,6 +1377,15 @@ const messages: Messages = {
 	'nodes.source_name': 'Tên (không bắt buộc)',
 	'nodes.source_add': 'Kết nối',
 	'nodes.source_added': 'Đã kết nối {name}. Đang liệt kê các tệp.',
-	'nodes.state.comparing': 'đang so sánh'
+	'nodes.state.comparing': 'đang so sánh',
+	'week.title': 'Trong một tuần',
+	'week.files': '{count} tệp ({size})',
+	'week.dup': 'bản trùng {size}',
+	'week.freed': 'Gemello đã giải phóng {size}',
+	'week.notice_title': 'Gemello: tuần của bạn',
+	'week.notice': 'Có thể giải phóng {size} bản sao. Thay đổi trong một tuần: {change}.',
+	'options.weekly': 'Tóm tắt mỗi tuần',
+	'options.weekly_hint':
+		'Thông báo trên màn hình máy này: dung lượng có thể giải phóng và những gì đã thay đổi. Thông báo đầu tiên đến ngay.'
 };
 export default messages;

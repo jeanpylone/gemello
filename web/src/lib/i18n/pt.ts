@@ -1707,6 +1707,15 @@ const messages: Messages = {
 	'nodes.source_name': 'Nome (opcional)',
 	'nodes.source_add': 'Ligar',
 	'nodes.source_added': '{name} está ligado. Os seus ficheiros estão a ser listados.',
-	'nodes.state.comparing': 'a comparar'
+	'nodes.state.comparing': 'a comparar',
+	'week.title': 'Numa semana',
+	'week.files': '{count} ficheiros ({size})',
+	'week.dup': 'duplicados {size}',
+	'week.freed': '{size} libertados pelo Gemello',
+	'week.notice_title': 'Gemello: a sua semana',
+	'week.notice': 'Podem ser libertados {size} de cópias. Variação numa semana: {change}.',
+	'options.weekly': 'Um resumo todas as semanas',
+	'options.weekly_hint':
+		'Uma notificação no ambiente de trabalho deste computador: o que pode ser libertado e o que mudou. A primeira chega de imediato.'
 };
 export default messages;

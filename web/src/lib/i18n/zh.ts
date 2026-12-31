@@ -1314,6 +1314,14 @@ const messages: Messages = {
 	'nodes.source_name': '名称（可选）',
 	'nodes.source_add': '连接',
 	'nodes.source_added': '{name} 已连接，正在列出其中的文件。',
-	'nodes.state.comparing': '正在比较'
+	'nodes.state.comparing': '正在比较',
+	'week.title': '一周以来',
+	'week.files': '文件 {count}（{size}）',
+	'week.dup': '重复项 {size}',
+	'week.freed': 'Gemello 已释放 {size}',
+	'week.notice_title': 'Gemello：本周小结',
+	'week.notice': '可释放 {size} 的副本。一周变化：{change}。',
+	'options.weekly': '每周小结',
+	'options.weekly_hint': '在本机桌面显示通知：可释放的空间以及发生的变化。第一条会立即出现。'
 };
 export default messages;

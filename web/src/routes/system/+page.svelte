@@ -84,6 +84,27 @@
 		}
 	}
 
+	// Once a week, on the desktop of the machine running Gemello.
+	let weekly = $state<{ available: boolean; on: boolean } | null>(null);
+	api
+		.weekly()
+		.then((w) => (weekly = w))
+		.catch(() => {});
+	async function setWeekly(e: Event & { currentTarget: HTMLInputElement }) {
+		const box = e.currentTarget;
+		const on = box.checked;
+		try {
+			// The hub puts the figures in.
+			const text = t('week.notice', { size: '{size}', change: '{change}' });
+			await api.setWeekly(on ? { title: t('week.notice_title'), text } : null);
+			if (weekly) weekly.on = on;
+			toast(t('options.saved'));
+		} catch (err) {
+			box.checked = !on;
+			toast((err as Error).message, true);
+		}
+	}
+
 	async function setOption(key: keyof HubOptions, value: boolean) {
 		if (!options) return;
 		const next = { actions: options.actions, watch: options.watch, [key]: value };
@@ -135,6 +156,15 @@
 				>
 			</span>
 		</label>
+		{#if weekly?.available}
+			<label class="option">
+				<input type="checkbox" checked={weekly.on} onchange={setWeekly} />
+				<span>
+					<b>{t('options.weekly')}</b>
+					<small class="muted">{t('options.weekly_hint')}</small>
+				</span>
+			</label>
+		{/if}
 	</section>
 {/if}
 

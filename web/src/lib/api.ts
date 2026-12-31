@@ -182,6 +182,16 @@ export type Near = {
 	key: string;
 };
 
+/** What changed since a week ago. */
+export type Week = {
+	/** Days since 1970. */
+	since: number;
+	files: number;
+	bytes: number;
+	dup_bytes: number;
+	freed: number;
+};
+
 /** A place without Gemello. */
 export type Source = {
 	kind: 'sftp' | 'webdav' | 's3';
@@ -1477,6 +1487,9 @@ export const api = {
 	updates: () => get<UpdateSettings | null>('/api/updates'),
 	setUpdates: (u: UpdateSettings) => send('PUT', '/api/updates', u),
 	options: () => get<HubOptions & { watching: boolean }>('/api/options'),
+	weekly: () => get<{ week: Week | null; available: boolean; on: boolean }>('/api/weekly'),
+	/** The words of the notification; `null`: none. */
+	setWeekly: (w: { title: string; text: string } | null) => send('PUT', '/api/weekly', w),
 	setOptions: (o: HubOptions) => send('PUT', '/api/options', o),
 	ops: () => get<OpsView>('/api/ops'),
 	addOp: async (op: NewOp) => (await send('POST', '/api/ops', op)).json() as Promise<number>,

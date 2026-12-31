@@ -1393,6 +1393,15 @@ const messages: Messages = {
 	'nodes.source_name': '名前（任意）',
 	'nodes.source_add': '接続',
 	'nodes.source_added': '{name} に接続しました。ファイルの一覧を作成中です。',
-	'nodes.state.comparing': '比較中'
+	'nodes.state.comparing': '比較中',
+	'week.title': 'この 1 週間',
+	'week.files': 'ファイル {count}（{size}）',
+	'week.dup': '重複 {size}',
+	'week.freed': 'Gemello が {size} を解放',
+	'week.notice_title': 'Gemello：今週のまとめ',
+	'week.notice': 'コピー {size} 分を解放できます。1 週間の変化：{change}',
+	'options.weekly': '毎週のまとめ',
+	'options.weekly_hint':
+		'このマシンのデスクトップに通知します。解放できる容量と変化が分かります。最初の通知はすぐに届きます。'
 };
 export default messages;

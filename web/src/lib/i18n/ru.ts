@@ -1789,6 +1789,15 @@ const messages: Messages = {
 	'nodes.source_name': 'Название (необязательно)',
 	'nodes.source_add': 'Подключить',
 	'nodes.source_added': '{name}: подключено. Составляется список файлов.',
-	'nodes.state.comparing': 'сравнение'
+	'nodes.state.comparing': 'сравнение',
+	'week.title': 'За неделю',
+	'week.files': 'файлы: {count} ({size})',
+	'week.dup': 'дубликаты: {size}',
+	'week.freed': 'освобождено Gemello: {size}',
+	'week.notice_title': 'Gemello: ваша неделя',
+	'week.notice': 'Можно освободить {size}, занятых копиями. Изменение за неделю: {change}.',
+	'options.weekly': 'Сводка каждую неделю',
+	'options.weekly_hint':
+		'Уведомление на рабочем столе этого компьютера: сколько можно освободить и что изменилось. Первое придёт сразу.'
 };
 export default messages;

@@ -34,6 +34,7 @@ mod share;
 mod similar;
 mod tags;
 mod triage;
+mod weekly;
 use serde::{Deserialize, Serialize};
 
 /// Default address of the hub: loopback only until authentication exists.
@@ -320,6 +321,10 @@ fn note_usage(s: &AppState) -> Result<(), IndexError> {
     // Nothing indexed yet: looked at again soon.
     if idx.volumes()?.iter().any(|v| v.files > 0) {
         NOTED.store(now, std::sync::atomic::Ordering::Relaxed);
+    }
+    drop(idx);
+    if let Err(e) = weekly::tell(s) {
+        tracing::warn!("weekly notification: {e:#}");
     }
     Ok(())
 }
@@ -690,6 +695,7 @@ fn router(state: AppState) -> Router {
         .route("/api/damaged/{id}/accept", post(background::accept))
         .route("/api/have", post(background::have))
         .route("/api/options", get(options).put(set_options))
+        .route("/api/weekly", get(weekly::get).put(weekly::put))
         .route("/api/library", get(library::summary))
         .route("/api/library/shots", get(library::shots))
         .route("/api/library/places", get(library::places))

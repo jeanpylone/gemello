@@ -4,7 +4,7 @@ members = ["crates/*", "xtask"]
 default-members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.44"
+version = "0.1.45"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jeanpylone/gemello"
@@ -64,6 +64,8 @@ protoc-bin-vendored = "3"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff"] }
 jpeg-decoder = { version = "0.3", default-features = false }
 kamadak-exif = "0.6"
+heifer = { version = "=1.12.1", default-features = false, features = ["heic"] }
+windows-sys = "0.61"
 lofty = "0.24"
 mdns-sd = { version = "0.23", default-features = false }
 
@@ -74,6 +76,10 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# A photo takes seconds without.
+[profile.dev.package.heifer-hevc-dec]
+opt-level = 3
 
 [profile.release]
 lto = "thin"

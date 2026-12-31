@@ -1529,6 +1529,15 @@ const messages: Messages = {
 	'nodes.source_name': 'Name (optional)',
 	'nodes.source_add': 'Verbinden',
 	'nodes.source_added': '{name} ist verbunden. Die Dateien werden aufgelistet.',
-	'nodes.state.comparing': 'wird verglichen'
+	'nodes.state.comparing': 'wird verglichen',
+	'week.title': 'In einer Woche',
+	'week.files': '{count} Dateien ({size})',
+	'week.dup': 'Duplikate {size}',
+	'week.freed': '{size} durch Gemello freigegeben',
+	'week.notice_title': 'Gemello: Ihre Woche',
+	'week.notice': '{size} an Kopien können freigegeben werden. Änderung in einer Woche: {change}.',
+	'options.weekly': 'Jede Woche eine Zusammenfassung',
+	'options.weekly_hint':
+		'Eine Benachrichtigung auf dem Desktop dieses Geräts: was freigegeben werden kann und was sich geändert hat. Die erste kommt sofort.'
 };
 export default messages;

@@ -5,7 +5,8 @@
 		type FileKind,
 		type LibrarySummary,
 		type Overview,
-		type Volume
+		type Volume,
+		type Week
 	} from '#lib/api.ts';
 	import { ago, bytes, count, percent } from '#lib/format.ts';
 	import { t, th, type Key } from '#lib/i18n.svelte.ts';
@@ -19,6 +20,7 @@
 	let prints = $state<BackgroundView | null>(null);
 	let unsaved = $state<number | null>(null);
 	let proposed = $state(0);
+	let week = $state<Week | null>(null);
 	$effect(() => {
 		const load = () => {
 			api
@@ -39,6 +41,10 @@
 			api
 				.findCount(UNSAVED)
 				.then((c) => (unsaved = c.items))
+				.catch(() => {});
+			api
+				.weekly()
+				.then((w) => (week = w.week))
 				.catch(() => {});
 			api
 				.ops()
@@ -108,6 +114,20 @@
 		return out;
 	});
 
+	const signed = (n: number, text: (n: number) => string) =>
+		(n > 0 ? '+' : n < 0 ? '−' : '') + text(Math.abs(n));
+	/** One line; nothing when nothing moved. */
+	const change = $derived.by(() => {
+		const w = week;
+		if (!w || !(w.files || w.bytes || w.dup_bytes || w.freed)) return null;
+		const parts = [
+			t('week.files', { count: signed(w.files, count), size: signed(w.bytes, bytes) }),
+			t('week.dup', { size: signed(w.dup_bytes, bytes) })
+		];
+		if (w.freed) parts.push(t('week.freed', { size: bytes(w.freed) }));
+		return parts;
+	});
+
 	const next: { href: string; title: Key; hint: Key }[] = [
 		{ href: '/cleanup/folders', title: 'home.next_twins', hint: 'home.next_twins_hint' },
 		{ href: '/cleanup/files', title: 'home.next_dupes', hint: 'home.next_dupes_hint' },
@@ -173,6 +193,13 @@
 			<span class="hint num">{t('home.groups', { n: ov.reclaim.groups })}</span>
 		</a>
 	</section>
+
+	{#if change}
+		<p class="card week num">
+			<b>{t('week.title')}</b>
+			{#each change as c (c)}<span>{c}</span>{/each}
+		</p>
+	{/if}
 
 	<section>
 		<h2>{t('home2.attention')}</h2>
@@ -279,6 +306,17 @@
 	h1 {
 		margin: 0;
 		font-size: 22px;
+	}
+	.week {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 18px;
+		margin: -12px 0 28px;
+		padding: 10px 16px;
+		font-size: 13.5px;
+	}
+	.week span {
+		color: var(--muted);
 	}
 	.tiles {
 		display: grid;

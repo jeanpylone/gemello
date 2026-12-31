@@ -1456,6 +1456,15 @@ const messages: Messages = {
 	'nodes.source_name': 'নাম (ঐচ্ছিক)',
 	'nodes.source_add': 'সংযোগ করুন',
 	'nodes.source_added': '{name} সংযুক্ত হয়েছে। এর ফাইলের তালিকা হচ্ছে।',
-	'nodes.state.comparing': 'তুলনা চলছে'
+	'nodes.state.comparing': 'তুলনা চলছে',
+	'week.title': 'এক সপ্তাহে',
+	'week.files': '{count}টি ফাইল ({size})',
+	'week.dup': 'ডুপ্লিকেট {size}',
+	'week.freed': 'Gemello {size} খালি করেছে',
+	'week.notice_title': 'Gemello: আপনার সপ্তাহ',
+	'week.notice': '{size} অনুলিপি সরানো যায়। এক সপ্তাহে পরিবর্তন: {change}।',
+	'options.weekly': 'প্রতি সপ্তাহে সারাংশ',
+	'options.weekly_hint':
+		'এই যন্ত্রের ডেস্কটপে বিজ্ঞপ্তি: কতটা জায়গা খালি করা যায় এবং কী বদলেছে। প্রথমটি সঙ্গে সঙ্গে আসে।'
 };
 export default messages;

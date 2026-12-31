@@ -44,6 +44,8 @@ pub mod twins;
 pub mod usage;
 pub mod util;
 pub mod volume;
+#[cfg(windows)]
+mod winid;
 
 pub use index::Index;
 

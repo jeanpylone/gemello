@@ -41,6 +41,7 @@ pub const DEFAULT_EXCLUDES: &[&str] = &[
     "System Volume Information",
     "lost+found",
     ".Trash-*",
+    ".Trashes",
 ];
 
 #[derive(Debug, thiserror::Error)]
@@ -280,6 +281,8 @@ fn walker(jobs: Receiver<Job>, out: Sender<Listing>, filter: &Filter, progress: 
 
 fn list_dir(dir: &Path, filter: &Filter, progress: &ScanProgress) -> io::Result<Vec<Child>> {
     let mut out = Vec::new();
+    #[cfg(windows)]
+    let ids = crate::winid::list(dir);
     for entry in fs::read_dir(dir)? {
         let Ok(entry) = entry else {
             progress.errors.fetch_add(1, Relaxed);
@@ -325,7 +328,9 @@ fn list_dir(dir: &Path, filter: &Filter, progress: &ScanProgress) -> io::Result<
                 Some(meta.nlink() as i64),
             )
         };
-        #[cfg(not(unix))]
+        #[cfg(windows)]
+        let (inode, dev, nlink) = (ids.files.get(&name).copied(), ids.disk, None);
+        #[cfg(not(any(unix, windows)))]
         let (inode, dev, nlink) = (None, None, None);
         out.push(Child {
             name,
@@ -623,11 +628,13 @@ impl Writer<'_> {
     }
 
     fn update(&mut self, e: &Existing, m: &Meta) -> Result<(), ScanError> {
+        // Indexed before those numbers were known (Windows, until 0.1.45).
+        let other = e.inode.is_some() && e.inode != m.inode;
         let content_changed =
-            m.kind == Kind::File && (e.size != m.size || e.mtime != m.mtime || e.inode != m.inode);
+            m.kind == Kind::File && (e.size != m.size || e.mtime != m.mtime || other);
         if content_changed {
             // Another file under this name: the former one may be elsewhere.
-            if e.inode != m.inode {
+            if other {
                 self.moves.leaves(self.conn, e.id)?;
             }
             self.conn
@@ -639,9 +646,7 @@ impl Writer<'_> {
                 .execute(params![
                     e.id, m.size, m.mtime, m.inode, m.dev, m.nlink, self.rev
                 ])?;
-            if e.inode != m.inode
-                && let Some(s) = self.same(m.kind as i64, m.size, m.mtime, m.inode)
-            {
+            if other && let Some(s) = self.same(m.kind as i64, m.size, m.mtime, m.inode) {
                 self.moves.came(self.conn, s, e.id)?;
             }
             self.progress.changed.fetch_add(1, Relaxed);

@@ -254,5 +254,12 @@ fn the_space_used_day_after_day() {
         .map(|p| (p.day, p.files, p.bytes))
         .collect();
     assert_eq!(days, [(100, 1, 5), (103, 1, 5)]);
+    assert_eq!(usage::week(&f.idx, 106).unwrap(), None);
+    f.idx
+        .connection()
+        .execute("UPDATE usage SET files = 4, bytes = 2 WHERE day = 103", [])
+        .unwrap();
+    let w = usage::week(&f.idx, 107).unwrap().unwrap();
+    assert_eq!((w.since, w.files, w.bytes, w.freed), (100, 3, -3, 0));
     assert!(usage::today() > 20_000);
 }

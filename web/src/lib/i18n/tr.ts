@@ -1491,6 +1491,15 @@ const messages: Messages = {
 	'nodes.source_name': 'Ad (isteğe bağlı)',
 	'nodes.source_add': 'Bağlan',
 	'nodes.source_added': '{name} bağlandı. Dosyaları listeleniyor.',
-	'nodes.state.comparing': 'karşılaştırılıyor'
+	'nodes.state.comparing': 'karşılaştırılıyor',
+	'week.title': 'Bir haftada',
+	'week.files': '{count} dosya ({size})',
+	'week.dup': 'kopyalar {size}',
+	'week.freed': 'Gemello {size} yer açtı',
+	'week.notice_title': 'Gemello: haftanız',
+	'week.notice': '{size} kopya silinip yer açılabilir. Bir haftadaki değişim: {change}.',
+	'options.weekly': 'Her hafta bir özet',
+	'options.weekly_hint':
+		'Bu makinenin masaüstünde bir bildirim: ne kadar yer açılabilir ve ne değişti. İlki hemen gelir.'
 };
 export default messages;

@@ -1396,6 +1396,15 @@ const messages: Messages = {
 	'nodes.source_name': 'Nama (opsional)',
 	'nodes.source_add': 'Hubungkan',
 	'nodes.source_added': '{name} terhubung. File-filenya sedang didaftar.',
-	'nodes.state.comparing': 'membandingkan'
+	'nodes.state.comparing': 'membandingkan',
+	'week.title': 'Dalam seminggu',
+	'week.files': '{count} file ({size})',
+	'week.dup': 'duplikat {size}',
+	'week.freed': '{size} dibebaskan Gemello',
+	'week.notice_title': 'Gemello: minggu Anda',
+	'week.notice': '{size} salinan bisa dibebaskan. Perubahan dalam seminggu: {change}.',
+	'options.weekly': 'Ringkasan setiap minggu',
+	'options.weekly_hint':
+		'Notifikasi di desktop mesin ini: ruang yang bisa dibebaskan dan apa yang berubah. Yang pertama langsung muncul.'
 };
 export default messages;

@@ -271,5 +271,14 @@ export default {
 	'usage.first':
 		'{size} today. From now on, Gemello notes the space used every day: the curve starts tomorrow.',
 	'usage.table': 'See the figures',
-	'usage.used': 'Used on the disk'
+	'usage.used': 'Used on the disk',
+	'week.title': 'In a week',
+	'week.files': '{count} files ({size})',
+	'week.dup': 'duplicates {size}',
+	'week.freed': '{size} freed by Gemello',
+	'week.notice_title': 'Gemello: your week',
+	'week.notice': '{size} of copies can be freed. Change in a week: {change}.',
+	'options.weekly': 'A summary every week',
+	'options.weekly_hint':
+		'A notification on this machine’s desktop: what can be freed and what changed. The first one comes at once.'
 };

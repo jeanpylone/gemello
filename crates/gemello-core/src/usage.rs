@@ -68,6 +68,46 @@ pub fn record(index: &Index, day: i64) -> Result<(), IndexError> {
     Ok(())
 }
 
+/// What changed on the disks since a week ago.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct Week {
+    /// The day compared with (days since 1970).
+    pub since: i64,
+    pub files: i64,
+    pub bytes: i64,
+    pub dup_bytes: i64,
+    /// Taken away by Gemello meanwhile.
+    pub freed: u64,
+}
+
+/// `None`: nothing was noted a week before `today`. Disks indexed since then
+/// are left out: they are not growth.
+pub fn week(index: &Index, today: i64) -> Result<Option<Week>, IndexError> {
+    let mut w = Week::default();
+    let mut found = false;
+    for h in history(index)? {
+        let before = h.points.iter().rev().find(|p| p.day <= today - 7);
+        let (Some(a), Some(b)) = (before, h.points.last()) else {
+            continue;
+        };
+        found = true;
+        w.files += b.files as i64 - a.files as i64;
+        w.bytes += b.bytes as i64 - a.bytes as i64;
+        w.dup_bytes += b.dup_bytes as i64 - a.dup_bytes as i64;
+    }
+    if !found {
+        return Ok(None);
+    }
+    w.since = today - 7;
+    w.freed = index.conn.query_row(
+        "SELECT coalesce(sum(i.bytes), 0) FROM plan_items i JOIN plans p ON p.id = i.plan_id
+         WHERE p.executed >= ?1 AND i.status IN ('done', 'purged') AND i.op != 'keep'",
+        [now_secs() - 7 * 86_400],
+        |r| r.get::<_, i64>(0),
+    )? as u64;
+    Ok(Some(w))
+}
+
 /// Every disk's history.
 pub fn history(index: &Index) -> Result<Vec<History>, IndexError> {
     let mut stmt = index.conn.prepare(

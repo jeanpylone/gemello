@@ -1448,6 +1448,15 @@ const messages: Messages = {
 	'nodes.source_name': 'नाम (वैकल्पिक)',
 	'nodes.source_add': 'कनेक्ट करें',
 	'nodes.source_added': '{name} कनेक्ट हो गया। उसकी फ़ाइलों की सूची बन रही है।',
-	'nodes.state.comparing': 'तुलना हो रही है'
+	'nodes.state.comparing': 'तुलना हो रही है',
+	'week.title': 'एक हफ़्ते में',
+	'week.files': '{count} फ़ाइलें ({size})',
+	'week.dup': 'डुप्लिकेट {size}',
+	'week.freed': 'Gemello ने {size} खाली किया',
+	'week.notice_title': 'Gemello: आपका हफ़्ता',
+	'week.notice': '{size} की प्रतियाँ हटाई जा सकती हैं। एक हफ़्ते में बदलाव: {change}।',
+	'options.weekly': 'हर हफ़्ते सारांश',
+	'options.weekly_hint':
+		'इस मशीन के डेस्कटॉप पर सूचना: कितनी जगह खाली हो सकती है और क्या बदला। पहली तुरंत आती है।'
 };
 export default messages;

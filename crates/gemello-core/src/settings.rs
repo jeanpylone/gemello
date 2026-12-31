@@ -117,6 +117,20 @@ pub fn hub_options(index: &Index) -> Result<(HubOptions, bool), IndexError> {
     })
 }
 
+/// A notification on the desktop once a week (`GLOBAL`, key [`WEEKLY`]);
+/// absent: none.
+pub const WEEKLY: &str = "weekly";
+/// The day of the last one (days since 1970).
+pub const WEEKLY_LAST: &str = "weekly_last";
+
+/// Its words, in the language of who asked for it: `{size}` is what can be
+/// freed, `{change}` how much more or less than a week before.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Weekly {
+    pub title: String,
+    pub text: String,
+}
+
 /// Days a plan's quarantine is kept before being purged automatically.
 pub const QUARANTINE_DAYS: &str = "quarantine_days";
 pub const DEFAULT_QUARANTINE_DAYS: u32 = 30;

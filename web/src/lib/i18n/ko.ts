@@ -1367,6 +1367,15 @@ const messages: Messages = {
 	'nodes.source_name': '이름(선택)',
 	'nodes.source_add': '연결',
 	'nodes.source_added': '{name}에 연결되었습니다. 파일 목록을 만드는 중입니다.',
-	'nodes.state.comparing': '비교 중'
+	'nodes.state.comparing': '비교 중',
+	'week.title': '일주일 동안',
+	'week.files': '파일 {count}개 ({size})',
+	'week.dup': '중복 {size}',
+	'week.freed': 'Gemello가 {size} 확보',
+	'week.notice_title': 'Gemello: 이번 주',
+	'week.notice': '사본 {size}를 비울 수 있습니다. 일주일 동안의 변화: {change}',
+	'options.weekly': '매주 요약',
+	'options.weekly_hint':
+		'이 컴퓨터의 바탕 화면 알림: 비울 수 있는 용량과 달라진 점. 첫 알림은 바로 옵니다.'
 };
 export default messages;

@@ -27,7 +27,7 @@ pub const RAW: &[&str] = &[
     "nef", "nrw", "cr2", "cr3", "arw", "srf", "sr2", "dng", "orf", "rw2", "raf", "pef", "srw",
     "x3f", "3fr", "iiq", "erf", "kdc", "mrw",
 ];
-/// HEIF pictures (iPhone): decoded by an external tool, when one is installed.
+/// HEIF pictures (iPhone).
 pub const HEIF: &[&str] = &["heic", "heif", "hif"];
 /// Videos: a frame is shown, taken by ffmpeg when it is installed.
 pub const VIDEO: &[&str] = &[
@@ -72,11 +72,10 @@ pub struct Fingerprint {
 }
 
 fn ext_filter() -> String {
-    let heif: &[&str] = if heif_tool().is_some() { HEIF } else { &[] };
     EXTENSIONS
         .iter()
         .chain(RAW)
-        .chain(heif)
+        .chain(HEIF)
         .map(|e| format!("lower(CAST(e.name AS TEXT)) LIKE '%.{e}'"))
         .collect::<Vec<_>>()
         .join(" OR ")
@@ -138,6 +137,8 @@ pub struct RemoteJob {
     pub remote_id: i64,
     pub size: i64,
     pub mtime: i64,
+    /// HEIF: agents older than 0.1.45 cannot always decode it.
+    pub heif: bool,
 }
 
 /// What an agent answers for one of its pictures.
@@ -167,8 +168,22 @@ pub trait RemotePictures {
 
 /// Pictures of other machines without an up-to-date fingerprint.
 pub fn pending_remote(index: &Index) -> Result<Vec<RemoteJob>, IndexError> {
+    let heif = HEIF
+        .iter()
+        .map(|e| format!("lower(CAST(e.name AS TEXT)) LIKE '%.{e}'"))
+        .collect::<Vec<_>>()
+        .join(" OR ");
+    // Not decoded by a former agent: asked again.
+    index.conn.execute(
+        &format!(
+            "DELETE FROM phashes WHERE phash IS NULL AND entry_id IN (
+               SELECT e.id FROM phashes p JOIN entries e ON e.id = p.entry_id
+               WHERE p.phash IS NULL AND p.width = 0 AND e.remote_id IS NOT NULL AND ({heif}))"
+        ),
+        [],
+    )?;
     let sql = format!(
-        "SELECT e.id, e.volume_id, e.remote_id, e.size, e.mtime FROM entries e
+        "SELECT e.id, e.volume_id, e.remote_id, e.size, e.mtime, ({heif}) FROM entries e
          JOIN volumes v ON v.id = e.volume_id
          LEFT JOIN phashes p ON p.entry_id = e.id
          WHERE v.remote_id IS NOT NULL AND e.remote_id IS NOT NULL AND e.kind = 0
@@ -186,6 +201,7 @@ pub fn pending_remote(index: &Index) -> Result<Vec<RemoteJob>, IndexError> {
                 remote_id: r.get(2)?,
                 size: r.get(3)?,
                 mtime: r.get(4)?,
+                heif: r.get(5)?,
             })
         })?
         .collect::<Result<_, _>>()?;
@@ -223,7 +239,7 @@ pub fn fingerprint_remote(
         for j in jobs {
             progress.done.fetch_add(1, Ordering::Relaxed);
             match by_id.get(&j.remote_id).and_then(|a| a.fingerprint) {
-                Some(fp) => out.push((
+                Some(fp) if fp.width > 0 || !j.heif => out.push((
                     Job {
                         entry_id: j.entry_id,
                         path: PathBuf::new(),
@@ -232,7 +248,7 @@ pub fn fingerprint_remote(
                     },
                     fp,
                 )),
-                None => failed += 1,
+                _ => failed += 1,
             }
         }
     }
@@ -429,7 +445,7 @@ pub fn load_small(path: &Path, min: u16) -> Option<(DynamicImage, u32, u32)> {
         return load_raw(path, min);
     }
     if HEIF.contains(&ext.as_str()) {
-        return load_heif(path, min);
+        return load_heif(path, min).or_else(|| load_heif_tool(path, min));
     }
     let file = std::fs::File::open(path).ok()?;
     let mut reader = BufReader::new(file);
@@ -725,8 +741,31 @@ pub fn media_frame(path: &Path, max: u32) -> Option<Vec<u8>> {
     res
 }
 
-/// HEIF through the external tool (a temporary JPEG, deleted at once).
+/// HEIF, its tiles decoded one after the other straight to the size asked
+/// for. A file made to harm must not stop the others.
 fn load_heif(path: &Path, min: u16) -> Option<(DynamicImage, u32, u32)> {
+    let open = || std::fs::File::open(path).ok().map(BufReader::new);
+    std::panic::catch_unwind(|| {
+        let info = heifer::read_info_reader(open()?).ok()?;
+        let (w, h) = (info.width, info.height);
+        let scale = (f64::from(min.max(1)) / f64::from(w.min(h).max(1))).min(1.0);
+        let max = |v: u32| (f64::from(v) * scale).ceil() as u32;
+        let mut opts = heifer::PreviewOptions::new(max(w), max(h));
+        opts.decode = heifer::Options::new()
+            .with_max_threads(1)
+            .with_max_pixels(100_000_000);
+        let _room = reserve(u64::from(w) * u64::from(h) * 3);
+        let img = heifer::decode_reader_preview_rgba8(open()?, &opts).ok()?;
+        let img = image::RgbaImage::from_raw(img.width, img.height, img.data)?;
+        Some((DynamicImage::ImageRgba8(img), w, h))
+    })
+    .ok()
+    .flatten()
+}
+
+/// The few HEIF files read by the external tool only (a temporary JPEG,
+/// deleted at once).
+fn load_heif_tool(path: &Path, min: u16) -> Option<(DynamicImage, u32, u32)> {
     let tool = heif_tool()?;
     static N: AtomicU64 = AtomicU64::new(0);
     // Its own folder: a file holding several pictures gives `x-1.jpg`,
@@ -1073,6 +1112,39 @@ mod tests {
                 image::Rgb([v, v / 2 + 40, 200 - v / 2])
             }
         }))
+    }
+
+    #[test]
+    fn heif_without_any_tool() {
+        let at = |n: &str| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/data")
+                .join(n)
+        };
+        let (img, w, h) = load_heif(&at("photo.heic"), 64).unwrap();
+        assert_eq!((w, h), (320, 240));
+        assert!(img.width() >= 64 && img.width() < 200, "{}", img.width());
+        let (a, b) = (
+            fingerprint(&at("photo.heic")).unwrap(),
+            fingerprint(&at("photo.png")).unwrap(),
+        );
+        let bits = (a.phash.unwrap() ^ b.phash.unwrap()).count_ones();
+        assert!(bits <= 4, "{bits}");
+        // Cut short or altered anywhere: an answer, never a panic.
+        let tmp = tempfile::tempdir().unwrap();
+        let data = std::fs::read(at("photo.heic")).unwrap();
+        for i in 0..200 {
+            let p = tmp.path().join("x.heic");
+            let mut d = data.clone();
+            let at = i * d.len() / 200;
+            if i % 2 == 0 {
+                d.truncate(at);
+            } else {
+                d[at] ^= 0xFF;
+            }
+            std::fs::write(&p, d).unwrap();
+            let _ = load_heif(&p, 64);
+        }
     }
 
     #[test]
