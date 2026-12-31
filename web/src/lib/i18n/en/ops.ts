@@ -280,5 +280,7 @@ export default {
 	'week.notice': '{size} of copies can be freed. Change in a week: {change}.',
 	'options.weekly': 'A summary every week',
 	'options.weekly_hint':
-		'A notification on this machine’s desktop: what can be freed and what changed. The first one comes at once.'
+		'A notification on this machine’s desktop: what can be freed and what changed. The first one comes at once.',
+	'options.weekly_hint_nas':
+		'A message in the system log of the NAS: what can be freed and what changed. The first one comes at once.'
 };

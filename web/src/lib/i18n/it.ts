@@ -1718,6 +1718,8 @@ const messages: Messages = {
 	'options.weekly': 'Un riepilogo ogni settimana',
 	'options.weekly_hint':
 		'Una notifica sul desktop di questo computer: lo spazio recuperabile e cosa è cambiato. La prima arriva subito.',
-	'nodes.left': '{n} file ancora da leggere'
+	'nodes.left': '{n} file ancora da leggere',
+	'options.weekly_hint_nas':
+		'Un messaggio nel registro di sistema del NAS: lo spazio recuperabile e cosa è cambiato. Il primo arriva subito.'
 };
 export default messages;

@@ -2016,6 +2016,7 @@ const messages: Messages = {
 	'week.notice': 'يمكن تحرير {size} من النسخ. التغيّر خلال أسبوع: {change}.',
 	'options.weekly': 'ملخّص كل أسبوع',
 	'options.weekly_hint': 'إشعار على سطح مكتب هذا الجهاز: ما يمكن تحريره وما تغيّر. يصل الأول فورًا.',
-	'nodes.left': 'الملفات المتبقية للقراءة: {n}'
+	'nodes.left': 'الملفات المتبقية للقراءة: {n}',
+	'options.weekly_hint_nas': 'رسالة في سجل نظام NAS: ما يمكن تحريره وما تغيّر. تصل الأولى فورًا.'
 };
 export default messages;

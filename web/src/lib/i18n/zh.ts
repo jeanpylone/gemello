@@ -1323,6 +1323,7 @@ const messages: Messages = {
 	'week.notice': '可释放 {size} 的副本。一周变化：{change}。',
 	'options.weekly': '每周小结',
 	'options.weekly_hint': '在本机桌面显示通知：可释放的空间以及发生的变化。第一条会立即出现。',
-	'nodes.left': '还有 {n} 个文件待读取'
+	'nodes.left': '还有 {n} 个文件待读取',
+	'options.weekly_hint_nas': 'NAS 系统日志中的一条消息：可释放的空间和变化。第一条会立即出现。'
 };
 export default messages;

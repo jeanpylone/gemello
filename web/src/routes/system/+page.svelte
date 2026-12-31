@@ -84,8 +84,8 @@
 		}
 	}
 
-	// Once a week, on the desktop of the machine running Gemello.
-	let weekly = $state<{ available: boolean; on: boolean } | null>(null);
+	// Once a week, on the desktop (or in the log, a NAS) of the machine running Gemello.
+	let weekly = $state<{ place: 'desktop' | 'qts' | null; on: boolean } | null>(null);
 	api
 		.weekly()
 		.then((w) => (weekly = w))
@@ -156,12 +156,14 @@
 				>
 			</span>
 		</label>
-		{#if weekly?.available}
+		{#if weekly?.place}
 			<label class="option">
 				<input type="checkbox" checked={weekly.on} onchange={setWeekly} />
 				<span>
 					<b>{t('options.weekly')}</b>
-					<small class="muted">{t('options.weekly_hint')}</small>
+					<small class="muted"
+						>{t(weekly.place === 'qts' ? 'options.weekly_hint_nas' : 'options.weekly_hint')}</small
+					>
 				</span>
 			</label>
 		{/if}

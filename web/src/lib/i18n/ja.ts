@@ -1403,6 +1403,8 @@ const messages: Messages = {
 	'options.weekly': '毎週のまとめ',
 	'options.weekly_hint':
 		'このマシンのデスクトップに通知します。解放できる容量と変化が分かります。最初の通知はすぐに届きます。',
-	'nodes.left': '残り {n} 個のファイルを読み取り'
+	'nodes.left': '残り {n} 個のファイルを読み取り',
+	'options.weekly_hint_nas':
+		'NAS のシステムログへのメッセージ：解放できる容量と変化。最初の 1 件はすぐに届きます。'
 };
 export default messages;

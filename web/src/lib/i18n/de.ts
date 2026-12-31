@@ -1539,6 +1539,8 @@ const messages: Messages = {
 	'options.weekly': 'Jede Woche eine Zusammenfassung',
 	'options.weekly_hint':
 		'Eine Benachrichtigung auf dem Desktop dieses Geräts: was freigegeben werden kann und was sich geändert hat. Die erste kommt sofort.',
-	'nodes.left': 'noch {n} Dateien zu lesen'
+	'nodes.left': 'noch {n} Dateien zu lesen',
+	'options.weekly_hint_nas':
+		'Eine Meldung im Systemprotokoll des NAS: was freigegeben werden kann und was sich geändert hat. Die erste kommt sofort.'
 };
 export default messages;

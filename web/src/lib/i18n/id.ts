@@ -1406,6 +1406,8 @@ const messages: Messages = {
 	'options.weekly': 'Ringkasan setiap minggu',
 	'options.weekly_hint':
 		'Notifikasi di desktop mesin ini: ruang yang bisa dibebaskan dan apa yang berubah. Yang pertama langsung muncul.',
-	'nodes.left': '{n} berkas belum dibaca'
+	'nodes.left': '{n} berkas belum dibaca',
+	'options.weekly_hint_nas':
+		'Pesan di log sistem NAS: yang dapat dikosongkan dan yang berubah. Yang pertama langsung muncul.'
 };
 export default messages;

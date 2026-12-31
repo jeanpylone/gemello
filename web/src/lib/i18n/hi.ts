@@ -1458,6 +1458,8 @@ const messages: Messages = {
 	'options.weekly': 'हर हफ़्ते सारांश',
 	'options.weekly_hint':
 		'इस मशीन के डेस्कटॉप पर सूचना: कितनी जगह खाली हो सकती है और क्या बदला। पहली तुरंत आती है।',
-	'nodes.left': '{n} फ़ाइलें पढ़ना बाकी'
+	'nodes.left': '{n} फ़ाइलें पढ़ना बाकी',
+	'options.weekly_hint_nas':
+		'NAS के सिस्टम लॉग में एक संदेश: कितनी जगह खाली हो सकती है और क्या बदला। पहला तुरंत आता है।'
 };
 export default messages;

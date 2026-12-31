@@ -1377,6 +1377,8 @@ const messages: Messages = {
 	'options.weekly': '매주 요약',
 	'options.weekly_hint':
 		'이 컴퓨터의 바탕 화면 알림: 비울 수 있는 용량과 달라진 점. 첫 알림은 바로 옵니다.',
-	'nodes.left': '읽을 파일 {n}개 남음'
+	'nodes.left': '읽을 파일 {n}개 남음',
+	'options.weekly_hint_nas':
+		'NAS 시스템 로그에 남는 메시지: 확보할 수 있는 공간과 변화. 첫 메시지는 바로 표시됩니다.'
 };
 export default messages;

@@ -1501,6 +1501,8 @@ const messages: Messages = {
 	'options.weekly': 'Her hafta bir özet',
 	'options.weekly_hint':
 		'Bu makinenin masaüstünde bir bildirim: ne kadar yer açılabilir ve ne değişti. İlki hemen gelir.',
-	'nodes.left': 'okunacak {n} dosya kaldı'
+	'nodes.left': 'okunacak {n} dosya kaldı',
+	'options.weekly_hint_nas':
+		'NAS’ın sistem günlüğünde bir mesaj: boşaltılabilecek alan ve değişenler. İlki hemen gelir.'
 };
 export default messages;

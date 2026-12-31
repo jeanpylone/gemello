@@ -1387,6 +1387,8 @@ const messages: Messages = {
 	'options.weekly': 'Tóm tắt mỗi tuần',
 	'options.weekly_hint':
 		'Thông báo trên màn hình máy này: dung lượng có thể giải phóng và những gì đã thay đổi. Thông báo đầu tiên đến ngay.',
-	'nodes.left': 'còn {n} tệp cần đọc'
+	'nodes.left': 'còn {n} tệp cần đọc',
+	'options.weekly_hint_nas':
+		'Một thông báo trong nhật ký hệ thống của NAS: dung lượng có thể giải phóng và những gì đã thay đổi. Thông báo đầu tiên đến ngay.'
 };
 export default messages;

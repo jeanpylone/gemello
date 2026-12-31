@@ -1768,6 +1768,8 @@ const messages: Messages = {
 	'options.weekly': 'Un résumé chaque semaine',
 	'options.weekly_hint':
 		'Une notification sur le bureau de cette machine : la place récupérable et ce qui a changé. La première arrive tout de suite.',
-	'nodes.left': '{n} fichiers restent à lire'
+	'nodes.left': '{n} fichiers restent à lire',
+	'options.weekly_hint_nas':
+		'Un message dans le journal système du NAS : la place récupérable et ce qui a changé. Le premier arrive tout de suite.'
 };
 export default messages;

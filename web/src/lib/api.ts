@@ -1491,7 +1491,8 @@ export const api = {
 	updates: () => get<UpdateSettings | null>('/api/updates'),
 	setUpdates: (u: UpdateSettings) => send('PUT', '/api/updates', u),
 	options: () => get<HubOptions & { watching: boolean }>('/api/options'),
-	weekly: () => get<{ week: Week | null; available: boolean; on: boolean }>('/api/weekly'),
+	weekly: () =>
+		get<{ week: Week | null; place: 'desktop' | 'qts' | null; on: boolean }>('/api/weekly'),
 	/** The words of the notification; `null`: none. */
 	setWeekly: (w: { title: string; text: string } | null) => send('PUT', '/api/weekly', w),
 	setOptions: (o: HubOptions) => send('PUT', '/api/options', o),
