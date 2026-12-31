@@ -119,6 +119,10 @@ impl Index {
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
         conn.pragma_update(None, "cache_size", -65536)?; // 64 MiB
+        // The journal keeps the largest size it ever had unless told so:
+        // cut back once its contents are in the index.
+        conn.query_row("PRAGMA journal_size_limit = 268435456", [], |_| Ok(()))?;
+        crate::query::register(&conn)?;
 
         let found: i32 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
         match found {

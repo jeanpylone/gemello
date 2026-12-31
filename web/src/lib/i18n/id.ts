@@ -1173,12 +1173,6 @@ const messages: Messages = {
 	'purge.protected': 'File ini dilindungi: tidak semua salinannya dapat dihapus.',
 	'nav.deleted': 'Konten yang dihapus',
 	'triage.deleted': 'Pernah dihapus',
-	'deleted.title': 'Konten yang dihapus',
-	'deleted.intro':
-		'Saat Anda menghapus semua salinan sebuah file, Gemello mengingat sidik jarinya. Salinan yang ditemukan kemudian (cadangan lama, disk yang dicolokkan lagi) ditunjukkan di sini dan di Tinjau › Pernah dihapus.',
-	'deleted.back': { other: '{n} salinan ditemukan lagi' },
-	'deleted.back_hint': 'Semuanya memakai {size}.',
-	'deleted.review': 'Tinjau',
 	'deleted.none_back': 'Tidak ada salinan konten yang dihapus yang ditemukan lagi.',
 	'deleted.remembered': { other: '{n} konten diingat' },
 	'deleted.empty':
@@ -1189,12 +1183,36 @@ const messages: Messages = {
 	'deleted.copies': 'Salinan saat ini',
 	'deleted.forget': 'Lupakan',
 	'deleted.forgotten': 'Dilupakan: tidak akan ditunjukkan lagi.',
-	'deleted.when': 'dihapus pada {date}',
-	'deleted.hint':
-		'Anda pernah menghapus semua salinan konten ini. Salinan-salinan ini muncul sejak itu: hapus lagi, atau simpan kali ini.',
 	'deleted.again': 'Hapus lagi',
-	'deleted.keep': 'Simpan kali ini',
 	'triage.big': 'File besar',
+	'big.folders': 'Folder besar',
+	'big.kind1.folder': 'Folder',
+	'big.dirs_intro':
+		'Folder yang memakan banyak ruang dengan banyak file kecil (game, proyek, foto bertahun-tahun). File besar punya daftarnya sendiri. Tidak ada yang dicentang lebih dulu.',
+	'big.dirs_summary': '{n} folder · total {size}',
+	'big.dirs_hidden': '{n} folder aplikasi disembunyikan (menghapusnya dapat merusaknya)',
+	'big.dirs_empty': 'Tidak ada folder besar yang cocok dengan filter ini.',
+	'big.dirs_loading': 'Mencari folder besar… (beberapa detik pada kali pertama)',
+	'big.dirs_selected': '{n} folder dicentang · {size}',
+	'big.dirs_added': '{n} folder di keranjang ({size} akan dibebaskan).',
+	'big.dirs_refused':
+		'{n} folder tidak dapat ditambahkan (dilindungi, tidak terjangkau, atau sudah di keranjang).',
+	'big.dirs_delete': 'Hapus folder…',
+	'big.elsewhere': '{pc} juga ada di tempat lain',
+	'big.open': 'Buka di File',
+	'purge.dirs_title': 'Hapus folder {name}?',
+	'purge.dirs_title_n': 'Hapus {n} folder?',
+	'purge.dirs_intro': '{n} folder pergi beserta seluruh isinya, total {size}:',
+	'purge.dirs_safety':
+		'Folder masuk karantina saat keranjang dijalankan dan bisa dikembalikan sampai karantina dikosongkan. Folder yang berubah sejak analisis terakhir dibiarkan.',
+	'purge.dirs_sure': 'Saya mengerti bahwa file yang tidak ada di tempat lain akan hilang.',
+	'purge.dirs_confirm': 'Hapus {n} folder',
+	'cart.kind.folder': 'Folder dihapus',
+	'cart.folder_gone':
+		'Seluruh folder masuk karantina, termasuk file yang tidak ada di tempat lain.',
+	'cart.check_folders': '{n} folder utuh pergi, termasuk file yang tidak ada di tempat lain',
+	'deleted.intro':
+		'Saat Anda menghapus semua salinan suatu file, Gemello mengingat sidik jarinya. Salinan yang ditemukan kemudian (cadangan lama, disk yang dipasang lagi) tercantum di sini: hapus lagi, atau pertahankan dan tidak akan ditunjukkan lagi.',
 	'big.keep': 'Pertahankan',
 	'big.kind.all': 'Semua jenis',
 	'big.kind.video': 'Video',

@@ -80,6 +80,7 @@ pub enum Addition {
     Photos { keep: i64, remove: Vec<i64> },
     /// Every copy of a file goes: none is kept (the user confirmed twice).
     /// Refused for a protected content; copies in protected folders stay.
+    /// For a folder: it goes with all it holds, wherever copies are.
     Purge { entry: i64 },
 }
 
@@ -601,24 +602,8 @@ fn add_in(
 
     let tx = index.conn.unchecked_transaction()?;
     if is_dir {
-        // Removals already in the cart inside a folder now removed: covered.
-        let removals: Vec<(i64, String)> = tx
-            .prepare("SELECT id, path FROM plan_items WHERE plan_id = ?1 AND op != 'keep'")?
-            .query_map([plan_id], |r| Ok((r.get(0)?, r.get(1)?)))?
-            .collect::<Result<_, _>>()?;
-        for (id, _) in removals
-            .iter()
-            .filter(|(_, p)| removable.iter().any(|m| within(p, &m.path)))
-        {
-            tx.execute("DELETE FROM plan_items WHERE id = ?1", [id])?;
-        }
-        // Groups left with their kept copy only.
-        tx.execute(
-            "DELETE FROM plan_items WHERE plan_id = ?1 AND grp IN (
-               SELECT grp FROM plan_items WHERE plan_id = ?1
-               GROUP BY grp HAVING sum(op != 'keep') = 0)",
-            [plan_id],
-        )?;
+        let gone: Vec<&str> = removable.iter().map(|m| m.path.as_str()).collect();
+        drop_covered(&tx, plan_id, &gone)?;
     }
     {
         let mut insert = tx.prepare(
@@ -698,6 +683,8 @@ pub struct Checks {
     pub kept_on_removable: u64,
     /// Files every copy of which goes (no copy kept).
     pub purges: u64,
+    /// Folders deleted with all they hold.
+    pub folders: u64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -714,6 +701,7 @@ pub fn view(index: &Index) -> Result<CartView, IndexError> {
         offline: 0,
         kept_on_removable: 0,
         purges: 0,
+        folders: 0,
     };
     let Some(plan_id) = current(index)? else {
         return Ok(CartView {
@@ -753,10 +741,14 @@ pub fn view(index: &Index) -> Result<CartView, IndexError> {
     checks.disks.sort_by_key(|d| std::cmp::Reverse(d.bytes));
     checks.purges = items
         .iter()
-        .filter(|i| i.kind == "purge" && !i.excluded)
+        .filter(|i| i.kind == "purge" && !i.is_dir && !i.excluded)
         .map(|i| i.grp)
         .collect::<HashSet<_>>()
         .len() as u64;
+    checks.folders = items
+        .iter()
+        .filter(|i| i.kind == "purge" && i.is_dir && !i.excluded)
+        .count() as u64;
     Ok(CartView {
         plan: plan::summary(index, plan_id)?,
         checks,
@@ -767,6 +759,88 @@ pub fn view(index: &Index) -> Result<CartView, IndexError> {
 /// Two pictures this far apart (bits of their fingerprints) are not the
 /// same picture: never removed as similar.
 const PHOTO_DISTANCE: u32 = 2 * crate::similar::MAX_DISTANCE;
+
+/// Removals already in the cart inside folders now removed (`gone`) are
+/// covered: they leave, with the groups left with their kept copy only.
+fn drop_covered(
+    conn: &rusqlite::Connection,
+    plan_id: i64,
+    gone: &[&str],
+) -> Result<(), IndexError> {
+    let removals: Vec<(i64, String)> = conn
+        .prepare("SELECT id, path FROM plan_items WHERE plan_id = ?1 AND op != 'keep'")?
+        .query_map([plan_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    for (id, _) in removals
+        .iter()
+        .filter(|(_, p)| gone.iter().any(|g| within(p, g)))
+    {
+        conn.execute("DELETE FROM plan_items WHERE id = ?1", [id])?;
+    }
+    conn.execute(
+        "DELETE FROM plan_items WHERE plan_id = ?1 AND grp IN (
+           SELECT grp FROM plan_items WHERE plan_id = ?1
+           GROUP BY grp HAVING sum(op != 'keep') = 0)",
+        [plan_id],
+    )?;
+    Ok(())
+}
+
+/// A whole folder goes to the quarantine, with all it holds. Refused when it
+/// holds, or is in, something protected or wanted, or holds a copy the cart
+/// keeps.
+fn add_purge_folder(
+    index: &Index,
+    plan_id: i64,
+    st: &mut State,
+    entry: i64,
+    dry: bool,
+) -> Result<Added, EditError> {
+    let locator = VolumeLocator::new(index)?;
+    let mut resolver = PathResolver::new(index);
+    let Some((m, reachable, bytes, _)) = folder(index, &mut resolver, &locator, entry)? else {
+        return Err(EditError::Invalid(format!("no file or folder {entry}")));
+    };
+    // The root of a disk, or a folder only known for what it holds.
+    if m.mtime == 0 || resolver.dir(entry)?.as_os_str().is_empty() {
+        return Ok(Added::no("not a folder that can be removed"));
+    }
+    if !reachable {
+        return Ok(Added::no("nothing to remove"));
+    }
+    if st.entries.contains(&entry) || st.guard.is_removed(&m.path) {
+        return Ok(Added::no("already in the cart"));
+    }
+    let wanted = st
+        .guard
+        .roles
+        .of(m.volume_id, &m.path)
+        .is_some_and(Role::expected);
+    if wanted || !st.guard.can_remove(&m) || crate::bigdirs::holds_protected(index, entry)? {
+        return Ok(Added::no("protected"));
+    }
+    let grp = st.next_grp;
+    if !dry {
+        let tx = index.conn.unchecked_transaction()?;
+        drop_covered(&tx, plan_id, &[&m.path])?;
+        tx.execute(
+            "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime)
+             VALUES (?1, ?2, 'purge', 'quarantine', ?3, ?4, ?5, 1, ?6, ?7)",
+            params![plan_id, grp, entry, m.volume_id, m.path, bytes as i64, m.mtime],
+        )?;
+        tx.commit()?;
+        st.next_grp += 1;
+    }
+    st.entries.insert(entry);
+    st.guard.removed_dirs.insert(m.path.clone());
+    Ok(Added {
+        added: true,
+        bytes,
+        grp: (!dry).then_some(grp),
+        remove: vec![Copy::from(&m)],
+        ..Added::default()
+    })
+}
 
 /// Every copy of a file's content (just the file when it has no digest):
 /// all go to the quarantine, none is kept. Copies out of reach, in the cart
@@ -787,7 +861,7 @@ fn add_purge(
         )
         .optional()?;
     let Some((size, full_h)) = row else {
-        return Err(EditError::Invalid(format!("no file {entry}")));
+        return add_purge_folder(index, plan_id, st, entry, dry);
     };
     if crate::tags::Protection::load(index)?.content(index, entry)? {
         return Ok(Added::no("protected"));

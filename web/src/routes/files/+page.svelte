@@ -365,7 +365,7 @@
 			<a href="/have" class="place"><span class="label">{t('have.title')}</span></a>
 			<a href="/integrity" class="place"><span class="label">{t('integrity.title')}</span></a>
 			<a href="/cleanup/empty" class="place"><span class="label">{t('nav.empty')}</span></a>
-			<a href="/deleted" class="place"><span class="label">{t('nav.deleted')}</span></a>
+			<a href="/cleanup/deleted" class="place"><span class="label">{t('nav.deleted')}</span></a>
 		</section>
 	</nav>
 

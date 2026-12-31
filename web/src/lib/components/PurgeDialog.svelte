@@ -10,10 +10,13 @@
 	 */
 	let {
 		files,
+		folders = false,
 		onconfirm,
 		onclose
 	}: {
 		files: File[];
+		/** Whole folders go, not every copy of a file. */
+		folders?: boolean;
 		onconfirm: () => void;
 		onclose: () => void;
 	} = $props();
@@ -30,16 +33,20 @@
 
 <dialog bind:this={dialog} onclose={() => onclose()} aria-labelledby="purge-title">
 	<h2 id="purge-title">
-		{one ? t('purge.title', { name: files[0].name }) : t('purge.title_n', { n: files.length })}
+		{one
+			? t(folders ? 'purge.dirs_title' : 'purge.title', { name: files[0].name })
+			: t(folders ? 'purge.dirs_title_n' : 'purge.title_n', { n: files.length })}
 	</h2>
-	<p>{t('purge.intro', { n, size: bytes(size) })}</p>
+	<p>{t(folders ? 'purge.dirs_intro' : 'purge.intro', { n, size: bytes(size) })}</p>
 	<ul>
 		{#if one}
 			{#each files[0].copies as c, i (i)}
 				<li>
-					<PathLabel path={c.path} online reveal={false} />{#if c.volume}<small>
-							· {c.volume}</small
-						>{/if}
+					<div class="copy">
+						<PathLabel path={c.path} online reveal={false} />{#if c.volume}<small
+								>· {c.volume}</small
+							>{/if}
+					</div>
 				</li>
 			{/each}
 		{:else}
@@ -47,20 +54,22 @@
 				<li>
 					<b>{f.name}</b>
 					<small
-						>· {t('big.copies', { n: f.copies.length })} · {bytes(f.size * f.copies.length)}</small
+						>· {folders ? f.copies[0].path : t('big.copies', { n: f.copies.length })} · {bytes(
+							f.size * f.copies.length
+						)}</small
 					>
 				</li>
 			{/each}
 		{/if}
 	</ul>
-	<p class="muted">{t('purge.safety')}</p>
+	<p class="muted">{t(folders ? 'purge.dirs_safety' : 'purge.safety')}</p>
 	<label class="sure">
 		<input type="checkbox" bind:checked={sure} />
-		<b>{one ? t('purge.sure') : t('purge.sure_n')}</b>
+		<b>{folders ? t('purge.dirs_sure') : one ? t('purge.sure') : t('purge.sure_n')}</b>
 	</label>
 	<div class="actions">
 		<button class="danger" disabled={!sure} onclick={() => (onconfirm(), dialog?.close())}
-			>{t('purge.confirm', { n })}</button
+			>{t(folders ? 'purge.dirs_confirm' : 'purge.confirm', { n })}</button
 		>
 		<button onclick={() => dialog?.close()}>{t('purge.cancel')}</button>
 	</div>
@@ -90,6 +99,14 @@
 		max-height: 40vh;
 		overflow: auto;
 		font-size: 13px;
+	}
+	.copy {
+		display: flex;
+		gap: 6px;
+		align-items: baseline;
+	}
+	.copy small {
+		flex: none;
 	}
 	.sure {
 		display: flex;

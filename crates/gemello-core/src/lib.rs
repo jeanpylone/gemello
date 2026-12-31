@@ -8,6 +8,7 @@ pub mod alerts;
 pub mod autoscan;
 pub mod background;
 pub mod big;
+pub mod bigdirs;
 pub mod browse;
 pub mod cart;
 pub mod decisions;

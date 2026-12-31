@@ -87,7 +87,7 @@ pub fn candidates(index: &Index) -> Result<Candidates, IndexError> {
     let copy_names = file_groups(
         index,
         &format!(
-            "SELECT g.full_h, g.reclaim, min(e.name) FROM entries e
+            "SELECT g.full_h, g.reclaim, min(e.name) FROM entries e NOT INDEXED
              JOIN dup_groups g ON g.full_h = e.full_h
              WHERE e.full_h IS NOT NULL AND e.kind = 0 AND g.reclaim > 0
                AND (e.name GLOB '*([0-9])*' OR e.name GLOB '*([0-9][0-9])*'

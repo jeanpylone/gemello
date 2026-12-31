@@ -96,8 +96,12 @@ struct Counted {
 
 /// How many entries a search finds, and their size (clean-up cards).
 pub(crate) async fn count(State(s): State<AppState>, Query(q): Query<FindQuery>) -> Response {
+    let results = s.results.clone();
     crate::query(s, move |idx| {
-        let (items, bytes) = query::count(idx, &q.q, q.under)?;
+        // It reads the whole index: kept until the next analysis.
+        let key = format!("count/{}/{:?}", q.q, q.under);
+        let n = results.get(idx, key, move |i| query::count(i, &q.q, q.under))?;
+        let (items, bytes) = *n;
         Ok(Counted { items, bytes })
     })
     .await

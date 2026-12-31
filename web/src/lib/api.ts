@@ -373,9 +373,7 @@ export type Added = {
 /** One decision of the triage queue. */
 export type TriageItem = {
 	id: string;
-	kind: 'folders' | 'files' | 'photos' | 'deleted' | 'big';
-	/** Contents deleted on purpose: when (seconds). */
-	deleted?: number;
+	kind: 'folders' | 'files' | 'photos';
 	addition: Addition;
 	size: number;
 	files: number;
@@ -385,11 +383,7 @@ export type TriageItem = {
 };
 export type TriageQueue = { items: TriageItem[]; total: number; dismissed: number };
 export type TriageRequest = {
-	which: 'all' | 'folders' | 'files' | 'photos' | 'deleted' | 'big';
-	/** Big files: video, archive, image, audio or other. */
-	file_kind?: string;
-	/** Big files: not modified for this many days. */
-	older_days?: number;
+	which: 'all' | 'folders' | 'files' | 'photos';
 	min_size: number;
 	limit: number;
 	skip: string[];
@@ -409,7 +403,7 @@ export type BigCopy = {
 export type BigFile = {
 	key: string;
 	name: string;
-	kind: 'video' | 'archive' | 'image' | 'audio' | 'other';
+	kind: 'video' | 'archive' | 'image' | 'audio' | 'other' | 'folder';
 	size: number;
 	/** Latest modification of a copy (nanoseconds). */
 	mtime: number;
@@ -417,6 +411,12 @@ export type BigFile = {
 	system: boolean;
 	/** Already in the cart: its group. */
 	cart_grp?: number;
+	/** Folders: files in them, and bytes that have a copy somewhere. */
+	files?: number;
+	elsewhere?: number;
+	/** Contents deleted on purpose: when (seconds), and their digest. */
+	deleted?: number;
+	hash?: string;
 };
 export type BigList = {
 	files: BigFile[];
@@ -449,21 +449,16 @@ export type CartView = {
 		kept_on_removable: number;
 		/** Files every copy of which goes. */
 		purges: number;
+		/** Folders deleted with all they hold. */
+		folders: number;
 	};
 	entries: number[];
 };
 
 /** Contents deleted on purpose (every copy), remembered by their digest. */
 export type DeletedView = {
-	back: {
-		entry_id: number;
-		path: string;
-		online: boolean;
-		remote: boolean;
-		size: number;
-		hash: string;
-		deleted: number;
-	}[];
+	/** Found again, with their copies. */
+	back: BigFile[];
 	back_bytes: number;
 	remembered: { hash: string; size: number; name: string; added: number; copies: number }[];
 	total: number;
@@ -1185,6 +1180,13 @@ export const api = {
 	big: (r: BigRequest) =>
 		get<BigList>(
 			'/api/big',
+			Object.fromEntries(
+				Object.entries(r).filter(([, v]) => v !== undefined && v !== '' && v !== false)
+			) as Record<string, string | number>
+		),
+	bigFolders: (r: BigRequest) =>
+		get<BigList>(
+			'/api/big/folders',
 			Object.fromEntries(
 				Object.entries(r).filter(([, v]) => v !== undefined && v !== '' && v !== false)
 			) as Record<string, string | number>

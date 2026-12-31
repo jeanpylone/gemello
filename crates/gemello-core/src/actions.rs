@@ -138,6 +138,76 @@ pub enum Keeper {
     /// them): it must still exist, at this path on the same machine, or as
     /// checked by the hub (`None`). Nothing is compared.
     Present(Option<PathBuf>),
+    /// Nothing is kept: a whole folder goes, if it still holds exactly the
+    /// files that were indexed. Agents older than 0.1.37 refuse it.
+    Unchanged(Seal),
+}
+
+/// The files of a folder: how many, and a digest of their places, sizes and
+/// dates, whatever their order.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Seal {
+    pub files: u64,
+    pub digest: [u64; 4],
+}
+
+impl Seal {
+    fn add(&mut self, rel: &[u8], size: u64, mtime: i64) {
+        let mut h = blake3::Hasher::new();
+        h.update(&(rel.len() as u64).to_le_bytes());
+        h.update(rel);
+        h.update(&size.to_le_bytes());
+        h.update(&mtime.to_le_bytes());
+        twins::add_lanes(&mut self.digest, &twins::lanes(h.finalize().as_bytes()));
+        self.files += 1;
+    }
+
+    /// As indexed.
+    fn indexed(index: &Index, dir: i64) -> Result<Seal, IndexError> {
+        let mut seal = Seal::default();
+        let mut stmt = index.conn.prepare_cached(
+            "SELECT id, name, kind, size, mtime FROM entries WHERE parent_id = ?1",
+        )?;
+        let mut todo = vec![(dir, Vec::new())];
+        while let Some((id, prefix)) = todo.pop() {
+            let mut rows = stmt.query([id])?;
+            while let Some(r) = rows.next()? {
+                let mut rel: Vec<u8> = prefix.clone();
+                rel.extend_from_slice(r.get_ref(1)?.as_blob().unwrap_or_default());
+                match r.get::<_, i64>(2)? {
+                    0 => seal.add(&rel, r.get::<_, i64>(3)?.max(0) as u64, r.get(4)?),
+                    1 => {
+                        rel.push(b'/');
+                        todo.push((r.get(0)?, rel));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        Ok(seal)
+    }
+
+    /// As it is on the disk now.
+    fn on_disk(dir: &Path) -> io::Result<Seal> {
+        let mut seal = Seal::default();
+        let mut todo = vec![(dir.to_path_buf(), Vec::new())];
+        while let Some((path, prefix)) = todo.pop() {
+            for e in fs::read_dir(&path)? {
+                let e = e?;
+                let mut rel: Vec<u8> = prefix.clone();
+                rel.extend_from_slice(&os_to_bytes(&e.file_name()));
+                let ft = e.file_type()?;
+                if ft.is_dir() {
+                    rel.push(b'/');
+                    todo.push((e.path(), rel));
+                } else if ft.is_file() {
+                    let m = fs::symlink_metadata(e.path())?;
+                    seal.add(&rel, m.len(), to_nanos(m.modified()));
+                }
+            }
+        }
+        Ok(seal)
+    }
 }
 
 impl Keeper {
@@ -150,7 +220,7 @@ impl Keeper {
         match self {
             Keeper::Path(p) => Keeper::Present(Some(p)),
             Keeper::Digests(_) | Keeper::Present(None) => Keeper::Present(None),
-            k @ Keeper::Present(Some(_)) => k,
+            k @ (Keeper::Present(Some(_)) | Keeper::Unchanged(_)) => k,
         }
     }
 }
@@ -609,6 +679,8 @@ pub fn execute_with(
         } else {
             None
         };
+        let whole = item.kind == "purge" && item.is_dir;
+        let holds_protected = whole && crate::bigdirs::holds_protected(index, item.entry_id)?;
         let lost = !item.is_dir
             && protection.content(index, item.entry_id)?
             && match keepers.get(&item.grp) {
@@ -619,6 +691,7 @@ pub fn execute_with(
             _ if protection.shields(item.volume_id, &item.path) => {
                 Skipped("in a folder tagged protected")
             }
+            _ if holds_protected => Skipped("it holds a content tagged protected"),
             _ if lost => Skipped("its content is tagged protected and no copy would stay"),
             (None, _) if item.kind != "purge" => Skipped("group has no kept copy"),
             (_, None) => match &place {
@@ -637,6 +710,7 @@ pub fn execute_with(
                     Some(k) => router
                         .keeper_for(index, k, &place)
                         .map(|k| k.for_kind(&item.kind)),
+                    None if whole => Ok(Keeper::Unchanged(Seal::indexed(index, item.entry_id)?)),
                     None => Ok(Keeper::Present(None)),
                 };
                 match (item.op.as_str(), keeper) {
@@ -997,6 +1071,7 @@ fn check_file(t: &Target, keeper: &Keeper) -> Result<fs::Metadata, Outcome> {
             Ok(_) => Err(Skipped("content differs from the kept copy")),
             Err(e) => Err(Failed(format!("reading: {e}"))),
         },
+        Keeper::Unchanged(_) => Err(Failed("a file, not a folder")),
         Keeper::Present(k) => {
             if let Some(k) = k {
                 let km = fs::metadata(k).map_err(|_| Skipped("kept picture is missing"))?;
@@ -1082,6 +1157,19 @@ fn check_dir(dir: &Path, keeper: &Keeper) -> Result<(), Outcome> {
         Ok(m) if m.is_dir() => {}
         _ => return Err(Skipped("folder no longer exists")),
     }
+    if let Keeper::Unchanged(seal) = keeper {
+        let now = Seal::on_disk(dir).map_err(|e| Failed(format!("reading folder: {e}")))?;
+        return if now == *seal {
+            Ok(())
+        } else if now.files != seal.files {
+            Err(Skipped(format!(
+                "changed since the scan: it holds {} files, {} were indexed",
+                now.files, seal.files
+            )))
+        } else {
+            Err(Skipped("changed since the scan"))
+        };
+    }
     let mut src = Vec::new();
     walk_files(dir, &mut src).map_err(|e| Failed(format!("reading folder: {e}")))?;
     let fail = |p: &Path| {
@@ -1092,7 +1180,9 @@ fn check_dir(dir: &Path, keeper: &Keeper) -> Result<(), Outcome> {
         ))
     };
     match keeper {
-        Keeper::Present(_) => Err(Failed("similar pictures are files, not folders")),
+        Keeper::Present(_) | Keeper::Unchanged(_) => {
+            Err(Failed("similar pictures are files, not folders"))
+        }
         Keeper::Digests(d) => {
             let set: HashSet<&[u8; 32]> = d.iter().collect();
             for (p, size) in src.iter().filter(|(p, s)| counts(p, *s)) {
@@ -1288,7 +1378,13 @@ fn unlink_path(src: &Path, keeper: &Path, undo: Option<&str>) -> Outcome {
 
 /// Deletes a quarantined item for good, after checking its kept copy again.
 fn purge_one(qname: &str, dst: &Path, is_dir: bool, keeper: &Keeper) -> Outcome {
-    let verified = if is_dir {
+    let verified = if is_dir && matches!(keeper, Keeper::Present(None)) {
+        // Deleted on purpose, with no kept copy: only from its quarantine.
+        match plan_root(dst, qname) {
+            Some(_) => Ok(()),
+            None => Err(Failed("not in the quarantine of this plan")),
+        }
+    } else if is_dir {
         check_dir(dst, keeper)
     } else {
         match keeper {
@@ -1310,6 +1406,7 @@ fn purge_one(qname: &str, dst: &Path, is_dir: bool, keeper: &Keeper) -> Outcome 
             },
             Keeper::Present(Some(k)) if !k.is_file() => Err(Skipped("kept picture is missing")),
             Keeper::Present(_) => Ok(()),
+            Keeper::Unchanged(_) => Err(Failed("a file, not a folder")),
         }
     };
     if let Err(o) = verified {

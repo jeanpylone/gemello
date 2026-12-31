@@ -86,5 +86,22 @@ export default {
 		one: '{n} copy stays (protected, out of reach or already in the cart).',
 		other: '{n} copies stay (protected, out of reach or already in the cart).'
 	},
-	'purge.protected': 'This file is protected: its copies cannot all be deleted.'
+	'purge.protected': 'This file is protected: its copies cannot all be deleted.',
+	'purge.dirs_title': 'Delete the folder {name}?',
+	'purge.dirs_title_n': { one: 'Delete {n} folder?', other: 'Delete {n} folders?' },
+	'purge.dirs_intro': {
+		one: 'The folder goes with all it holds ({size}):',
+		other: 'The {n} folders go with all they hold, {size} in all:'
+	},
+	'purge.dirs_safety':
+		'They go to the quarantine when the cart is run, and can be put back until it is emptied. A folder that changed since the last analysis is left alone.',
+	'purge.dirs_sure': 'I understand that files that exist nowhere else will be lost.',
+	'purge.dirs_confirm': { one: 'Delete the folder', other: 'Delete the {n} folders' },
+	'cart.kind.folder': 'Folder deleted',
+	'cart.folder_gone':
+		'The whole folder goes to the quarantine, even files that exist nowhere else.',
+	'cart.check_folders': {
+		one: '{n} whole folder goes, even files that exist nowhere else',
+		other: '{n} whole folders go, even files that exist nowhere else'
+	}
 };

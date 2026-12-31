@@ -4,6 +4,8 @@
 //! Words without a key look in the names (all of them, `-mot` for none).
 //! Keys are accepted in French and English, with or without accents.
 
+use std::collections::HashMap;
+
 use rusqlite::{ToSql, params_from_iter};
 use serde::Serialize;
 
@@ -42,6 +44,51 @@ pub const KINDS: &[(&str, &str)] = &[
         "rs ts js mjs py go java c h cpp hpp cs rb php sh json toml yaml yml xml html css svelte sql",
     ),
 ];
+
+fn kind_bit(kind: &str) -> i64 {
+    KINDS
+        .iter()
+        .position(|(k, _)| *k == kind)
+        .map_or(0, |i| 1 << i)
+}
+
+/// `kinds_of(name)` for SQL: a bit per kind ([`KINDS`]) of file with this
+/// extension. One look at each name, where a `LIKE` per extension took half a
+/// minute on millions of files.
+pub(crate) fn register(conn: &rusqlite::Connection) -> rusqlite::Result<()> {
+    use rusqlite::functions::FunctionFlags;
+    static BITS: std::sync::LazyLock<HashMap<&str, i64>> = std::sync::LazyLock::new(|| {
+        let mut m = HashMap::new();
+        for (k, exts) in KINDS {
+            for e in exts.split(' ') {
+                *m.entry(e).or_insert(0) |= kind_bit(k);
+            }
+        }
+        m
+    });
+    conn.create_scalar_function(
+        "kinds_of",
+        1,
+        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+        |ctx| {
+            let name = ctx.get_raw(0).as_bytes().unwrap_or_default();
+            let Some(dot) = name.iter().rposition(|&b| b == b'.') else {
+                return Ok(0);
+            };
+            let ext = &name[dot + 1..];
+            let mut low = [0u8; 10];
+            if ext.len() > low.len() {
+                return Ok(0);
+            }
+            low[..ext.len()].copy_from_slice(ext);
+            low.make_ascii_lowercase();
+            Ok(std::str::from_utf8(&low[..ext.len()])
+                .ok()
+                .and_then(|e| BITS.get(e).copied())
+                .unwrap_or(0))
+        },
+    )
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Order {
@@ -243,6 +290,8 @@ fn like_escape(s: &str) -> String {
 
 struct Sql {
     cond: Vec<String>,
+    /// Conditions that look other files up: only for rows that pass the rest.
+    late: Vec<String>,
     args: Vec<Box<dyn ToSql>>,
     ctes: Vec<String>,
 }
@@ -264,6 +313,19 @@ fn compare(op: &str) -> &'static str {
     }
 }
 
+/// The content of `e` is also on another disk. Contents with very many copies
+/// (hundreds of thousands exist) are settled once for all of them: looking
+/// for the other disk from each copy would go through all the others.
+const ELSEWHERE: &str = "CASE
+    WHEN e.full_h IN (SELECT full_h FROM entries WHERE full_h IS NOT NULL
+                      GROUP BY full_h HAVING count(*) > 200)
+    THEN e.full_h IN (SELECT m.full_h FROM
+           (SELECT full_h FROM entries WHERE full_h IS NOT NULL
+            GROUP BY full_h HAVING count(*) > 200) m
+         WHERE (SELECT min(o.volume_id) <> max(o.volume_id) FROM entries o WHERE o.full_h = m.full_h))
+    ELSE EXISTS (SELECT 1 FROM entries o WHERE o.full_h = e.full_h AND o.volume_id <> e.volume_id)
+    END";
+
 /// The conditions for `q` (and folder `under`); `None` when nothing in it
 /// can be searched.
 fn build(
@@ -273,6 +335,7 @@ fn build(
 ) -> Result<(Option<Sql>, Vec<Term>), IndexError> {
     let mut sql = Sql {
         cond: Vec::new(),
+        late: Vec::new(),
         args: Vec::new(),
         ctes: Vec::new(),
     };
@@ -306,16 +369,11 @@ fn build(
                         let kinds: Option<Vec<&str>> = v.split(',').map(kind_of).collect();
                         match kinds {
                             Some(kinds) if !kinds.is_empty() => {
-                                let mut ors = Vec::new();
-                                for k in kinds {
-                                    let exts = KINDS.iter().find(|(n, _)| *n == k).map(|x| x.1);
-                                    for ext in exts.unwrap_or("").split(' ') {
-                                        let p = sql.arg(format!("%.{ext}"));
-                                        ors.push(format!("lower(CAST(e.name AS TEXT)) LIKE {p}"));
-                                    }
-                                }
-                                sql.cond
-                                    .push(format!("(e.kind = 0 AND ({}))", ors.join(" OR ")));
+                                let mask = kinds.iter().fold(0, |m, k| m | kind_bit(k));
+                                let p = sql.arg(mask);
+                                sql.cond.push(format!(
+                                    "(e.kind = 0 AND (kinds_of(e.name) & {p}) <> 0)"
+                                ));
                                 true
                             }
                             _ => false,
@@ -522,22 +580,30 @@ fn build(
                     // A copy on another disk (not just another folder).
                     "backup" => match fold(v).as_str() {
                         "oui" | "yes" | "o" | "y" | "1" | "vrai" | "true" => {
-                            sql.cond.push(
-                                "(e.kind = 0 AND e.full_h IS NOT NULL AND EXISTS (SELECT 1 FROM entries o
-                                   WHERE o.full_h = e.full_h AND o.kind = 0 AND o.volume_id <> e.volume_id))"
-                                    .into(),
-                            );
+                            sql.late.push(format!(
+                                "(e.kind = 0 AND +e.full_h IS NOT NULL AND {ELSEWHERE})"
+                            ));
                             true
                         }
                         // Sure only: a file of that size elsewhere, not
                         // fingerprinted yet, may be a copy.
                         "non" | "no" | "n" | "0" | "faux" | "false" => {
-                            sql.cond.push(
-                                "(e.kind = 0 AND e.size > 0 AND NOT EXISTS (SELECT 1 FROM entries o
-                                   WHERE o.kind = 0 AND o.size = e.size AND o.volume_id <> e.volume_id
-                                     AND (e.full_h IS NULL OR o.full_h IS NULL OR o.full_h = e.full_h)))"
-                                    .into(),
-                            );
+                            // `+`: read the table in order, not by size.
+                            // `CASE WHEN … IN`: `NOT IN` goes through the
+                            // whole list each time, in case it holds a NULL.
+                            sql.late.push(format!(
+                                "(e.kind = 0 AND +e.size > 0
+                                  AND CASE
+                                    WHEN (e.size, e.volume_id) IN (
+                                      SELECT u.size, v.id FROM entries u JOIN volumes v ON v.id <> u.volume_id
+                                      WHERE u.kind = 0 AND u.full_h IS NULL AND u.size > 0)
+                                    THEN 0
+                                    WHEN e.full_h IS NULL
+                                    THEN NOT EXISTS (SELECT 1 FROM entries o
+                                      WHERE o.kind = 0 AND o.size = e.size AND o.volume_id <> e.volume_id)
+                                    ELSE NOT ({ELSEWHERE})
+                                    END)"
+                            ));
                             true
                         }
                         _ => false,
@@ -567,15 +633,21 @@ fn build(
 }
 
 fn from_where(sql: &Sql) -> String {
+    let all: String = std::iter::once("e.parent_id IS NOT NULL AND e.kind IN (0, 1)")
+        .chain(sql.cond.iter().map(String::as_str))
+        .collect::<Vec<_>>()
+        .join(" AND ");
     format!(
         " FROM entries e
          LEFT JOIN dir_digests d ON d.entry_id = e.id
          LEFT JOIN dup_groups g ON g.full_h = e.full_h
-         WHERE e.parent_id IS NOT NULL AND e.kind IN (0, 1){}",
-        sql.cond
-            .iter()
-            .map(|c| format!(" AND {c}"))
-            .collect::<String>()
+         WHERE {}",
+        // SQLite would choose its own order for a plain AND.
+        if sql.late.is_empty() {
+            all
+        } else {
+            format!("CASE WHEN {all} THEN {} ELSE 0 END", sql.late.join(" AND "))
+        }
     )
 }
 
@@ -739,5 +811,108 @@ mod tests {
             tokens(r#"type:photo "mes vacances" -tmp"#),
             vec!["type:photo", "mes vacances", "-tmp"]
         );
+    }
+
+    #[test]
+    fn kinds_and_backups() {
+        assert!(
+            KINDS
+                .iter()
+                .all(|(_, x)| x.split(' ').all(|e| e.len() <= 10))
+        );
+        let idx = Index::open_in_memory().unwrap();
+        let c = &idx.conn;
+        c.execute_batch(
+            "INSERT INTO nodes (id, device_id, name) VALUES (9, 'x', 'x');
+             INSERT INTO volumes (id, node_id, fs_uuid) VALUES (1, 9, 'a'), (2, 9, 'b'), (3, 9, 'c');
+             INSERT INTO entries (id, volume_id, parent_id, name, kind, size, mtime, changed_rev)
+               VALUES (1, 1, NULL, x'', 1, 0, 1, 1), (2, 2, NULL, x'', 1, 0, 1, 1), (3, 3, NULL, x'', 1, 0, 1, 1);",
+        )
+        .unwrap();
+        let mut seed = 3u32;
+        let mut rnd = |n: u32| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 16) % n
+        };
+        let ends = [
+            "jpg", "JPG", "mkv", "ts", "txt", "tar.gz", "jpgx", "", "x.Png",
+        ];
+        for i in 10..600i64 {
+            let size = rnd(25);
+            // The same digest means the same size; some are not known yet.
+            let hash = (rnd(4) > 0 && size > 0).then(|| vec![size as u8, rnd(6) as u8]);
+            let vol = i64::from(rnd(3)) + 1;
+            let name = format!("f{i}.{}", ends[rnd(ends.len() as u32) as usize]);
+            c.execute(
+                "INSERT INTO entries (id, volume_id, parent_id, name, kind, size, mtime, full_h, changed_rev)
+                 VALUES (?1, ?2, ?2, ?3, 0, ?4, 1, ?5, 1)",
+                rusqlite::params![i, vol, name.as_bytes(), size, hash],
+            )
+            .unwrap();
+        }
+        let ids = |sql: &str| -> Vec<i64> {
+            let mut s = c.prepare(sql).unwrap();
+            let v = s.query_map([], |r| r.get(0)).unwrap();
+            v.map(Result::unwrap).collect()
+        };
+        let found = |q: &str| {
+            let mut v: Vec<i64> = find(&idx, q, None, Order::Name, 2000)
+                .unwrap()
+                .hits
+                .iter()
+                .map(|h| h.entry_id)
+                .collect();
+            v.sort();
+            assert_eq!(count(&idx, q, None).unwrap().0 as usize, v.len());
+            v
+        };
+        let picture = "(lower(CAST(e.name AS TEXT)) LIKE '%.jpg' OR lower(CAST(e.name AS TEXT)) LIKE '%.png'
+              OR lower(CAST(e.name AS TEXT)) LIKE '%.mkv' OR lower(CAST(e.name AS TEXT)) LIKE '%.ts')";
+        let alone = "e.kind = 0 AND e.size > 0 AND NOT EXISTS (SELECT 1 FROM entries o
+              WHERE o.kind = 0 AND o.size = e.size AND o.volume_id <> e.volume_id
+                AND (e.full_h IS NULL OR o.full_h IS NULL OR o.full_h = e.full_h))";
+        assert_eq!(
+            found("type:image,video"),
+            ids(&format!(
+                "SELECT id FROM entries e WHERE {picture} ORDER BY id"
+            ))
+        );
+        // Contents with very many copies, on one disk and on two.
+        for i in 1000..1700i64 {
+            let (hash, vol) = if i % 2 == 0 {
+                (1, 1)
+            } else {
+                (2, 1 + (i % 3 == 0) as i64)
+            };
+            c.execute(
+                "INSERT INTO entries (id, volume_id, parent_id, name, kind, size, mtime, full_h, changed_rev)
+                 VALUES (?1, ?2, ?2, ?3, 0, ?4, 1, ?5, 1)",
+                rusqlite::params![i, vol, format!("m{i}.jpg").as_bytes(), 100 + hash, vec![hash as u8; 3]],
+            )
+            .unwrap();
+        }
+        // Few sizes have nothing unknown elsewhere: some more, then none.
+        for round in 0..3 {
+            let want = ids(&format!(
+                "SELECT id FROM entries e WHERE {alone} ORDER BY id"
+            ));
+            assert_eq!(found("backup:no"), want, "round {round}");
+            let two = "e.kind = 0 AND EXISTS (SELECT 1 FROM entries o
+              WHERE o.full_h = e.full_h AND o.volume_id <> e.volume_id)";
+            assert_eq!(
+                found("backup:yes"),
+                ids(&format!("SELECT id FROM entries e WHERE {two} ORDER BY id"))
+            );
+            let both = ids(&format!(
+                "SELECT id FROM entries e WHERE {picture} AND {alone} ORDER BY id"
+            ));
+            assert_eq!(found("type:image,video backup:no"), both);
+            c.execute(
+                "DELETE FROM entries WHERE kind = 0 AND full_h IS NULL AND size > ?1",
+                [if round == 0 { 12 } else { 0 }],
+            )
+            .unwrap();
+        }
+        assert!(!found("backup:no").is_empty());
     }
 }

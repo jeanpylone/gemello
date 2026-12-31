@@ -26,10 +26,6 @@ pub struct QueueRequest {
     skip: Vec<String>,
     #[serde(default)]
     system: bool,
-    /// Big files: video, archive, image, audio or other.
-    file_kind: Option<String>,
-    /// Big files: not modified for this many days.
-    older_days: Option<i64>,
 }
 
 /// The next items of the queue (POST: the ids put off for later can be
@@ -42,8 +38,6 @@ pub async fn queue(State(s): State<AppState>, Json(v): Json<QueueRequest>) -> Re
             Some("folders") => Which::Folders,
             Some("files") => Which::Files,
             Some("photos") => Which::Photos,
-            Some("deleted") => Which::Deleted,
-            Some("big") => Which::Big,
             _ => Which::All,
         };
         let twins = crate::rules::twins(&results, &idx)?;
@@ -63,11 +57,6 @@ pub async fn queue(State(s): State<AppState>, Json(v): Json<QueueRequest>) -> Re
             limit: v.limit.unwrap_or(20).clamp(1, 100),
             skip: v.skip.into_iter().collect(),
             system: v.system,
-            file_kind: v.file_kind,
-            older_than: v
-                .older_days
-                .filter(|d| *d > 0)
-                .map(|d| gemello_core::util::now_secs() - d * 86_400),
         };
         triage::queue(&idx, &twins, &photos, &opts)
     })
@@ -95,7 +84,8 @@ pub async fn undismiss(State(s): State<AppState>, Json(v): Json<Key>) -> Respons
 
 async fn set(s: AppState, id: String, on: bool) -> Response {
     let all = !on && id == "*";
-    if !(all || id.starts_with("files:") || id.starts_with("folders:")) {
+    let known = ["files:", "folders:", "photos:"];
+    if !(all || known.iter().any(|k| id.starts_with(k))) {
         return (StatusCode::BAD_REQUEST, "unknown group").into_response();
     }
     let res = tokio::task::spawn_blocking(move || {
@@ -149,4 +139,38 @@ pub async fn big(
         limit: v.limit.unwrap_or(100).clamp(1, 500),
     };
     crate::query(s, move |idx| big::list(idx, &o)).await
+}
+
+/// Folders that take room with small files (`/api/big/folders`), as rows of
+/// the same list. Finding them reads the whole index: kept until the next
+/// analysis.
+pub async fn big_folders(
+    State(s): State<AppState>,
+    axum::extract::Query(v): axum::extract::Query<BigRequest>,
+) -> Response {
+    use gemello_core::big::Sort;
+    use gemello_core::bigdirs::{self, DirOptions};
+    let min = v.min_size.unwrap_or(1 << 30).max(100 << 20);
+    let o = DirOptions {
+        older_than: v
+            .older_days
+            .filter(|d| *d > 0)
+            .map(|d| gemello_core::util::now_secs() - d * 86_400),
+        system: v.system,
+        sort: if v.sort.as_deref() == Some("oldest") {
+            Sort::Oldest
+        } else {
+            Sort::Size
+        },
+        offset: v.offset.unwrap_or(0),
+        limit: v.limit.unwrap_or(100).clamp(1, 500),
+    };
+    let results = s.results.clone();
+    crate::query(s, move |idx| {
+        let found = results.get(idx, format!("bigdirs/{min}"), move |i| {
+            bigdirs::find(i, min, bigdirs::BIG_FILE)
+        })?;
+        bigdirs::list(idx, &found, &o)
+    })
+    .await
 }

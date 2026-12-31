@@ -26,14 +26,13 @@
 		{
 			href: '/folders',
 			label: 'nav.settings',
-			also: ['/rules', '/tags', '/deleted', '/nodes', '/system']
+			also: ['/rules', '/tags', '/nodes', '/system']
 		}
 	];
 	const settings: Link[] = [
 		{ href: '/folders', label: 'nav.sources' },
 		{ href: '/rules', label: 'nav.rules' },
 		{ href: '/tags', label: 'nav.tags' },
-		{ href: '/deleted', label: 'nav.deleted' },
 		{ href: '/nodes', label: 'nav.nodes' },
 		{ href: '/system', label: 'nav.system' }
 	];
@@ -45,6 +44,8 @@
 		{ href: '/cleanup/files', label: 'cleanup.dup' },
 		{ href: '/cleanup/photos', label: 'cleanup.photos' },
 		{ href: '/cleanup/big', label: 'cleanup.big' },
+		{ href: '/cleanup/big?show=folders', label: 'big.folders' },
+		{ href: '/cleanup/deleted', label: 'nav.deleted' },
 		{ href: '/cleanup/empty', label: 'nav.empty' },
 		{ href: '/have', label: 'have.title' },
 		{ href: '/automations', label: 'auto.title' },

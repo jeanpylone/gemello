@@ -3,58 +3,31 @@
 	import { toast } from '#lib/cart.svelte.ts';
 	import { bytes } from '#lib/format.ts';
 	import { locale, t } from '#lib/i18n.svelte.ts';
-	import PathLabel from '#lib/components/PathLabel.svelte';
+	import BigList from './BigList.svelte';
 
+	/** Contents deleted on purpose: copies found again, and what is remembered. */
 	let view = $state<DeletedView | null>(null);
 	async function load() {
-		try {
-			view = await api.deleted();
-		} catch (e) {
-			toast((e as Error).message, true);
-		}
+		view = await api.deleted();
+		return view;
 	}
-	$effect(() => void load());
 	const day = (s: number) =>
 		new Date(s * 1000).toLocaleDateString(locale(), { dateStyle: 'medium' });
+	let list = $state<{ reload: () => Promise<void> } | null>(null);
 	async function forget(hash: string) {
 		try {
 			await api.forgetDeleted(hash);
 			toast(t('deleted.forgotten'));
-			await load();
+			await list?.reload();
 		} catch (e) {
 			toast((e as Error).message, true);
 		}
 	}
 </script>
 
-<svelte:head><title>{t('deleted.title')} · Gemello</title></svelte:head>
-
-<h1>{t('deleted.title')}</h1>
-<p class="sub">{t('deleted.intro')}</p>
+<BigList mode="deleted" bind:this={list} deleted={load} />
 
 {#if view}
-	<section class="card">
-		<h2>{t('deleted.back', { n: view.back.length })}</h2>
-		{#if view.back.length === 0}
-			<p class="muted">{t('deleted.none_back')}</p>
-		{:else}
-			<p>
-				{t('deleted.back_hint', { size: bytes(view.back_bytes) })}
-				<a href="/cleanup/deleted">{t('deleted.review')}</a>
-			</p>
-			<ul>
-				{#each view.back as b (b.entry_id)}
-					<li>
-						<PathLabel path={b.path} online={b.online || b.remote} />
-						<small class="muted">
-							· {bytes(b.size)} · {t('deleted.when', { date: day(b.deleted) })}</small
-						>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</section>
-
 	<section class="card">
 		<h2>{t('deleted.remembered', { n: view.total })}</h2>
 		{#if view.total === 0}
@@ -90,21 +63,15 @@
 {/if}
 
 <style>
-	.sub,
 	.muted {
 		color: var(--muted);
 	}
 	section {
-		margin-bottom: 16px;
+		margin-top: 20px;
 	}
 	h2 {
 		font-size: 16px;
 		margin: 0 0 8px;
-	}
-	ul {
-		margin: 0;
-		padding-inline-start: 18px;
-		font-size: 13px;
 	}
 	table {
 		width: 100%;

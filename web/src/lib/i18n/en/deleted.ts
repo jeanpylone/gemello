@@ -2,12 +2,6 @@
 export default {
 	'nav.deleted': 'Deleted contents',
 	'triage.deleted': 'Deleted before',
-	'deleted.title': 'Deleted contents',
-	'deleted.intro':
-		'When you delete every copy of a file, Gemello remembers its fingerprint. A copy found later (an old backup, a disk plugged in again) is pointed out here and in Review › Deleted before.',
-	'deleted.back': { one: '{n} copy found again', other: '{n} copies found again' },
-	'deleted.back_hint': 'They take {size}.',
-	'deleted.review': 'Review them',
 	'deleted.none_back': 'No copy of a deleted content has been found again.',
 	'deleted.remembered': {
 		one: '{n} content remembered',
@@ -21,9 +15,7 @@ export default {
 	'deleted.copies': 'Copies now',
 	'deleted.forget': 'Forget',
 	'deleted.forgotten': 'Forgotten: it will no longer be pointed out.',
-	'deleted.when': 'deleted on {date}',
-	'deleted.hint':
-		'You deleted every copy of this content before. These copies turned up since: delete them again, or keep them this time.',
 	'deleted.again': 'Delete again',
-	'deleted.keep': 'Keep this time'
+	'deleted.intro':
+		'When you delete every copy of a file, Gemello remembers its fingerprint. Copies found later (an old backup, a disk plugged in again) are listed here: delete them again, or keep them and they are no longer pointed out.'
 };

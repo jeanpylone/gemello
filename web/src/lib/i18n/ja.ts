@@ -1173,12 +1173,6 @@ const messages: Messages = {
 	'purge.protected': 'このファイルは保護されています：すべてのコピーを削除することはできません。',
 	'nav.deleted': '削除済みの内容',
 	'triage.deleted': '以前に削除',
-	'deleted.title': '削除済みの内容',
-	'deleted.intro':
-		'ファイルのすべてのコピーを削除すると、Gemello はそのフィンガープリントを記憶します。後から見つかったコピー（古いバックアップ、再接続したディスク）は、ここと「仕分け › 以前に削除」に表示されます。',
-	'deleted.back': { other: '{n} 個のコピーが再び見つかりました' },
-	'deleted.back_hint': '合計 {size} を占めています。',
-	'deleted.review': '仕分ける',
 	'deleted.none_back': '削除済みの内容のコピーは再び見つかっていません。',
 	'deleted.remembered': { other: '{n} 件の内容を記憶' },
 	'deleted.empty':
@@ -1189,12 +1183,37 @@ const messages: Messages = {
 	'deleted.copies': '現在のコピー',
 	'deleted.forget': '忘れる',
 	'deleted.forgotten': '忘れました：今後は表示されません。',
-	'deleted.when': '{date} に削除',
-	'deleted.hint':
-		'この内容のすべてのコピーは以前に削除されています。その後これらのコピーが見つかりました：もう一度削除するか、今回は残してください。',
 	'deleted.again': 'もう一度削除',
-	'deleted.keep': '今回は残す',
 	'triage.big': '大きなファイル',
+	'big.folders': '大きなフォルダー',
+	'big.kind1.folder': 'フォルダー',
+	'big.dirs_intro':
+		'小さなファイルが多数あって容量を取っているフォルダーです（ゲーム、プロジェクト、何年分もの写真）。大きなファイルは別の一覧にあります。最初は何もチェックされていません。',
+	'big.dirs_summary': '{n} 個のフォルダー · 合計 {size}',
+	'big.dirs_hidden':
+		'アプリケーションのフォルダー {n} 個を非表示にしています（削除すると壊れることがあります）',
+	'big.dirs_empty': '条件に合う大きなフォルダーはありません。',
+	'big.dirs_loading': '大きなフォルダーを探しています…（初回は数秒）',
+	'big.dirs_selected': '{n} 個のフォルダーをチェック中 · {size}',
+	'big.dirs_added': '{n} 個のフォルダーをカートに追加しました（{size} を解放）。',
+	'big.dirs_refused':
+		'{n} 個のフォルダーを追加できませんでした（保護されている、アクセスできない、または既にカート内）。',
+	'big.dirs_delete': 'フォルダーを削除…',
+	'big.elsewhere': '{pc} は他の場所にもあります',
+	'big.open': '「ファイル」で開く',
+	'purge.dirs_title': 'フォルダー {name} を削除しますか？',
+	'purge.dirs_title_n': '{n} 個のフォルダーを削除しますか？',
+	'purge.dirs_intro': '{n} 個のフォルダーが中身ごと削除されます（合計 {size}）：',
+	'purge.dirs_safety':
+		'カートの実行時に隔離へ移動し、隔離を空にするまでは元に戻せます。前回の解析以降に変更されたフォルダーはそのまま残ります。',
+	'purge.dirs_sure': '他のどこにもないファイルは失われることを理解しました。',
+	'purge.dirs_confirm': '{n} 個のフォルダーを削除',
+	'cart.kind.folder': 'フォルダーの削除',
+	'cart.folder_gone': '他のどこにもないファイルも含め、フォルダー全体が隔離に移動します。',
+	'cart.check_folders':
+		'{n} 個のフォルダーが丸ごと削除されます。他のどこにもないファイルも含みます',
+	'deleted.intro':
+		'ファイルのすべてのコピーを削除すると、Gemello はその指紋を記憶します。後で見つかったコピー（古いバックアップ、再接続したディスク）はここに表示されます。もう一度削除するか、残すと今後は表示されません。',
 	'big.keep': '残す',
 	'big.kind.all': 'すべての種類',
 	'big.kind.video': '動画',

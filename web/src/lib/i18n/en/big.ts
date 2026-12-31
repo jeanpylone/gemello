@@ -67,5 +67,28 @@ export default {
 	'big.refused': {
 		one: '{n} file could not be added (protected, out of reach or already in the cart).',
 		other: '{n} files could not be added (protected, out of reach or already in the cart).'
-	}
+	},
+	'big.folders': 'Big folders',
+	'big.kind1.folder': 'Folder',
+	'big.dirs_intro':
+		'Folders that take a lot of room with many small files (a game, a project, years of photos). Big files have their own list. Nothing is ticked for you.',
+	'big.dirs_summary': { one: '{n} folder · {size}', other: '{n} folders · {size} in all' },
+	'big.dirs_hidden': {
+		one: '{n} folder of an application is hidden (deleting it may break it)',
+		other: '{n} folders of applications are hidden (deleting them may break them)'
+	},
+	'big.dirs_empty': 'No big folder matches these filters.',
+	'big.dirs_loading': 'Looking for the big folders… (a few seconds the first time)',
+	'big.dirs_selected': { one: '{n} folder ticked · {size}', other: '{n} folders ticked · {size}' },
+	'big.dirs_added': {
+		one: '{n} folder in the cart ({size} to free).',
+		other: '{n} folders in the cart ({size} to free).'
+	},
+	'big.dirs_refused': {
+		one: '{n} folder could not be added (protected, out of reach or already in the cart).',
+		other: '{n} folders could not be added (protected, out of reach or already in the cart).'
+	},
+	'big.dirs_delete': 'Delete the folder…',
+	'big.elsewhere': '{pc} also exists elsewhere',
+	'big.open': 'Open in Files'
 };

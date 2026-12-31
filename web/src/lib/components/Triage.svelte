@@ -13,7 +13,6 @@
 	import FilePreview from '#lib/components/FilePreview.svelte';
 	import TagPicker from '#lib/components/TagPicker.svelte';
 	import PurgeDialog from '#lib/components/PurgeDialog.svelte';
-	import BigList from '#lib/components/BigList.svelte';
 	import Reveal from '#lib/components/Reveal.svelte';
 
 	type Which = TriageRequest['which'];
@@ -59,8 +58,6 @@
 
 	async function fetchMore(reset = false) {
 		if (loading) return;
-		// Big files: a list of their own.
-		if (which === 'big') return void (queue = []);
 		loading = true;
 		try {
 			const q = await api.triage({
@@ -246,19 +243,17 @@
 		if (el && ['INPUT', 'TEXTAREA', 'SELECT', 'VIDEO', 'AUDIO'].includes(el.tagName)) return;
 		const k = e.key.toLowerCase();
 		if (k === 'escape' && zoom) return (zoom = false);
-		if (k === ' ' && (item?.kind === 'files' || item?.kind === 'deleted' || item?.kind === 'big'))
+		if (k === ' ' && item?.kind === 'files')
 			return (e.preventDefault(), (showPreview = !showPreview));
 		if (k === ' ' && item?.kind === 'photos') return (e.preventDefault(), (zoom = !zoom));
 		if (k === 'z') return (e.preventDefault(), void undo());
 		if (!item) return;
 		if (k === 'enter') {
 			e.preventDefault();
-			if (item.kind === 'big') purging = true;
-			else accept();
+			accept();
 		} else if (k === 's') later();
 		else if (k === 'i') notDuplicate();
 		else if (k === 'delete' && canPurge(item)) (e.preventDefault(), (purging = true));
-		else if (item.kind === 'deleted' || item.kind === 'big') return;
 		else if (/^[1-9]$/.test(k)) {
 			const all = copies(item);
 			const n = Number(k) - 1;
@@ -289,9 +284,7 @@
 	/** The copy that names the item: the kept one, or the first to go. */
 	const lead = (i: TriageItem) => i.proposal.keep ?? i.proposal.remove?.[0];
 	/** Every copy can be deleted at once (asked twice). */
-	const canPurge = (i: TriageItem) => i.kind === 'files' || i.kind === 'big';
-	const day = (s: number) =>
-		new Date(s * 1000).toLocaleDateString(locale(), { dateStyle: 'medium' });
+	const canPurge = (i: TriageItem) => i.kind === 'files';
 	/** The copy to compare the kept folder with: the chosen one, or the first removed. */
 	const compareWith = (i: TriageItem) =>
 		(pick !== null && pick !== i.proposal.keep?.entry_id ? pick : null) ??
@@ -306,70 +299,65 @@
 </script>
 
 <svelte:window onkeydown={onKey} />
-{#if which === 'big'}
-	<BigList />
-{:else}
-	{#if which === 'all'}<p class="muted note">{t('triage.intro')}</p>{/if}
-	<div class="filters">
-		{#if which !== 'photos' && which !== 'deleted'}
-			<label
-				>{t('big.f.size')}
-				<select bind:value={minSize}>
-					{#each SIZES as s (s)}<option value={s}>{sizeLabel(s)}</option>{/each}
-				</select></label
+{#if which === 'all'}<p class="muted note">{t('triage.intro')}</p>{/if}
+<div class="filters">
+	{#if which !== 'photos'}
+		<label
+			>{t('big.f.size')}
+			<select bind:value={minSize}>
+				{#each SIZES as s (s)}<option value={s}>{sizeLabel(s)}</option>{/each}
+			</select></label
+		>
+	{/if}
+	<label class="check"><input type="checkbox" bind:checked={system} /> {t('triage.system')}</label>
+	<span class="status">
+		{t('triage.planned', { done: count(decided), size: bytes(planned) })}
+		· {t('triage.left', { n: Math.max(0, total - decided) })}
+	</span>
+</div>
+{#if which === 'photos' && sim}
+	<div class="simbar">
+		{#if sim.running}
+			<span class="num"
+				>{t('similar.running', { done: sim.running[0], total: sim.running[1] })}</span
+			>
+			<div class="meter">
+				<i style:width="{sim.running[1] ? (sim.running[0] / sim.running[1]) * 100 : 0}%"></i>
+			</div>
+		{:else}
+			<span class="num muted"
+				>{@html th('similar.stats', { n: sim.fingerprinted })}{#if sim.undecodable}
+					· {t('similar.undecodable', { n: sim.undecodable })}{/if}</span
+			>
+			<button disabled={starting} onclick={fingerprint}
+				>{sim.fingerprinted ? t('similar.analyse_new') : t('similar.analyse')}</button
 			>
 		{/if}
-		<label class="check"><input type="checkbox" bind:checked={system} /> {t('triage.system')}</label
-		>
-		<span class="status">
-			{t('triage.planned', { done: count(decided), size: bytes(planned) })}
-			· {t('triage.left', { n: Math.max(0, total - decided) })}
-		</span>
 	</div>
-	{#if which === 'photos' && sim}
-		<div class="simbar">
-			{#if sim.running}
-				<span class="num"
-					>{t('similar.running', { done: sim.running[0], total: sim.running[1] })}</span
-				>
-				<div class="meter">
-					<i style:width="{sim.running[1] ? (sim.running[0] / sim.running[1]) * 100 : 0}%"></i>
-				</div>
-			{:else}
-				<span class="num muted"
-					>{@html th('similar.stats', { n: sim.fingerprinted })}{#if sim.undecodable}
-						· {t('similar.undecodable', { n: sim.undecodable })}{/if}</span
-				>
-				<button disabled={starting} onclick={fingerprint}
-					>{sim.fingerprinted ? t('similar.analyse_new') : t('similar.analyse')}</button
-				>
-			{/if}
-		</div>
-	{/if}
-	<div class="prog" aria-hidden="true">
-		<i style:width="{total ? Math.min(100, (decided / Math.max(total, 1)) * 100) : 0}%"></i>
-	</div>
+{/if}
+<div class="prog" aria-hidden="true">
+	<i style:width="{total ? Math.min(100, (decided / Math.max(total, 1)) * 100) : 0}%"></i>
+</div>
 
-	{#if item}
-		{@render group(item)}
-	{:else if loading}
-		<p class="muted">{t('triage.loading')}</p>
-	{:else}
-		<div class="card empty">
-			<p><b>{t('triage.empty')}</b></p>
-			<p class="muted">
-				{#if which === 'photos'}{t('similar.intro')}{:else}{t('triage.empty_hint')}{/if}
-			</p>
-			{#if cart.count}<a class="button primary" href="/operations">{t('triage.open_cart')}</a>{/if}
-		</div>
-	{/if}
-
-	{#if dismissedCount > 0}
-		<p class="dismissed muted">
-			{t('triage.dismissed', { n: dismissedCount })} ·
-			<button class="link" onclick={restoreDismissed}>{t('triage.restore')}</button>
+{#if item}
+	{@render group(item)}
+{:else if loading}
+	<p class="muted">{t('triage.loading')}</p>
+{:else}
+	<div class="card empty">
+		<p><b>{t('triage.empty')}</b></p>
+		<p class="muted">
+			{#if which === 'photos'}{t('similar.intro')}{:else}{t('triage.empty_hint')}{/if}
 		</p>
-	{/if}
+		{#if cart.count}<a class="button primary" href="/operations">{t('triage.open_cart')}</a>{/if}
+	</div>
+{/if}
+
+{#if dismissedCount > 0}
+	<p class="dismissed muted">
+		{t('triage.dismissed', { n: dismissedCount })} ·
+		<button class="link" onclick={restoreDismissed}>{t('triage.restore')}</button>
+	</p>
 {/if}
 
 {#snippet photoRows(i: TriageItem, c: Copy)}
@@ -399,7 +387,6 @@
 				{t(i.identical ? 'triage.identical' : 'triage.reorganised')} ·
 			{/if}
 			{#if i.kind !== 'photos'}{t('triage.each', { size: bytes(i.size) })}{/if}
-			{#if i.deleted}· {t('deleted.when', { date: day(i.deleted) })}{/if}
 		</span>
 		{#if i.kind !== 'photos' && i.proposal.keep}
 			{#key i.id}
@@ -409,12 +396,11 @@
 		<span class="gain">{t('triage.gain', { size: bytes(i.proposal.bytes) })}</span>
 	</div>
 	{#if i.kind === 'photos'}<p class="muted note">{t('triage.photos_hint')}</p>{/if}
-	{#if i.kind === 'deleted'}<p class="muted note">{t('deleted.hint')}</p>{/if}
 	<div class={['panes', i.kind === 'photos' && 'photos']}>
 		{#each copies(i) as x, n (x.c.entry_id)}
 			<button
 				class={['pane', roleOf(i, x.c, x.role)]}
-				disabled={x.role === 'other' || i.kind === 'deleted' || i.kind === 'big'}
+				disabled={x.role === 'other'}
 				onclick={() => (pick = x.c.entry_id)}
 			>
 				<span class="top">
@@ -501,24 +487,24 @@
 			</div>
 		</div>
 	{/if}
-	{#if i.kind !== 'deleted' && i.kind !== 'big'}<div class="why">
-			{#if pick !== null && pick !== i.proposal.keep?.entry_id}
-				{t('reason.why', { why: t('reason.chosen') })}
-			{:else if i.proposal.why}
-				{t('reason.why', { why: t(`reason.${i.proposal.why}` as Key) })}
-			{/if}
-			· <a href="/rules">{t('triage.rules')}</a>
-			<span class="muted">· {t('triage.pick_hint')}</span>
-		</div>{/if}
+	<div class="why">
+		{#if pick !== null && pick !== i.proposal.keep?.entry_id}
+			{t('reason.why', { why: t('reason.chosen') })}
+		{:else if i.proposal.why}
+			{t('reason.why', { why: t(`reason.${i.proposal.why}` as Key) })}
+		{/if}
+		· <a href="/rules">{t('triage.rules')}</a>
+		<span class="muted">· {t('triage.pick_hint')}</span>
+	</div>
 	<div class="actions">
 		<button class="primary" disabled={busy} onclick={accept}
 			><span class="k">↵</span>
-			{t(i.kind === 'deleted' ? 'deleted.again' : 'triage.accept')}</button
+			{t('triage.accept')}</button
 		>
 		<button disabled={busy} onclick={later}><span class="k">S</span> {t('triage.later')}</button>
 		<button disabled={busy} onclick={notDuplicate}
 			><span class="k">I</span>
-			{t(i.kind === 'deleted' ? 'deleted.keep' : 'triage.not_dup')}</button
+			{t('triage.not_dup')}</button
 		>
 		<button disabled={busy || done.length === 0} onclick={undo}
 			><span class="k">Z</span> {t('triage.undo')}</button
@@ -528,11 +514,9 @@
 				><span class="k">{t('purge.key')}</span> {t('purge.button')}</button
 			>
 		{/if}
-		{#if i.kind !== 'deleted' && i.kind !== 'big'}
-			<span class="muted hint"
-				><span class="k">1</span><span class="k">2</span>… {t('triage.keep_this')}</span
-			>
-		{/if}
+		<span class="muted hint"
+			><span class="k">1</span><span class="k">2</span>… {t('triage.keep_this')}</span
+		>
 	</div>
 	{#if purging && canPurge(i) && lead(i)}
 		<PurgeDialog
@@ -541,7 +525,7 @@
 			onclose={() => (purging = false)}
 		/>
 	{/if}
-	{#if (i.kind === 'files' || i.kind === 'deleted' || i.kind === 'big') && lead(i)}
+	{#if i.kind === 'files' && lead(i)}
 		<button class="link zoomlink" onclick={() => (showPreview = !showPreview)}
 			><span class="k">␣</span>
 			{t(showPreview ? 'triage.preview_hide' : 'triage.preview')}</button

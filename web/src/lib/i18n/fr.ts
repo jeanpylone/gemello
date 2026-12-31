@@ -1416,16 +1416,6 @@ const messages: Messages = {
 	'purge.protected': 'Ce fichier est protégé : ses copies ne peuvent pas toutes être supprimées.',
 	'nav.deleted': 'Contenus supprimés',
 	'triage.deleted': 'Déjà supprimés',
-	'deleted.title': 'Contenus supprimés',
-	'deleted.intro':
-		'Quand vous supprimez toutes les copies d’un fichier, Gemello retient son empreinte. Une copie retrouvée plus tard (une vieille sauvegarde, un disque rebranché) est signalée ici et dans Trier › Déjà supprimés.',
-	'deleted.back': {
-		one: '{n} copie retrouvée',
-		many: '{n} copies retrouvées',
-		other: '{n} copies retrouvées'
-	},
-	'deleted.back_hint': 'Elles occupent {size}.',
-	'deleted.review': 'Les trier',
 	'deleted.none_back': 'Aucune copie d’un contenu supprimé n’a été retrouvée.',
 	'deleted.remembered': {
 		one: '{n} contenu retenu',
@@ -1440,14 +1430,74 @@ const messages: Messages = {
 	'deleted.copies': 'Copies actuelles',
 	'deleted.forget': 'Oublier',
 	'deleted.forgotten': 'Oublié : il ne sera plus signalé.',
-	'deleted.when': 'supprimé le {date}',
-	'deleted.hint':
-		'Vous aviez supprimé toutes les copies de ce contenu. Ces copies sont apparues depuis : supprimez-les à nouveau, ou gardez-les cette fois.',
 	'deleted.again': 'Supprimer à nouveau',
-	'deleted.keep': 'Garder cette fois',
 	'triage.big': 'Gros fichiers',
 	'big.intro':
 		'Les fichiers qui prennent le plus de place, en double ou non, du plus gros au plus petit. Cochez ceux dont vous n’avez plus besoin : rien n’est coché d’office.',
+	'big.folders': 'Gros dossiers',
+	'big.kind1.folder': 'Dossier',
+	'big.dirs_intro':
+		'Les dossiers qui prennent beaucoup de place avec beaucoup de petits fichiers (un jeu, un projet, des années de photos). Les gros fichiers ont leur propre liste. Rien n’est coché d’office.',
+	'big.dirs_summary': {
+		one: '{n} dossier · {size}',
+		many: '{n} dossiers · {size} en tout',
+		other: '{n} dossiers · {size} en tout'
+	},
+	'big.dirs_hidden': {
+		one: '{n} dossier d’application est masqué (le supprimer peut la casser)',
+		many: '{n} dossiers d’applications sont masqués (les supprimer peut les casser)',
+		other: '{n} dossiers d’applications sont masqués (les supprimer peut les casser)'
+	},
+	'big.dirs_empty': 'Aucun gros dossier ne correspond à ces filtres.',
+	'big.dirs_loading': 'Recherche des gros dossiers… (quelques secondes la première fois)',
+	'big.dirs_selected': {
+		one: '{n} dossier coché · {size}',
+		many: '{n} dossiers cochés · {size}',
+		other: '{n} dossiers cochés · {size}'
+	},
+	'big.dirs_added': {
+		one: '{n} dossier au panier ({size} à libérer).',
+		many: '{n} dossiers au panier ({size} à libérer).',
+		other: '{n} dossiers au panier ({size} à libérer).'
+	},
+	'big.dirs_refused': {
+		one: '{n} dossier n’a pas pu être ajouté (protégé, hors d’atteinte ou déjà au panier).',
+		many: '{n} dossiers n’ont pas pu être ajoutés (protégés, hors d’atteinte ou déjà au panier).',
+		other: '{n} dossiers n’ont pas pu être ajoutés (protégés, hors d’atteinte ou déjà au panier).'
+	},
+	'big.dirs_delete': 'Supprimer le dossier…',
+	'big.elsewhere': '{pc} existe aussi ailleurs',
+	'big.open': 'Ouvrir dans Fichiers',
+	'purge.dirs_title': 'Supprimer le dossier {name} ?',
+	'purge.dirs_title_n': {
+		one: 'Supprimer {n} dossier ?',
+		many: 'Supprimer {n} dossiers ?',
+		other: 'Supprimer {n} dossiers ?'
+	},
+	'purge.dirs_intro': {
+		one: 'Le dossier part avec tout son contenu ({size}) :',
+		many: 'Les {n} dossiers partent avec tout leur contenu, {size} en tout :',
+		other: 'Les {n} dossiers partent avec tout leur contenu, {size} en tout :'
+	},
+	'purge.dirs_safety':
+		'Ils partent en quarantaine quand le panier est exécuté, et peuvent être remis en place tant qu’elle n’est pas vidée. Un dossier modifié depuis la dernière analyse est laissé en place.',
+	'purge.dirs_sure':
+		'Je comprends que les fichiers qui n’existent nulle part ailleurs seront perdus.',
+	'purge.dirs_confirm': {
+		one: 'Supprimer le dossier',
+		many: 'Supprimer les {n} dossiers',
+		other: 'Supprimer les {n} dossiers'
+	},
+	'cart.kind.folder': 'Dossier supprimé',
+	'cart.folder_gone':
+		'Tout le dossier part en quarantaine, même les fichiers qui n’existent nulle part ailleurs.',
+	'cart.check_folders': {
+		one: '{n} dossier entier part, même les fichiers qui n’existent nulle part ailleurs',
+		many: '{n} dossiers entiers partent, même les fichiers qui n’existent nulle part ailleurs',
+		other: '{n} dossiers entiers partent, même les fichiers qui n’existent nulle part ailleurs'
+	},
+	'deleted.intro':
+		'Quand vous supprimez toutes les copies d’un fichier, Gemello retient son empreinte. Les copies retrouvées plus tard (une vieille sauvegarde, un disque rebranché) sont listées ici : supprimez-les à nouveau, ou gardez-les et elles ne seront plus signalées.',
 	'big.keep': 'Garder',
 	'big.kept': {
 		one: 'Gardé : étiqueté À garder, il ne sera plus proposé.',

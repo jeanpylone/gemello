@@ -15,10 +15,41 @@ use crate::index::{Index, IndexError};
 use crate::paths::{PathResolver, VolumeLocator};
 use crate::plan::within;
 use crate::tags::{KEEP, PROTECTED, tagged_folders};
-use crate::triage::{big_key, dismissed, file_kind};
+use crate::triage::dismissed;
 
 /// Files looked at, at most (biggest first).
 const MAX_ROWS: usize = 20_000;
+
+/// What kind of file, by its extension (the big files filter).
+pub fn file_kind(name: &str) -> &'static str {
+    let ext = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
+    match ext.as_deref() {
+        Some(
+            "mp4" | "mkv" | "avi" | "mov" | "wmv" | "m4v" | "mpg" | "mpeg" | "ts" | "m2ts" | "webm"
+            | "flv" | "vob" | "3gp",
+        ) => "video",
+        Some(
+            "zip" | "rar" | "7z" | "tar" | "gz" | "tgz" | "bz2" | "xz" | "zst" | "cab" | "lz"
+            | "lzma",
+        ) => "archive",
+        Some(
+            "iso" | "img" | "dmg" | "vhd" | "vhdx" | "vmdk" | "qcow2" | "vdi" | "bin" | "nrg"
+            | "wim",
+        ) => "image",
+        Some("wav" | "flac" | "mp3" | "aac" | "ogg" | "m4a" | "aiff" | "aif" | "wma" | "opus") => {
+            "audio"
+        }
+        _ => "other",
+    }
+}
+
+/// The key of a big file: its content, or the file when it has no digest.
+pub fn big_key(hash: Option<&[u8]>, entry: i64) -> String {
+    match hash {
+        Some(h) => format!("big:{}", crate::util::hex(h)),
+        None => format!("big:#{entry}"),
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Sort {
@@ -59,7 +90,7 @@ pub struct BigFile {
     /// [`big_key`].
     pub key: String,
     pub name: String,
-    /// video, archive, image, audio or other.
+    /// video, archive, image, audio, other or folder.
     pub kind: &'static str,
     /// Size of one copy.
     pub size: u64,
@@ -72,6 +103,18 @@ pub struct BigFile {
     /// The cart already removes it: its group there.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cart_grp: Option<i64>,
+    /// Folders ([`crate::bigdirs`]): how many files they hold, and the bytes
+    /// of those that have a copy somewhere.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub files: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub elsewhere: Option<u64>,
+    /// Contents deleted on purpose ([`crate::deleted`]): when (seconds), and
+    /// their digest.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deleted: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hash: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -188,6 +231,10 @@ pub fn list(index: &Index, o: &BigOptions) -> Result<BigList, IndexError> {
                         copies: vec![copy],
                         system: false,
                         cart_grp: cart,
+                        files: None,
+                        elsewhere: None,
+                        deleted: None,
+                        hash: None,
                     },
                 );
             }
@@ -235,7 +282,7 @@ pub fn list(index: &Index, o: &BigOptions) -> Result<BigList, IndexError> {
 }
 
 /// Entries the cart removes, with their group.
-fn cart_entries(index: &Index) -> Result<HashMap<i64, i64>, IndexError> {
+pub(crate) fn cart_entries(index: &Index) -> Result<HashMap<i64, i64>, IndexError> {
     let Some(plan) = crate::cart::current(index)? else {
         return Ok(HashMap::new());
     };

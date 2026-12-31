@@ -1282,12 +1282,6 @@ const messages: Messages = {
 	'purge.protected': 'Diese Datei ist geschützt: Ihre Kopien können nicht alle gelöscht werden.',
 	'nav.deleted': 'Gelöschte Inhalte',
 	'triage.deleted': 'Früher gelöscht',
-	'deleted.title': 'Gelöschte Inhalte',
-	'deleted.intro':
-		'Wenn Sie alle Kopien einer Datei löschen, merkt sich Gemello ihren Fingerabdruck. Eine später gefundene Kopie (ein altes Backup, ein wieder angeschlossener Datenträger) wird hier und unter Sichten › Früher gelöscht angezeigt.',
-	'deleted.back': { one: '{n} Kopie wiedergefunden', other: '{n} Kopien wiedergefunden' },
-	'deleted.back_hint': 'Sie belegen {size}.',
-	'deleted.review': 'Sichten',
 	'deleted.none_back': 'Keine Kopie eines gelöschten Inhalts wurde wiedergefunden.',
 	'deleted.remembered': { one: '{n} Inhalt gemerkt', other: '{n} Inhalte gemerkt' },
 	'deleted.empty':
@@ -1298,12 +1292,42 @@ const messages: Messages = {
 	'deleted.copies': 'Aktuelle Kopien',
 	'deleted.forget': 'Vergessen',
 	'deleted.forgotten': 'Vergessen: Er wird nicht mehr angezeigt.',
-	'deleted.when': 'gelöscht am {date}',
-	'deleted.hint':
-		'Sie hatten alle Kopien dieses Inhalts gelöscht. Diese Kopien sind seitdem aufgetaucht: Löschen Sie sie erneut oder behalten Sie sie diesmal.',
 	'deleted.again': 'Erneut löschen',
-	'deleted.keep': 'Diesmal behalten',
 	'triage.big': 'Große Dateien',
+	'big.folders': 'Große Ordner',
+	'big.kind1.folder': 'Ordner',
+	'big.dirs_intro':
+		'Ordner, die mit vielen kleinen Dateien viel Platz belegen (ein Spiel, ein Projekt, Fotos aus Jahren). Große Dateien haben ihre eigene Liste. Nichts ist vorab angehakt.',
+	'big.dirs_summary': { one: '{n} Ordner · {size}', other: '{n} Ordner · insgesamt {size}' },
+	'big.dirs_hidden': {
+		one: '{n} Ordner einer Anwendung ist ausgeblendet (Löschen kann sie beschädigen)',
+		other: '{n} Ordner von Anwendungen sind ausgeblendet (Löschen kann sie beschädigen)'
+	},
+	'big.dirs_empty': 'Kein großer Ordner entspricht diesen Filtern.',
+	'big.dirs_loading': 'Große Ordner werden gesucht… (beim ersten Mal einige Sekunden)',
+	'big.dirs_selected': '{n} Ordner angehakt · {size}',
+	'big.dirs_added': '{n} Ordner im Warenkorb ({size} freizugeben).',
+	'big.dirs_refused':
+		'{n} Ordner nicht hinzugefügt (geschützt, nicht erreichbar oder schon im Warenkorb).',
+	'big.dirs_delete': 'Ordner löschen…',
+	'big.elsewhere': '{pc} gibt es auch anderswo',
+	'big.open': 'In Dateien öffnen',
+	'purge.dirs_title': 'Ordner {name} löschen?',
+	'purge.dirs_title_n': '{n} Ordner löschen?',
+	'purge.dirs_intro': {
+		one: 'Der Ordner kommt mit seinem ganzen Inhalt weg ({size}):',
+		other: 'Die {n} Ordner kommen mit ihrem ganzen Inhalt weg, insgesamt {size}:'
+	},
+	'purge.dirs_safety':
+		'Sie kommen beim Ausführen des Warenkorbs in die Quarantäne und können zurückgelegt werden, bis diese geleert wird. Ein seit der letzten Analyse geänderter Ordner bleibt unberührt.',
+	'purge.dirs_sure': 'Mir ist klar, dass Dateien, die es nirgendwo sonst gibt, verloren gehen.',
+	'purge.dirs_confirm': { one: 'Den Ordner löschen', other: 'Die {n} Ordner löschen' },
+	'cart.kind.folder': 'Ordner gelöscht',
+	'cart.folder_gone':
+		'Der ganze Ordner kommt in die Quarantäne, auch Dateien, die es nirgendwo sonst gibt.',
+	'cart.check_folders': '{n} ganze Ordner kommen weg, auch Dateien, die es nirgendwo sonst gibt',
+	'deleted.intro':
+		'Wenn Sie alle Kopien einer Datei löschen, merkt sich Gemello ihren Fingerabdruck. Später gefundene Kopien (ein altes Backup, ein wieder angeschlossener Datenträger) stehen hier: Löschen Sie sie erneut, oder behalten Sie sie, dann werden sie nicht mehr gemeldet.',
 	'big.keep': 'Behalten',
 	'big.kind.all': 'Alle Arten',
 	'big.kind.video': 'Videos',

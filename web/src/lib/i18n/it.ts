@@ -1404,16 +1404,6 @@ const messages: Messages = {
 	'purge.protected': 'Questo file è protetto: le sue copie non possono essere eliminate tutte.',
 	'nav.deleted': 'Contenuti eliminati',
 	'triage.deleted': 'Già eliminati',
-	'deleted.title': 'Contenuti eliminati',
-	'deleted.intro':
-		'Quando elimini tutte le copie di un file, Gemello ne ricorda l’impronta. Una copia trovata in seguito (un vecchio backup, un disco ricollegato) viene segnalata qui e in Revisione › Già eliminati.',
-	'deleted.back': {
-		one: '{n} copia ritrovata',
-		many: '{n} di copie ritrovate',
-		other: '{n} copie ritrovate'
-	},
-	'deleted.back_hint': 'Occupano {size}.',
-	'deleted.review': 'Rivedile',
 	'deleted.none_back': 'Nessuna copia di un contenuto eliminato è stata ritrovata.',
 	'deleted.remembered': {
 		one: '{n} contenuto ricordato',
@@ -1428,12 +1418,70 @@ const messages: Messages = {
 	'deleted.copies': 'Copie attuali',
 	'deleted.forget': 'Dimentica',
 	'deleted.forgotten': 'Dimenticato: non verrà più segnalato.',
-	'deleted.when': 'eliminato il {date}',
-	'deleted.hint':
-		'Avevi eliminato tutte le copie di questo contenuto. Queste copie sono comparse da allora: eliminale di nuovo o tienile questa volta.',
 	'deleted.again': 'Elimina di nuovo',
-	'deleted.keep': 'Tieni questa volta',
 	'triage.big': 'File grandi',
+	'big.folders': 'Cartelle grandi',
+	'big.kind1.folder': 'Cartella',
+	'big.dirs_intro':
+		'Cartelle che occupano molto spazio con tanti file piccoli (un gioco, un progetto, anni di foto). I file grandi hanno il loro elenco. Nulla è spuntato in anticipo.',
+	'big.dirs_summary': {
+		one: '{n} cartella · {size}',
+		many: '{n} cartelle · {size} in tutto',
+		other: '{n} cartelle · {size} in tutto'
+	},
+	'big.dirs_hidden': {
+		one: '{n} cartella di un’applicazione è nascosta (eliminarla può danneggiarla)',
+		many: '{n} cartelle di applicazioni sono nascoste (eliminarle può danneggiarle)',
+		other: '{n} cartelle di applicazioni sono nascoste (eliminarle può danneggiarle)'
+	},
+	'big.dirs_empty': 'Nessuna cartella grande corrisponde a questi filtri.',
+	'big.dirs_loading': 'Ricerca delle cartelle grandi… (qualche secondo la prima volta)',
+	'big.dirs_selected': {
+		one: '{n} cartella spuntata · {size}',
+		many: '{n} cartelle spuntate · {size}',
+		other: '{n} cartelle spuntate · {size}'
+	},
+	'big.dirs_added': {
+		one: '{n} cartella nel carrello ({size} da liberare).',
+		many: '{n} cartelle nel carrello ({size} da liberare).',
+		other: '{n} cartelle nel carrello ({size} da liberare).'
+	},
+	'big.dirs_refused': {
+		one: 'Impossibile aggiungere {n} cartella (protetta, irraggiungibile o già nel carrello).',
+		many: 'Impossibile aggiungere {n} cartelle (protette, irraggiungibili o già nel carrello).',
+		other: 'Impossibile aggiungere {n} cartelle (protette, irraggiungibili o già nel carrello).'
+	},
+	'big.dirs_delete': 'Elimina la cartella…',
+	'big.elsewhere': 'Il {pc} esiste anche altrove',
+	'big.open': 'Apri in File',
+	'purge.dirs_title': 'Eliminare la cartella {name}?',
+	'purge.dirs_title_n': {
+		one: 'Eliminare {n} cartella?',
+		many: 'Eliminare {n} cartelle?',
+		other: 'Eliminare {n} cartelle?'
+	},
+	'purge.dirs_intro': {
+		one: 'La cartella se ne va con tutto il contenuto ({size}):',
+		many: 'Le {n} cartelle se ne vanno con tutto il contenuto, {size} in tutto:',
+		other: 'Le {n} cartelle se ne vanno con tutto il contenuto, {size} in tutto:'
+	},
+	'purge.dirs_safety':
+		'Vanno in quarantena quando il carrello viene eseguito e si possono rimettere a posto finché non viene svuotata. Una cartella modificata dopo l’ultima analisi non viene toccata.',
+	'purge.dirs_sure': 'Ho capito che i file che non esistono altrove andranno persi.',
+	'purge.dirs_confirm': {
+		one: 'Elimina la cartella',
+		many: 'Elimina le {n} cartelle',
+		other: 'Elimina le {n} cartelle'
+	},
+	'cart.kind.folder': 'Cartella eliminata',
+	'cart.folder_gone': 'Tutta la cartella va in quarantena, anche i file che non esistono altrove.',
+	'cart.check_folders': {
+		one: '{n} cartella intera se ne va, anche i file che non esistono altrove',
+		many: '{n} cartelle intere se ne vanno, anche i file che non esistono altrove',
+		other: '{n} cartelle intere se ne vanno, anche i file che non esistono altrove'
+	},
+	'deleted.intro':
+		'Quando elimini tutte le copie di un file, Gemello ne ricorda l’impronta. Le copie ritrovate in seguito (un vecchio backup, un disco ricollegato) sono elencate qui: eliminale di nuovo, oppure tienile e non verranno più segnalate.',
 	'big.keep': 'Tieni',
 	'big.kind.all': 'Tutti i tipi',
 	'big.kind.video': 'Video',

@@ -696,6 +696,7 @@ fn router(state: AppState) -> Router {
         .route("/api/cart/{grp}", axum::routing::delete(cart::remove))
         .route("/api/triage", post(triage::queue))
         .route("/api/big", get(triage::big))
+        .route("/api/big/folders", get(triage::big_folders))
         .route("/api/triage/dismiss", post(triage::dismiss))
         .route("/api/triage/undismiss", post(triage::undismiss))
         .route("/api/roles", get(rules::list))

@@ -1400,16 +1400,6 @@ const messages: Messages = {
 	'purge.protected': 'Este arquivo está protegido: suas cópias não podem ser todas excluídas.',
 	'nav.deleted': 'Conteúdos excluídos',
 	'triage.deleted': 'Já excluídos',
-	'deleted.title': 'Conteúdos excluídos',
-	'deleted.intro':
-		'Quando você exclui todas as cópias de um arquivo, o Gemello guarda sua impressão digital. Uma cópia encontrada depois (um backup antigo, um disco reconectado) é indicada aqui e em Revisar › Já excluídos.',
-	'deleted.back': {
-		one: '{n} cópia reencontrada',
-		many: '{n} cópias reencontradas',
-		other: '{n} cópias reencontradas'
-	},
-	'deleted.back_hint': 'Elas ocupam {size}.',
-	'deleted.review': 'Revisá-las',
 	'deleted.none_back': 'Nenhuma cópia de um conteúdo excluído foi reencontrada.',
 	'deleted.remembered': {
 		one: '{n} conteúdo guardado',
@@ -1424,12 +1414,72 @@ const messages: Messages = {
 	'deleted.copies': 'Cópias atuais',
 	'deleted.forget': 'Esquecer',
 	'deleted.forgotten': 'Esquecido: não será mais indicado.',
-	'deleted.when': 'excluído em {date}',
-	'deleted.hint':
-		'Você tinha excluído todas as cópias deste conteúdo. Estas cópias apareceram desde então: exclua-as novamente ou mantenha-as desta vez.',
 	'deleted.again': 'Excluir novamente',
-	'deleted.keep': 'Manter desta vez',
 	'triage.big': 'Arquivos grandes',
+	'big.folders': 'Pastas grandes',
+	'big.kind1.folder': 'Pasta',
+	'big.dirs_intro':
+		'Pastas que ocupam muito espaço com muitos arquivos pequenos (um jogo, um projeto, anos de fotos). Os arquivos grandes têm sua própria lista. Nada vem marcado.',
+	'big.dirs_summary': {
+		one: '{n} pasta · {size}',
+		many: '{n} pastas · {size} no total',
+		other: '{n} pastas · {size} no total'
+	},
+	'big.dirs_hidden': {
+		one: '{n} pasta de um aplicativo está oculta (excluí-la pode danificá-lo)',
+		many: '{n} pastas de aplicativos estão ocultas (excluí-las pode danificá-los)',
+		other: '{n} pastas de aplicativos estão ocultas (excluí-las pode danificá-los)'
+	},
+	'big.dirs_empty': 'Nenhuma pasta grande corresponde a estes filtros.',
+	'big.dirs_loading': 'Procurando as pastas grandes… (alguns segundos na primeira vez)',
+	'big.dirs_selected': {
+		one: '{n} pasta marcada · {size}',
+		many: '{n} pastas marcadas · {size}',
+		other: '{n} pastas marcadas · {size}'
+	},
+	'big.dirs_added': {
+		one: '{n} pasta no carrinho ({size} a liberar).',
+		many: '{n} pastas no carrinho ({size} a liberar).',
+		other: '{n} pastas no carrinho ({size} a liberar).'
+	},
+	'big.dirs_refused': {
+		one: 'Não foi possível adicionar {n} pasta (protegida, inacessível ou já no carrinho).',
+		many: 'Não foi possível adicionar {n} pastas (protegidas, inacessíveis ou já no carrinho).',
+		other: 'Não foi possível adicionar {n} pastas (protegidas, inacessíveis ou já no carrinho).'
+	},
+	'big.dirs_delete': 'Excluir a pasta…',
+	'big.elsewhere': '{pc} também existe em outro lugar',
+	'big.open': 'Abrir em Arquivos',
+	'purge.dirs_title': 'Excluir a pasta {name}?',
+	'purge.dirs_title_n': {
+		one: 'Excluir {n} pasta?',
+		many: 'Excluir {n} pastas?',
+		other: 'Excluir {n} pastas?'
+	},
+	'purge.dirs_intro': {
+		one: 'A pasta vai embora com todo o conteúdo ({size}):',
+		many: 'As {n} pastas vão embora com todo o conteúdo, {size} no total:',
+		other: 'As {n} pastas vão embora com todo o conteúdo, {size} no total:'
+	},
+	'purge.dirs_safety':
+		'Elas vão para a quarentena quando o carrinho é executado e podem ser devolvidas até que ela seja esvaziada. Uma pasta alterada desde a última análise não é tocada.',
+	'purge.dirs_sure':
+		'Entendo que os arquivos que não existem em nenhum outro lugar serão perdidos.',
+	'purge.dirs_confirm': {
+		one: 'Excluir a pasta',
+		many: 'Excluir as {n} pastas',
+		other: 'Excluir as {n} pastas'
+	},
+	'cart.kind.folder': 'Pasta excluída',
+	'cart.folder_gone':
+		'A pasta inteira vai para a quarentena, mesmo os arquivos que não existem em nenhum outro lugar.',
+	'cart.check_folders': {
+		one: '{n} pasta inteira vai embora, mesmo arquivos que não existem em nenhum outro lugar',
+		many: '{n} pastas inteiras vão embora, mesmo arquivos que não existem em nenhum outro lugar',
+		other: '{n} pastas inteiras vão embora, mesmo arquivos que não existem em nenhum outro lugar'
+	},
+	'deleted.intro':
+		'Quando você exclui todas as cópias de um arquivo, o Gemello guarda a impressão digital dele. As cópias encontradas depois (um backup antigo, um disco reconectado) aparecem aqui: exclua-as novamente ou mantenha-as, e elas não serão mais indicadas.',
 	'big.keep': 'Manter',
 	'big.kind.all': 'Todos os tipos',
 	'big.kind.video': 'Vídeos',

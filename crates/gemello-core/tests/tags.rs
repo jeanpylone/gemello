@@ -9,7 +9,7 @@ use gemello_core::report;
 use gemello_core::scan::{self, ScanOptions, ScanProgress};
 use gemello_core::tags::{self, Protection};
 use gemello_core::twins;
-use gemello_core::{deleted, triage};
+use gemello_core::{bigdirs, deleted};
 
 fn scratch() -> tempfile::TempDir {
     tempfile::Builder::new()
@@ -260,63 +260,27 @@ fn deleted_contents_are_spotted_again() {
     let mut idx = index_of(&root, &db);
     let v = deleted::view(&idx, 10).unwrap();
     assert_eq!(v.back.len(), 1);
-    assert!(slashes(&v.back[0].path).ends_with("Bravo/restored.iso"));
-    let opts = triage::QueueOptions {
-        which: triage::Which::Deleted,
-        min_size: 1,
-        limit: 10,
-        skip: Default::default(),
-        system: true,
-        file_kind: None,
-        older_than: None,
-    };
-    let q = triage::queue(&idx, &[], &[], &opts).unwrap();
-    assert_eq!(q.items.len(), 1);
-    assert!(q.items[0].proposal.keep.is_none());
+    let b = &v.back[0];
+    assert_eq!((b.copies.len(), b.size, b.cart_grp), (1, 9300, None));
+    assert!(slashes(&b.copies[0].path).ends_with("Bravo/restored.iso"));
+    assert!(b.deleted.is_some());
+
+    // Deleted again: marked as in the cart.
+    let r = cart::add(
+        &idx,
+        &Addition::Purge {
+            entry: b.copies[0].entry_id,
+        },
+    )
+    .unwrap();
+    assert!(r.added);
+    let v = deleted::view(&idx, 10).unwrap();
+    assert_eq!(v.back[0].cart_grp, r.grp);
+    cart::clear(&idx).unwrap();
 
     // Undoing the plan forgets it; so does "forget".
     actions::undo(&mut idx, plan, &JobProgress::default()).unwrap();
     assert_eq!(deleted::view(&idx, 10).unwrap().total, 0);
-}
-
-#[test]
-fn big_files_unless_kept() {
-    let tmp = scratch();
-    let root = tmp.path().join("root");
-    let w = |rel: &str, bytes: &[u8]| {
-        let p = root.join(rel);
-        fs::create_dir_all(p.parent().unwrap()).unwrap();
-        fs::write(p, bytes).unwrap();
-    };
-    w("Alpha/film.mkv", &data(11, 20_000));
-    w("Bravo/film.mkv", &data(11, 20_000));
-    w("Alpha/disk.iso", &data(12, 19_000));
-    w("Alpha/note.txt", &data(13, 500));
-    w("Keepers/backup.zip", &data(14, 18_000));
-    let idx = index_of(&root, &tmp.path().join("i.db"));
-    let keep = tags::builtin(&idx, tags::KEEP).unwrap();
-    tags::apply(&idx, &[id_of(&idx, "Keepers", true)], keep, true, None).unwrap();
-    let opts = |kind: Option<&str>| triage::QueueOptions {
-        which: triage::Which::Big,
-        min_size: 1000,
-        limit: 10,
-        skip: Default::default(),
-        system: true,
-        file_kind: kind.map(str::to_string),
-        older_than: None,
-    };
-    let q = triage::queue(&idx, &[], &[], &opts(None)).unwrap();
-    // The film once (two copies, both to go), the disk image; not the
-    // small note nor the archive in a folder tagged Keep.
-    let got: Vec<(u64, usize)> = q
-        .items
-        .iter()
-        .map(|i| (i.size, i.proposal.remove.len()))
-        .collect();
-    assert_eq!(got, vec![(20_000, 2), (19_000, 1)]);
-    let q = triage::queue(&idx, &[], &[], &opts(Some("image"))).unwrap();
-    assert_eq!(q.items.len(), 1);
-    assert_eq!(q.items[0].size, 19_000);
 }
 
 #[test]
@@ -866,4 +830,190 @@ fn files_renamed_moved_copied_undone_and_ruled() {
 
 fn background_hash(idx: &Index) {
     gemello_core::background::run_once(idx, None).unwrap();
+}
+
+fn dirs(idx: &Index, min: u64, system: bool) -> gemello_core::big::BigList {
+    let found = bigdirs::find(idx, min, 50_000).unwrap();
+    let o = bigdirs::DirOptions {
+        older_than: None,
+        system,
+        sort: Default::default(),
+        offset: 0,
+        limit: 50,
+    };
+    bigdirs::list(idx, &found, &o).unwrap()
+}
+
+#[test]
+fn big_folders_at_the_right_level() {
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    let w = |rel: String, seed: u8, len: usize| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, data(seed, len)).unwrap();
+    };
+    for i in 0..10u8 {
+        // A game: one thing, whatever its sub-folders.
+        w(
+            format!("Games/Quest/data/d{i}.res"),
+            i + 1,
+            2_000 + i as usize,
+        );
+        w(
+            format!("Games/Quest/sound/s{i}.res"),
+            i + 20,
+            2_100 + i as usize,
+        );
+        // Photos spread over folders too small to stand alone.
+        w(
+            format!("Pictures/trip{i}/p.jpg"),
+            i + 40,
+            2_200 + i as usize,
+        );
+        // Two big folders: proposed apart, not the one above.
+        w(format!("Work/one/w{i}"), i + 60, 2_300 + i as usize);
+        w(format!("Work/two/w{i}"), i + 80, 2_400 + i as usize);
+        w(format!("snap/app/w{i}"), i + 100, 2_500 + i as usize);
+        w(format!("Few/w{i}"), i + 120, 100 + i as usize);
+    }
+    w("Games/Quest/quest.exe".into(), 200, 900);
+    // Only big files: listed as such, not as a folder.
+    w("Films/a.mkv".into(), 201, 60_000);
+    w("Films/b.mkv".into(), 202, 61_000);
+    w("Films/a.srt".into(), 203, 16_000);
+    let idx = index_of(&root, &tmp.path().join("i.db"));
+    let shown = |l: &gemello_core::big::BigList| {
+        let mut v: Vec<String> = l
+            .files
+            .iter()
+            .map(|f| {
+                let p = slashes(&f.copies[0].path);
+                p.split_once("/root/").map(|x| x.1.to_string()).unwrap_or(p)
+            })
+            .collect();
+        v.sort();
+        v
+    };
+    let l = dirs(&idx, 15_000, false);
+    assert_eq!(
+        shown(&l),
+        vec!["Games/Quest", "Pictures", "Work/one", "Work/two"]
+    );
+    assert_eq!(l.hidden_system, 1);
+    let quest = &l.files[0];
+    assert_eq!((quest.name.as_str(), quest.files), ("Quest", Some(21)));
+    assert_eq!(quest.size, 20_045 + 21_045 + 900);
+    assert!(quest.mtime > 0);
+    assert_eq!(dirs(&idx, 15_000, true).total, 5);
+
+    // Kept on purpose, itself or something inside: not proposed.
+    let keep = tags::builtin(&idx, tags::KEEP).unwrap();
+    let kept = [
+        id_of(&idx, "Pictures", true),
+        id_of(&idx, "Games/Quest/sound", true),
+    ];
+    tags::apply(&idx, &kept, keep, true, None).unwrap();
+    assert_eq!(
+        shown(&dirs(&idx, 15_000, false)),
+        vec!["Work/one", "Work/two"]
+    );
+}
+
+#[test]
+fn a_whole_folder_goes_if_unchanged() {
+    let tmp = scratch();
+    let root = tmp.path().join("root");
+    let w = |rel: &str, bytes: &[u8]| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, bytes).unwrap();
+    };
+    w("Game/quest.exe", &data(1, 3_000));
+    w("Game/data/a.res", &data(2, 4_000));
+    w("Game/data/empty", b"");
+    w("Else/a.res", &data(2, 4_000));
+    w("Dear/letter.txt", &data(3, 5_000));
+    w("Dear/deep/note.txt", &data(4, 6_000));
+    let mut idx = index_of(&root, &tmp.path().join("i.db"));
+    let game = id_of(&idx, "Game", true);
+    let copy = id_of(&idx, "Game/data/a.res", false);
+    let hash = dupes::duplicates_page(&idx, 1, 0, 10).unwrap().items[0]
+        .hash
+        .clone();
+
+    // A folder holding a protected content is refused.
+    let protected = tags::builtin(&idx, tags::PROTECTED).unwrap();
+    let note = id_of(&idx, "Dear/deep/note.txt", false);
+    tags::apply(&idx, &[note], protected, true, None).unwrap();
+    let dear = id_of(&idx, "Dear", true);
+    let r = cart::add(&idx, &Addition::Purge { entry: dear }).unwrap();
+    assert_eq!((r.added, r.reason.as_deref()), (false, Some("protected")));
+
+    // So is one holding the copy the cart keeps.
+    let keep_inside = Addition::Files {
+        hash: hash.clone(),
+        keep: Some(copy),
+    };
+    let r = cart::add(&idx, &keep_inside).unwrap();
+    assert!(r.added);
+    assert!(
+        !cart::add(&idx, &Addition::Purge { entry: game })
+            .unwrap()
+            .added
+    );
+    cart::remove(&idx, r.grp.unwrap()).unwrap();
+
+    // A copy inside already in the cart: covered by the folder.
+    let other = Addition::Files {
+        hash,
+        keep: Some(id_of(&idx, "Else/a.res", false)),
+    };
+    assert!(cart::add(&idx, &other).unwrap().added);
+    let r = cart::add(&idx, &Addition::Purge { entry: game }).unwrap();
+    assert_eq!((r.added, r.bytes, r.remove.len()), (true, 7_000, 1));
+    assert_eq!(cart::view(&idx).unwrap().entries, vec![game]);
+
+    // A file added since the analysis: the folder stays.
+    w("Game/data/save.dat", &data(9, 100));
+    let plan = cart::current(&idx).unwrap().unwrap();
+    let rep = actions::execute(&mut idx, plan, &JobProgress::default()).unwrap();
+    assert_eq!((rep.done, rep.skipped), (0, 1));
+    assert!(root.join("Game/quest.exe").exists());
+
+    // So does one whose file changed without changing size.
+    fs::remove_file(root.join("Game/data/save.dat")).unwrap();
+    let f = fs::File::options()
+        .write(true)
+        .open(root.join("Game/quest.exe"))
+        .unwrap();
+    let was = f.metadata().unwrap().modified().unwrap();
+    f.set_modified(was + std::time::Duration::from_secs(5))
+        .unwrap();
+    let rep = actions::execute(&mut idx, plan, &JobProgress::default()).unwrap();
+    assert_eq!((rep.done, rep.skipped), (0, 1));
+
+    // As analysed: it goes, comes back, goes for good. Nothing it held is
+    // remembered as deleted (its files may live elsewhere).
+    f.set_modified(was).unwrap();
+    drop(f);
+    let rep = actions::execute(&mut idx, plan, &JobProgress::default()).unwrap();
+    assert_eq!((rep.done, rep.skipped, rep.failed), (1, 0, 0));
+    assert!(!root.join("Game").exists() && root.join("Else/a.res").exists());
+    assert_eq!(deleted::view(&idx, 10).unwrap().total, 0);
+    actions::undo(&mut idx, plan, &JobProgress::default()).unwrap();
+    assert!(root.join("Game/data/empty").exists());
+
+    let game = id_of(&idx, "Game", true);
+    assert!(
+        cart::add(&idx, &Addition::Purge { entry: game })
+            .unwrap()
+            .added
+    );
+    let plan = cart::current(&idx).unwrap().unwrap();
+    actions::execute(&mut idx, plan, &JobProgress::default()).unwrap();
+    let rep = actions::purge(&mut idx, plan, &JobProgress::default()).unwrap();
+    assert_eq!((rep.done, rep.skipped, rep.failed), (1, 0, 0));
+    assert!(root.join("Dear/letter.txt").exists());
+    assert!(!root.join("Game").exists());
 }

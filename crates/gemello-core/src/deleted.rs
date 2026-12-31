@@ -2,10 +2,16 @@
 //! [`crate::cart::Addition::Purge`]): remembered by their digest, so that a
 //! copy found later (an old backup, a disk plugged in again) is pointed out.
 //! The hashing funnel hashes every file of a remembered size, even alone.
+//!
+//! `CROSS JOIN` below: from the few remembered contents to their copies
+//! (SQLite would read every fingerprint of the index instead).
+
+use std::collections::HashMap;
 
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
+use crate::big::{BigCopy, BigFile, cart_entries, file_kind};
 use crate::index::{Index, IndexError};
 use crate::paths::{PathResolver, VolumeLocator};
 use crate::util::{hex, now_secs};
@@ -45,18 +51,6 @@ pub fn forget(index: &Index, hash: &str) -> Result<(), IndexError> {
 }
 
 #[derive(Debug, Serialize)]
-pub struct Back {
-    pub entry_id: i64,
-    pub path: String,
-    pub online: bool,
-    pub remote: bool,
-    pub size: u64,
-    pub hash: String,
-    /// When its content was deleted (seconds).
-    pub deleted: i64,
-}
-
-#[derive(Debug, Serialize)]
 pub struct Remembered {
     pub hash: String,
     pub size: u64,
@@ -68,8 +62,9 @@ pub struct Remembered {
 
 #[derive(Debug, Serialize)]
 pub struct DeletedView {
-    /// Copies of deleted contents found again.
-    pub back: Vec<Back>,
+    /// Deleted contents found again, with their copies.
+    pub back: Vec<BigFile>,
+    /// Space these copies take.
     pub back_bytes: u64,
     pub remembered: Vec<Remembered>,
     pub total: u64,
@@ -78,13 +73,19 @@ pub struct DeletedView {
 pub fn view(index: &Index, limit: usize) -> Result<DeletedView, IndexError> {
     let locator = VolumeLocator::new(index)?;
     let mut resolver = PathResolver::new(index);
-    type Row = (i64, i64, i64, Vec<u8>, i64, Vec<u8>, i64);
+    let names: HashMap<i64, String> = index
+        .volumes()?
+        .into_iter()
+        .map(|v| (v.id, v.display_name()))
+        .collect();
+    let in_cart = cart_entries(index)?;
+    type Row = (i64, i64, i64, Vec<u8>, i64, i64, Vec<u8>, i64);
     let rows: Vec<Row> = index
         .conn
         .prepare(
-            "SELECT e.id, e.volume_id, e.parent_id, e.name, e.size, d.full_h, d.added
-             FROM deleted d JOIN entries e ON e.full_h = d.full_h AND e.kind = 0
-             ORDER BY e.size DESC, e.id LIMIT ?1",
+            "SELECT e.id, e.volume_id, e.parent_id, e.name, e.size, e.mtime, d.full_h, d.added
+             FROM deleted d CROSS JOIN entries e ON e.full_h = d.full_h AND e.kind = 0
+             ORDER BY e.size DESC, d.full_h, e.id LIMIT ?1",
         )?
         .query_map([limit as i64], |r| {
             Ok((
@@ -95,25 +96,52 @@ pub fn view(index: &Index, limit: usize) -> Result<DeletedView, IndexError> {
                 r.get(4)?,
                 r.get(5)?,
                 r.get(6)?,
+                r.get(7)?,
             ))
         })?
         .collect::<Result<_, _>>()?;
-    let mut back = Vec::new();
-    for (id, vol, parent, name, size, h, added) in rows {
+    let mut back: Vec<BigFile> = Vec::new();
+    for (id, vol, parent, name, size, mtime, h, added) in rows {
         let loc = locator.locate(vol, &resolver.child(parent, &name)?);
-        back.push(Back {
+        let copy = BigCopy {
             entry_id: id,
+            system: crate::alerts::is_system_path(&loc.path),
             path: loc.path,
+            volume: names.get(&vol).cloned().unwrap_or_default(),
             online: loc.online,
             remote: loc.remote,
-            size: size.max(0) as u64,
-            hash: hex(&h),
-            deleted: added,
-        });
+        };
+        let (hash, cart) = (hex(&h), in_cart.get(&id).copied());
+        // Copies of one content come together.
+        match back.last_mut() {
+            Some(g) if g.hash.as_deref() == Some(&hash) => {
+                g.mtime = g.mtime.max(mtime);
+                g.cart_grp = g.cart_grp.or(cart);
+                g.system &= copy.system;
+                g.copies.push(copy);
+            }
+            _ => {
+                let name = String::from_utf8_lossy(&name).into_owned();
+                back.push(BigFile {
+                    key: format!("deleted:{hash}"),
+                    kind: file_kind(&name),
+                    name,
+                    size: size.max(0) as u64,
+                    mtime,
+                    system: copy.system,
+                    copies: vec![copy],
+                    cart_grp: cart,
+                    files: None,
+                    elsewhere: None,
+                    deleted: Some(added),
+                    hash: Some(hash),
+                });
+            }
+        }
     }
     let back_bytes: i64 = index.conn.query_row(
         "SELECT coalesce(sum(e.size), 0) FROM deleted d
-         JOIN entries e ON e.full_h = d.full_h AND e.kind = 0",
+         CROSS JOIN entries e ON e.full_h = d.full_h AND e.kind = 0",
         [],
         |r| r.get(0),
     )?;
@@ -150,7 +178,7 @@ pub fn back_count(index: &Index) -> Result<u64, IndexError> {
     let n: Option<i64> = index
         .conn
         .query_row(
-            "SELECT count(*) FROM deleted d JOIN entries e ON e.full_h = d.full_h AND e.kind = 0",
+            "SELECT count(*) FROM deleted d CROSS JOIN entries e ON e.full_h = d.full_h AND e.kind = 0",
             [],
             |r| r.get(0),
         )

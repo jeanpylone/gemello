@@ -1400,16 +1400,6 @@ const messages: Messages = {
 	'purge.protected': 'Este archivo está protegido: no se pueden eliminar todas sus copias.',
 	'nav.deleted': 'Contenidos eliminados',
 	'triage.deleted': 'Ya eliminados',
-	'deleted.title': 'Contenidos eliminados',
-	'deleted.intro':
-		'Cuando elimina todas las copias de un archivo, Gemello recuerda su huella. Una copia encontrada más tarde (una copia de seguridad antigua, un disco conectado de nuevo) se señala aquí y en Revisar › Ya eliminados.',
-	'deleted.back': {
-		one: '{n} copia encontrada de nuevo',
-		many: '{n} copias encontradas de nuevo',
-		other: '{n} copias encontradas de nuevo'
-	},
-	'deleted.back_hint': 'Ocupan {size}.',
-	'deleted.review': 'Revisarlas',
 	'deleted.none_back': 'No se ha vuelto a encontrar ninguna copia de un contenido eliminado.',
 	'deleted.remembered': {
 		one: '{n} contenido recordado',
@@ -1424,12 +1414,71 @@ const messages: Messages = {
 	'deleted.copies': 'Copias actuales',
 	'deleted.forget': 'Olvidar',
 	'deleted.forgotten': 'Olvidado: ya no se señalará.',
-	'deleted.when': 'eliminado el {date}',
-	'deleted.hint':
-		'Había eliminado todas las copias de este contenido. Estas copias han aparecido desde entonces: elimínelas de nuevo o consérvelas esta vez.',
 	'deleted.again': 'Eliminar de nuevo',
-	'deleted.keep': 'Conservar esta vez',
 	'triage.big': 'Archivos grandes',
+	'big.folders': 'Carpetas grandes',
+	'big.kind1.folder': 'Carpeta',
+	'big.dirs_intro':
+		'Carpetas que ocupan mucho espacio con muchos archivos pequeños (un juego, un proyecto, años de fotos). Los archivos grandes tienen su propia lista. Nada está marcado de antemano.',
+	'big.dirs_summary': {
+		one: '{n} carpeta · {size}',
+		many: '{n} carpetas · {size} en total',
+		other: '{n} carpetas · {size} en total'
+	},
+	'big.dirs_hidden': {
+		one: '{n} carpeta de una aplicación está oculta (eliminarla puede dañarla)',
+		many: '{n} carpetas de aplicaciones están ocultas (eliminarlas puede dañarlas)',
+		other: '{n} carpetas de aplicaciones están ocultas (eliminarlas puede dañarlas)'
+	},
+	'big.dirs_empty': 'Ninguna carpeta grande coincide con estos filtros.',
+	'big.dirs_loading': 'Buscando las carpetas grandes… (unos segundos la primera vez)',
+	'big.dirs_selected': {
+		one: '{n} carpeta marcada · {size}',
+		many: '{n} carpetas marcadas · {size}',
+		other: '{n} carpetas marcadas · {size}'
+	},
+	'big.dirs_added': {
+		one: '{n} carpeta en la cesta ({size} por liberar).',
+		many: '{n} carpetas en la cesta ({size} por liberar).',
+		other: '{n} carpetas en la cesta ({size} por liberar).'
+	},
+	'big.dirs_refused': {
+		one: 'No se pudo añadir {n} carpeta (protegida, inaccesible o ya en la cesta).',
+		many: 'No se pudieron añadir {n} carpetas (protegidas, inaccesibles o ya en la cesta).',
+		other: 'No se pudieron añadir {n} carpetas (protegidas, inaccesibles o ya en la cesta).'
+	},
+	'big.dirs_delete': 'Eliminar la carpeta…',
+	'big.elsewhere': 'El {pc} existe también en otro lugar',
+	'big.open': 'Abrir en Archivos',
+	'purge.dirs_title': '¿Eliminar la carpeta {name}?',
+	'purge.dirs_title_n': {
+		one: '¿Eliminar {n} carpeta?',
+		many: '¿Eliminar {n} carpetas?',
+		other: '¿Eliminar {n} carpetas?'
+	},
+	'purge.dirs_intro': {
+		one: 'La carpeta se va con todo su contenido ({size}):',
+		many: 'Las {n} carpetas se van con todo su contenido, {size} en total:',
+		other: 'Las {n} carpetas se van con todo su contenido, {size} en total:'
+	},
+	'purge.dirs_safety':
+		'Van a la cuarentena al ejecutar la cesta y se pueden devolver a su sitio hasta que se vacíe. Una carpeta modificada desde el último análisis no se toca.',
+	'purge.dirs_sure': 'Entiendo que se perderán los archivos que no existen en ningún otro lugar.',
+	'purge.dirs_confirm': {
+		one: 'Eliminar la carpeta',
+		many: 'Eliminar las {n} carpetas',
+		other: 'Eliminar las {n} carpetas'
+	},
+	'cart.kind.folder': 'Carpeta eliminada',
+	'cart.folder_gone':
+		'Toda la carpeta va a la cuarentena, incluso los archivos que no existen en ningún otro lugar.',
+	'cart.check_folders': {
+		one: '{n} carpeta entera se va, incluso archivos que no existen en ningún otro lugar',
+		many: '{n} carpetas enteras se van, incluso archivos que no existen en ningún otro lugar',
+		other: '{n} carpetas enteras se van, incluso archivos que no existen en ningún otro lugar'
+	},
+	'deleted.intro':
+		'Cuando elimina todas las copias de un archivo, Gemello recuerda su huella. Las copias encontradas más tarde (una copia de seguridad antigua, un disco reconectado) aparecen aquí: elimínelas de nuevo o consérvelas y ya no se señalarán.',
 	'big.keep': 'Conservar',
 	'big.kind.all': 'Todos los tipos',
 	'big.kind.video': 'Vídeos',

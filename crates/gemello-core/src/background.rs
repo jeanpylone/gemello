@@ -482,12 +482,18 @@ pub struct Progress {
 pub fn progress(index: &Index) -> Result<Progress, IndexError> {
     let config = config(index)?;
     let due = now_secs() - i64::from(config.verify_days.max(1)) * 86_400;
-    let (files, hashed, checked): (i64, i64, i64) = index.conn.query_row(
-        "SELECT count(*), count(full_h), coalesce(sum(full_h IS NOT NULL AND checked >= ?1), 0)
-         FROM entries WHERE kind = 0 AND size > 0",
+    // Counted on the indexes alone (the page asks every few seconds). Empty
+    // files have no fingerprint.
+    let (hashed, checked, unhashed, empty): (i64, i64, i64, i64) = index.conn.query_row(
+        "SELECT count(*), coalesce(sum(checked >= ?1), 0),
+                (SELECT count(*) FROM entries INDEXED BY entries_unhashed
+                 WHERE kind = 0 AND full_h IS NULL),
+                (SELECT count(*) FROM entries INDEXED BY entries_size WHERE kind = 0 AND size = 0)
+         FROM entries INDEXED BY entries_checked WHERE kind = 0 AND full_h IS NOT NULL",
         [due],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
     )?;
+    let files = hashed + (unhashed - empty).max(0);
     Ok(Progress {
         config,
         files: files as u64,

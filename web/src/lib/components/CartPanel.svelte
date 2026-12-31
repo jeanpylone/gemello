@@ -71,6 +71,8 @@
 		confirming = false;
 		await onrun();
 	}
+	/** A folder deleted with all it holds. */
+	const whole = (g: PlanGroup) => g.kind === 'purge' && g.items.some((i) => i.is_dir);
 	const kindLabel = (k: PlanGroup['kind']): Key =>
 		k === 'twin'
 			? 'cart.kind.twin'
@@ -126,10 +128,16 @@
 				<ul class="checks">
 					{#if checks.purges > 0}
 						<li class="bad">! {t('cart.check_purges', { n: checks.purges })}</li>
-					{:else}
+					{/if}
+					{#if checks.folders > 0}
+						<li class="bad">! {t('cart.check_folders', { n: checks.folders })}</li>
+					{/if}
+					{#if checks.purges + checks.folders === 0}
 						<li class="ok">✓ {t('cart.check_keep')}</li>
 					{/if}
-					{#if checks.purges < plan.groups}<li class="ok">✓ {t('cart.check_bytes')}</li>{/if}
+					{#if checks.purges + checks.folders < plan.groups}<li class="ok">
+							✓ {t('cart.check_bytes')}
+						</li>{/if}
 					{#if checks.offline > 0}
 						<li class="bad">! {t('cart.check_offline', { n: checks.offline })}</li>
 					{/if}
@@ -155,13 +163,17 @@
 		{#each groups as g (g.grp)}
 			<article class="card grp">
 				<div class="gh">
-					<span class={['badge', g.kind === 'purge' && 'purge']}>{t(kindLabel(g.kind))}</span>
+					<span class={['badge', g.kind === 'purge' && 'purge']}
+						>{t(whole(g) ? 'cart.kind.folder' : kindLabel(g.kind))}</span
+					>
 					<span class="dup num"
 						>{bytes(g.items.filter((i) => i.op !== 'keep').reduce((a, i) => a + i.bytes, 0))}</span
 					>
 					<button class="link" onclick={() => cart.remove(g.grp)}>{t('cart.remove')}</button>
 				</div>
-				{#if g.kind === 'purge'}<p class="nokeep">{t('cart.no_copy_kept')}</p>{/if}
+				{#if g.kind === 'purge'}<p class="nokeep">
+						{t(whole(g) ? 'cart.folder_gone' : 'cart.no_copy_kept')}
+					</p>{/if}
 				<ul>
 					{#each g.items as it (it.id)}
 						<li class={it.op === 'keep' ? 'kept' : 'gone'}>

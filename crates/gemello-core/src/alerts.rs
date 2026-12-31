@@ -410,6 +410,12 @@ const NAMES: [(&str, Role); 10] = [
     ("dcim", Role::Transit),
 ];
 
+/// A folder where things arrive (downloads, desktop, camera cards).
+pub(crate) fn is_transit_name(name: &str) -> bool {
+    let name = name.to_lowercase();
+    NAMES.iter().any(|(n, r)| *r == Role::Transit && *n == name)
+}
+
 pub fn suggestions(index: &Index) -> Result<Vec<Suggestion>, IndexError> {
     let existing = roles::list(index)?;
     let dismissed: HashSet<i64> = settings::get::<Vec<i64>>(index, DISMISSED)?

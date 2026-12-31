@@ -481,11 +481,11 @@ fn file_identity(id: i64, size: u64, full: Option<Digest>) -> Digest {
     }
 }
 
-fn lanes(d: &Digest) -> [u64; 4] {
+pub(crate) fn lanes(d: &Digest) -> [u64; 4] {
     std::array::from_fn(|i| u64::from_le_bytes(d[i * 8..i * 8 + 8].try_into().expect("8 bytes")))
 }
 
-fn add_lanes(acc: &mut [u64; 4], x: &[u64; 4]) {
+pub(crate) fn add_lanes(acc: &mut [u64; 4], x: &[u64; 4]) {
     for (a, b) in acc.iter_mut().zip(x) {
         *a = a.wrapping_add(*b);
     }
