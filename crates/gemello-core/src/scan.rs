@@ -315,6 +315,13 @@ fn list_dir(dir: &Path, filter: &Filter, progress: &ScanProgress) -> io::Result<
         } else {
             continue; // sockets, fifos, devices
         };
+        // The listing may give an old date for a folder that changed lately
+        // (NTFS writes it there later): a renamed one would look new.
+        #[cfg(windows)]
+        let meta = match kind {
+            Kind::Dir => fs::symlink_metadata(entry.path()).unwrap_or(meta),
+            _ => meta,
+        };
         let size = if kind == Kind::File { meta.len() } else { 0 };
         if kind == Kind::File {
             progress.files.fetch_add(1, Relaxed);

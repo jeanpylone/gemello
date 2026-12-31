@@ -6,8 +6,16 @@ use gemello_core::Index;
 use gemello_core::dupes::{self, HashOptions, HashProgress};
 use gemello_core::scan::{self, ScanOptions, ScanProgress};
 
+/// Several times: on Windows, the date of a folder is not always written
+/// at once where its parent lists it.
 #[test]
 fn renamed_files_keep_their_fingerprint() {
+    for _ in 0..15 {
+        rename_and_scan();
+    }
+}
+
+fn rename_and_scan() {
     let tmp = tempfile::tempdir().unwrap();
     let root = fs::canonicalize(tmp.path()).unwrap().join("root");
     fs::create_dir_all(root.join("dir")).unwrap();
