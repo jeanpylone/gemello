@@ -55,7 +55,6 @@ const messages: Messages = {
 		'Gemello এই মেশিনের ডিস্কের ছবি, সংগীত ও ভিডিও পটভূমিতে পড়ে (তোলার তারিখ, ক্যামেরা, স্থান, শিল্পী, অ্যালবাম, দৈর্ঘ্য)। পড়া হতে থাকলে সেগুলো এখানে দেখা যায়।',
 	'library.months': 'মাস',
 	'library.no_date': 'তোলার তারিখ নেই: ফাইলের তারিখ ব্যবহার করা হয়',
-	'library.more': { one: 'আরও {n}টি দেখান', other: 'আরও {n}টি দেখান' },
 	'library.artists': 'শিল্পী',
 	'library.albums': 'অ্যালবাম',
 	'library.unknown': 'অজানা',
@@ -1321,6 +1320,35 @@ const messages: Messages = {
 	'big.refused': {
 		one: '{n}টি ফাইল যোগ করা যায়নি (সুরক্ষিত, নাগালের বাইরে বা আগে থেকেই কার্টে)।',
 		other: '{n}টি ফাইল যোগ করা যায়নি (সুরক্ষিত, নাগালের বাইরে বা আগে থেকেই কার্টে)।'
-	}
+	},
+	'common.close': 'বন্ধ করুন',
+	'cart.kind.similar': 'একই রকমের মধ্যে একটি রাখা',
+	'library.view': 'দৃশ্য',
+	'library.grid': 'গ্রিড',
+	'library.map': 'মানচিত্র',
+	'library.year': 'বছর',
+	'library.all_years': 'সব বছর',
+	'library.camera': 'ক্যামেরা',
+	'library.all_cameras': 'সব ক্যামেরা',
+	'library.small': 'তারিখহীন ছোট ছবি ({n})',
+	'library.map_note':
+		'মানচিত্রের এই অংশে ছবি বা ভিডিও: {n}। মানচিত্রটি Gemello-র সঙ্গেই আসে: আপনার জায়গা কারও কাছে পাঠানো হয় না।',
+	'library.n_here': 'এখানে {n}',
+	'library.zoom_in': 'বড় করুন',
+	'library.zoom_out': 'ছোট করুন',
+	'library.burst': '{n}টি ছবির বার্স্ট',
+	'library.burst_hint':
+		'একটির ঠিক পরে আরেকটি তোলা। যেগুলো রাখবেন সেগুলোতে ক্লিক করুন; বাকিগুলো কার্টে যায়, আর তা চালানোর আগে কিছুই মোছা হয় না।',
+	'library.burst_choose': 'যে ছবিগুলো রাখবেন তাতে ক্লিক করুন',
+	'library.burst_go': 'বাকি {n}টি কার্টে রাখুন ({size})',
+	'library.show_more': 'আরও দেখান',
+	'library.versions': 'একাধিক মানে',
+	'library.songs_none': 'একাধিক মানে কোনো গান পাওয়া যায়নি।',
+	'library.songs_intro': '{n}টি গান একাধিক মানে আছে। প্রতিটির শুধু সেরাটি রাখলে {size} খালি হবে।',
+	'library.songs_all': 'দেখানো {n}টি গানের সেরা সংস্করণ রাখুন',
+	'library.songs_keep': 'এই সংস্করণ রাখুন',
+	'library.songs_more': 'এগুলো শেষ হলে আরও {n}টি গান দেখা যাবে।',
+	'library.songs_added': '{n}টি গান কার্টে ({size} খালি হবে)।',
+	'library.osm': 'OpenStreetMap-এ এই জায়গা'
 };
 export default messages;

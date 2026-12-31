@@ -46,7 +46,6 @@ const messages: Messages = {
 		'Gemello는 이 컴퓨터 디스크의 사진, 음악, 동영상을 백그라운드에서 읽습니다(촬영 날짜, 카메라, 장소, 아티스트, 앨범, 길이). 읽는 대로 여기에 나타납니다.',
 	'library.months': '월',
 	'library.no_date': '촬영 날짜 없음: 파일 날짜 사용',
-	'library.more': { other: '{n}개 더 보기' },
 	'library.artists': '아티스트',
 	'library.albums': '앨범',
 	'library.unknown': '알 수 없음',
@@ -1239,6 +1238,36 @@ const messages: Messages = {
 	'big.added': { other: '장바구니에 파일 {n}개({size} 확보 예정).' },
 	'big.refused': {
 		other: '파일 {n}개를 추가할 수 없음(보호됨, 접근 불가 또는 이미 장바구니에 있음).'
-	}
+	},
+	'common.close': '닫기',
+	'cart.kind.similar': '비슷한 것 중 하나 보관',
+	'library.view': '보기',
+	'library.grid': '격자',
+	'library.map': '지도',
+	'library.year': '연도',
+	'library.all_years': '모든 연도',
+	'library.camera': '카메라',
+	'library.all_cameras': '모든 카메라',
+	'library.small': '날짜 없는 작은 이미지({n})',
+	'library.map_note':
+		'지도의 이 부분에 있는 사진 또는 동영상: {n}개. 지도는 Gemello에 포함되어 있어 위치가 누구에게도 전송되지 않습니다.',
+	'library.n_here': '여기 {n}개',
+	'library.zoom_in': '확대',
+	'library.zoom_out': '축소',
+	'library.burst': '연속 촬영 사진 {n}장',
+	'library.burst_hint':
+		'바로 이어서 찍은 사진입니다. 보관할 사진을 클릭하세요. 나머지는 장바구니로 이동하며, 실행하기 전에는 아무것도 삭제되지 않습니다.',
+	'library.burst_choose': '보관할 사진을 클릭하세요',
+	'library.burst_go': '나머지 {n}장을 장바구니에 담기({size})',
+	'library.show_more': '더 보기',
+	'library.versions': '여러 음질',
+	'library.songs_none': '여러 음질로 있는 곡이 없습니다.',
+	'library.songs_intro':
+		'{n}곡이 여러 음질로 있습니다. 각각 가장 좋은 것만 보관하면 {size}가 확보됩니다.',
+	'library.songs_all': '표시된 {n}곡의 가장 좋은 버전 보관',
+	'library.songs_keep': '이 버전 보관',
+	'library.songs_more': '이 곡들을 처리하면 {n}곡이 더 표시됩니다.',
+	'library.songs_added': '{n}곡을 장바구니에 담았습니다({size} 확보 예정).',
+	'library.osm': 'OpenStreetMap에서 이 장소 보기'
 };
 export default messages;

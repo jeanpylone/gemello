@@ -80,7 +80,9 @@
 				? 'cart.kind.included'
 				: k === 'purge'
 					? 'cart.kind.purge'
-					: 'cart.kind.dupe';
+					: k === 'similar'
+						? 'cart.kind.similar'
+						: 'cart.kind.dupe';
 </script>
 
 {#if plan && plan.groups > 0}

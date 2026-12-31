@@ -876,8 +876,17 @@ fn big_folders_at_the_right_level() {
         w(format!("Work/two/w{i}"), i + 80, 2_400 + i as usize);
         w(format!("snap/app/w{i}"), i + 100, 2_500 + i as usize);
         w(format!("Few/w{i}"), i + 120, 100 + i as usize);
+        // Months: the year above is proposed. A game's part: the game.
+        w(format!("Roll/2023/03/w{i}"), i + 140, 2_600 + i as usize);
+        w(format!("Roll/2023/04/w{i}"), i + 160, 2_700 + i as usize);
+        w(
+            format!("Epic/Ball/Data/Cooked/w{i}"),
+            i + 180,
+            2_800 + i as usize,
+        );
     }
     w("Games/Quest/quest.exe".into(), 200, 900);
+    w("Epic/Ball/.egstore/info".into(), 204, 90);
     // Only big files: listed as such, not as a folder.
     w("Films/a.mkv".into(), 201, 60_000);
     w("Films/b.mkv".into(), 202, 61_000);
@@ -898,14 +907,21 @@ fn big_folders_at_the_right_level() {
     let l = dirs(&idx, 15_000, false);
     assert_eq!(
         shown(&l),
-        vec!["Games/Quest", "Pictures", "Work/one", "Work/two"]
+        vec![
+            "Epic/Ball",
+            "Games/Quest",
+            "Pictures",
+            "Roll/2023",
+            "Work/one",
+            "Work/two"
+        ]
     );
     assert_eq!(l.hidden_system, 1);
-    let quest = &l.files[0];
+    let quest = l.files.iter().find(|f| f.name == "Quest").unwrap();
     assert_eq!((quest.name.as_str(), quest.files), ("Quest", Some(21)));
     assert_eq!(quest.size, 20_045 + 21_045 + 900);
     assert!(quest.mtime > 0);
-    assert_eq!(dirs(&idx, 15_000, true).total, 5);
+    assert_eq!(dirs(&idx, 15_000, true).total, 7);
 
     // Kept on purpose, itself or something inside: not proposed.
     let keep = tags::builtin(&idx, tags::KEEP).unwrap();
@@ -916,7 +932,7 @@ fn big_folders_at_the_right_level() {
     tags::apply(&idx, &kept, keep, true, None).unwrap();
     assert_eq!(
         shown(&dirs(&idx, 15_000, false)),
-        vec!["Work/one", "Work/two"]
+        vec!["Epic/Ball", "Roll/2023", "Work/one", "Work/two"]
     );
 }
 

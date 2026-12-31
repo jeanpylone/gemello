@@ -58,7 +58,6 @@ const messages: Messages = {
 		'Gemello liest die Fotos, die Musik und die Videos auf den Datenträgern dieses Rechners im Hintergrund (Aufnahmedatum, Kamera, Ort, Interpret, Album, Dauer). Sie erscheinen hier nach und nach.',
 	'library.months': 'Monate',
 	'library.no_date': 'Kein Aufnahmedatum: Das Dateidatum wird verwendet',
-	'library.more': { one: '{n} weitere anzeigen', other: '{n} weitere anzeigen' },
 	'library.artists': 'Interpreten',
 	'library.albums': 'Alben',
 	'library.unknown': 'Unbekannt',
@@ -1387,6 +1386,36 @@ const messages: Messages = {
 		one: '{n} Datei konnte nicht hinzugefügt werden (geschützt, nicht erreichbar oder bereits im Warenkorb).',
 		other:
 			'{n} Dateien konnten nicht hinzugefügt werden (geschützt, nicht erreichbar oder bereits im Warenkorb).'
-	}
+	},
+	'common.close': 'Schließen',
+	'cart.kind.similar': 'Eine von ähnlichen Dateien behalten',
+	'library.view': 'Ansicht',
+	'library.grid': 'Raster',
+	'library.map': 'Karte',
+	'library.year': 'Jahr',
+	'library.all_years': 'Alle Jahre',
+	'library.camera': 'Kamera',
+	'library.all_cameras': 'Alle Kameras',
+	'library.small': 'Kleine Bilder ohne Datum ({n})',
+	'library.map_note':
+		'Fotos oder Videos in diesem Kartenausschnitt: {n}. Die Karte wird mit Gemello geliefert: Ihre Orte werden an niemanden gesendet.',
+	'library.n_here': '{n} hier',
+	'library.zoom_in': 'Vergrößern',
+	'library.zoom_out': 'Verkleinern',
+	'library.burst': 'Serie mit {n} Fotos',
+	'library.burst_hint':
+		'Direkt nacheinander aufgenommen. Klicken Sie auf die Fotos, die bleiben sollen; die anderen kommen in den Warenkorb, und nichts wird gelöscht, bevor Sie ihn ausführen.',
+	'library.burst_choose': 'Klicken Sie auf die Fotos, die bleiben sollen',
+	'library.burst_go': 'Die anderen in den Warenkorb legen ({n}, {size})',
+	'library.show_more': 'Mehr anzeigen',
+	'library.versions': 'In mehreren Qualitäten',
+	'library.songs_none': 'Kein Titel in mehreren Qualitäten gefunden.',
+	'library.songs_intro':
+		'Titel in mehreren Qualitäten: {n}. Nur die jeweils beste zu behalten gibt {size} frei.',
+	'library.songs_all': 'Von den {n} angezeigten Titeln die beste Version behalten',
+	'library.songs_keep': 'Diese Version behalten',
+	'library.songs_more': 'Weitere Titel ({n}) erscheinen, sobald diese erledigt sind.',
+	'library.songs_added': 'Titel im Warenkorb: {n} ({size} freizugeben).',
+	'library.osm': 'Dieser Ort auf OpenStreetMap'
 };
 export default messages;

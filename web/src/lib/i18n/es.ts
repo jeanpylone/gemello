@@ -62,7 +62,6 @@ const messages: Messages = {
 		'Gemello lee en segundo plano las fotos, la música y los vídeos de los discos de este equipo (fecha de captura, cámara, lugar, artista, álbum, duración). Aparecen aquí a medida que avanza.',
 	'library.months': 'Meses',
 	'library.no_date': 'Sin fecha de captura: se usa la fecha del archivo',
-	'library.more': { one: 'Mostrar {n} más', many: 'Mostrar {n} más', other: 'Mostrar {n} más' },
 	'library.artists': 'Artistas',
 	'library.albums': 'Álbumes',
 	'library.unknown': 'Desconocido',
@@ -1552,6 +1551,36 @@ const messages: Messages = {
 		one: '{n} archivo no se pudo añadir (protegido, fuera de alcance o ya en el carrito).',
 		many: '{n} archivos no se pudieron añadir (protegidos, fuera de alcance o ya en el carrito).',
 		other: '{n} archivos no se pudieron añadir (protegidos, fuera de alcance o ya en el carrito).'
-	}
+	},
+	'common.close': 'Cerrar',
+	'cart.kind.similar': 'Uno conservado entre similares',
+	'library.view': 'Vista',
+	'library.grid': 'Cuadrícula',
+	'library.map': 'Mapa',
+	'library.year': 'Año',
+	'library.all_years': 'Todos los años',
+	'library.camera': 'Cámara',
+	'library.all_cameras': 'Todas las cámaras',
+	'library.small': 'Imágenes pequeñas sin fecha ({n})',
+	'library.map_note':
+		'Fotos o vídeos en esta parte del mapa: {n}. El mapa viene con Gemello: sus lugares no se envían a nadie.',
+	'library.n_here': '{n} aquí',
+	'library.zoom_in': 'Acercar',
+	'library.zoom_out': 'Alejar',
+	'library.burst': 'Ráfaga de {n} fotos',
+	'library.burst_hint':
+		'Tomadas una justo después de otra. Haga clic en las que quiera conservar; las demás van a la cesta y nada se elimina antes de ejecutarla.',
+	'library.burst_choose': 'Haga clic en las fotos que quiera conservar',
+	'library.burst_go': 'Poner las demás en la cesta ({n}, {size})',
+	'library.show_more': 'Mostrar más',
+	'library.versions': 'En varias calidades',
+	'library.songs_none': 'No se encontró ninguna canción en varias calidades.',
+	'library.songs_intro':
+		'Canciones en varias calidades: {n}. Conservar solo la mejor de cada una libera {size}.',
+	'library.songs_all': 'Conservar la mejor versión de las {n} canciones mostradas',
+	'library.songs_keep': 'Conservar esta versión',
+	'library.songs_more': 'Otras canciones ({n}) aparecerán cuando estas estén resueltas.',
+	'library.songs_added': 'Canciones en la cesta: {n} ({size} por liberar).',
+	'library.osm': 'Este lugar en OpenStreetMap'
 };
 export default messages;

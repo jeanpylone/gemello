@@ -55,7 +55,6 @@ const messages: Messages = {
 		'Gemello इस मशीन की डिस्कों पर मौजूद फ़ोटो, संगीत और वीडियो पृष्ठभूमि में पढ़ता है (खींचने की तारीख, कैमरा, जगह, कलाकार, एल्बम, अवधि)। जैसे-जैसे पढ़ता है, वे यहाँ दिखते जाते हैं।',
 	'library.months': 'महीने',
 	'library.no_date': 'खींचने की तारीख नहीं: फ़ाइल की तारीख इस्तेमाल होती है',
-	'library.more': { one: '{n} और दिखाएँ', other: '{n} और दिखाएँ' },
 	'library.artists': 'कलाकार',
 	'library.albums': 'एल्बम',
 	'library.unknown': 'अज्ञात',
@@ -1317,6 +1316,35 @@ const messages: Messages = {
 	'big.refused': {
 		one: '{n} फ़ाइल जोड़ी नहीं जा सकी (सुरक्षित, पहुँच से बाहर या पहले से कार्ट में)।',
 		other: '{n} फ़ाइलें जोड़ी नहीं जा सकीं (सुरक्षित, पहुँच से बाहर या पहले से कार्ट में)।'
-	}
+	},
+	'common.close': 'बंद करें',
+	'cart.kind.similar': 'मिलती-जुलती में से एक रखी गई',
+	'library.view': 'दृश्य',
+	'library.grid': 'ग्रिड',
+	'library.map': 'नक्शा',
+	'library.year': 'साल',
+	'library.all_years': 'सभी साल',
+	'library.camera': 'कैमरा',
+	'library.all_cameras': 'सभी कैमरे',
+	'library.small': 'बिना तारीख की छोटी तस्वीरें ({n})',
+	'library.map_note':
+		'नक्शे के इस हिस्से में फ़ोटो या वीडियो: {n}। नक्शा Gemello के साथ आता है: आपकी जगहें किसी को नहीं भेजी जातीं।',
+	'library.n_here': 'यहाँ {n}',
+	'library.zoom_in': 'ज़ूम इन',
+	'library.zoom_out': 'ज़ूम आउट',
+	'library.burst': '{n} फ़ोटो का बर्स्ट',
+	'library.burst_hint':
+		'एक के तुरंत बाद एक ली गईं। जिन्हें रखना है उन पर क्लिक करें; बाकी कार्ट में जाती हैं, और उसे चलाने से पहले कुछ नहीं मिटता।',
+	'library.burst_choose': 'रखने वाली फ़ोटो पर क्लिक करें',
+	'library.burst_go': 'बाकी {n} को कार्ट में डालें ({size})',
+	'library.show_more': 'और दिखाएँ',
+	'library.versions': 'कई गुणवत्ताओं में',
+	'library.songs_none': 'कई गुणवत्ताओं में कोई गाना नहीं मिला।',
+	'library.songs_intro': '{n} गाने कई गुणवत्ताओं में हैं। हर एक का केवल सबसे अच्छा रखने से {size} खाली होगा।',
+	'library.songs_all': 'दिखाए गए {n} गानों का सबसे अच्छा संस्करण रखें',
+	'library.songs_keep': 'यह संस्करण रखें',
+	'library.songs_more': 'इनके पूरा होने पर {n} और गाने दिखेंगे।',
+	'library.songs_added': '{n} गाने कार्ट में ({size} खाली होगा)।',
+	'library.osm': 'यह जगह OpenStreetMap पर'
 };
 export default messages;

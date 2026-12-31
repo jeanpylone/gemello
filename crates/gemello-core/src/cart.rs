@@ -78,6 +78,9 @@ pub enum Addition {
     Included { dir: i64, container: i64 },
     /// Similar pictures (not identical): the user keeps one, the others go.
     Photos { keep: i64, remove: Vec<i64> },
+    /// Photos of one burst, or versions of one song: the user keeps one (or
+    /// more), those in `remove` go.
+    Versions { keep: i64, remove: Vec<i64> },
     /// Every copy of a file goes: none is kept (the user confirmed twice).
     /// Refused for a protected content; copies in protected folders stay.
     /// For a folder: it goes with all it holds, wherever copies are.
@@ -427,7 +430,10 @@ fn add_in(
     mode: Mode,
 ) -> Result<Added, EditError> {
     if let Addition::Photos { keep, remove } = a {
-        return add_photos(index, plan_id, st, *keep, remove, mode.dry);
+        return add_photos(index, plan_id, st, *keep, remove, true, mode.dry);
+    }
+    if let Addition::Versions { keep, remove } = a {
+        return add_photos(index, plan_id, st, *keep, remove, false, mode.dry);
     }
     if let Addition::Purge { entry } = a {
         return add_purge(index, plan_id, st, *entry, mode.dry);
@@ -476,7 +482,9 @@ fn add_in(
                 }
                 ("twin", true, bytes, members, *keep)
             }
-            Addition::Photos { .. } | Addition::Purge { .. } => unreachable!("handled above"),
+            Addition::Photos { .. } | Addition::Versions { .. } | Addition::Purge { .. } => {
+                unreachable!("handled above")
+            }
             Addition::Included { dir, container } => {
                 let locator = VolumeLocator::new(index)?;
                 let mut resolver = PathResolver::new(index);
@@ -963,13 +971,15 @@ fn add_purge(
 type PhotoRow = (i64, i64, Option<i64>, i64, i64, i64, Vec<u8>);
 
 /// A group of similar pictures: `keep` stays, `remove` go. They differ, so
-/// the executor only checks that the kept picture still exists.
+/// the executor only checks that the kept picture still exists. `alike`: they
+/// must look the same; otherwise be of the same burst (or song).
 fn add_photos(
     index: &Index,
     plan_id: i64,
     st: &mut State,
     keep: i64,
     remove: &[i64],
+    alike: bool,
     dry: bool,
 ) -> Result<Added, EditError> {
     let locator = VolumeLocator::new(index)?;
@@ -981,7 +991,7 @@ fn add_photos(
             .query_row(
                 "SELECT e.volume_id, e.size, p.phash, coalesce(p.width, 0), coalesce(p.height, 0),
                         e.parent_id, e.name
-                 FROM entries e JOIN phashes p ON p.entry_id = e.id
+                 FROM entries e LEFT JOIN phashes p ON p.entry_id = e.id
                  WHERE e.id = ?1 AND e.kind = 0",
                 [id],
                 |r| {
@@ -997,8 +1007,13 @@ fn add_photos(
                 },
             )
             .optional()?;
-        let Some((volume_id, size, Some(phash), w, h, parent, name)) = row else {
+        let Some((volume_id, size, phash, w, h, parent, name)) = row else {
             return Ok(None);
+        };
+        let phash = match phash {
+            Some(p) => p,
+            None if alike => return Ok(None),
+            None => 0,
         };
         let Some((mtime, dev, inode)) = entry_meta(index, id)? else {
             return Ok(None);
@@ -1029,14 +1044,19 @@ fn add_photos(
     }
     let mut removable = Vec::new();
     let mut others = Vec::new();
-    let mut best = true;
+    let mut best = alike;
     // Pictures tagged protected are never removed for another one.
     let shield = crate::tags::Protection::load(index)?;
     for &id in remove.iter().filter(|&&id| id != keep) {
         let Some((m, size, hash, px)) = load(id)? else {
             continue;
         };
-        if (hash ^ keep_hash).count_ones() > PHOTO_DISTANCE {
+        let related = if alike {
+            (hash ^ keep_hash).count_ones() <= PHOTO_DISTANCE
+        } else {
+            crate::library::same_moment_or_song(index, keep, id)?
+        };
+        if !related {
             return Err(EditError::Invalid("these pictures are not similar".into()));
         }
         best &= (keep_px, keep_size) >= (px, size);

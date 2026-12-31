@@ -46,7 +46,6 @@ const messages: Messages = {
 		'Gemello はこのマシンのディスクにある写真・音楽・動画をバックグラウンドで読み取ります（撮影日、カメラ、場所、アーティスト、アルバム、長さ）。読み取りが進むにつれてここに表示されます。',
 	'library.months': '月',
 	'library.no_date': '撮影日なし：ファイルの日付を使用',
-	'library.more': { other: 'さらに {n} 件を表示' },
 	'library.artists': 'アーティスト',
 	'library.albums': 'アルバム',
 	'library.unknown': '不明',
@@ -1265,6 +1264,36 @@ const messages: Messages = {
 	'big.refused': {
 		other:
 			'{n} 個のファイルを追加できませんでした（保護されている、到達不能、またはすでにカート内）。'
-	}
+	},
+	'common.close': '閉じる',
+	'cart.kind.similar': '似たもののうち 1 つを残す',
+	'library.view': '表示',
+	'library.grid': 'グリッド',
+	'library.map': '地図',
+	'library.year': '年',
+	'library.all_years': 'すべての年',
+	'library.camera': 'カメラ',
+	'library.all_cameras': 'すべてのカメラ',
+	'library.small': '日付のない小さな画像（{n}）',
+	'library.map_note':
+		'地図のこの範囲にある写真と動画：{n}。地図は Gemello に含まれています。場所の情報はどこにも送信されません。',
+	'library.n_here': 'ここに {n} 件',
+	'library.zoom_in': '拡大',
+	'library.zoom_out': '縮小',
+	'library.burst': '{n} 枚の連写',
+	'library.burst_hint':
+		'続けて撮影された写真です。残すものをクリックしてください。他はカートに入り、実行するまで何も削除されません。',
+	'library.burst_choose': '残す写真をクリック',
+	'library.burst_go': '他の {n} 枚をカートに入れる（{size}）',
+	'library.show_more': 'さらに表示',
+	'library.versions': '複数の音質',
+	'library.songs_none': '複数の音質がある曲は見つかりませんでした。',
+	'library.songs_intro':
+		'複数の音質がある曲：{n}。それぞれ最良のものだけを残すと {size} 空きます。',
+	'library.songs_all': '表示中の {n} 曲の最良版を残す',
+	'library.songs_keep': 'この版を残す',
+	'library.songs_more': 'これらが済むと、残り {n} 曲が表示されます。',
+	'library.songs_added': '{n} 曲をカートに追加しました（{size} を解放）。',
+	'library.osm': 'この場所を OpenStreetMap で見る'
 };
 export default messages;

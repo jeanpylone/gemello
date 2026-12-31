@@ -57,7 +57,7 @@ const STORES: [&str; 5] = [
 ];
 
 /// Names of files that mean "this folder is one thing".
-const MARKERS: [&str; 10] = [
+const MARKERS: [&str; 15] = [
     ".git",
     "package.json",
     "Cargo.toml",
@@ -68,6 +68,12 @@ const MARKERS: [&str; 10] = [
     "Makefile",
     "pyproject.toml",
     "Gemfile",
+    // Games: Epic, Unreal, Steam, Xbox, EA.
+    ".egstore",
+    "Binaries",
+    "steam_appid.txt",
+    "MicrosoftGame.config",
+    "__Installer",
 ];
 
 /// The folders holding at least `min` bytes in files under `big_file`
@@ -168,9 +174,11 @@ pub fn find(index: &Index, min: u64, big_file: u64) -> Result<Vec<BigDir>, Index
                 .map(|&k| nodes[k].small)
                 .sum::<u64>()
                 .min(n.small);
+        // Months, days, numbered parts: the folder above is what people know.
+        let parts = !kids.is_empty() && kids.iter().all(|&k| is_part(&nodes[k].name));
         // Mostly big files: they are listed themselves.
         let worth = n.small >= n.bytes / 4;
-        if !container && worth && (kids.is_empty() || spread >= n.small / 2) {
+        if !container && worth && (kids.is_empty() || parts || spread >= n.small / 2) {
             found.push(i);
         } else {
             todo.extend(kids);
@@ -212,6 +220,17 @@ pub fn find(index: &Index, min: u64, big_file: u64) -> Result<Vec<BigDir>, Index
         .collect();
     out.sort_by_key(|d| (std::cmp::Reverse(d.bytes), d.entry_id));
     Ok(out)
+}
+
+/// `03`, `720`, or a camera's own `113D7100`, `100CANON`.
+fn is_part(name: &[u8]) -> bool {
+    let digits = name.iter().take_while(|b| b.is_ascii_digit()).count();
+    (digits == name.len() && (1..=3).contains(&digits))
+        || (name.len() == 8
+            && (3..8).contains(&digits)
+            && name
+                .iter()
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || *b == b'_'))
 }
 
 /// A program or a project: its parts make no sense apart.

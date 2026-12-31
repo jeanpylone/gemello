@@ -127,7 +127,6 @@ export default {
 		'Gemello reads the photos, music and videos of this machine’s disks in the background (date taken, camera, place, artist, album, duration). They show up here as it goes.',
 	'library.months': 'Months',
 	'library.no_date': 'No date taken: the file’s date is used',
-	'library.more': { one: 'Show {n} more', other: 'Show {n} more' },
 	'library.artists': 'Artists',
 	'library.albums': 'Albums',
 	'library.unknown': 'Unknown',
@@ -180,5 +179,52 @@ export default {
 	'home2.proposed_hint': 'To approve or refuse in Operations.',
 	'home2.offline': '{name} is offline',
 	'home2.offline_hint': 'Its files stay in the catalogue; plug it in to update them.',
-	'home2.duplicates': 'Duplicates'
+	'home2.duplicates': 'Duplicates',
+	'common.close': 'Close',
+	'cart.kind.similar': 'One kept among similar ones',
+	'library.view': 'View',
+	'library.grid': 'Grid',
+	'library.map': 'Map',
+	'library.year': 'Year',
+	'library.all_years': 'All years',
+	'library.camera': 'Camera',
+	'library.all_cameras': 'All cameras',
+	'library.small': 'Small undated pictures ({n})',
+	'library.map_note': {
+		one: '{n} photo or video in this part of the map. The map comes with Gemello: your places are sent to nobody.',
+		other:
+			'{n} photos or videos in this part of the map. The map comes with Gemello: your places are sent to nobody.'
+	},
+	'library.n_here': '{n} here',
+	'library.zoom_in': 'Zoom in',
+	'library.zoom_out': 'Zoom out',
+	'library.burst': { one: 'Burst of {n} photo', other: 'Burst of {n} photos' },
+	'library.burst_hint':
+		'Taken one right after the other. Click those to keep; the others go to the cart, and nothing is deleted before you run it.',
+	'library.burst_choose': 'Click the photos to keep',
+	'library.burst_go': {
+		one: 'Put {n} other in the cart ({size})',
+		other: 'Put the {n} others in the cart ({size})'
+	},
+	'library.show_more': 'Show more',
+	'library.versions': 'In several qualities',
+	'library.songs_none': 'No song found in several qualities.',
+	'library.songs_intro': {
+		one: '{n} song exists in several qualities. Keeping only the best frees {size}.',
+		other: '{n} songs exist in several qualities. Keeping only the best of each frees {size}.'
+	},
+	'library.songs_all': {
+		one: 'Keep the best of the song shown',
+		other: 'Keep the best of the {n} songs shown'
+	},
+	'library.songs_keep': 'Keep this version',
+	'library.songs_more': {
+		one: '{n} other song will show once these are done.',
+		other: '{n} other songs will show once these are done.'
+	},
+	'library.songs_added': {
+		one: '{n} song in the cart ({size} to free).',
+		other: '{n} songs in the cart ({size} to free).'
+	},
+	'library.osm': 'This place on OpenStreetMap'
 };

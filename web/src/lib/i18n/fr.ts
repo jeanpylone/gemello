@@ -64,11 +64,6 @@ const messages: Messages = {
 		'Gemello lit les photos, la musique et les vidéos des disques de cette machine en arrière-plan (date de prise de vue, appareil, lieu, artiste, album, durée). Elles apparaissent ici au fur et à mesure.',
 	'library.months': 'Mois',
 	'library.no_date': 'Pas de date de prise de vue : la date du fichier est utilisée',
-	'library.more': {
-		one: 'Afficher {n} de plus',
-		many: 'Afficher {n} de plus',
-		other: 'Afficher {n} de plus'
-	},
 	'library.artists': 'Artistes',
 	'library.albums': 'Albums',
 	'library.unknown': 'Inconnu',
@@ -1581,6 +1576,64 @@ const messages: Messages = {
 		one: '{n} fichier n’a pas pu être ajouté (protégé, hors d’atteinte ou déjà au panier).',
 		many: '{n} fichiers n’ont pas pu être ajoutés (protégés, hors d’atteinte ou déjà au panier).',
 		other: '{n} fichiers n’ont pas pu être ajoutés (protégés, hors d’atteinte ou déjà au panier).'
-	}
+	},
+	'common.close': 'Fermer',
+	'cart.kind.similar': 'Un gardé parmi des semblables',
+	'library.view': 'Affichage',
+	'library.grid': 'Grille',
+	'library.map': 'Carte',
+	'library.year': 'Année',
+	'library.all_years': 'Toutes les années',
+	'library.camera': 'Appareil',
+	'library.all_cameras': 'Tous les appareils',
+	'library.small': 'Petites images sans date ({n})',
+	'library.map_note': {
+		one: '{n} photo ou vidéo dans cette partie de la carte. La carte est fournie avec Gemello : vos lieux ne sont envoyés à personne.',
+		many: '{n} photos ou vidéos dans cette partie de la carte. La carte est fournie avec Gemello : vos lieux ne sont envoyés à personne.',
+		other:
+			'{n} photos ou vidéos dans cette partie de la carte. La carte est fournie avec Gemello : vos lieux ne sont envoyés à personne.'
+	},
+	'library.n_here': '{n} ici',
+	'library.zoom_in': 'Zoomer',
+	'library.zoom_out': 'Dézoomer',
+	'library.burst': {
+		one: 'Rafale de {n} photo',
+		many: 'Rafale de {n} photos',
+		other: 'Rafale de {n} photos'
+	},
+	'library.burst_hint':
+		'Prises juste l’une après l’autre. Cliquez sur celles à garder ; les autres vont au panier, et rien n’est supprimé avant que vous l’exécutiez.',
+	'library.burst_choose': 'Cliquez sur les photos à garder',
+	'library.burst_go': {
+		one: 'Mettre {n} autre au panier ({size})',
+		many: 'Mettre les {n} autres au panier ({size})',
+		other: 'Mettre les {n} autres au panier ({size})'
+	},
+	'library.show_more': 'Afficher plus',
+	'library.versions': 'En plusieurs qualités',
+	'library.songs_none': 'Aucun morceau trouvé en plusieurs qualités.',
+	'library.songs_intro': {
+		one: '{n} morceau existe en plusieurs qualités. Ne garder que la meilleure libère {size}.',
+		many: '{n} morceaux existent en plusieurs qualités. Ne garder que la meilleure de chacun libère {size}.',
+		other:
+			'{n} morceaux existent en plusieurs qualités. Ne garder que la meilleure de chacun libère {size}.'
+	},
+	'library.songs_all': {
+		one: 'Garder la meilleure version du morceau affiché',
+		many: 'Garder la meilleure version des {n} morceaux affichés',
+		other: 'Garder la meilleure version des {n} morceaux affichés'
+	},
+	'library.songs_keep': 'Garder cette version',
+	'library.songs_more': {
+		one: '{n} autre morceau s’affichera quand ceux-ci seront traités.',
+		many: '{n} autres morceaux s’afficheront quand ceux-ci seront traités.',
+		other: '{n} autres morceaux s’afficheront quand ceux-ci seront traités.'
+	},
+	'library.songs_added': {
+		one: '{n} morceau au panier ({size} à libérer).',
+		many: '{n} morceaux au panier ({size} à libérer).',
+		other: '{n} morceaux au panier ({size} à libérer).'
+	},
+	'library.osm': 'Cet endroit sur OpenStreetMap'
 };
 export default messages;

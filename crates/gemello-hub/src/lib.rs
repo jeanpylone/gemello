@@ -53,6 +53,7 @@ struct AppState {
     index: pool::Pool,
     /// Results derived from the analysis, kept until the next one.
     results: results::Results,
+    timelines: library::Timelines,
     /// Excluded folders whose files are being removed from the index.
     removing: Arc<Mutex<Vec<String>>>,
     index_path: PathBuf,
@@ -640,8 +641,10 @@ fn router(state: AppState) -> Router {
         .route("/api/have", post(background::have))
         .route("/api/options", get(options).put(set_options))
         .route("/api/library", get(library::summary))
-        .route("/api/library/photos", get(library::photos))
-        .route("/api/library/videos", get(library::videos))
+        .route("/api/library/shots", get(library::shots))
+        .route("/api/library/places", get(library::places))
+        .route("/api/library/burst/{id}", get(library::burst))
+        .route("/api/library/songs", get(library::songs))
         .route("/api/library/artists", get(library::artists))
         .route("/api/library/albums", get(library::albums))
         .route("/api/library/tracks", get(library::tracks))
@@ -804,6 +807,7 @@ pub async fn serve(
         share: Arc::new(share),
         index: pool.clone(),
         results: results::Results::with_pool(pool),
+        timelines: Default::default(),
         removing: Arc::default(),
         index_path: index_path.clone(),
         allow_actions: actions.clone(),

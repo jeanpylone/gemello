@@ -55,7 +55,6 @@ const messages: Messages = {
 		'Gemello bu makinenin disklerindeki fotoğrafları, müzikleri ve videoları arka planda okur (çekim tarihi, kamera, yer, sanatçı, albüm, süre). Okundukça burada görünürler.',
 	'library.months': 'Aylar',
 	'library.no_date': 'Çekim tarihi yok: dosyanın tarihi kullanılıyor',
-	'library.more': { one: '{n} tane daha göster', other: '{n} tane daha göster' },
 	'library.artists': 'Sanatçılar',
 	'library.albums': 'Albümler',
 	'library.unknown': 'Bilinmiyor',
@@ -1348,6 +1347,36 @@ const messages: Messages = {
 	'big.refused': {
 		one: '{n} dosya eklenemedi (korumalı, erişilemiyor veya zaten sepette).',
 		other: '{n} dosya eklenemedi (korumalı, erişilemiyor veya zaten sepette).'
-	}
+	},
+	'common.close': 'Kapat',
+	'cart.kind.similar': 'Benzerler arasından biri saklandı',
+	'library.view': 'Görünüm',
+	'library.grid': 'Izgara',
+	'library.map': 'Harita',
+	'library.year': 'Yıl',
+	'library.all_years': 'Tüm yıllar',
+	'library.camera': 'Kamera',
+	'library.all_cameras': 'Tüm kameralar',
+	'library.small': 'Tarihsiz küçük resimler ({n})',
+	'library.map_note':
+		'Haritanın bu bölümünde {n} fotoğraf veya video. Harita Gemello ile gelir: konumlarınız kimseye gönderilmez.',
+	'library.n_here': 'Burada {n}',
+	'library.zoom_in': 'Yakınlaştır',
+	'library.zoom_out': 'Uzaklaştır',
+	'library.burst': '{n} fotoğraflık seri',
+	'library.burst_hint':
+		'Hemen art arda çekilmiş. Saklanacaklara tıklayın; diğerleri sepete gider ve siz çalıştırmadan hiçbir şey silinmez.',
+	'library.burst_choose': 'Saklanacak fotoğraflara tıklayın',
+	'library.burst_go': 'Diğer {n} taneyi sepete koy ({size})',
+	'library.show_more': 'Daha fazla göster',
+	'library.versions': 'Birden çok kalitede',
+	'library.songs_none': 'Birden çok kalitede parça bulunamadı.',
+	'library.songs_intro':
+		'{n} parça birden çok kalitede var. Her birinin yalnızca en iyisini saklamak {size} boşaltır.',
+	'library.songs_all': 'Gösterilen {n} parçanın en iyi sürümünü sakla',
+	'library.songs_keep': 'Bu sürümü sakla',
+	'library.songs_more': 'Bunlar bitince {n} parça daha görünecek.',
+	'library.songs_added': '{n} parça sepette ({size} boşalacak).',
+	'library.osm': 'Bu yer OpenStreetMap’te'
 };
 export default messages;

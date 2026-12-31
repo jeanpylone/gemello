@@ -46,7 +46,6 @@ const messages: Messages = {
 		'Gemello membaca foto, musik, dan video di disk mesin ini di latar belakang (tanggal pengambilan, kamera, tempat, artis, album, durasi). Semuanya muncul di sini secara bertahap.',
 	'library.months': 'Bulan',
 	'library.no_date': 'Tanpa tanggal pengambilan: tanggal file yang dipakai',
-	'library.more': { other: 'Tampilkan {n} lagi' },
 	'library.artists': 'Artis',
 	'library.albums': 'Album',
 	'library.unknown': 'Tidak diketahui',
@@ -1265,6 +1264,36 @@ const messages: Messages = {
 	'big.refused': {
 		other:
 			'{n} file tidak dapat ditambahkan (dilindungi, di luar jangkauan, atau sudah di keranjang).'
-	}
+	},
+	'common.close': 'Tutup',
+	'cart.kind.similar': 'Satu disimpan di antara yang mirip',
+	'library.view': 'Tampilan',
+	'library.grid': 'Kisi',
+	'library.map': 'Peta',
+	'library.year': 'Tahun',
+	'library.all_years': 'Semua tahun',
+	'library.camera': 'Kamera',
+	'library.all_cameras': 'Semua kamera',
+	'library.small': 'Gambar kecil tanpa tanggal ({n})',
+	'library.map_note':
+		'{n} foto atau video di bagian peta ini. Peta disertakan dalam Gemello: lokasi Anda tidak dikirim ke siapa pun.',
+	'library.n_here': '{n} di sini',
+	'library.zoom_in': 'Perbesar',
+	'library.zoom_out': 'Perkecil',
+	'library.burst': 'Rentetan {n} foto',
+	'library.burst_hint':
+		'Diambil tepat satu setelah yang lain. Klik yang ingin disimpan; sisanya masuk keranjang, dan tidak ada yang dihapus sebelum Anda menjalankannya.',
+	'library.burst_choose': 'Klik foto yang ingin disimpan',
+	'library.burst_go': 'Masukkan {n} lainnya ke keranjang ({size})',
+	'library.show_more': 'Tampilkan lagi',
+	'library.versions': 'Dalam beberapa kualitas',
+	'library.songs_none': 'Tidak ada lagu dalam beberapa kualitas.',
+	'library.songs_intro':
+		'{n} lagu ada dalam beberapa kualitas. Menyimpan hanya yang terbaik membebaskan {size}.',
+	'library.songs_all': 'Simpan versi terbaik dari {n} lagu yang tampil',
+	'library.songs_keep': 'Simpan versi ini',
+	'library.songs_more': '{n} lagu lain akan muncul setelah ini selesai.',
+	'library.songs_added': '{n} lagu di keranjang ({size} akan dibebaskan).',
+	'library.osm': 'Tempat ini di OpenStreetMap'
 };
 export default messages;

@@ -469,6 +469,15 @@ pub fn of(index: &Index, entry_id: i64) -> Result<Option<Meta>, IndexError> {
         .filter(|m| *m != Meta::default()))
 }
 
+/// Photos (or videos) read so far.
+pub fn read_count(index: &Index, video: bool) -> Result<u64, IndexError> {
+    Ok(index.conn.query_row(
+        "SELECT count(*) FROM meta WHERE kind = ?1",
+        [if video { 3 } else { 1 }],
+        |r| r.get::<_, i64>(0),
+    )? as u64)
+}
+
 /// Counts for the library page.
 #[derive(Debug, Serialize, Default)]
 pub struct Summary {
@@ -525,75 +534,6 @@ pub struct Shot {
 pub struct Month {
     pub month: String,
     pub count: u64,
-}
-
-#[derive(Debug, Serialize)]
-pub struct Shots {
-    pub months: Vec<Month>,
-    pub items: Vec<Shot>,
-    pub total: u64,
-}
-
-const WHEN: &str = "coalesce(m.taken, e.mtime / 1000000000)";
-
-/// Photos (or videos) newest first, from `before` (seconds, exclusive).
-pub fn shots(
-    index: &Index,
-    video: bool,
-    before: Option<i64>,
-    limit: usize,
-) -> Result<Shots, IndexError> {
-    let kind = if video { 3 } else { 1 };
-    let months = index
-        .conn
-        .prepare_cached(&format!(
-            "SELECT strftime('%Y-%m', {WHEN}, 'unixepoch') AS mo, count(*) FROM meta m
-             JOIN entries e ON e.id = m.entry_id WHERE m.kind = ?1
-             GROUP BY mo ORDER BY mo DESC"
-        ))?
-        .query_map([kind], |r| {
-            Ok(Month {
-                month: r.get(0)?,
-                count: r.get::<_, i64>(1)?.max(0) as u64,
-            })
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
-    let total = months.iter().map(|m| m.count).sum();
-    let items = index
-        .conn
-        .prepare_cached(&format!(
-            "SELECT e.id, e.name, e.size, {WHEN}, m.taken IS NOT NULL, m.width, m.height,
-                    m.duration, m.camera,
-                    CASE WHEN e.full_h IS NULL THEN 1 ELSE
-                      (SELECT count(DISTINCT coalesce(o.inode || ':' || o.dev, o.id))
-                       FROM entries o WHERE o.full_h = e.full_h AND o.kind = 0) END
-             FROM meta m JOIN entries e ON e.id = m.entry_id
-             WHERE m.kind = ?1 AND {WHEN} < ?2
-             ORDER BY {WHEN} DESC, e.id DESC LIMIT ?3"
-        ))?
-        .query_map(
-            params![kind, before.unwrap_or(i64::MAX), limit as i64],
-            |r| {
-                Ok(Shot {
-                    entry_id: r.get(0)?,
-                    name: String::from_utf8_lossy(&r.get::<_, Vec<u8>>(1)?).into_owned(),
-                    size: r.get(2)?,
-                    when: r.get(3)?,
-                    taken: r.get(4)?,
-                    width: r.get(5)?,
-                    height: r.get(6)?,
-                    duration: r.get(7)?,
-                    camera: r.get(8)?,
-                    copies: r.get(9)?,
-                })
-            },
-        )?
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(Shots {
-        months,
-        items,
-        total,
-    })
 }
 
 /// An artist of the music library.

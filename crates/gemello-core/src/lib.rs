@@ -18,6 +18,7 @@ pub mod folders;
 pub mod hash;
 pub mod have;
 pub mod index;
+pub mod library;
 pub mod media;
 pub mod ops;
 pub mod paths;

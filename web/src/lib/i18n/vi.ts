@@ -47,7 +47,6 @@ const messages: Messages = {
 		'Gemello đọc ảnh, nhạc và video trên các ổ đĩa của máy này ở chế độ nền (ngày chụp, máy ảnh, địa điểm, nghệ sĩ, album, thời lượng). Chúng sẽ dần xuất hiện ở đây.',
 	'library.months': 'Tháng',
 	'library.no_date': 'Không có ngày chụp: dùng ngày của tệp',
-	'library.more': { other: 'Hiện thêm {n}' },
 	'library.artists': 'Nghệ sĩ',
 	'library.albums': 'Album',
 	'library.unknown': 'Không rõ',
@@ -1246,6 +1245,36 @@ const messages: Messages = {
 	'big.added': { other: '{n} tệp trong giỏ (giải phóng {size}).' },
 	'big.refused': {
 		other: 'Không thể thêm {n} tệp (được bảo vệ, ngoài tầm với hoặc đã có trong giỏ).'
-	}
+	},
+	'common.close': 'Đóng',
+	'cart.kind.similar': 'Giữ một trong các tệp giống nhau',
+	'library.view': 'Kiểu xem',
+	'library.grid': 'Lưới',
+	'library.map': 'Bản đồ',
+	'library.year': 'Năm',
+	'library.all_years': 'Tất cả các năm',
+	'library.camera': 'Máy ảnh',
+	'library.all_cameras': 'Tất cả máy ảnh',
+	'library.small': 'Ảnh nhỏ không có ngày ({n})',
+	'library.map_note':
+		'{n} ảnh hoặc video trong phần bản đồ này. Bản đồ có sẵn trong Gemello: vị trí của bạn không được gửi cho ai.',
+	'library.n_here': '{n} ở đây',
+	'library.zoom_in': 'Phóng to',
+	'library.zoom_out': 'Thu nhỏ',
+	'library.burst': 'Loạt {n} ảnh chụp liên tiếp',
+	'library.burst_hint':
+		'Chụp ngay sau nhau. Nhấp vào những ảnh cần giữ; các ảnh khác vào giỏ, và không có gì bị xóa trước khi bạn thực thi.',
+	'library.burst_choose': 'Nhấp vào những ảnh cần giữ',
+	'library.burst_go': 'Đưa {n} ảnh còn lại vào giỏ ({size})',
+	'library.show_more': 'Hiện thêm',
+	'library.versions': 'Nhiều chất lượng',
+	'library.songs_none': 'Không tìm thấy bài hát nào có nhiều chất lượng.',
+	'library.songs_intro':
+		'{n} bài hát có nhiều chất lượng. Chỉ giữ bản tốt nhất của mỗi bài sẽ giải phóng {size}.',
+	'library.songs_all': 'Giữ bản tốt nhất của {n} bài hát đang hiện',
+	'library.songs_keep': 'Giữ bản này',
+	'library.songs_more': '{n} bài hát khác sẽ hiện khi xử lý xong các bài này.',
+	'library.songs_added': '{n} bài hát trong giỏ (sẽ giải phóng {size}).',
+	'library.osm': 'Nơi này trên OpenStreetMap'
 };
 export default messages;

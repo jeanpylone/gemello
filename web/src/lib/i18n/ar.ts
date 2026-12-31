@@ -73,14 +73,6 @@ const messages: Messages = {
 		'يقرأ Gemello في الخلفية الصور والموسيقى والفيديوهات على أقراص هذا الجهاز (تاريخ الالتقاط، الكاميرا، المكان، الفنان، الألبوم، المدة). وتظهر هنا تدريجيًا.',
 	'library.months': 'الأشهر',
 	'library.no_date': 'لا تاريخ التقاط: يُستخدم تاريخ الملف',
-	'library.more': {
-		zero: 'إظهار {n} أخرى',
-		one: 'إظهار {n} آخر',
-		two: 'إظهار {n} آخرين',
-		few: 'إظهار {n} أخرى',
-		many: 'إظهار {n} أخرى',
-		other: 'إظهار {n} أخرى'
-	},
 	'library.artists': 'الفنانون',
 	'library.albums': 'الألبومات',
 	'library.unknown': 'غير معروف',
@@ -1843,6 +1835,35 @@ const messages: Messages = {
 		few: 'تعذّرت إضافة {n} ملفات (محمية أو خارج المتناول أو موجودة في السلة).',
 		many: 'تعذّرت إضافة {n} ملفًا (محمية أو خارج المتناول أو موجودة في السلة).',
 		other: 'تعذّرت إضافة {n} ملف (محمية أو خارج المتناول أو موجودة في السلة).'
-	}
+	},
+	'common.close': 'إغلاق',
+	'cart.kind.similar': 'واحد محفوظ من بين متشابهات',
+	'library.view': 'العرض',
+	'library.grid': 'شبكة',
+	'library.map': 'خريطة',
+	'library.year': 'السنة',
+	'library.all_years': 'كل السنوات',
+	'library.camera': 'الكاميرا',
+	'library.all_cameras': 'كل الكاميرات',
+	'library.small': 'صور صغيرة بلا تاريخ ({n})',
+	'library.map_note':
+		'الصور والفيديوهات في هذا الجزء من الخريطة: {n}. الخريطة مضمّنة في Gemello: لا تُرسل أماكنك إلى أحد.',
+	'library.n_here': '{n} هنا',
+	'library.zoom_in': 'تكبير',
+	'library.zoom_out': 'تصغير',
+	'library.burst': 'صور متتابعة: {n}',
+	'library.burst_hint':
+		'التُقطت واحدة تلو الأخرى مباشرة. انقر على ما تريد إبقاءه؛ تذهب البقية إلى السلة ولا يُحذف شيء قبل أن تنفذها.',
+	'library.burst_choose': 'انقر على الصور التي تريد إبقاءها',
+	'library.burst_go': 'وضع البقية في السلة ({n}، {size})',
+	'library.show_more': 'عرض المزيد',
+	'library.versions': 'بعدة جودات',
+	'library.songs_none': 'لم يُعثر على مقطوعة بعدة جودات.',
+	'library.songs_intro': 'مقطوعات بعدة جودات: {n}. إبقاء الأفضل فقط من كل منها يحرر {size}.',
+	'library.songs_all': 'إبقاء أفضل نسخة من المقطوعات المعروضة ({n})',
+	'library.songs_keep': 'إبقاء هذه النسخة',
+	'library.songs_more': 'ستظهر مقطوعات أخرى ({n}) بعد الانتهاء من هذه.',
+	'library.songs_added': 'مقطوعات في السلة: {n} (سيتم تحرير {size}).',
+	'library.osm': 'هذا المكان على OpenStreetMap'
 };
 export default messages;

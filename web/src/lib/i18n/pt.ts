@@ -62,7 +62,6 @@ const messages: Messages = {
 		'O Gemello lê em segundo plano as fotos, as músicas e os vídeos dos discos deste computador (data da foto, câmera, local, artista, álbum, duração). Eles aparecem aqui conforme avança.',
 	'library.months': 'Meses',
 	'library.no_date': 'Sem data da foto: é usada a data do arquivo',
-	'library.more': { one: 'Mostrar mais {n}', many: 'Mostrar mais {n}', other: 'Mostrar mais {n}' },
 	'library.artists': 'Artistas',
 	'library.albums': 'Álbuns',
 	'library.unknown': 'Desconhecido',
@@ -1554,6 +1553,36 @@ const messages: Messages = {
 		many: '{n} arquivos não puderam ser adicionados (protegidos, fora de alcance ou já no carrinho).',
 		other:
 			'{n} arquivos não puderam ser adicionados (protegidos, fora de alcance ou já no carrinho).'
-	}
+	},
+	'common.close': 'Fechar',
+	'cart.kind.similar': 'Um mantido entre semelhantes',
+	'library.view': 'Exibição',
+	'library.grid': 'Grade',
+	'library.map': 'Mapa',
+	'library.year': 'Ano',
+	'library.all_years': 'Todos os anos',
+	'library.camera': 'Câmera',
+	'library.all_cameras': 'Todas as câmeras',
+	'library.small': 'Imagens pequenas sem data ({n})',
+	'library.map_note':
+		'Fotos ou vídeos nesta parte do mapa: {n}. O mapa vem com o Gemello: seus lugares não são enviados a ninguém.',
+	'library.n_here': '{n} aqui',
+	'library.zoom_in': 'Aproximar',
+	'library.zoom_out': 'Afastar',
+	'library.burst': 'Sequência de {n} fotos',
+	'library.burst_hint':
+		'Tiradas uma logo após a outra. Clique nas que deseja manter; as outras vão para o carrinho e nada é excluído antes de você executá-lo.',
+	'library.burst_choose': 'Clique nas fotos que deseja manter',
+	'library.burst_go': 'Colocar as outras no carrinho ({n}, {size})',
+	'library.show_more': 'Mostrar mais',
+	'library.versions': 'Em várias qualidades',
+	'library.songs_none': 'Nenhuma música encontrada em várias qualidades.',
+	'library.songs_intro':
+		'Músicas em várias qualidades: {n}. Manter só a melhor de cada uma libera {size}.',
+	'library.songs_all': 'Manter a melhor versão das {n} músicas exibidas',
+	'library.songs_keep': 'Manter esta versão',
+	'library.songs_more': 'Outras músicas ({n}) aparecerão quando estas forem resolvidas.',
+	'library.songs_added': 'Músicas no carrinho: {n} ({size} a liberar).',
+	'library.osm': 'Este lugar no OpenStreetMap'
 };
 export default messages;

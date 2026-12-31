@@ -346,6 +346,8 @@ export type Addition =
 	| { kind: 'folders'; entries: number[]; keep?: number }
 	| { kind: 'included'; dir: number; container: number }
 	| { kind: 'photos'; keep: number; remove: number[] }
+	/** Photos of one burst, or versions of one song. */
+	| { kind: 'versions'; keep: number; remove: number[] }
 	/** Every copy of the file goes (none kept). */
 	| { kind: 'purge'; entry: number };
 
@@ -985,7 +987,57 @@ export type Shot = {
 	camera?: string | null;
 	copies: number;
 };
-export type Shots = { months: { month: string; count: number }[]; items: Shot[]; total: number };
+export type Shots = {
+	years: { year: number; count: number }[];
+	/** An empty name: unknown. */
+	cameras: { camera: string; count: number }[];
+	months: { month: string; count: number }[];
+	/** `burst`: photos of the burst it stands for. */
+	items: (Shot & { burst?: number })[];
+	total: number;
+	/** Where the next page starts. */
+	next?: [number, number];
+	/** Small undated pictures left out. */
+	small: number;
+	/** Those with a place. */
+	located: number;
+};
+/** Which photos (or videos). */
+export type ShotFilter = {
+	video: boolean;
+	year?: number;
+	camera?: string;
+	/** West, south, east, north. */
+	area?: string;
+	small?: boolean;
+};
+/** Photos taken close to each other. */
+export type Place = {
+	lat: number;
+	lon: number;
+	count: number;
+	entry_id: number;
+	/** West, south, east, north. */
+	area: [number, number, number, number];
+};
+/** A song there are several versions of, best first. */
+export type Song = {
+	artist: string;
+	title: string;
+	versions: {
+		entries: number[];
+		name: string;
+		path: string;
+		album?: string | null;
+		seconds: number;
+		size: number;
+		format: string;
+		kbps: number;
+		lossless: boolean;
+	}[];
+	bytes: number;
+};
+export type SongList = { total: number; bytes: number; songs: Song[] };
 export type Artist = { name: string | null; albums: number; tracks: number; seconds: number };
 export type Album = {
 	artist: string | null;
@@ -1105,6 +1157,14 @@ export type Peek =
 	  }
 	| { kind: 'media'; duration: number | null; format: string | null; streams: string[] }
 	| { kind: 'none' };
+
+/** Query parameters without those left out. */
+const defined = (o: object) =>
+	Object.fromEntries(
+		Object.entries(o)
+			.filter(([, v]) => v !== undefined)
+			.map(([k, v]) => [k, typeof v === 'number' ? v : String(v)])
+	) as Record<string, string | number>;
 
 export const api = {
 	system: () => get<SystemStatus>('/api/system'),
@@ -1290,11 +1350,16 @@ export const api = {
 			under === undefined ? { q } : { q, under }
 		),
 	library: () => get<LibrarySummary>('/api/library'),
-	shots: (video: boolean, before?: number, limit = 300) =>
-		get<Shots>(
-			video ? '/api/library/videos' : '/api/library/photos',
-			before === undefined ? { limit } : { before, limit }
-		),
+	shots: (f: ShotFilter, after?: [number, number], limit = 300) =>
+		get<Shots>('/api/library/shots', {
+			...defined(f),
+			limit,
+			...(after ? { after: after.join(',') } : {})
+		}),
+	places: (f: ShotFilter, cell: number) =>
+		get<Place[]>('/api/library/places', { ...defined(f), cell }),
+	burst: (id: number) => get<Shot[]>(`/api/library/burst/${id}`),
+	songVersions: () => get<SongList>('/api/library/songs'),
 	artists: () => get<Artist[]>('/api/library/artists'),
 	albums: (artist: string | null) =>
 		get<Album[]>('/api/library/albums', artist === null ? {} : { artist }),

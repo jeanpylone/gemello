@@ -62,7 +62,6 @@ const messages: Messages = {
 		'Gemello legge in background le foto, la musica e i video dei dischi di questo computer (data di scatto, fotocamera, luogo, artista, album, durata). Compaiono qui man mano.',
 	'library.months': 'Mesi',
 	'library.no_date': 'Nessuna data di scatto: viene usata la data del file',
-	'library.more': { one: 'Mostra altri {n}', many: 'Mostra altri {n}', other: 'Mostra altri {n}' },
 	'library.artists': 'Artisti',
 	'library.albums': 'Album',
 	'library.unknown': 'Sconosciuto',
@@ -1555,6 +1554,36 @@ const messages: Messages = {
 		one: 'Impossibile aggiungere {n} file (protetto, fuori portata o già nel carrello).',
 		many: 'Impossibile aggiungere {n} di file (protetti, fuori portata o già nel carrello).',
 		other: 'Impossibile aggiungere {n} file (protetti, fuori portata o già nel carrello).'
-	}
+	},
+	'common.close': 'Chiudi',
+	'cart.kind.similar': 'Uno tenuto tra simili',
+	'library.view': 'Vista',
+	'library.grid': 'Griglia',
+	'library.map': 'Mappa',
+	'library.year': 'Anno',
+	'library.all_years': 'Tutti gli anni',
+	'library.camera': 'Fotocamera',
+	'library.all_cameras': 'Tutte le fotocamere',
+	'library.small': 'Immagini piccole senza data ({n})',
+	'library.map_note':
+		'Foto o video in questa parte della mappa: {n}. La mappa è inclusa in Gemello: i tuoi luoghi non vengono inviati a nessuno.',
+	'library.n_here': '{n} qui',
+	'library.zoom_in': 'Ingrandisci',
+	'library.zoom_out': 'Riduci',
+	'library.burst': 'Raffica di {n} foto',
+	'library.burst_hint':
+		'Scattate una subito dopo l’altra. Fai clic su quelle da tenere; le altre vanno nel carrello e nulla viene eliminato prima che tu lo esegua.',
+	'library.burst_choose': 'Fai clic sulle foto da tenere',
+	'library.burst_go': 'Metti le altre nel carrello ({n}, {size})',
+	'library.show_more': 'Mostra altro',
+	'library.versions': 'In più qualità',
+	'library.songs_none': 'Nessun brano trovato in più qualità.',
+	'library.songs_intro':
+		'Brani in più qualità: {n}. Tenere solo la migliore di ciascuno libera {size}.',
+	'library.songs_all': 'Tieni la versione migliore dei {n} brani mostrati',
+	'library.songs_keep': 'Tieni questa versione',
+	'library.songs_more': 'Altri brani ({n}) appariranno quando questi saranno sistemati.',
+	'library.songs_added': 'Brani nel carrello: {n} ({size} da liberare).',
+	'library.osm': 'Questo luogo su OpenStreetMap'
 };
 export default messages;

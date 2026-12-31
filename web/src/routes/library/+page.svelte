@@ -6,14 +6,17 @@
 		api,
 		type Album,
 		type Artist,
+		type ShotFilter,
 		type LibrarySummary,
-		type Shot,
 		type Shots,
 		type Track
 	} from '#lib/api.ts';
 	import { bytes, count } from '#lib/format.ts';
 	import { locale, t } from '#lib/i18n.svelte.ts';
+	import BurstDialog from '#lib/components/BurstDialog.svelte';
 	import EntryDetails from '#lib/components/EntryDetails.svelte';
+	import LibraryMap from '#lib/components/LibraryMap.svelte';
+	import SongVersions from '#lib/components/SongVersions.svelte';
 
 	type Tab = 'photos' | 'music' | 'videos';
 	const tab = $derived<Tab>(
@@ -21,6 +24,25 @@
 			'photos'
 	);
 	const go = (t: Tab) => goto(`/library?tab=${t}`, { replaceState: true });
+
+	// What is shown is in the address: it can be linked to.
+	const param = (k: string) => page.url.searchParams.get(k);
+	const map = $derived(tab !== 'music' && param('view') === 'map');
+	const versions = $derived(tab === 'music' && param('view') === 'versions');
+	const filter = $derived<ShotFilter>({
+		video: tab === 'videos',
+		year: Number(param('year')) || undefined,
+		camera: param('camera') ?? undefined,
+		small: param('small') === '1' || undefined
+	});
+	function set(changes: Record<string, string | null>) {
+		const q = new URLSearchParams(page.url.search);
+		for (const [k, v] of Object.entries(changes)) {
+			if (v === null) q.delete(k);
+			else q.set(k, v);
+		}
+		goto(`/library?${q}`, { replaceState: true, reset: false });
+	}
 
 	let summary = $state<LibrarySummary | null>(null);
 	api.library().then((s) => (summary = s));
@@ -30,26 +52,45 @@
 	// Photos and videos: newest first, a page at a time.
 	let shots = $state<Shots | null>(null);
 	let loading = $state(false);
+	/** The part of the world the map shows. */
+	let area = $state<string | undefined>();
+	/** Started from this month (`2023-06`), not from the newest. */
+	let from = $state<string | null>(null);
+	let asked = 0;
 	async function loadShots(more = false) {
-		if (tab === 'music' || loading) return;
+		if (tab === 'music' || (more && loading)) return;
+		const mine = ++asked;
 		loading = true;
 		try {
-			const before = more ? shots?.items.at(-1)?.when : undefined;
-			const next = await api.shots(tab === 'videos', before);
+			const [y, m] = (from ?? '').split('-').map(Number);
+			const start: [number, number] | undefined = from ? [Date.UTC(y, m, 1) / 1000, 0] : undefined;
+			const next = await api.shots({ ...filter, area }, more ? shots?.next : start);
+			if (mine !== asked) return;
 			shots = more && shots ? { ...next, items: [...shots.items, ...next.items] } : next;
 		} finally {
-			loading = false;
+			if (mine === asked) loading = false;
 		}
 	}
+	function startAt(month: string | null) {
+		from = month;
+		loadShots();
+	}
+	let was = '';
 	$effect(() => {
-		if (tab !== 'music') {
-			untrack(() => {
-				shots = null;
-				sel = null;
-				loadShots();
-			});
-		}
+		const now = JSON.stringify([filter, map]);
+		if (tab === 'music' || now === was) return;
+		untrack(() => {
+			was = now;
+			shots = null;
+			sel = null;
+			from = null;
+			area = undefined;
+			// The map says what it shows first.
+			loadShots();
+		});
 	});
+	const cameraLabel = (c: string) => c || t('library.unknown');
+	let burst = $state<number | null>(null);
 	const monthKey = (secs: number) => new Date(secs * 1000).toISOString().slice(0, 7);
 	const monthLabel = (m: string) => {
 		const [y, mo] = m.split('-').map(Number);
@@ -60,7 +101,7 @@
 		});
 	};
 	const grouped = $derived.by(() => {
-		const out: { month: string; items: Shot[] }[] = [];
+		const out: { month: string; items: Shots['items'] }[] = [];
 		for (const s of shots?.items ?? []) {
 			const m = monthKey(s.when);
 			if (out.at(-1)?.month !== m) out.push({ month: m, items: [] });
@@ -137,11 +178,82 @@
 					<p class="muted">{t('library.empty')}</p>
 				</div>
 			{/if}
-			<nav class="months" aria-label={t('library.months')}>
-				{#each shots?.months ?? [] as m (m.month)}
-					<a href="#m-{m.month}">{monthLabel(m.month)} <span>{m.count}</span></a>
-				{/each}
-			</nav>
+			<div class="filters">
+				<div class="seg" role="group" aria-label={t('library.view')}>
+					<button aria-pressed={!map} onclick={() => set({ view: null })}
+						>{t('library.grid')}</button
+					>
+					<button aria-pressed={map} onclick={() => set({ view: 'map' })}>{t('library.map')}</button
+					>
+				</div>
+				<label
+					>{t('library.year')}
+					<select
+						value={filter.year ?? ''}
+						onchange={(e) => set({ year: e.currentTarget.value || null })}
+					>
+						<option value="">{t('library.all_years')}</option>
+						{#each shots?.years ?? [] as y (y.year)}
+							<option value={y.year}>{y.year} ({count(y.count)})</option>
+						{/each}
+					</select></label
+				>
+				<label
+					>{t('library.camera')}
+					<select
+						value={filter.camera === undefined ? '*' : filter.camera}
+						onchange={(e) =>
+							set({ camera: e.currentTarget.value === '*' ? null : e.currentTarget.value })}
+					>
+						<option value="*">{t('library.all_cameras')}</option>
+						{#each shots?.cameras ?? [] as c (c.camera)}
+							<option value={c.camera}>{cameraLabel(c.camera)} ({count(c.count)})</option>
+						{/each}
+					</select></label
+				>
+				{#if !map && (filter.small || shots?.small)}
+					<label class="check"
+						><input
+							type="checkbox"
+							checked={filter.small ?? false}
+							onchange={(e) => set({ small: e.currentTarget.checked ? '1' : null })}
+						/>
+						{t('library.small', { n: shots?.small ?? 0 })}</label
+					>
+				{/if}
+			</div>
+			{#if map}
+				<LibraryMap
+					filter={{ video: filter.video, year: filter.year, camera: filter.camera }}
+					onarea={(a) => {
+						if (a === area) return;
+						area = a;
+						loadShots();
+					}}
+				/>
+				<p class="muted small">
+					{t('library.map_note', { n: area && shots ? shots.total : 0 })}
+				</p>
+			{/if}
+			{#if filter.year}
+				<nav class="months" aria-label={t('library.months')}>
+					{#each shots?.months ?? [] as m (m.month)}
+						<button
+							aria-pressed={from === m.month}
+							onclick={() => startAt(from === m.month ? null : m.month)}
+							>{monthLabel(m.month)} <span>{count(m.count)}</span></button
+						>
+					{/each}
+				</nav>
+			{:else if !map}
+				<nav class="months" aria-label={t('library.year')}>
+					{#each shots?.years ?? [] as y (y.year)}
+						<button onclick={() => set({ year: String(y.year) })}
+							>{y.year} <span>{count(y.count)}</span></button
+						>
+					{/each}
+				</nav>
+			{/if}
 			{#each grouped as g (g.month)}
 				<section class="month" id="m-{g.month}">
 					<h2>{monthLabel(g.month)} <span class="muted">{count(monthCount(g.month))}</span></h2>
@@ -150,11 +262,17 @@
 							<li>
 								<button
 									class={['shot', { on: sel === s.entry_id }]}
-									onclick={() => (sel = s.entry_id)}
+									onclick={() => {
+										sel = s.entry_id;
+										if (s.burst) burst = s.entry_id;
+									}}
 									title="{s.name}{s.camera ? ` · ${s.camera}` : ''}"
 								>
 									<img src={api.thumbUrl(s.entry_id)} alt={s.name} loading="lazy" />
 									{#if s.duration}<span class="dur">{clock(s.duration)}</span>{/if}
+									{#if s.burst}<span class="dur" title={t('library.burst', { n: s.burst })}
+											>▣ {s.burst}</span
+										>{/if}
 									{#if s.copies > 1}<span class="copies">×{s.copies}</span>{/if}
 									{#if !s.taken}<span class="nodate" title={t('library.no_date')}>?</span>{/if}
 								</button>
@@ -163,78 +281,88 @@
 					</ul>
 				</section>
 			{/each}
-			{#if shots && shots.items.length < shots.total}
+			{#if shots?.next}
 				<button class="more" disabled={loading} onclick={() => loadShots(true)}
-					>{t('library.more', { n: count(shots.total - shots.items.length) })}</button
+					>{t('library.show_more')}</button
 				>
 			{/if}
 		{:else}
-			<div class="music">
-				<ul class="col" aria-label={t('library.artists')}>
-					{#each artists ?? [] as a (a.name)}
-						<li>
-							<button class={{ on: artist === a }} onclick={() => pickArtist(a)}>
-								<span class="name">{unknown(a.name)}</span>
-								<span class="muted">{t('library.n_tracks', { n: a.tracks })}</span>
-							</button>
-						</li>
-					{:else}
-						<li class="muted pad">{artists ? t('library.no_music') : t('common.loading')}</li>
-					{/each}
-				</ul>
-				{#if artist}
-					<ul class="col" aria-label={t('library.albums')}>
-						{#each albums ?? [] as al (al.name)}
+			<div class="filters">
+				<div class="seg" role="group" aria-label={t('library.view')}>
+					<button aria-pressed={!versions} onclick={() => set({ view: null })}
+						>{t('library.artists')}</button
+					>
+					<button aria-pressed={versions} onclick={() => set({ view: 'versions' })}
+						>{t('library.versions')}</button
+					>
+				</div>
+			</div>
+			{#if versions}<SongVersions />{:else}<div class="music">
+					<ul class="col" aria-label={t('library.artists')}>
+						{#each artists ?? [] as a (a.name)}
 							<li>
-								<button class={['album', { on: album === al }]} onclick={() => pickAlbum(al)}>
-									<span class="cover" aria-hidden="true">
-										♪<img
-											src={api.thumbUrl(al.cover)}
-											alt=""
-											loading="lazy"
-											onerror={(e) => e.currentTarget.remove()}
-										/>
-									</span>
-									<span>
-										<span class="name">{unknown(al.name)}</span>
-										<span class="muted"
-											>{al.year ?? ''}{al.year ? ' · ' : ''}{t('library.n_tracks', {
-												n: al.tracks
-											})} · {clock(al.seconds)}</span
-										>
-									</span>
+								<button class={{ on: artist === a }} onclick={() => pickArtist(a)}>
+									<span class="name">{unknown(a.name)}</span>
+									<span class="muted">{t('library.n_tracks', { n: a.tracks })}</span>
 								</button>
 							</li>
+						{:else}
+							<li class="muted pad">{artists ? t('library.no_music') : t('common.loading')}</li>
 						{/each}
 					</ul>
-				{/if}
-				{#if tracks}
-					<table class="tracks">
-						<thead>
-							<tr>
-								<th>#</th>
-								<th>{t('library.title')}</th>
-								<th class="r">{t('library.length')}</th>
-								<th class="r">{t('groups.size')}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each tracks as tr (tr.entry_id)}
-								<tr class={{ on: sel === tr.entry_id }} onclick={() => (sel = tr.entry_id)}>
-									<td class="muted">{tr.track ?? ''}</td>
-									<td>
-										<button class="link" onclick={() => (sel = tr.entry_id)}
-											>{tr.title ?? tr.name}</button
-										>
-									</td>
-									<td class="r mono">{clock(tr.duration)}</td>
-									<td class="r muted">{bytes(tr.size)}</td>
-								</tr>
+					{#if artist}
+						<ul class="col" aria-label={t('library.albums')}>
+							{#each albums ?? [] as al (al.name)}
+								<li>
+									<button class={['album', { on: album === al }]} onclick={() => pickAlbum(al)}>
+										<span class="cover" aria-hidden="true">
+											♪<img
+												src={api.thumbUrl(al.cover)}
+												alt=""
+												loading="lazy"
+												onerror={(e) => e.currentTarget.remove()}
+											/>
+										</span>
+										<span>
+											<span class="name">{unknown(al.name)}</span>
+											<span class="muted"
+												>{al.year ?? ''}{al.year ? ' · ' : ''}{t('library.n_tracks', {
+													n: al.tracks
+												})} · {clock(al.seconds)}</span
+											>
+										</span>
+									</button>
+								</li>
 							{/each}
-						</tbody>
-					</table>
-				{/if}
-			</div>
+						</ul>
+					{/if}
+					{#if tracks}
+						<table class="tracks">
+							<thead>
+								<tr>
+									<th>#</th>
+									<th>{t('library.title')}</th>
+									<th class="r">{t('library.length')}</th>
+									<th class="r">{t('groups.size')}</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each tracks as tr (tr.entry_id)}
+									<tr class={{ on: sel === tr.entry_id }} onclick={() => (sel = tr.entry_id)}>
+										<td class="muted">{tr.track ?? ''}</td>
+										<td>
+											<button class="link" onclick={() => (sel = tr.entry_id)}
+												>{tr.title ?? tr.name}</button
+											>
+										</td>
+										<td class="r mono">{clock(tr.duration)}</td>
+										<td class="r muted">{bytes(tr.size)}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					{/if}
+				</div>{/if}
 		{/if}
 		<p class="note muted">{t('library.note')}</p>
 	</div>
@@ -246,6 +374,7 @@
 		{/if}
 	</aside>
 </div>
+{#if burst !== null}<BurstDialog id={burst} onclose={() => (burst = null)} />{/if}
 
 <style>
 	.library {
@@ -289,7 +418,8 @@
 	.seg button + button {
 		border-inline-start: 1px solid var(--border);
 	}
-	.seg button[aria-selected='true'] {
+	.seg button[aria-selected='true'],
+	.seg button[aria-pressed='true'] {
 		background: var(--accent-soft);
 		color: var(--accent);
 		font-weight: 600;
@@ -309,7 +439,32 @@
 		gap: 4px 6px;
 		margin-bottom: 8px;
 	}
-	.months a {
+	.muted {
+		color: var(--muted);
+	}
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 14px;
+		margin-bottom: 12px;
+		font-size: 13px;
+	}
+	.filters label {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--muted);
+	}
+	.filters select {
+		max-width: 240px;
+	}
+	.small {
+		font-size: 12px;
+	}
+	.months button {
+		border: none;
+		cursor: pointer;
 		font-size: 12px;
 		padding: 2px 8px;
 		border-radius: 10px;
@@ -317,7 +472,14 @@
 		color: inherit;
 		text-decoration: none;
 	}
-	.months a span {
+	.months button[aria-pressed='true'] {
+		background: var(--accent);
+		color: #fff;
+	}
+	.months button[aria-pressed='true'] span {
+		color: inherit;
+	}
+	.months button span {
 		color: var(--muted);
 	}
 	.month h2 {
