@@ -99,6 +99,7 @@ fn main() -> Result<()> {
         }
         Task::Dev { args } => dev(&root, &args)?,
         Task::Check => {
+            forget_old_builds(&root)?;
             run(cargo().args(["fmt", "--all", "--check"]))?;
             run(cargo().args([
                 "clippy",
@@ -191,6 +192,37 @@ fn check(status: ExitStatus, cmd: &Command) -> Result<()> {
 
 fn mtime(p: &Path) -> Option<SystemTime> {
     fs::metadata(p).and_then(|m| m.modified()).ok()
+}
+
+/// Cargo keeps what it built for every former version of our crates (they
+/// piled up to 200 GB): removed when the version changes. Dependencies stay.
+fn forget_old_builds(root: &Path) -> Result<()> {
+    let stamp = root.join("target/.gemello-version");
+    if !root.join("target").is_dir() || fs::read_to_string(&stamp).is_ok_and(|v| v == VERSION) {
+        return Ok(());
+    }
+    step("removing the builds of former versions");
+    for profile in ["dev", "release"] {
+        let mut clean = cargo();
+        clean.args(["clean", "--profile", profile]);
+        for krate in [
+            "gemello",
+            "gemello-agent",
+            "gemello-core",
+            "gemello-hub",
+            "gemello-proto",
+            "gemello-supervisor",
+        ] {
+            clean.args(["--package", krate]);
+        }
+        // Windows does not delete a running program.
+        if cfg!(not(windows)) {
+            clean.args(["--package", "xtask"]);
+        }
+        run(&mut clean)?;
+    }
+    fs::write(&stamp, VERSION)?;
+    Ok(())
 }
 
 /// `npm ci` when node_modules is missing or older than the lockfile.

@@ -67,6 +67,14 @@ kamadak-exif = "0.6"
 lofty = "0.24"
 mdns-sd = { version = "0.23", default-features = false }
 
+# Enough for the line numbers of a panic: full debug information made each
+# test program weigh 150 to 400 MB.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 lto = "thin"
 codegen-units = 1
