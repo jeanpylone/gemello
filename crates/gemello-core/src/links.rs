@@ -3,7 +3,7 @@
 //! Hard links are made in [`crate::actions`].
 
 use std::collections::HashMap;
-use std::fs::{self, File};
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -176,13 +176,13 @@ pub(crate) fn clone_onto(kept: &Path, path: &Path) -> io::Result<()> {
     const STEP: u64 = 16 << 20;
     const DIFFERS: i32 = 1;
 
-    let src = File::open(kept)?;
+    let src = fs::File::open(kept)?;
     // Its owner may do it even when it is read only, or a running program.
-    let dst = File::options()
+    let dst = fs::File::options()
         .read(true)
         .write(true)
         .open(path)
-        .or_else(|_| File::open(path))?;
+        .or_else(|_| fs::File::open(path))?;
     let len = src.metadata()?.len();
     let mut at = 0;
     while at < len {
@@ -260,7 +260,7 @@ pub(crate) fn unshare(path: &Path) -> io::Result<()> {
     use std::os::unix::fs::{FileExt, PermissionsExt};
 
     let before = fs::metadata(path)?;
-    let open = || File::options().read(true).write(true).open(path);
+    let open = || fs::File::options().read(true).write(true).open(path);
     let f = match open() {
         Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
             // Read only: opened, then as it was.
