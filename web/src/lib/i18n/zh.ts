@@ -1322,6 +1322,7 @@ const messages: Messages = {
 	'week.notice_title': 'Gemello：本周小结',
 	'week.notice': '可释放 {size} 的副本。一周变化：{change}。',
 	'options.weekly': '每周小结',
-	'options.weekly_hint': '在本机桌面显示通知：可释放的空间以及发生的变化。第一条会立即出现。'
+	'options.weekly_hint': '在本机桌面显示通知：可释放的空间以及发生的变化。第一条会立即出现。',
+	'nodes.left': '还有 {n} 个文件待读取'
 };
 export default messages;

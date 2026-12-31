@@ -14,12 +14,13 @@
 
 use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, RandomState};
+use std::sync::atomic::Ordering::Relaxed;
 use std::time::Instant;
 
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
-use crate::dupes::is_junk;
+use crate::dupes::{self, HashOptions, HashProgress, HashReport, RemoteHasher, is_junk};
 use crate::index::{Index, IndexError, Kind};
 use crate::paths::{PathResolver, VolumeLocator};
 use crate::settings::{self, IGNORED_STATS, IgnoredStats};
@@ -151,6 +152,35 @@ pub(crate) const DUP_GROUPS_SQL_V4: &str = "DELETE FROM dup_groups;
          FROM entries WHERE kind = 0 AND full_h IS NOT NULL
          GROUP BY full_h
        ) WHERE phys > 1;";
+
+/// Folders without a size from which they are counted before files are read.
+const UNCOUNTED: i64 = 1000;
+
+/// Reads what may have copies (see [`dupes::hash_candidates_with`]), then
+/// analyses. Many new folders (a disk or a machine just added) are counted
+/// first: their sizes must not wait for hours of reading.
+pub fn compare(
+    index: &mut Index,
+    opts: &HashOptions,
+    progress: &HashProgress,
+    remote: Option<&dyn RemoteHasher>,
+) -> Result<HashReport, IndexError> {
+    let uncounted: i64 = index.conn.query_row(
+        "SELECT count(*) FROM entries e WHERE kind = 1
+           AND NOT EXISTS (SELECT 1 FROM dir_digests d WHERE d.entry_id = e.id)",
+        [],
+        |r| r.get(0),
+    )?;
+    if uncounted >= UNCOUNTED {
+        analyze(index)?;
+    }
+    let report = dupes::hash_candidates_with(index, opts, progress, remote)?;
+    progress
+        .stage
+        .store(crate::autoscan::STAGE_ANALYSING, Relaxed);
+    analyze(index)?;
+    Ok(report)
+}
 
 /// Recomputes `dir_digests` and `dup_groups`.
 ///

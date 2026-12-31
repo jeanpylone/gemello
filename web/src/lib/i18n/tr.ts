@@ -1500,6 +1500,7 @@ const messages: Messages = {
 	'week.notice': '{size} kopya silinip yer açılabilir. Bir haftadaki değişim: {change}.',
 	'options.weekly': 'Her hafta bir özet',
 	'options.weekly_hint':
-		'Bu makinenin masaüstünde bir bildirim: ne kadar yer açılabilir ve ne değişti. İlki hemen gelir.'
+		'Bu makinenin masaüstünde bir bildirim: ne kadar yer açılabilir ve ne değişti. İlki hemen gelir.',
+	'nodes.left': 'okunacak {n} dosya kaldı'
 };
 export default messages;

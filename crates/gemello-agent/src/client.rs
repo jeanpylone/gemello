@@ -1,6 +1,7 @@
 //! Hub side: pairing with agents and pulling their index.
 
 use std::path::Path;
+use std::time::Duration;
 
 use crate::sources;
 use anyhow::{Context, Result, bail};
@@ -749,34 +750,43 @@ pub fn worth_comparing(r: &SyncReport) -> bool {
         || UNFINISHED.load(std::sync::atomic::Ordering::SeqCst)
 }
 
+/// How long other machines read before what they found is shown, and the
+/// index left to others.
+const TURN: Duration = Duration::from_secs(5 * 60);
+
 /// Hashing funnel over local and remote volumes, then analysis: run after
-/// syncing nodes so duplicates across machines are found. Blocking.
+/// syncing nodes so duplicates across machines are found. Blocking, to the end.
 pub fn hash_and_analyze(index_path: &Path) -> Result<gemello_core::dupes::HashReport> {
-    hash_and_analyze_with(index_path, &gemello_core::dupes::HashProgress::default())
+    compare(index_path, &Default::default(), None)
 }
 
-/// [`hash_and_analyze`], reporting on `progress` (stage
-/// [`gemello_core::autoscan::STAGE_ANALYSING`] once hashing is done).
-pub fn hash_and_analyze_with(
+/// The same for a while: some may be `postponed`.
+pub fn hash_and_analyze_some(
     index_path: &Path,
     progress: &gemello_core::dupes::HashProgress,
 ) -> Result<gemello_core::dupes::HashReport> {
-    use gemello_core::dupes::{self, HashOptions};
+    compare(index_path, progress, Some(TURN))
+}
+
+fn compare(
+    index_path: &Path,
+    progress: &gemello_core::dupes::HashProgress,
+    remote_for: Option<Duration>,
+) -> Result<gemello_core::dupes::HashReport> {
+    use gemello_core::dupes::{HashOptions, RemoteHasher};
     UNFINISHED.store(true, std::sync::atomic::Ordering::SeqCst);
     let mut idx = Index::open(index_path)?;
     let remote = RemoteHashers::new(index_path)?;
-    let report = dupes::hash_candidates_with(
-        &mut idx,
-        &HashOptions::default(),
-        progress,
-        remote.as_ref().map(|r| r as &dyn dupes::RemoteHasher),
-    )?;
-    progress.stage.store(
-        gemello_core::autoscan::STAGE_ANALYSING,
-        std::sync::atomic::Ordering::Relaxed,
+    let opts = HashOptions {
+        remote_for,
+        ..HashOptions::default()
+    };
+    let remote = remote.as_ref().map(|r| r as &dyn RemoteHasher);
+    let report = gemello_core::twins::compare(&mut idx, &opts, progress, remote)?;
+    UNFINISHED.store(
+        report.errors + report.postponed > 0,
+        std::sync::atomic::Ordering::SeqCst,
     );
-    gemello_core::twins::analyze(&mut idx)?;
-    UNFINISHED.store(report.errors > 0, std::sync::atomic::Ordering::SeqCst);
     Ok(report)
 }
 

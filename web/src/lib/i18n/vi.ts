@@ -1386,6 +1386,7 @@ const messages: Messages = {
 	'week.notice': 'Có thể giải phóng {size} bản sao. Thay đổi trong một tuần: {change}.',
 	'options.weekly': 'Tóm tắt mỗi tuần',
 	'options.weekly_hint':
-		'Thông báo trên màn hình máy này: dung lượng có thể giải phóng và những gì đã thay đổi. Thông báo đầu tiên đến ngay.'
+		'Thông báo trên màn hình máy này: dung lượng có thể giải phóng và những gì đã thay đổi. Thông báo đầu tiên đến ngay.',
+	'nodes.left': 'còn {n} tệp cần đọc'
 };
 export default messages;

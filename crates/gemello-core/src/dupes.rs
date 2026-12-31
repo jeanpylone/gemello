@@ -34,6 +34,10 @@ pub struct HashOptions {
     pub jobs: usize,
     /// Candidates loaded at once (memory bound).
     pub batch: u64,
+    /// Other machines read their files for about that long, the rest is
+    /// [`HashReport::postponed`]. `None`: to the end, which takes hours for
+    /// a big NAS.
+    pub remote_for: Option<Duration>,
 }
 
 impl Default for HashOptions {
@@ -42,6 +46,7 @@ impl Default for HashOptions {
             min_size: 1,
             jobs: 4,
             batch: BATCH,
+            remote_for: None,
         }
     }
 }
@@ -70,6 +75,8 @@ pub struct HashReport {
     /// Changed since the scan: the next scan will pick them up.
     pub skipped_changed: u64,
     pub errors: u64,
+    /// Left for the next time (see [`HashOptions::remote_for`]).
+    pub postponed: u64,
 }
 
 type Physical = (i64, i64, i64);
@@ -155,6 +162,10 @@ pub fn hash_candidates_with(
     remote: Option<&dyn RemoteHasher>,
 ) -> Result<HashReport, IndexError> {
     let mut report = HashReport::default();
+    let mut turn = Turn {
+        until: opts.remote_for.map(|d| Instant::now() + d),
+        asked: false,
+    };
     let min_size = opts.min_size.max(1);
     // Sizes of contents deleted on purpose or tagged: a file of that size is
     // hashed even alone, so that it is recognised when it comes back.
@@ -218,7 +229,15 @@ pub fn hash_candidates_with(
         )?;
         run(index, &pool, &mut cands, tasks, true, progress, &mut report)?;
         if let Some(r) = remote {
-            run_remote(index, &mut cands, remote_tasks, false, r, &mut report)?;
+            run_remote(
+                index,
+                &mut cands,
+                remote_tasks,
+                false,
+                r,
+                &mut turn,
+                &mut report,
+            )?;
         }
 
         // Stage 2: full digests within (size, partial) groups.
@@ -247,7 +266,15 @@ pub fn hash_candidates_with(
             &mut report,
         )?;
         if let Some(r) = remote {
-            run_remote(index, &mut cands, remote_tasks, true, r, &mut report)?;
+            run_remote(
+                index,
+                &mut cands,
+                remote_tasks,
+                true,
+                r,
+                &mut turn,
+                &mut report,
+            )?;
         }
         progress.batches_done.fetch_add(1, Relaxed);
     }
@@ -374,6 +401,23 @@ fn plan<T: Copy>(
     Ok((tasks, remote_tasks))
 }
 
+/// How long other machines may still read.
+struct Turn {
+    until: Option<Instant>,
+    /// Something was asked: each turn moves forward, however short.
+    asked: bool,
+}
+
+impl Turn {
+    fn over(&self) -> bool {
+        self.asked && self.until.is_some_and(|t| Instant::now() >= t)
+    }
+}
+
+/// Asked at once: files, and bytes to read (an answer comes when all are).
+const ASKED: usize = 500;
+const ASKED_BYTES: u64 = 2 << 30;
+
 /// Asks agents for the digests of remote tasks, volume by volume.
 fn run_remote(
     index: &mut Index,
@@ -381,6 +425,7 @@ fn run_remote(
     tasks: Vec<RemoteTask>,
     full: bool,
     hasher: &dyn RemoteHasher,
+    turn: &mut Turn,
     report: &mut HashReport,
 ) -> Result<(), IndexError> {
     let mut by_volume: HashMap<i64, Vec<RemoteTask>> = HashMap::new();
@@ -388,7 +433,27 @@ fn run_remote(
         by_volume.entry(t.volume_id).or_default().push(t);
     }
     for (volume, tasks) in by_volume {
-        for chunk in tasks.chunks(500) {
+        let mut rest = &tasks[..];
+        while !rest.is_empty() {
+            if turn.over() {
+                report.postponed += rest.len() as u64;
+                break;
+            }
+            turn.asked = true;
+            let mut bytes = 0;
+            let n = rest
+                .iter()
+                .take(ASKED)
+                .take_while(|t| {
+                    let before = bytes;
+                    if full {
+                        bytes += cands[t.members[0]].size;
+                    }
+                    before == 0 || bytes <= ASKED_BYTES
+                })
+                .count();
+            let (chunk, after) = rest.split_at(n);
+            rest = after;
             let ids: Vec<i64> = chunk.iter().map(|t| t.remote_id).collect();
             let results = match hasher.hash(volume, &ids, full) {
                 Ok(r) => r,

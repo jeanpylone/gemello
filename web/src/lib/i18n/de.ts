@@ -1538,6 +1538,7 @@ const messages: Messages = {
 	'week.notice': '{size} an Kopien können freigegeben werden. Änderung in einer Woche: {change}.',
 	'options.weekly': 'Jede Woche eine Zusammenfassung',
 	'options.weekly_hint':
-		'Eine Benachrichtigung auf dem Desktop dieses Geräts: was freigegeben werden kann und was sich geändert hat. Die erste kommt sofort.'
+		'Eine Benachrichtigung auf dem Desktop dieses Geräts: was freigegeben werden kann und was sich geändert hat. Die erste kommt sofort.',
+	'nodes.left': 'noch {n} Dateien zu lesen'
 };
 export default messages;

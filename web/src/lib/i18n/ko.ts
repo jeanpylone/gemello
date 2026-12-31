@@ -1376,6 +1376,7 @@ const messages: Messages = {
 	'week.notice': '사본 {size}를 비울 수 있습니다. 일주일 동안의 변화: {change}',
 	'options.weekly': '매주 요약',
 	'options.weekly_hint':
-		'이 컴퓨터의 바탕 화면 알림: 비울 수 있는 용량과 달라진 점. 첫 알림은 바로 옵니다.'
+		'이 컴퓨터의 바탕 화면 알림: 비울 수 있는 용량과 달라진 점. 첫 알림은 바로 옵니다.',
+	'nodes.left': '읽을 파일 {n}개 남음'
 };
 export default messages;

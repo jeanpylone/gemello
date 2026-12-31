@@ -1714,6 +1714,7 @@ const messages: Messages = {
 	'week.notice': 'Se pueden liberar {size} de copias. Cambio en una semana: {change}.',
 	'options.weekly': 'Un resumen cada semana',
 	'options.weekly_hint':
-		'Una notificación en el escritorio de este equipo: lo que se puede liberar y lo que ha cambiado. La primera llega enseguida.'
+		'Una notificación en el escritorio de este equipo: lo que se puede liberar y lo que ha cambiado. La primera llega enseguida.',
+	'nodes.left': 'quedan {n} archivos por leer'
 };
 export default messages;

@@ -25,6 +25,9 @@ const LIST_AGAIN: i64 = 6 * 3600;
 /// Their files are read for that long between two comparisons.
 const READING: Duration = Duration::from_secs(10 * 60);
 
+/// Between two turns of reading on another machine.
+const BETWEEN: Duration = Duration::from_secs(5);
+
 /// What each node is doing right now (in memory).
 #[derive(Clone, Default)]
 pub struct Activity(Arc<Mutex<HashMap<i64, NodeActivity>>>);
@@ -229,7 +232,7 @@ async fn follow_source(s: &AppState, id: i64, list: bool) -> anyhow::Result<()> 
         let path = s.index_path.clone();
         tokio::task::spawn_blocking(move || {
             let _g = crate::HEAVY.lock().unwrap_or_else(|e| e.into_inner());
-            client::hash_and_analyze(&path).map(|_| ())
+            client::hash_and_analyze_some(&path, &Default::default()).map(|_| ())
         })
         .await?
     };
@@ -402,23 +405,32 @@ fn start(s: AppState, id: i64, kind: &'static str, roots: Vec<String>) {
                 .await?;
                 s.nodes.set(id, "syncing", String::new());
             }
-            let report = client::sync_node(&s.index_path, id).await?;
-            if !client::worth_comparing(&report) {
-                return Ok(());
+            let mut left = 0;
+            loop {
+                let report = client::sync_node(&s.index_path, id).await?;
+                if left == 0 && !client::worth_comparing(&report) {
+                    return Ok(());
+                }
+                // Files left to read, once known.
+                let detail = Some(left).filter(|n| *n > 0);
+                s.nodes.set(
+                    id,
+                    "comparing",
+                    detail.map(|n| n.to_string()).unwrap_or_default(),
+                );
+                let path = s.index_path.clone();
+                left = tokio::task::spawn_blocking(move || {
+                    let _g = crate::HEAVY.lock().unwrap_or_else(|e| e.into_inner());
+                    client::hash_and_analyze_some(&path, &Default::default())
+                })
+                .await??
+                .postponed;
+                if left == 0 {
+                    break;
+                }
+                // The folders of this machine take their turn.
+                tokio::time::sleep(BETWEEN).await;
             }
-            s.nodes.set(
-                id,
-                "syncing",
-                format!("analysing ({} entries received)", report.stats.upserted),
-            );
-            s.nodes
-                .set(id, "syncing", "comparing across machines".into());
-            let path = s.index_path.clone();
-            tokio::task::spawn_blocking(move || {
-                let _g = crate::HEAVY.lock().unwrap_or_else(|e| e.into_inner());
-                client::hash_and_analyze(&path)
-            })
-            .await??;
             Ok::<_, anyhow::Error>(())
         }
         .await;

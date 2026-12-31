@@ -1402,6 +1402,7 @@ const messages: Messages = {
 	'week.notice': 'コピー {size} 分を解放できます。1 週間の変化：{change}',
 	'options.weekly': '毎週のまとめ',
 	'options.weekly_hint':
-		'このマシンのデスクトップに通知します。解放できる容量と変化が分かります。最初の通知はすぐに届きます。'
+		'このマシンのデスクトップに通知します。解放できる容量と変化が分かります。最初の通知はすぐに届きます。',
+	'nodes.left': '残り {n} 個のファイルを読み取り'
 };
 export default messages;

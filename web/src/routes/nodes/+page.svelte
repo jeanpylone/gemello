@@ -2,7 +2,7 @@
 	import SourceForm from '#lib/components/SourceForm.svelte';
 	import ShareCard from '#lib/components/ShareCard.svelte';
 	import { api, type Asked, type Discovered, type NodesView } from '#lib/api.ts';
-	import { ago, bytes } from '#lib/format.ts';
+	import { ago, bytes, count } from '#lib/format.ts';
 	import { t, th, type Key } from '#lib/i18n.svelte.ts';
 	import en from '#lib/i18n/en.ts';
 
@@ -292,7 +292,9 @@
 					<span class="hint">
 						{#if n.activity}
 							<span class="badge acc">{stateLabel(n.activity.state)}…</span>
-							{n.activity.detail}
+							{n.activity.state === 'comparing'
+								? n.activity.detail && t('nodes.left', { n: count(Number(n.activity.detail)) })
+								: n.activity.detail}
 						{:else}
 							{t('nodes.last_sync', { ago: ago(n.last_sync) })}
 						{/if}

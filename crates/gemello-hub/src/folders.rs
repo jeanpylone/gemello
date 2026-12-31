@@ -60,7 +60,7 @@ impl Hooks for HubHooks {
     }
 
     fn after_changes(&self, progress: &gemello_core::dupes::HashProgress) -> Result<(), String> {
-        gemello_agent::client::hash_and_analyze_with(&self.index_path, progress)
+        gemello_agent::client::hash_and_analyze_some(&self.index_path, progress)
             .map(|_| ())
             .map_err(|e| format!("{e:#}"))
     }

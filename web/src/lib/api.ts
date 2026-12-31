@@ -712,7 +712,11 @@ export type NodeView = {
 	volumes: number;
 	files: number;
 	bytes: number;
-	activity: { state: 'syncing' | 'scanning' | 'updating'; since: number; detail: string } | null;
+	activity: {
+		state: 'syncing' | 'scanning' | 'comparing' | 'updating';
+		since: number;
+		detail: string;
+	} | null;
 	/** As of its last sync (unknown until then). */
 	agent: {
 		version: string;

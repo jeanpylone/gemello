@@ -1405,6 +1405,7 @@ const messages: Messages = {
 	'week.notice': '{size} salinan bisa dibebaskan. Perubahan dalam seminggu: {change}.',
 	'options.weekly': 'Ringkasan setiap minggu',
 	'options.weekly_hint':
-		'Notifikasi di desktop mesin ini: ruang yang bisa dibebaskan dan apa yang berubah. Yang pertama langsung muncul.'
+		'Notifikasi di desktop mesin ini: ruang yang bisa dibebaskan dan apa yang berubah. Yang pertama langsung muncul.',
+	'nodes.left': '{n} berkas belum dibaca'
 };
 export default messages;

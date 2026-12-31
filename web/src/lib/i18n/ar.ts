@@ -2015,6 +2015,7 @@ const messages: Messages = {
 	'week.notice_title': 'Gemello: أسبوعك',
 	'week.notice': 'يمكن تحرير {size} من النسخ. التغيّر خلال أسبوع: {change}.',
 	'options.weekly': 'ملخّص كل أسبوع',
-	'options.weekly_hint': 'إشعار على سطح مكتب هذا الجهاز: ما يمكن تحريره وما تغيّر. يصل الأول فورًا.'
+	'options.weekly_hint': 'إشعار على سطح مكتب هذا الجهاز: ما يمكن تحريره وما تغيّر. يصل الأول فورًا.',
+	'nodes.left': 'الملفات المتبقية للقراءة: {n}'
 };
 export default messages;

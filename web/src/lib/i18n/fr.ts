@@ -1767,6 +1767,7 @@ const messages: Messages = {
 	'week.notice': '{size} de copies peuvent être libérés. Évolution en une semaine : {change}.',
 	'options.weekly': 'Un résumé chaque semaine',
 	'options.weekly_hint':
-		'Une notification sur le bureau de cette machine : la place récupérable et ce qui a changé. La première arrive tout de suite.'
+		'Une notification sur le bureau de cette machine : la place récupérable et ce qui a changé. La première arrive tout de suite.',
+	'nodes.left': '{n} fichiers restent à lire'
 };
 export default messages;

@@ -214,5 +214,6 @@ export default {
 	'nodes.source_name': 'Name (optional)',
 	'nodes.source_add': 'Connect',
 	'nodes.source_added': '{name} is connected. Its files are being listed.',
-	'nodes.state.comparing': 'comparing'
+	'nodes.state.comparing': 'comparing',
+	'nodes.left': '{n} files left to read'
 };
