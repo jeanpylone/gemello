@@ -110,9 +110,6 @@ fn fill(text: &str, size: &str, change: &str) -> String {
 
 /// The desktop of a user, not a service running as root (a NAS).
 fn available() -> bool {
-    if cfg!(target_os = "macos") {
-        return true;
-    }
     #[cfg(target_os = "linux")]
     {
         static TOOL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -120,7 +117,9 @@ fn available() -> bool {
             && *TOOL.get_or_init(|| run(Command::new("notify-send").arg("--version")).is_ok())
     }
     #[cfg(not(target_os = "linux"))]
-    false
+    {
+        cfg!(target_os = "macos")
+    }
 }
 
 fn notify(title: &str, text: &str) -> anyhow::Result<()> {
