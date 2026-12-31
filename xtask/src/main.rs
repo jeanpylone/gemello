@@ -240,7 +240,15 @@ fn npm_install(root: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Skipped with `GEMELLO_WEB_BUILT` (the CI builds it once): made again, it
+/// would have the binary compiled again for each package.
 fn web_build(root: &Path) -> Result<()> {
+    if std::env::var_os("GEMELLO_WEB_BUILT").is_some() {
+        if !root.join("web/build/index.html").is_file() {
+            bail!("GEMELLO_WEB_BUILT is set, but web/build is empty");
+        }
+        return Ok(());
+    }
     npm_install(root)?;
     step("building web UI");
     run(npm(root).args(["run", "build"]))

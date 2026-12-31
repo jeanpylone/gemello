@@ -1,11 +1,50 @@
 name: CI
 
+# Every push is checked. When the version in Cargo.toml has no release yet, a
+# push to main also builds it, meanwhile, and publishes it once all is green:
+#   - a GitHub release (and its tag), which is the update feed of
+#     `gemello daemon` (--source https://github.com/jeanpylone/gemello/releases/latest/download/)
+#     and a QNAP App Center repository (repo.xml);
+#   - the signed APT repository, https://jeanpylone.github.io/gemello/
+# When a job fails for want of a machine: "Re-run failed jobs".
+#
+# Secrets: GEMELLO_SIGNING_KEY (contents of ~/.config/gemello/release-signing.key)
+# and GEMELLO_APT_KEY (~/.config/gemello/apt-signing.asc).
+# Settings > Pages > Source: "GitHub Actions".
+
 on:
   push:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+env:
+  # Smaller programs, faster to link; a panic still says where it was.
+  CARGO_PROFILE_DEV_DEBUG: 0
+  # The `web` job made it once for all.
+  GEMELLO_WEB_BUILT: 1
+
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      # The version to publish, or nothing.
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: version
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$v" --jq '.[].ref')
+          if ! grep -qx "refs/tags/v$v" <<<"$tags"; then
+            echo "release=$v" | tee -a "$GITHUB_OUTPUT"
+          fi
+
   web:
     runs-on: ubuntu-latest
     defaults:
@@ -19,15 +58,14 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - run: npm run check
       - run: npm run build
       - uses: actions/upload-artifact@v5
         with:
           name: web-build
           path: web/build
+      - run: npm run check
 
   rust:
-    needs: web
     strategy:
       fail-fast: false
       matrix:
@@ -35,14 +73,15 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
-        with:
-          name: web-build
-          path: web/build
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
+      # Not needed by the tests, but the folder is.
+      - run: mkdir -p web/build
+        shell: bash
       - run: cargo fmt --all --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - name: cargo test
@@ -86,3 +125,165 @@ jobs:
           grep -E "panicked at|^---- |FAILED|error(\[|:)" test.log | head -40 | while IFS= read -r l; do
             echo "::error title=test (${{ matrix.os }})::$l"
           done
+
+  build:
+    needs: [plan, web]
+    if: needs.plan.outputs.release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, qpkg: true, deb: true }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, deb: true }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    env:
+      GEMELLO_SIGNING_KEY: ${{ secrets.GEMELLO_SIGNING_KEY }}
+    steps: &build
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: web-build
+          path: web/build
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
+          key: ${{ matrix.target }}
+      - if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo xtask dist --target ${{ matrix.target }}
+      - if: matrix.deb
+        run: cargo xtask deb --target ${{ matrix.target }}
+      - if: matrix.qpkg
+        run: cargo xtask qpkg --repo-url "https://github.com/${{ github.repository }}/releases/latest/download/"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+      # For the jobs below, which have nothing else to compile.
+      - if: matrix.qpkg
+        uses: actions/upload-artifact@v5
+        with:
+          name: xtask
+          path: target/debug/xtask
+
+  # Apart: machines are scarce, the release does not wait for this one.
+  build-macos:
+    needs: [plan, web]
+    if: needs.plan.outputs.release
+    strategy:
+      matrix:
+        target: [aarch64-apple-darwin]
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      GEMELLO_SIGNING_KEY: ${{ secrets.GEMELLO_SIGNING_KEY }}
+    steps: *build
+
+  publish:
+    needs: [plan, web, rust, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v${{ needs.plan.outputs.release }}
+    steps:
+      # Two pushes in a row with the same new version: the first one has it.
+      - run: |
+          at=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha 2>/dev/null) || exit 0
+          test "$at" = "$GITHUB_SHA" || { echo "::error::$TAG is already published from $at"; exit 1; }
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: dist-*-{linux,windows}-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@v5
+        with:
+          name: xtask
+          path: bin
+      # One feed index listing every platform's signed manifest.
+      - run: chmod +x bin/xtask && bin/xtask feed-index dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          files: dist/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+
+  publish-macos:
+    needs: [plan, publish, build-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v${{ needs.plan.outputs.release }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: dist-aarch64-apple-darwin
+          path: dist
+      - uses: actions/download-artifact@v5
+        with:
+          name: xtask
+          path: bin
+      - name: Attach to the release and refresh the feed index
+        run: |
+          gh release upload "$TAG" dist/gemello-* --clobber
+          mkdir feed
+          gh release download "$TAG" --pattern 'gemello-*.json' --dir feed
+          chmod +x bin/xtask
+          bin/xtask feed-index feed
+          gh release upload "$TAG" feed/index.json --clobber
+
+  apt:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: xtask
+          path: bin
+      - run: sudo apt-get update && sudo apt-get install -y apt-utils
+      # The packages of the last three releases (apt picks the newest;
+      # older ones allow a downgrade).
+      - name: Download .deb files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p debs
+          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 3 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName'); do
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'gemello_*.deb' --dir debs || true
+          done
+          ls -l debs
+      - run: chmod +x bin/xtask && bin/xtask apt-repo --debs debs --out site
+        env:
+          GEMELLO_APT_KEY: ${{ secrets.GEMELLO_APT_KEY }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

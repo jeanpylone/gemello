@@ -4,7 +4,7 @@ members = ["crates/*", "xtask"]
 default-members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.47"
+version = "0.1.48"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jeanpylone/gemello"
@@ -81,7 +81,14 @@ debug = false
 [profile.dev.package.heifer-hevc-dec]
 opt-level = 3
 
+# Without LTO: as fast (scan, analysis, photos), and built in half the time.
 [profile.release]
-lto = "thin"
+lto = "off"
 codegen-units = 1
 strip = true
+
+# Nothing heavy is computed there: built in parallel.
+[profile.release.package]
+gemello.codegen-units = 16
+gemello-hub.codegen-units = 16
+gemello-agent.codegen-units = 16
