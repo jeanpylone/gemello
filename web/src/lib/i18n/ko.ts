@@ -1351,6 +1351,22 @@ const messages: Messages = {
 	'alike.left': { other: '백그라운드에서 살펴볼 파일 {n}개 남음' },
 	'alike.needs': '이 파일들을 비교하려면 파일이 있는 컴퓨터에 {tool}을(를) 설치하세요.',
 	'alike.none': '아직 찾은 것이 없습니다.',
-	'alike.look': '보기'
+	'alike.look': '보기',
+	'nodes.source': 'Gemello가 없는 곳 추가',
+	'nodes.source_intro':
+		'SFTP 서버, WebDAV 온라인 디스크, S3 버킷: Gemello가 목록을 만들어 내 파일과 비교합니다. 그곳의 내용은 절대 바꾸지 않습니다.',
+	'nodes.source_cost':
+		'사본이 있어 보이는 파일은 네트워크로 읽습니다. 오래 걸릴 수 있고, 요금을 받는 업체도 있습니다.',
+	'nodes.source_address': '주소',
+	'nodes.source_user': '사용자',
+	'nodes.source_password': '비밀번호',
+	'nodes.source_keys': '비워 두면 이 컴퓨터의 SSH 키 사용',
+	'nodes.source_access': '액세스 키',
+	'nodes.source_secret': '비밀 키',
+	'nodes.source_region': '리전(필요한 경우)',
+	'nodes.source_name': '이름(선택)',
+	'nodes.source_add': '연결',
+	'nodes.source_added': '{name}에 연결되었습니다. 파일 목록을 만드는 중입니다.',
+	'nodes.state.comparing': '비교 중'
 };
 export default messages;

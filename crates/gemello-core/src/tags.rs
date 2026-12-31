@@ -492,6 +492,8 @@ pub struct Protection {
     contents: HashSet<Vec<u8>>,
     /// (volume, folder path): nothing below is removed.
     folders: Vec<(i64, String)>,
+    /// See [`crate::roles::SOURCE`].
+    read_only: HashSet<i64>,
 }
 
 impl Protection {
@@ -507,6 +509,7 @@ impl Protection {
         Ok(Self {
             contents,
             folders: tagged_folders(index, PROTECTED)?,
+            read_only: crate::roles::read_only(index)?,
         })
     }
 
@@ -529,9 +532,11 @@ impl Protection {
 
     /// Removing `path` would take something in a protected folder.
     pub fn shields(&self, volume_id: i64, path: &str) -> bool {
-        self.folders
-            .iter()
-            .any(|(v, p)| *v == volume_id && (within(p, path) || within(path, p)))
+        self.read_only.contains(&volume_id)
+            || self
+                .folders
+                .iter()
+                .any(|(v, p)| *v == volume_id && (within(p, path) || within(path, p)))
     }
 }
 

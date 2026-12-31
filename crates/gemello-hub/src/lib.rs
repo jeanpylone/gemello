@@ -791,6 +791,7 @@ fn router(state: AppState) -> Router {
         .route("/api/exclusions/suggestions", get(exclusion_suggestions))
         .route("/api/disks", get(folders::disks))
         .route("/api/nodes", get(nodes::list).post(nodes::pair))
+        .route("/api/sources", post(nodes::add_source))
         .route("/api/nodes/ask", post(nodes::ask))
         .route("/api/nodes/{id}", axum::routing::delete(nodes::remove))
         .route("/api/nodes/{id}/{action}", post(nodes::action))

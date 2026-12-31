@@ -1773,6 +1773,22 @@ const messages: Messages = {
 	},
 	'alike.needs': 'Чтобы сравнить эти файлы, установите {tool} на компьютер, где они хранятся.',
 	'alike.none': 'Пока ничего не найдено.',
-	'alike.look': 'Показать'
+	'alike.look': 'Показать',
+	'nodes.source': 'Добавить место без Gemello',
+	'nodes.source_intro':
+		'Сервер по SFTP, онлайн-диск по WebDAV, хранилище S3: Gemello получает список файлов и сравнивает его с вашими. Там ничего никогда не меняется.',
+	'nodes.source_cost':
+		'Файлы, у которых, похоже, есть копия, читаются по сети: это может занять много времени, а некоторые провайдеры берут за это плату.',
+	'nodes.source_address': 'Адрес',
+	'nodes.source_user': 'Пользователь',
+	'nodes.source_password': 'Пароль',
+	'nodes.source_keys': 'пусто: SSH-ключи этого компьютера',
+	'nodes.source_access': 'Ключ доступа',
+	'nodes.source_secret': 'Секретный ключ',
+	'nodes.source_region': 'Регион (если нужен)',
+	'nodes.source_name': 'Название (необязательно)',
+	'nodes.source_add': 'Подключить',
+	'nodes.source_added': '{name}: подключено. Составляется список файлов.',
+	'nodes.state.comparing': 'сравнение'
 };
 export default messages;

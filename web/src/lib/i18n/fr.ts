@@ -1742,6 +1742,22 @@ const messages: Messages = {
 	},
 	'alike.needs': 'Pour comparer ces fichiers, installez {tool} sur l’ordinateur qui les contient.',
 	'alike.none': 'Rien trouvé pour l’instant.',
-	'alike.look': 'Voir'
+	'alike.look': 'Voir',
+	'nodes.source': 'Ajouter un endroit sans Gemello',
+	'nodes.source_intro':
+		'Un serveur en SFTP, un disque en ligne en WebDAV, un espace S3 : Gemello en fait la liste et le compare à vos fichiers. Il n’y change jamais rien.',
+	'nodes.source_cost':
+		'Les fichiers qui semblent avoir une copie sont lus à travers le réseau : cela peut être long, et certains fournisseurs le facturent.',
+	'nodes.source_address': 'Adresse',
+	'nodes.source_user': 'Utilisateur',
+	'nodes.source_password': 'Mot de passe',
+	'nodes.source_keys': 'vide : clés SSH de cette machine',
+	'nodes.source_access': 'Clé d’accès',
+	'nodes.source_secret': 'Clé secrète',
+	'nodes.source_region': 'Région (si besoin)',
+	'nodes.source_name': 'Nom (facultatif)',
+	'nodes.source_add': 'Connecter',
+	'nodes.source_added': '{name} est connecté. La liste de ses fichiers est en cours.',
+	'nodes.state.comparing': 'comparaison'
 };
 export default messages;

@@ -1380,6 +1380,22 @@ const messages: Messages = {
 	'alike.left': { other: '{n} file lagi akan diperiksa di latar belakang' },
 	'alike.needs': 'Untuk membandingkan file ini, pasang {tool} di komputer yang menyimpannya.',
 	'alike.none': 'Belum ada yang ditemukan.',
-	'alike.look': 'Lihat'
+	'alike.look': 'Lihat',
+	'nodes.source': 'Tambah tempat tanpa Gemello',
+	'nodes.source_intro':
+		'Server lewat SFTP, disk daring lewat WebDAV, bucket S3: Gemello mendaftar isinya dan membandingkannya dengan file Anda. Tidak ada yang pernah diubah di sana.',
+	'nodes.source_cost':
+		'File yang tampaknya punya salinan dibaca lewat jaringan: bisa lama, dan beberapa penyedia mengenakan biaya.',
+	'nodes.source_address': 'Alamat',
+	'nodes.source_user': 'Pengguna',
+	'nodes.source_password': 'Kata sandi',
+	'nodes.source_keys': 'kosong: kunci SSH mesin ini',
+	'nodes.source_access': 'Kunci akses',
+	'nodes.source_secret': 'Kunci rahasia',
+	'nodes.source_region': 'Wilayah (jika perlu)',
+	'nodes.source_name': 'Nama (opsional)',
+	'nodes.source_add': 'Hubungkan',
+	'nodes.source_added': '{name} terhubung. File-filenya sedang didaftar.',
+	'nodes.state.comparing': 'membandingkan'
 };
 export default messages;

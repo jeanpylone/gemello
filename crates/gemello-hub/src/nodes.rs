@@ -11,7 +11,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use gemello_agent::client;
+use gemello_agent::{client, sources};
 use gemello_core::{Index, sync, twins, util::now_secs};
 use serde::{Deserialize, Serialize};
 
@@ -19,6 +19,11 @@ use crate::{AppState, SYNCING};
 
 /// How often every paired node is synced.
 const PERIOD: Duration = Duration::from_secs(15 * 60);
+/// How often places without Gemello are listed again, in seconds: all of it
+/// each time.
+const LIST_AGAIN: i64 = 6 * 3600;
+/// Their files are read for that long between two comparisons.
+const READING: Duration = Duration::from_secs(10 * 60);
 
 /// What each node is doing right now (in memory).
 #[derive(Clone, Default)]
@@ -26,7 +31,7 @@ pub struct Activity(Arc<Mutex<HashMap<i64, NodeActivity>>>);
 
 #[derive(Clone, Serialize)]
 pub struct NodeActivity {
-    /// "syncing" or "scanning".
+    /// "syncing", "scanning", "comparing" or "updating".
     pub state: &'static str,
     pub since: i64,
     pub detail: String,
@@ -176,6 +181,89 @@ pub async fn pair(State(s): State<AppState>, Json(b): Json<PairBody>) -> Respons
     }
 }
 
+/// `POST /api/sources`: a place without Gemello (SFTP, WebDAV, S3).
+pub async fn add_source(State(s): State<AppState>, Json(c): Json<sources::Config>) -> Response {
+    let path = s.index_path.clone();
+    match tokio::task::spawn_blocking(move || sources::add(&path, c)).await {
+        Ok(Ok((id, name))) => {
+            start_source(s, id, true);
+            (
+                StatusCode::CREATED,
+                Json(serde_json::json!({ "id": id, "name": name })),
+            )
+                .into_response()
+        }
+        Ok(Err(e)) => (StatusCode::BAD_REQUEST, format!("{e:#}")).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+/// The node, if it is a place without Gemello.
+async fn source(s: &AppState, id: i64) -> Option<sync::NodeRecord> {
+    let path = s.index_path.clone();
+    tokio::task::spawn_blocking(move || Index::open(&path).and_then(|i| sync::node(&i, id)))
+        .await
+        .ok()?
+        .ok()?
+        .filter(|n| sources::is_source(&n.device_id))
+}
+
+/// Lists a source again (`list`), then reads what may have a copy.
+fn start_source(s: AppState, id: i64, list: bool) {
+    let state = if list { "scanning" } else { "comparing" };
+    s.nodes.set(id, state, String::new());
+    sources::stop(id, false);
+    tokio::spawn(async move {
+        if let Err(e) = follow_source(&s, id, list).await {
+            tracing::warn!("node {id}: {e:#}");
+        }
+        s.nodes.clear(id);
+    });
+}
+
+async fn follow_source(s: &AppState, id: i64, list: bool) -> anyhow::Result<()> {
+    let Some(node) = source(s, id).await else {
+        return Ok(());
+    };
+    let compare = async || {
+        let path = s.index_path.clone();
+        tokio::task::spawn_blocking(move || {
+            let _g = crate::HEAVY.lock().unwrap_or_else(|e| e.into_inner());
+            client::hash_and_analyze(&path).map(|_| ())
+        })
+        .await?
+    };
+    if list {
+        let (path, node, activity) = (s.index_path.clone(), node.clone(), s.nodes.clone());
+        let stats = tokio::task::spawn_blocking(move || {
+            sources::sync(&path, &node, &mut |files| {
+                activity.set(id, "scanning", files.to_string());
+            })
+        })
+        .await??;
+        s.nodes.set(id, "comparing", String::new());
+        if stats.upserted + stats.deleted > 0 {
+            compare().await?;
+        }
+    }
+    loop {
+        let (path, n) = (s.index_path.clone(), node.clone());
+        let read = tokio::task::spawn_blocking(move || {
+            let r = sources::digest(&path, &n, READING);
+            if let Err(e) = &r {
+                let e = format!("{e:#}");
+                Index::open(&path).and_then(|i| sync::set_sync_state(&i, id, None, Some(&e)))?;
+            }
+            r
+        })
+        .await??;
+        if read == 0 {
+            return Ok(());
+        }
+        compare().await?;
+    }
+}
+
 #[derive(Deserialize)]
 pub struct AskBody {
     addr: String,
@@ -210,6 +298,13 @@ pub async fn action(
     };
     if s.nodes.busy(id) {
         return (StatusCode::CONFLICT, "this node is already busy").into_response();
+    }
+    if source(&s, id).await.is_some() {
+        if kind == "updating" {
+            return StatusCode::NOT_FOUND.into_response();
+        }
+        start_source(s, id, true);
+        return StatusCode::ACCEPTED.into_response();
     }
     if kind == "updating" {
         s.nodes.set(id, kind, String::new());
@@ -247,6 +342,17 @@ pub async fn action(
 }
 
 pub async fn remove(State(s): State<AppState>, Path(id): Path<i64>) -> Response {
+    let device = source(&s, id).await.map(|n| n.device_id);
+    if device.is_some() {
+        // Its files may be read for hours.
+        sources::stop(id, true);
+        for _ in 0..100 {
+            if !s.nodes.busy(id) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    }
     if s.nodes.busy(id) {
         return (StatusCode::CONFLICT, "this node is busy").into_response();
     }
@@ -259,7 +365,11 @@ pub async fn remove(State(s): State<AppState>, Path(id): Path<i64>) -> Response 
             r.one_way(&n.device_id);
         }
         sync::remove_node(&idx, id)?;
-        twins::analyze(&mut idx).map(|_| ())
+        if let Some(d) = &device {
+            sources::forget(&path, d)?;
+        }
+        twins::analyze(&mut idx)?;
+        Ok::<_, anyhow::Error>(())
     })
     .await;
     match res {
@@ -323,16 +433,21 @@ fn start(s: AppState, id: i64, kind: &'static str, roots: Vec<String>) {
 /// Syncs every node now.
 pub(crate) async fn sync_all(s: &AppState) {
     let path = s.index_path.clone();
-    let ids = tokio::task::spawn_blocking(move || {
+    let nodes = tokio::task::spawn_blocking(move || {
         Index::open(&path)
             .and_then(|i| sync::nodes(&i))
-            .map(|n| n.into_iter().map(|n| n.id).collect::<Vec<_>>())
             .unwrap_or_default()
     })
     .await
     .unwrap_or_default();
-    for id in ids {
-        sync_soon(s, id);
+    for n in nodes {
+        if !sources::is_source(&n.device_id) {
+            sync_soon(s, n.id);
+        } else if !s.nodes.busy(n.id) {
+            let due =
+                n.last_error.is_some() || n.last_sync.is_none_or(|t| now_secs() - t > LIST_AGAIN);
+            start_source(s.clone(), n.id, due);
+        }
     }
 }
 

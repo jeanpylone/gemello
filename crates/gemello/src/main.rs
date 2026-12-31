@@ -294,6 +294,11 @@ enum PlanCmd {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    // Started by `ssh` to be given the password of a source.
+    if let Some(p) = std::env::var_os(gemello_agent::sources::ASKPASS) {
+        println!("{}", p.to_string_lossy());
+        return Ok(());
+    }
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),

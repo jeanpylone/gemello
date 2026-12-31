@@ -1513,6 +1513,22 @@ const messages: Messages = {
 	'alike.needs':
 		'Um diese Dateien zu vergleichen, installieren Sie {tool} auf dem Computer, der sie enthält.',
 	'alike.none': 'Bisher nichts gefunden.',
-	'alike.look': 'Ansehen'
+	'alike.look': 'Ansehen',
+	'nodes.source': 'Ort ohne Gemello hinzufügen',
+	'nodes.source_intro':
+		'Ein Server über SFTP, ein Online-Speicher über WebDAV, ein S3-Bucket: Gemello listet ihn auf und vergleicht ihn mit Ihren Dateien. Dort wird nie etwas geändert.',
+	'nodes.source_cost':
+		'Dateien, die eine Kopie zu haben scheinen, werden über das Netzwerk gelesen: Das kann dauern, und manche Anbieter berechnen es.',
+	'nodes.source_address': 'Adresse',
+	'nodes.source_user': 'Benutzer',
+	'nodes.source_password': 'Passwort',
+	'nodes.source_keys': 'leer: SSH-Schlüssel dieses Geräts',
+	'nodes.source_access': 'Zugriffsschlüssel',
+	'nodes.source_secret': 'Geheimer Schlüssel',
+	'nodes.source_region': 'Region (falls nötig)',
+	'nodes.source_name': 'Name (optional)',
+	'nodes.source_add': 'Verbinden',
+	'nodes.source_added': '{name} ist verbunden. Die Dateien werden aufgelistet.',
+	'nodes.state.comparing': 'wird verglichen'
 };
 export default messages;

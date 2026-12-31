@@ -1299,6 +1299,21 @@ const messages: Messages = {
 	'alike.left': { other: '还有 {n} 个文件将在后台检查' },
 	'alike.needs': '要比较这些文件，请在存放它们的电脑上安装 {tool}。',
 	'alike.none': '目前没有找到。',
-	'alike.look': '查看'
+	'alike.look': '查看',
+	'nodes.source': '添加没有 Gemello 的位置',
+	'nodes.source_intro':
+		'SFTP 服务器、WebDAV 网盘或 S3 存储桶：Gemello 会列出其中的文件并与您的文件比较，绝不更改那里的任何内容。',
+	'nodes.source_cost': '看起来有副本的文件会通过网络读取：可能需要较长时间，部分服务商会收费。',
+	'nodes.source_address': '地址',
+	'nodes.source_user': '用户',
+	'nodes.source_password': '密码',
+	'nodes.source_keys': '留空：使用本机的 SSH 密钥',
+	'nodes.source_access': '访问密钥',
+	'nodes.source_secret': '私有密钥',
+	'nodes.source_region': '区域（如需要）',
+	'nodes.source_name': '名称（可选）',
+	'nodes.source_add': '连接',
+	'nodes.source_added': '{name} 已连接，正在列出其中的文件。',
+	'nodes.state.comparing': '正在比较'
 };
 export default messages;

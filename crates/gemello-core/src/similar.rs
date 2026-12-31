@@ -172,8 +172,10 @@ pub fn pending_remote(index: &Index) -> Result<Vec<RemoteJob>, IndexError> {
          JOIN volumes v ON v.id = e.volume_id
          LEFT JOIN phashes p ON p.entry_id = e.id
          WHERE v.remote_id IS NOT NULL AND e.remote_id IS NOT NULL AND e.kind = 0
-           AND p.entry_id IS NULL AND e.size BETWEEN ?1 AND ?2 AND ({})",
-        ext_filter()
+           AND p.entry_id IS NULL AND e.size BETWEEN ?1 AND ?2 AND ({})
+           AND v.fs_uuid NOT LIKE '{}%'",
+        ext_filter(),
+        crate::roles::SOURCE
     );
     let mut stmt = index.conn.prepare(&sql)?;
     let rows = stmt

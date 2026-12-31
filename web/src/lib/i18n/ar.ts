@@ -1991,6 +1991,22 @@ const messages: Messages = {
 	},
 	'alike.needs': 'لمقارنة هذه الملفات، ثبّت {tool} على الحاسوب الذي يحتويها.',
 	'alike.none': 'لم يُعثر على شيء حتى الآن.',
-	'alike.look': 'عرض'
+	'alike.look': 'عرض',
+	'nodes.source': 'إضافة مكان بدون Gemello',
+	'nodes.source_intro':
+		'خادم عبر SFTP أو قرص على الإنترنت عبر WebDAV أو حاوية S3: يسرد Gemello محتواه ويقارنه بملفاتك، ولا يغيّر فيه شيئًا أبدًا.',
+	'nodes.source_cost':
+		'تُقرأ الملفات التي يبدو أن لها نسخة عبر الشبكة: قد يستغرق ذلك وقتًا، وبعض المزوّدين يتقاضون أجرًا عليه.',
+	'nodes.source_address': 'العنوان',
+	'nodes.source_user': 'المستخدم',
+	'nodes.source_password': 'كلمة المرور',
+	'nodes.source_keys': 'فارغ: مفاتيح SSH لهذا الجهاز',
+	'nodes.source_access': 'مفتاح الوصول',
+	'nodes.source_secret': 'المفتاح السري',
+	'nodes.source_region': 'المنطقة (عند الحاجة)',
+	'nodes.source_name': 'الاسم (اختياري)',
+	'nodes.source_add': 'اتصال',
+	'nodes.source_added': 'تم الاتصال بـ {name}. يجري سرد ملفاته.',
+	'nodes.state.comparing': 'مقارنة'
 };
 export default messages;

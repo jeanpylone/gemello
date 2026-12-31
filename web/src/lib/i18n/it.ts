@@ -1692,6 +1692,22 @@ const messages: Messages = {
 	},
 	'alike.needs': 'Per confrontare questi file, installa {tool} sul computer che li contiene.',
 	'alike.none': 'Per ora nessuno.',
-	'alike.look': 'Vedi'
+	'alike.look': 'Vedi',
+	'nodes.source': 'Aggiungi un luogo senza Gemello',
+	'nodes.source_intro':
+		'Un server via SFTP, un disco online via WebDAV, un bucket S3: Gemello lo elenca e lo confronta con i tuoi file. Lì non cambia mai nulla.',
+	'nodes.source_cost':
+		'I file che sembrano avere una copia vengono letti attraverso la rete: può richiedere tempo e alcuni fornitori lo fanno pagare.',
+	'nodes.source_address': 'Indirizzo',
+	'nodes.source_user': 'Utente',
+	'nodes.source_password': 'Password',
+	'nodes.source_keys': 'vuoto: chiavi SSH di questo computer',
+	'nodes.source_access': 'Chiave di accesso',
+	'nodes.source_secret': 'Chiave segreta',
+	'nodes.source_region': 'Regione (se serve)',
+	'nodes.source_name': 'Nome (facoltativo)',
+	'nodes.source_add': 'Connetti',
+	'nodes.source_added': '{name} è connesso. I suoi file vengono elencati.',
+	'nodes.state.comparing': 'confronto in corso'
 };
 export default messages;

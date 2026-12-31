@@ -1361,6 +1361,22 @@ const messages: Messages = {
 	'alike.left': { other: 'Còn {n} tệp cần xem xét trong nền' },
 	'alike.needs': 'Để so sánh các tệp này, hãy cài {tool} trên máy tính chứa chúng.',
 	'alike.none': 'Chưa tìm thấy gì.',
-	'alike.look': 'Xem'
+	'alike.look': 'Xem',
+	'nodes.source': 'Thêm một nơi không có Gemello',
+	'nodes.source_intro':
+		'Máy chủ qua SFTP, ổ đĩa trực tuyến qua WebDAV, bucket S3: Gemello liệt kê và so sánh với tệp của bạn. Không bao giờ thay đổi gì ở đó.',
+	'nodes.source_cost':
+		'Các tệp có vẻ có bản sao được đọc qua mạng: có thể lâu, và một số nhà cung cấp tính phí.',
+	'nodes.source_address': 'Địa chỉ',
+	'nodes.source_user': 'Người dùng',
+	'nodes.source_password': 'Mật khẩu',
+	'nodes.source_keys': 'để trống: khóa SSH của máy này',
+	'nodes.source_access': 'Khóa truy cập',
+	'nodes.source_secret': 'Khóa bí mật',
+	'nodes.source_region': 'Vùng (nếu cần)',
+	'nodes.source_name': 'Tên (không bắt buộc)',
+	'nodes.source_add': 'Kết nối',
+	'nodes.source_added': 'Đã kết nối {name}. Đang liệt kê các tệp.',
+	'nodes.state.comparing': 'đang so sánh'
 };
 export default messages;

@@ -1440,6 +1440,22 @@ const messages: Messages = {
 	},
 	'alike.needs': 'এই ফাইলগুলো তুলনা করতে, যে কম্পিউটারে সেগুলো আছে সেখানে {tool} ইনস্টল করুন।',
 	'alike.none': 'এখনও কিছু পাওয়া যায়নি।',
-	'alike.look': 'দেখুন'
+	'alike.look': 'দেখুন',
+	'nodes.source': 'Gemello ছাড়া একটি জায়গা যোগ করুন',
+	'nodes.source_intro':
+		'SFTP সার্ভার, WebDAV অনলাইন ডিস্ক বা S3 বাকেট: Gemello তার তালিকা করে এবং আপনার ফাইলের সঙ্গে তুলনা করে। সেখানে কখনও কিছু বদলায় না।',
+	'nodes.source_cost':
+		'যেসব ফাইলের অনুলিপি আছে বলে মনে হয় সেগুলো নেটওয়ার্ক দিয়ে পড়া হয়: সময় লাগতে পারে, আর কিছু সেবাদাতা এর জন্য টাকা নেয়।',
+	'nodes.source_address': 'ঠিকানা',
+	'nodes.source_user': 'ব্যবহারকারী',
+	'nodes.source_password': 'পাসওয়ার্ড',
+	'nodes.source_keys': 'খালি: এই যন্ত্রের SSH কী',
+	'nodes.source_access': 'অ্যাক্সেস কী',
+	'nodes.source_secret': 'গোপন কী',
+	'nodes.source_region': 'অঞ্চল (প্রয়োজন হলে)',
+	'nodes.source_name': 'নাম (ঐচ্ছিক)',
+	'nodes.source_add': 'সংযোগ করুন',
+	'nodes.source_added': '{name} সংযুক্ত হয়েছে। এর ফাইলের তালিকা হচ্ছে।',
+	'nodes.state.comparing': 'তুলনা চলছে'
 };
 export default messages;

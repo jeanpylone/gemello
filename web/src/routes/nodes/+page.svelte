@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SourceForm from '#lib/components/SourceForm.svelte';
 	import ShareCard from '#lib/components/ShareCard.svelte';
 	import { api, type Asked, type Discovered, type NodesView } from '#lib/api.ts';
 	import { ago, bytes } from '#lib/format.ts';
@@ -131,6 +132,9 @@
 		}
 	}
 
+	/** A place without Gemello: SFTP, WebDAV, S3. */
+	const isSource = (n: { device_id: string }) => n.device_id.startsWith('source-');
+
 	function stateLabel(s: string): string {
 		const k = `nodes.state.${s}`;
 		return k in en ? t(k as Key) : s;
@@ -241,6 +245,13 @@
 	</div>
 </section>
 
+<SourceForm
+	onadded={(name) => {
+		message = t('nodes.source_added', { name });
+		refresh();
+	}}
+/>
+
 <ShareCard />
 
 {#if message}<p class="ok-line">✓ {message}</p>{/if}
@@ -253,17 +264,24 @@
 				<div class="head">
 					<div>
 						<h2>{n.name}</h2>
-						<p class="mono hint">{n.address} · {n.device_id}</p>
+						<p class="mono hint">
+							{n.address}{#if !isSource(n)}
+								· {n.device_id}{/if}
+						</p>
 					</div>
 					<div class="actions">
-						<button disabled={!!n.activity} onclick={() => act(n.id, 'sync')}
-							>{t('nodes.sync')}</button
-						>
+						{#if !isSource(n)}
+							<button disabled={!!n.activity} onclick={() => act(n.id, 'sync')}
+								>{t('nodes.sync')}</button
+							>
+						{/if}
 						<button disabled={!!n.activity} onclick={() => act(n.id, 'scan')}
 							>{t('nodes.rescan')}</button
 						>
-						<button class="danger" disabled={!!n.activity} onclick={() => remove(n.id, n.name)}
-							>{t('nodes.remove')}</button
+						<button
+							class="danger"
+							disabled={!!n.activity && !isSource(n)}
+							onclick={() => remove(n.id, n.name)}>{t('nodes.remove')}</button
 						>
 					</div>
 				</div>
@@ -284,6 +302,11 @@
 					<p class="hint small" title={n.last_error}>{t('nodes.unreachable')}</p>
 				{:else if n.last_error && !n.activity}
 					<p class="error small">⚠ {n.last_error}</p>
+				{/if}
+				{#if isSource(n)}
+					<div class="version hint">
+						<span class="badge" title={t('nodes.source_intro')}>{t('nodes.actions_off')}</span>
+					</div>
 				{/if}
 				{#if n.agent && view}
 					<div class="version hint">

@@ -1377,6 +1377,22 @@ const messages: Messages = {
 	'alike.needs':
 		'これらのファイルを比べるには、保存しているコンピューターに {tool} をインストールしてください。',
 	'alike.none': 'まだ見つかっていません。',
-	'alike.look': '見る'
+	'alike.look': '見る',
+	'nodes.source': 'Gemello のない場所を追加',
+	'nodes.source_intro':
+		'SFTP のサーバー、WebDAV のオンラインディスク、S3 バケット。Gemello が一覧を作り、あなたのファイルと比べます。そこでは何も変更しません。',
+	'nodes.source_cost':
+		'コピーがありそうなファイルはネットワーク越しに読み取ります。時間がかかることがあり、料金を請求する事業者もあります。',
+	'nodes.source_address': 'アドレス',
+	'nodes.source_user': 'ユーザー',
+	'nodes.source_password': 'パスワード',
+	'nodes.source_keys': '空欄：このマシンの SSH 鍵',
+	'nodes.source_access': 'アクセスキー',
+	'nodes.source_secret': 'シークレットキー',
+	'nodes.source_region': 'リージョン（必要な場合）',
+	'nodes.source_name': '名前（任意）',
+	'nodes.source_add': '接続',
+	'nodes.source_added': '{name} に接続しました。ファイルの一覧を作成中です。',
+	'nodes.state.comparing': '比較中'
 };
 export default messages;

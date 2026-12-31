@@ -198,5 +198,21 @@ export default {
 	'elsewhere.none': 'No copy outside this folder.',
 	'elsewhere.more': { one: 'and {n} other folder', other: 'and {n} other folders' },
 	'elsewhere.hint':
-		'Each copy counts for the folder at the same place as this one: a copied tree shows as one folder.'
+		'Each copy counts for the folder at the same place as this one: a copied tree shows as one folder.',
+	'nodes.source': 'Add a place without Gemello',
+	'nodes.source_intro':
+		'A server over SFTP, an online disk over WebDAV, an S3 bucket: Gemello lists it and compares it with your files. It never changes anything there.',
+	'nodes.source_cost':
+		'Files that seem to have a copy are read through the network: it can take long, and some providers charge for it.',
+	'nodes.source_address': 'Address',
+	'nodes.source_user': 'User',
+	'nodes.source_password': 'Password',
+	'nodes.source_keys': 'empty: this machine’s SSH keys',
+	'nodes.source_access': 'Access key',
+	'nodes.source_secret': 'Secret key',
+	'nodes.source_region': 'Region (if needed)',
+	'nodes.source_name': 'Name (optional)',
+	'nodes.source_add': 'Connect',
+	'nodes.source_added': '{name} is connected. Its files are being listed.',
+	'nodes.state.comparing': 'comparing'
 };

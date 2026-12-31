@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use crate::sources;
 use anyhow::{Context, Result, bail};
 use gemello_core::Index;
 use gemello_core::media::Meta;
@@ -351,8 +352,28 @@ fn from_proto(e: v1::Entry) -> SyncEntry {
     }
 }
 
+/// The node, if it is a place without Gemello.
+async fn source_of(index_path: &Path, node_id: i64) -> Result<Option<sync::NodeRecord>> {
+    let path = index_path.to_path_buf();
+    let node = tokio::task::spawn_blocking(move || {
+        Index::open(&path).and_then(|i| sync::node(&i, node_id))
+    })
+    .await??;
+    Ok(node.filter(|n| sources::is_source(&n.device_id)))
+}
+
 /// Pulls what changed on node `node_id` into the index at `index_path`.
 pub async fn sync_node(index_path: &Path, node_id: i64) -> Result<SyncReport> {
+    if let Some(node) = source_of(index_path, node_id).await? {
+        let path = index_path.to_path_buf();
+        let stats =
+            tokio::task::spawn_blocking(move || sources::sync(&path, &node, &mut |_| ())).await??;
+        return Ok(SyncReport {
+            volumes: 1,
+            stats,
+            ..Default::default()
+        });
+    }
     let id = identity(index_path)?;
     // Locked only around each database call, never across an await, so the
     // future stays `Send`.
@@ -459,6 +480,9 @@ pub async fn scan_node(
     roots: Vec<String>,
     mut on_event: impl FnMut(&v1::ScanEvent),
 ) -> Result<()> {
+    if source_of(index_path, node_id).await?.is_some() {
+        return Ok(()); // listed again by each sync
+    }
     let id = identity(index_path)?;
     let node = {
         let idx = Index::open(index_path)?;
@@ -494,6 +518,9 @@ pub struct RemoteHashers {
     id: Identity,
     /// hub volume id → (address, device id) of its node.
     volumes: std::collections::HashMap<i64, (String, DeviceId)>,
+    /// Hub volumes that are places without Gemello.
+    sources: std::collections::HashMap<i64, sources::Config>,
+    index_path: std::path::PathBuf,
     clients:
         std::sync::Mutex<std::collections::HashMap<String, AgentClient<tonic::transport::Channel>>>,
 }
@@ -507,6 +534,14 @@ impl RemoteHashers {
             return Ok(None);
         }
         let mut volumes = std::collections::HashMap::new();
+        let mut sources = std::collections::HashMap::new();
+        for v in idx.volumes()? {
+            if sources::is_source(&v.fs_uuid)
+                && let Ok(Some(c)) = sources::of_volume(index_path, v.id)
+            {
+                sources.insert(v.id, c);
+            }
+        }
         for n in nodes {
             let (Some(addr), Ok(dev)) = (n.address.clone(), DeviceId::parse(&n.device_id)) else {
                 continue;
@@ -525,6 +560,8 @@ impl RemoteHashers {
                 .build()?,
             id: identity(index_path)?,
             volumes,
+            sources,
+            index_path: index_path.to_path_buf(),
             clients: Default::default(),
         }))
     }
@@ -567,6 +604,9 @@ impl gemello_core::actions::RemoteActor for RemoteHashers {
         volume_id: i64,
         req: &gemello_core::actions::ActRequest,
     ) -> std::result::Result<gemello_core::actions::Outcome, String> {
+        if self.sources.contains_key(&volume_id) {
+            return Err(sources::READ_ONLY.into());
+        }
         let mut c = self.client_for(volume_id)?;
         let json = serde_json::to_string(req).map_err(|e| e.to_string())?;
         let resp = self
@@ -585,6 +625,16 @@ impl gemello_core::dupes::RemoteHasher for RemoteHashers {
         remote_ids: &[i64],
         full: bool,
     ) -> std::result::Result<Vec<gemello_core::dupes::RemoteDigest>, String> {
+        if self.sources.contains_key(&volume_id) {
+            // Read apart, at their pace (see `sources::digest`).
+            let later = |&remote_id| gemello_core::dupes::RemoteDigest {
+                remote_id,
+                partial: None,
+                full: None,
+                error: Some("later".into()),
+            };
+            return Ok(remote_ids.iter().map(later).collect());
+        }
         let (addr, dev) = self
             .volumes
             .get(&volume_id)
@@ -640,6 +690,22 @@ impl gemello_core::similar::RemotePictures for RemoteHashers {
         remote_ids: &[i64],
         thumbnail: u32,
     ) -> std::result::Result<Vec<gemello_core::similar::RemotePicture>, String> {
+        if let Some(c) = self.sources.get(&volume_id) {
+            if thumbnail == 0 {
+                return Err("not fetched".into());
+            }
+            let one = |&remote_id| {
+                let look = |p: &Path| gemello_core::similar::thumbnail(p, thumbnail);
+                let r = sources::with_file(&self.index_path, c, volume_id, remote_id, look);
+                gemello_core::similar::RemotePicture {
+                    remote_id,
+                    fingerprint: None,
+                    error: r.as_ref().err().map(|e| format!("{e:#}")),
+                    thumbnail: r.ok().flatten(),
+                }
+            };
+            return Ok(remote_ids.iter().map(one).collect());
+        }
         let mut c = self.client_for(volume_id)?;
         self.rt.block_on(async {
             let resp = c
@@ -736,15 +802,23 @@ async fn agent_of(
 /// A file being read from another machine.
 pub struct Reading {
     pub size: u64,
-    stream: tonic::Streaming<v1::ReadChunk>,
+    from: From,
+}
+
+enum From {
+    Agent(Box<tonic::Streaming<v1::ReadChunk>>),
+    Source(tokio::sync::mpsc::Receiver<Result<Vec<u8>>>),
 }
 
 impl Reading {
     /// The next bytes; None at the end.
     pub async fn next(&mut self) -> Result<Option<Vec<u8>>> {
-        match self.stream.message().await {
-            Ok(m) => Ok(m.map(|c| c.data)),
-            Err(s) => anyhow::bail!("{}", s.message()),
+        match &mut self.from {
+            From::Agent(stream) => match stream.message().await {
+                Ok(m) => Ok(m.map(|c| c.data)),
+                Err(s) => anyhow::bail!("{}", s.message()),
+            },
+            From::Source(rx) => rx.recv().await.transpose(),
         }
     }
 }
@@ -759,6 +833,22 @@ pub async fn read_file(
     offset: u64,
     length: u64,
 ) -> Result<Reading> {
+    if let Some(c) = source_volume(index_path, volume_id).await? {
+        let path = index_path.to_path_buf();
+        let (tx, rx) = tokio::sync::mpsc::channel(4);
+        tokio::task::spawn_blocking(move || {
+            let r = sources::read(&path, &c, volume_id, id, (offset, length), &mut |b| {
+                tx.blocking_send(Ok(b.to_vec())).is_ok()
+            });
+            if let Err(e) = r {
+                let _ = tx.blocking_send(Err(e));
+            }
+        });
+        return Ok(Reading {
+            size,
+            from: From::Source(rx),
+        });
+    }
     let mut c = agent_of(index_path, volume_id).await?;
     let mut stream = c
         .read(v1::ReadRequest {
@@ -777,12 +867,24 @@ pub async fn read_file(
         .context("no answer")?;
     Ok(Reading {
         size: head.size,
-        stream,
+        from: From::Agent(Box::new(stream)),
     })
+}
+
+async fn source_volume(index_path: &Path, volume_id: i64) -> Result<Option<sources::Config>> {
+    let path = index_path.to_path_buf();
+    tokio::task::spawn_blocking(move || sources::of_volume(&path, volume_id)).await?
 }
 
 /// What is inside a file of another machine.
 pub async fn peek(index_path: &Path, volume_id: i64, id: i64) -> Result<gemello_core::peek::Peek> {
+    if let Some(c) = source_volume(index_path, volume_id).await? {
+        let path = index_path.to_path_buf();
+        return tokio::task::spawn_blocking(move || {
+            sources::with_file(&path, &c, volume_id, id, gemello_core::peek::look)
+        })
+        .await?;
+    }
     let mut c = agent_of(index_path, volume_id).await?;
     let reply = c
         .peek(v1::PeekRequest { id })
@@ -811,6 +913,9 @@ pub async fn accept_damage(
 /// last time. Returns how many decisions changed something here; an agent
 /// that does not share them (older, or turned off) has none.
 pub async fn sync_decisions(index_path: &Path, node_id: i64) -> Result<usize> {
+    if source_of(index_path, node_id).await?.is_some() {
+        return Ok(0);
+    }
     use gemello_core::decisions;
     let id = identity(index_path)?;
     let path = index_path.to_path_buf();

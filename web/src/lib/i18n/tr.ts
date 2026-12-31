@@ -1475,6 +1475,22 @@ const messages: Messages = {
 	},
 	'alike.needs': 'Bu dosyaları karşılaştırmak için bulundukları bilgisayara {tool} kurun.',
 	'alike.none': 'Şimdilik bir şey bulunamadı.',
-	'alike.look': 'Bak'
+	'alike.look': 'Bak',
+	'nodes.source': 'Gemello olmayan bir yer ekle',
+	'nodes.source_intro':
+		'SFTP ile bir sunucu, WebDAV ile bir çevrimiçi disk, bir S3 alanı: Gemello listesini çıkarır ve dosyalarınızla karşılaştırır. Orada hiçbir şeyi değiştirmez.',
+	'nodes.source_cost':
+		'Kopyası var gibi görünen dosyalar ağ üzerinden okunur: uzun sürebilir ve bazı sağlayıcılar bunun için ücret alır.',
+	'nodes.source_address': 'Adres',
+	'nodes.source_user': 'Kullanıcı',
+	'nodes.source_password': 'Parola',
+	'nodes.source_keys': 'boş: bu makinenin SSH anahtarları',
+	'nodes.source_access': 'Erişim anahtarı',
+	'nodes.source_secret': 'Gizli anahtar',
+	'nodes.source_region': 'Bölge (gerekirse)',
+	'nodes.source_name': 'Ad (isteğe bağlı)',
+	'nodes.source_add': 'Bağlan',
+	'nodes.source_added': '{name} bağlandı. Dosyaları listeleniyor.',
+	'nodes.state.comparing': 'karşılaştırılıyor'
 };
 export default messages;

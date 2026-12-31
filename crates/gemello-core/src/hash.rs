@@ -63,6 +63,42 @@ pub fn full_with(path: &Path, each: &mut dyn FnMut(usize) -> bool) -> io::Result
     Ok(Some(*h.finalize().as_bytes()))
 }
 
+/// [`partial`] of a file that comes by pieces.
+pub struct Ends {
+    hasher: blake3::Hasher,
+    size: u64,
+}
+
+impl Ends {
+    pub fn new(size: u64) -> Self {
+        let mut hasher = blake3::Hasher::new();
+        hasher.update(&size.to_le_bytes());
+        Self { hasher, size }
+    }
+
+    /// The next bytes of the first block, then of the last one.
+    pub fn add(&mut self, data: &[u8]) {
+        self.hasher.update(data);
+    }
+
+    /// Bytes of the whole file, found at `at`: keeps those of the ends.
+    pub fn add_at(&mut self, at: u64, data: &[u8]) {
+        let end = at + data.len() as u64;
+        let last = self.size.saturating_sub(PARTIAL_BLOCK).max(PARTIAL_BLOCK);
+        for (from, to) in [(0, PARTIAL_BLOCK), (last, self.size)] {
+            let (a, b) = (from.max(at), to.min(end));
+            if a < b {
+                self.hasher
+                    .update(&data[(a - at) as usize..(b - at) as usize]);
+            }
+        }
+    }
+
+    pub fn finish(&self) -> Partial {
+        truncate(self.hasher.finalize().as_bytes())
+    }
+}
+
 pub fn truncate(full: &Full) -> Partial {
     full[..16].try_into().expect("16 bytes")
 }
@@ -94,6 +130,11 @@ mod tests {
         let pa = partial(&dir.path().join("a"), size as u64).unwrap();
         let pb = partial(&dir.path().join("b"), size as u64).unwrap();
         assert_eq!(pa, pb);
+        let mut ends = Ends::new(size as u64);
+        for (i, c) in a.chunks(70_001).enumerate() {
+            ends.add_at(i as u64 * 70_001, c);
+        }
+        assert_eq!(ends.finish(), pa);
         assert_ne!(
             full(&dir.path().join("a")).unwrap(),
             full(&dir.path().join("b")).unwrap()

@@ -24,6 +24,19 @@ use crate::paths::{PathResolver, VolumeLocator};
 use crate::plan::within;
 use crate::util::now_secs;
 
+/// Device IDs, and volumes, of places without Gemello (SFTP, WebDAV, S3)
+/// start with this. They are only read.
+pub const SOURCE: &str = "source-";
+
+/// Volumes nothing is removed from.
+pub(crate) fn read_only(index: &Index) -> Result<HashSet<i64>, IndexError> {
+    Ok(index
+        .conn
+        .prepare("SELECT id FROM volumes WHERE fs_uuid LIKE ?1")?
+        .query_map([format!("{SOURCE}%")], |r| r.get(0))?
+        .collect::<Result<_, _>>()?)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Role {
@@ -211,6 +224,8 @@ pub fn list(index: &Index) -> Result<Vec<RoleView>, IndexError> {
 pub struct Roles {
     /// (volume, folder path, role), deepest folders first.
     folders: Vec<(i64, String, Role)>,
+    /// See [`SOURCE`].
+    read_only: HashSet<i64>,
 }
 
 impl Roles {
@@ -225,11 +240,14 @@ impl Roles {
             folders.push((v, p, Role::Reference));
         }
         folders.sort_by_key(|(_, p, _)| std::cmp::Reverse(p.len()));
-        Ok(Self { folders })
+        Ok(Self {
+            folders,
+            read_only: read_only(index)?,
+        })
     }
 
     pub fn is_empty(&self) -> bool {
-        self.folders.is_empty()
+        self.folders.is_empty() && self.read_only.is_empty()
     }
 
     /// The role that applies at `path` (its own or its deepest ancestor's).
@@ -238,13 +256,16 @@ impl Roles {
             .iter()
             .find(|(v, p, _)| *v == volume_id && within(path, p))
             .map(|(_, _, r)| *r)
+            .filter(|r| r.protected() || !self.read_only.contains(&volume_id))
+            .or_else(|| self.read_only.contains(&volume_id).then_some(Role::Archive))
     }
 
     /// Removing `path` would take a protected folder (or part of one).
     pub fn shields(&self, volume_id: i64, path: &str) -> bool {
-        self.folders.iter().any(|(v, p, r)| {
-            *v == volume_id && r.protected() && (within(p, path) || within(path, p))
-        })
+        self.read_only.contains(&volume_id)
+            || self.folders.iter().any(|(v, p, r)| {
+                *v == volume_id && r.protected() && (within(p, path) || within(path, p))
+            })
     }
 
     /// Folders whose copies are wanted (see [`Role::expected`]).

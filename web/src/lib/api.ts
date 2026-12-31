@@ -182,6 +182,17 @@ export type Near = {
 	key: string;
 };
 
+/** A place without Gemello. */
+export type Source = {
+	kind: 'sftp' | 'webdav' | 's3';
+	name: string;
+	address: string;
+	/** S3: the access key and its secret. */
+	user: string;
+	password: string;
+	region: string;
+};
+
 /** Videos, sounds or documents in several versions. */
 export type AlikeKind = 'video' | 'audio' | 'document';
 export type AlikeGroup = {
@@ -1373,6 +1384,9 @@ export const api = {
 		(await (
 			await send('POST', '/api/nodes/ask', { addr: d.addr, device_id: d.device_id, start })
 		).json()) as Asked,
+	/** A place without Gemello: checked, then listed. */
+	addSource: async (s: Source) =>
+		(await (await send('POST', '/api/sources', s)).json()) as { id: number; name: string },
 	nodeAction: (id: number, action: 'sync' | 'scan' | 'update') =>
 		post(`/api/nodes/${id}/${action}`),
 	removeNode: (id: number) => send('DELETE', `/api/nodes/${id}`),

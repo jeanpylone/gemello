@@ -4,6 +4,7 @@
 pub mod client;
 pub mod qts;
 pub mod server;
+pub mod sources;
 mod web;
 
 pub use gemello_proto::DEFAULT_AGENT_PORT;
