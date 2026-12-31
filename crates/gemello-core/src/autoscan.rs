@@ -413,7 +413,11 @@ struct Engine {
 }
 
 impl Engine {
-    fn new(settings: Settings, hooks: Arc<dyn Hooks>, shared: Arc<Shared>) -> Self {
+    fn new(mut settings: Settings, hooks: Arc<dyn Hooks>, shared: Arc<Shared>) -> Self {
+        // Never indexed (see `scan`): what goes there is not news.
+        settings
+            .ignore
+            .extend(crate::trash::home().map(|t| std::fs::canonicalize(&t).unwrap_or(t)));
         let mut b = GlobSetBuilder::new();
         for p in DEFAULT_EXCLUDES {
             if let Ok(g) = Glob::new(p) {

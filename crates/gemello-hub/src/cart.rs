@@ -1,5 +1,8 @@
 //! The cart and the settings it depends on.
 
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+
 use axum::{
     Json,
     extract::{Path, State},
@@ -70,6 +73,12 @@ pub async fn execute(State(s): State<AppState>) -> Response {
 pub struct Settings {
     /// Days before a quarantine is purged (0: never automatically).
     quarantine_days: u32,
+    /// Copies go to the trash of the desktop instead.
+    #[serde(default)]
+    trash: bool,
+    /// This machine has one.
+    #[serde(default, skip_deserializing)]
+    trash_available: bool,
     keep_rules: gemello_core::plan::Rules,
 }
 
@@ -77,6 +86,8 @@ pub async fn get_settings(State(s): State<AppState>) -> Response {
     query(s, |idx| {
         Ok(Settings {
             quarantine_days: settings::quarantine_days(idx)?,
+            trash: settings::use_trash(idx)?,
+            trash_available: gemello_core::trash::available(),
             keep_rules: settings::keep_rules(idx)?,
         })
     })
@@ -91,6 +102,7 @@ pub async fn put_settings(State(s): State<AppState>, Json(v): Json<Settings>) ->
             settings::QUARANTINE_DAYS,
             &v.quarantine_days.min(3650),
         )?;
+        settings::set(&idx, settings::TRASH, &v.trash)?;
         settings::set(&idx, settings::KEEP_RULES, &v.keep_rules)
     })
     .await;
@@ -103,6 +115,8 @@ pub async fn put_settings(State(s): State<AppState>, Json(v): Json<Settings>) ->
 
 /// Purges the quarantine of plans executed longer ago than the setting
 /// allows, one plan at a time (called regularly; a no-op most of the time).
+/// What could not be purged (its kept copy is gone or out of reach) is tried
+/// again the next day.
 pub(crate) fn purge_expired(s: &AppState) -> Result<(), gemello_core::index::IndexError> {
     if !s.actions() || BUSY.load(std::sync::atomic::Ordering::SeqCst) {
         return Ok(());
@@ -115,7 +129,12 @@ pub(crate) fn purge_expired(s: &AppState) -> Result<(), gemello_core::index::Ind
     let before = now_secs() - i64::from(days) * 86_400;
     let due = gemello_core::plan::quarantine_expired(&idx, before)?;
     drop(idx);
-    if let Some(id) = due {
+    static TRIED: Mutex<BTreeMap<i64, i64>> = Mutex::new(BTreeMap::new());
+    let mut tried = TRIED.lock().unwrap_or_else(|e| e.into_inner());
+    let now = now_secs();
+    tried.retain(|_, at| now - *at < 86_400);
+    if let Some(id) = due.into_iter().find(|id| !tried.contains_key(id)) {
+        tried.insert(id, now);
         tracing::info!("quarantine of plan {id} kept {days} days: purging it");
         let _ = plans::launch(s, id, "purge".into());
     }

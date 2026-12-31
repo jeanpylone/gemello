@@ -13,6 +13,7 @@ use axum::{
 };
 use gemello_core::Index;
 use gemello_core::ops::{self, NewOp, OpError, Progress, Rule};
+use gemello_core::rename;
 use serde::{Deserialize, Serialize};
 
 use crate::{AppState, BUSY, HEAVY, SYNCING};
@@ -161,6 +162,21 @@ pub(crate) async fn add(State(s): State<AppState>, Json(op): Json<NewOp>) -> Res
         return refused();
     }
     blocking(s, move |idx| ops::queue(idx, &op, None, false)).await
+}
+
+/// The names files would get, nothing changed.
+pub(crate) async fn rename_preview(
+    State(s): State<AppState>,
+    Json(r): Json<rename::Request>,
+) -> Response {
+    blocking(s, move |idx| rename::preview(idx, &r)).await
+}
+
+pub(crate) async fn rename(State(s): State<AppState>, Json(r): Json<rename::Request>) -> Response {
+    if !s.actions() {
+        return refused();
+    }
+    blocking(s, move |idx| rename::queue(idx, &r)).await
 }
 
 #[derive(Deserialize)]

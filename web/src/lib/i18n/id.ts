@@ -1294,6 +1294,50 @@ const messages: Messages = {
 	'library.songs_keep': 'Simpan versi ini',
 	'library.songs_more': '{n} lagu lain akan muncul setelah ini selesai.',
 	'library.songs_added': '{n} lagu di keranjang ({size} akan dibebaskan).',
-	'library.osm': 'Tempat ini di OpenStreetMap'
+	'library.osm': 'Tempat ini di OpenStreetMap',
+	'rename.open': 'Ganti nama beberapa…',
+	'rename.title': 'Ganti nama beberapa file',
+	'rename.hint':
+		'Klik sebuah kata untuk menambahkannya ke nama. Ekstensi tidak pernah berubah, dan RAW serta JPEG-nya memakai nama yang sama.',
+	'rename.f.name': 'nama saat ini',
+	'rename.f.n': 'nomor',
+	'rename.f.date': 'tanggal',
+	'rename.f.time': 'waktu',
+	'rename.f.folder': 'folder',
+	'rename.f.camera': 'kamera',
+	'rename.f.artist': 'artis',
+	'rename.f.album': 'album',
+	'rename.f.track': 'trek',
+	'rename.f.title': 'judul',
+	'rename.find': 'Ganti',
+	'rename.with': 'dengan',
+	'rename.start': 'Nomor pertama',
+	'rename.order': 'Urutan',
+	'rename.case': 'Huruf',
+	'rename.case.keep': 'apa adanya',
+	'rename.case.lower': 'huruf kecil semua',
+	'rename.case.upper': 'huruf besar semua',
+	'rename.invalid': 'Nama ini tidak dapat dipakai',
+	'rename.none': 'Tidak ada nama yang berubah',
+	'rename.go': { other: 'Ganti nama {n} file' },
+	'ops.kind.renames': 'Ganti nama beberapa file',
+	'cart.mode_trash':
+		'Salinan masuk ke tempat sampah komputer ini dan dapat dikembalikan sampai Anda mengosongkannya. Salinan di mesin lain masuk ke folder karantina di disknya sendiri.',
+	'cart.execute_trash': 'Pindahkan {size} ke tempat sampah',
+	'cart.confirm_trash': {
+		other:
+			'Pindahkan {n} salinan ({size}) ke tempat sampah, di {disks} disk? Masing-masing dibandingkan byte demi byte dengan salinan yang disimpan tepat sebelumnya.'
+	},
+	'cart.job.trash': 'Pemindahan ke tempat sampah',
+	'cart.in_trash': 'di tempat sampah: kosongkan untuk membebaskan ruang',
+	'cart.use_trash': 'Gunakan tempat sampah komputer ini, bukan karantina',
+	'cart.export': 'Ekspor ({format})',
+	'usage.title': 'Ruang dari waktu ke waktu',
+	'usage.all': 'Semua disk',
+	'usage.change': '{size} sejak {date}',
+	'usage.first':
+		'{size} hari ini. Mulai sekarang Gemello mencatat ruang terpakai setiap hari: kurvanya dimulai besok.',
+	'usage.table': 'Lihat angkanya',
+	'usage.used': 'Terpakai di disk'
 };
 export default messages;

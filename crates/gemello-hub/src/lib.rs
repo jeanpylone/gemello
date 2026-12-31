@@ -303,6 +303,27 @@ async fn overview(State(s): State<AppState>) -> Response {
     .await
 }
 
+/// The space used by each disk, day after day.
+async fn usage(State(s): State<AppState>) -> Response {
+    query(s, gemello_core::usage::history).await
+}
+
+/// Notes the space used, once an hour.
+fn note_usage(s: &AppState) -> Result<(), IndexError> {
+    static NOTED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let now = now_secs();
+    if now - NOTED.load(std::sync::atomic::Ordering::Relaxed) < 3600 {
+        return Ok(());
+    }
+    let idx = s.index.get()?;
+    gemello_core::usage::record(&idx, gemello_core::usage::today())?;
+    // Nothing indexed yet: looked at again soon.
+    if idx.volumes()?.iter().any(|v| v.files > 0) {
+        NOTED.store(now, std::sync::atomic::Ordering::Relaxed);
+    }
+    Ok(())
+}
+
 fn reclaim(results: &results::Results, idx: &Index) -> Result<Arc<report::Reclaim>, IndexError> {
     results.get(idx, "reclaim".into(), report::reclaim)
 }
@@ -618,6 +639,7 @@ fn router(state: AppState) -> Router {
         .route("/api/health", get(health))
         .route("/api/summary", get(summary))
         .route("/api/overview", get(overview))
+        .route("/api/usage", get(usage))
         .route("/api/tree", get(tree))
         .route("/api/dirs", get(dirs))
         .route("/api/twins", get(twin_list))
@@ -650,6 +672,8 @@ fn router(state: AppState) -> Router {
         .route("/api/library/tracks", get(library::tracks))
         .route("/api/updates", get(updates).put(set_updates))
         .route("/api/ops", get(ops::list).post(ops::add))
+        .route("/api/ops/rename", post(ops::rename))
+        .route("/api/ops/rename/preview", post(ops::rename_preview))
         .route("/api/ops/decide", post(ops::decide))
         .route("/api/ops/{id}/cancel", post(ops::cancel))
         .route("/api/ops/{id}/undo", post(ops::undo))
@@ -686,6 +710,7 @@ fn router(state: AppState) -> Router {
         .route("/api/config", get(config))
         .route("/api/plans", get(plans::list).post(plans::create))
         .route("/api/plans/{id}", get(plans::show).delete(plans::delete))
+        .route("/api/plans/{id}/export", get(plans::export))
         .route("/api/plans/{id}/groups/{grp}", post(plans::edit_group))
         .route("/api/plans/{id}/keep", post(plans::keep))
         .route("/api/plans/{id}/{job}", post(plans::start_job))
@@ -850,6 +875,10 @@ pub async fn serve(
             let p = s.clone();
             if let Ok(Err(e)) = tokio::task::spawn_blocking(move || cart::purge_expired(&p)).await {
                 tracing::debug!("expired quarantines not purged: {e}");
+            }
+            let u = s.clone();
+            if let Ok(Err(e)) = tokio::task::spawn_blocking(move || note_usage(&u)).await {
+                tracing::debug!("space used not noted: {e}");
             }
             if let Ok(Err(e)) = tokio::task::spawn_blocking(move || warm(&s)).await {
                 tracing::debug!("results not precomputed: {e}");

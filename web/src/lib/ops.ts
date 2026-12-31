@@ -16,9 +16,11 @@ export function opsAllowed(): Promise<boolean> {
 }
 
 /** Queues an operation and says so; `then` runs once it is finished. */
-export async function queueOp(op: NewOp, then?: () => void) {
+export const queueOp = (op: NewOp, then?: () => void) => queueWith(() => api.addOp(op), then);
+
+export async function queueWith(add: () => Promise<number>, then?: () => void) {
 	try {
-		const id = await api.addOp(op);
+		const id = await add();
 		toast(t('ops.queued'));
 		// Follow it a little: most operations take a moment.
 		for (let i = 0; i < 60; i++) {
@@ -26,7 +28,7 @@ export async function queueOp(op: NewOp, then?: () => void) {
 			const v = await api.ops();
 			const o = v.ops.find((x) => x.id === id);
 			if (!o || o.status === 'queued' || o.status === 'running') continue;
-			if (o.status === 'done') toast(t('ops.done_toast'));
+			if (o.status === 'done') toast(o.message ?? t('ops.done_toast'), !!o.message);
 			else toast(`${t('ops.failed_toast')}: ${o.message ?? ''}`, true);
 			then?.();
 			return;

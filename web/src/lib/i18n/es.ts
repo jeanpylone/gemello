@@ -1581,6 +1581,56 @@ const messages: Messages = {
 	'library.songs_keep': 'Conservar esta versión',
 	'library.songs_more': 'Otras canciones ({n}) aparecerán cuando estas estén resueltas.',
 	'library.songs_added': 'Canciones en la cesta: {n} ({size} por liberar).',
-	'library.osm': 'Este lugar en OpenStreetMap'
+	'library.osm': 'Este lugar en OpenStreetMap',
+	'rename.open': 'Renombrar varios…',
+	'rename.title': 'Renombrar varios archivos',
+	'rename.hint':
+		'Haga clic en una palabra para añadirla al nombre. La extensión nunca cambia, y un RAW y su JPEG conservan el mismo nombre.',
+	'rename.f.name': 'nombre actual',
+	'rename.f.n': 'número',
+	'rename.f.date': 'fecha',
+	'rename.f.time': 'hora',
+	'rename.f.folder': 'carpeta',
+	'rename.f.camera': 'cámara',
+	'rename.f.artist': 'artista',
+	'rename.f.album': 'álbum',
+	'rename.f.track': 'pista',
+	'rename.f.title': 'título',
+	'rename.find': 'Sustituir',
+	'rename.with': 'por',
+	'rename.start': 'Primer número',
+	'rename.order': 'Orden',
+	'rename.case': 'Letras',
+	'rename.case.keep': 'como están',
+	'rename.case.lower': 'todo en minúsculas',
+	'rename.case.upper': 'todo en mayúsculas',
+	'rename.invalid': 'Este nombre no se puede usar',
+	'rename.none': 'Ningún nombre cambia',
+	'rename.go': {
+		one: 'Renombrar {n} archivo',
+		many: 'Renombrar {n} de archivos',
+		other: 'Renombrar {n} archivos'
+	},
+	'ops.kind.renames': 'Renombrar varios archivos',
+	'cart.mode_trash':
+		'Las copias van a la papelera de este ordenador, de donde se pueden recuperar hasta que la vacíe. Las de otras máquinas van a una carpeta de cuarentena en su propio disco.',
+	'cart.execute_trash': 'Mover {size} a la papelera',
+	'cart.confirm_trash': {
+		one: '¿Mover {n} copia ({size}) a la papelera, en {disks} disco(s)? Se compara byte a byte con la copia conservada justo antes.',
+		many: '¿Mover {n} de copias ({size}) a la papelera, en {disks} disco(s)? Cada una se compara byte a byte con la copia conservada justo antes.',
+		other:
+			'¿Mover {n} copias ({size}) a la papelera, en {disks} disco(s)? Cada una se compara byte a byte con la copia conservada justo antes.'
+	},
+	'cart.job.trash': 'Envío a la papelera',
+	'cart.in_trash': 'en la papelera: vacíela para liberar el espacio',
+	'cart.use_trash': 'Usar la papelera de este ordenador en lugar de una cuarentena',
+	'cart.export': 'Exportar ({format})',
+	'usage.title': 'El espacio a lo largo del tiempo',
+	'usage.all': 'Todos los discos',
+	'usage.change': '{size} desde el {date}',
+	'usage.first':
+		'{size} hoy. Gemello anota desde ahora el espacio ocupado cada día: la curva empieza mañana.',
+	'usage.table': 'Ver las cifras',
+	'usage.used': 'Ocupado en el disco'
 };
 export default messages;

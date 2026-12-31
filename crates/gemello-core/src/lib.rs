@@ -26,6 +26,7 @@ pub mod peek;
 pub mod plan;
 pub mod query;
 pub mod recommend;
+pub mod rename;
 pub mod report;
 pub mod roles;
 pub mod scan;
@@ -33,8 +34,10 @@ pub mod settings;
 pub mod similar;
 pub mod sync;
 pub mod tags;
+pub mod trash;
 pub mod triage;
 pub mod twins;
+pub mod usage;
 pub mod util;
 pub mod volume;
 

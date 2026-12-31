@@ -10,6 +10,7 @@
 	import { ago, bytes, count, percent } from '#lib/format.ts';
 	import { t, th, type Key } from '#lib/i18n.svelte.ts';
 	import Advice from '#lib/components/Advice.svelte';
+	import UsageChart from '#lib/components/UsageChart.svelte';
 
 	let ov = $state<Overview | null>(null);
 	let error = $state<string | null>(null);
@@ -254,6 +255,8 @@
 			{/each}
 		</div>
 	</section>
+
+	<UsageChart volumes={ov.volumes} />
 {:else}
 	<p class="sub">{t('home.computing')}</p>
 {/if}

@@ -327,3 +327,16 @@ CREATE TRIGGER choices_dismissed_insert AFTER INSERT ON dismissed BEGIN UPDATE c
 CREATE TRIGGER choices_dismissed_delete AFTER DELETE ON dismissed BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
 CREATE TRIGGER choices_deleted_insert AFTER INSERT ON deleted BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
 CREATE TRIGGER choices_deleted_delete AFTER DELETE ON deleted BEGIN UPDATE counters SET value = value + 1 WHERE name = 'choices'; END;
+
+-- v19: many files renamed at once; the space used day after day
+ALTER TABLE ops ADD COLUMN items TEXT;   -- JSON: the files and their new names
+CREATE TABLE usage (
+  day       INTEGER NOT NULL,            -- days since 1970, on this machine's clock
+  volume_id INTEGER NOT NULL REFERENCES volumes(id) ON DELETE CASCADE,
+  files     INTEGER NOT NULL,
+  bytes     INTEGER NOT NULL,            -- of the indexed files
+  dup_bytes INTEGER NOT NULL,
+  used      INTEGER,                     -- of the whole disk, when it is reachable
+  total     INTEGER,
+  PRIMARY KEY (volume_id, day)
+) WITHOUT ROWID;

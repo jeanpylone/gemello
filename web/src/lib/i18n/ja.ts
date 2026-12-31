@@ -1294,6 +1294,50 @@ const messages: Messages = {
 	'library.songs_keep': 'この版を残す',
 	'library.songs_more': 'これらが済むと、残り {n} 曲が表示されます。',
 	'library.songs_added': '{n} 曲をカートに追加しました（{size} を解放）。',
-	'library.osm': 'この場所を OpenStreetMap で見る'
+	'library.osm': 'この場所を OpenStreetMap で見る',
+	'rename.open': 'まとめて名前を変更…',
+	'rename.title': '複数のファイルの名前を変更',
+	'rename.hint':
+		'語をクリックすると名前に追加されます。拡張子は変わらず、RAW とその JPEG は同じ名前のままです。',
+	'rename.f.name': '現在の名前',
+	'rename.f.n': '番号',
+	'rename.f.date': '日付',
+	'rename.f.time': '時刻',
+	'rename.f.folder': 'フォルダー',
+	'rename.f.camera': 'カメラ',
+	'rename.f.artist': 'アーティスト',
+	'rename.f.album': 'アルバム',
+	'rename.f.track': 'トラック',
+	'rename.f.title': 'タイトル',
+	'rename.find': '置換前',
+	'rename.with': '置換後',
+	'rename.start': '最初の番号',
+	'rename.order': '順序',
+	'rename.case': '文字',
+	'rename.case.keep': 'そのまま',
+	'rename.case.lower': 'すべて小文字',
+	'rename.case.upper': 'すべて大文字',
+	'rename.invalid': 'この名前は使えません',
+	'rename.none': '変わる名前はありません',
+	'rename.go': { other: '{n} 個のファイルの名前を変更' },
+	'ops.kind.renames': 'まとめて名前を変更',
+	'cart.mode_trash':
+		'コピーはこのコンピューターのゴミ箱に入り、空にするまでは元に戻せます。ほかのマシンのコピーは、それぞれのディスクの隔離フォルダーに入ります。',
+	'cart.execute_trash': '{size} をゴミ箱に移動',
+	'cart.confirm_trash': {
+		other:
+			'{disks} 台のディスクの {n} 個のコピー（{size}）をゴミ箱に移動しますか？ 直前に、残すコピーと 1 バイトずつ比較します。'
+	},
+	'cart.job.trash': 'ゴミ箱への移動',
+	'cart.in_trash': 'ゴミ箱の中：空にすると容量が空きます',
+	'cart.use_trash': '隔離の代わりにこのコンピューターのゴミ箱を使う',
+	'cart.export': '書き出し（{format}）',
+	'usage.title': '使用容量の推移',
+	'usage.all': 'すべてのディスク',
+	'usage.change': '{date} から {size}',
+	'usage.first':
+		'今日は {size}。これから Gemello が毎日の使用容量を記録します。グラフは明日から始まります。',
+	'usage.table': '数値を見る',
+	'usage.used': 'ディスクの使用量'
 };
 export default messages;

@@ -1377,6 +1377,51 @@ const messages: Messages = {
 	'library.songs_keep': 'Bu sürümü sakla',
 	'library.songs_more': 'Bunlar bitince {n} parça daha görünecek.',
 	'library.songs_added': '{n} parça sepette ({size} boşalacak).',
-	'library.osm': 'Bu yer OpenStreetMap’te'
+	'library.osm': 'Bu yer OpenStreetMap’te',
+	'rename.open': 'Toplu yeniden adlandır…',
+	'rename.title': 'Birden çok dosyayı yeniden adlandır',
+	'rename.hint':
+		'Ada eklemek için bir sözcüğe tıklayın. Uzantı hiç değişmez; bir RAW ile JPEG’i aynı adı korur.',
+	'rename.f.name': 'şimdiki ad',
+	'rename.f.n': 'numara',
+	'rename.f.date': 'tarih',
+	'rename.f.time': 'saat',
+	'rename.f.folder': 'klasör',
+	'rename.f.camera': 'kamera',
+	'rename.f.artist': 'sanatçı',
+	'rename.f.album': 'albüm',
+	'rename.f.track': 'parça',
+	'rename.f.title': 'başlık',
+	'rename.find': 'Değiştir',
+	'rename.with': 'şununla',
+	'rename.start': 'İlk numara',
+	'rename.order': 'Sıra',
+	'rename.case': 'Harfler',
+	'rename.case.keep': 'olduğu gibi',
+	'rename.case.lower': 'tümü küçük',
+	'rename.case.upper': 'tümü büyük',
+	'rename.invalid': 'Bu ad kullanılamaz',
+	'rename.none': 'Hiçbir ad değişmiyor',
+	'rename.go': { one: '{n} dosyayı yeniden adlandır', other: '{n} dosyayı yeniden adlandır' },
+	'ops.kind.renames': 'Toplu yeniden adlandırma',
+	'cart.mode_trash':
+		'Kopyalar bu bilgisayarın çöp kutusuna gider ve siz boşaltana kadar geri konabilir. Diğer makinelerdekiler kendi disklerindeki karantina klasörüne gider.',
+	'cart.execute_trash': '{size} çöp kutusuna taşı',
+	'cart.confirm_trash': {
+		one: '{disks} diskteki {n} kopya ({size}) çöp kutusuna taşınsın mı? Hemen öncesinde, saklanan kopyayla bayt bayt karşılaştırılır.',
+		other:
+			'{disks} diskteki {n} kopya ({size}) çöp kutusuna taşınsın mı? Hemen öncesinde her biri, saklanan kopyayla bayt bayt karşılaştırılır.'
+	},
+	'cart.job.trash': 'Çöp kutusuna taşıma',
+	'cart.in_trash': 'çöp kutusunda: yer açmak için boşaltın',
+	'cart.use_trash': 'Karantina yerine bu bilgisayarın çöp kutusunu kullan',
+	'cart.export': 'Dışa aktar ({format})',
+	'usage.title': 'Zaman içinde alan',
+	'usage.all': 'Tüm diskler',
+	'usage.change': '{date} tarihinden beri {size}',
+	'usage.first':
+		'Bugün {size}. Gemello artık kullanılan alanı her gün not ediyor: eğri yarın başlıyor.',
+	'usage.table': 'Rakamları gör',
+	'usage.used': 'Diskte kullanılan'
 };
 export default messages;

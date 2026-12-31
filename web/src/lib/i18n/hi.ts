@@ -1345,6 +1345,50 @@ const messages: Messages = {
 	'library.songs_keep': 'यह संस्करण रखें',
 	'library.songs_more': 'इनके पूरा होने पर {n} और गाने दिखेंगे।',
 	'library.songs_added': '{n} गाने कार्ट में ({size} खाली होगा)।',
-	'library.osm': 'यह जगह OpenStreetMap पर'
+	'library.osm': 'यह जगह OpenStreetMap पर',
+	'rename.open': 'कई का नाम बदलें…',
+	'rename.title': 'कई फ़ाइलों का नाम बदलें',
+	'rename.hint':
+		'किसी शब्द को नाम में जोड़ने के लिए उस पर क्लिक करें। एक्सटेंशन कभी नहीं बदलता, और RAW व उसका JPEG एक ही नाम रखते हैं।',
+	'rename.f.name': 'मौजूदा नाम',
+	'rename.f.n': 'संख्या',
+	'rename.f.date': 'तारीख',
+	'rename.f.time': 'समय',
+	'rename.f.folder': 'फ़ोल्डर',
+	'rename.f.camera': 'कैमरा',
+	'rename.f.artist': 'कलाकार',
+	'rename.f.album': 'एल्बम',
+	'rename.f.track': 'ट्रैक',
+	'rename.f.title': 'शीर्षक',
+	'rename.find': 'बदलें',
+	'rename.with': 'इससे',
+	'rename.start': 'पहली संख्या',
+	'rename.order': 'क्रम',
+	'rename.case': 'अक्षर',
+	'rename.case.keep': 'जैसे हैं',
+	'rename.case.lower': 'सभी छोटे',
+	'rename.case.upper': 'सभी बड़े',
+	'rename.invalid': 'यह नाम इस्तेमाल नहीं हो सकता',
+	'rename.none': 'कोई नाम नहीं बदलता',
+	'rename.go': { one: '{n} फ़ाइल का नाम बदलें', other: '{n} फ़ाइलों का नाम बदलें' },
+	'ops.kind.renames': 'कई फ़ाइलों का नाम बदलना',
+	'cart.mode_trash':
+		'प्रतियाँ इस कंप्यूटर के ट्रैश में जाती हैं, जहाँ से उसे खाली करने तक उन्हें वापस रखा जा सकता है। दूसरी मशीनों की प्रतियाँ उनकी अपनी डिस्क के क्वारंटीन फ़ोल्डर में जाती हैं।',
+	'cart.execute_trash': '{size} ट्रैश में ले जाएँ',
+	'cart.confirm_trash': {
+		one: '{n} प्रति ({size}) को {disks} डिस्क पर ट्रैश में ले जाएँ? ठीक पहले उसकी रखी गई प्रति से बाइट-दर-बाइट तुलना होती है।',
+		other:
+			'{n} प्रतियाँ ({size}) को {disks} डिस्क पर ट्रैश में ले जाएँ? ठीक पहले हर एक की रखी गई प्रति से बाइट-दर-बाइट तुलना होती है।'
+	},
+	'cart.job.trash': 'ट्रैश में ले जाना',
+	'cart.in_trash': 'ट्रैश में: जगह खाली करने के लिए उसे खाली करें',
+	'cart.use_trash': 'क्वारंटीन के बजाय इस कंप्यूटर का ट्रैश इस्तेमाल करें',
+	'cart.export': 'निर्यात ({format})',
+	'usage.title': 'समय के साथ जगह',
+	'usage.all': 'सभी डिस्क',
+	'usage.change': '{date} से {size}',
+	'usage.first': 'आज {size}। अब से Gemello हर दिन घिरी हुई जगह दर्ज करता है: वक्र कल से शुरू होगा।',
+	'usage.table': 'आँकड़े देखें',
+	'usage.used': 'डिस्क पर इस्तेमाल'
 };
 export default messages;

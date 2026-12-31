@@ -162,6 +162,14 @@ pub fn quarantine_days(index: &Index) -> Result<u32, IndexError> {
     Ok(get(index, QUARANTINE_DAYS)?.unwrap_or(DEFAULT_QUARANTINE_DAYS))
 }
 
+/// Copies go to the trash of this machine's desktop rather than to a
+/// quarantine (those of other machines always go to a quarantine).
+pub const TRASH: &str = "trash";
+
+pub fn use_trash(index: &Index) -> Result<bool, IndexError> {
+    Ok(crate::trash::available() && get(index, TRASH)?.unwrap_or(false))
+}
+
 pub fn keep_rules(index: &Index) -> Result<Rules, IndexError> {
     Ok(match get(index, KEEP_RULES)? {
         Some(r) => r,

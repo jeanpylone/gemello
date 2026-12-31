@@ -1275,6 +1275,50 @@ const messages: Messages = {
 	'library.songs_keep': 'Giữ bản này',
 	'library.songs_more': '{n} bài hát khác sẽ hiện khi xử lý xong các bài này.',
 	'library.songs_added': '{n} bài hát trong giỏ (sẽ giải phóng {size}).',
-	'library.osm': 'Nơi này trên OpenStreetMap'
+	'library.osm': 'Nơi này trên OpenStreetMap',
+	'rename.open': 'Đổi tên hàng loạt…',
+	'rename.title': 'Đổi tên nhiều tệp',
+	'rename.hint':
+		'Bấm vào một từ để thêm vào tên. Phần mở rộng không bao giờ thay đổi, và tệp RAW cùng JPEG của nó giữ chung một tên.',
+	'rename.f.name': 'tên hiện tại',
+	'rename.f.n': 'số thứ tự',
+	'rename.f.date': 'ngày',
+	'rename.f.time': 'giờ',
+	'rename.f.folder': 'thư mục',
+	'rename.f.camera': 'máy ảnh',
+	'rename.f.artist': 'nghệ sĩ',
+	'rename.f.album': 'album',
+	'rename.f.track': 'bài số',
+	'rename.f.title': 'tiêu đề',
+	'rename.find': 'Thay',
+	'rename.with': 'bằng',
+	'rename.start': 'Số đầu tiên',
+	'rename.order': 'Thứ tự',
+	'rename.case': 'Chữ cái',
+	'rename.case.keep': 'giữ nguyên',
+	'rename.case.lower': 'chữ thường hết',
+	'rename.case.upper': 'chữ hoa hết',
+	'rename.invalid': 'Không thể dùng tên này',
+	'rename.none': 'Không có tên nào thay đổi',
+	'rename.go': { other: 'Đổi tên {n} tệp' },
+	'ops.kind.renames': 'Đổi tên nhiều tệp',
+	'cart.mode_trash':
+		'Các bản sao vào thùng rác của máy tính này và có thể khôi phục cho đến khi bạn dọn sạch. Bản sao trên các máy khác vào thư mục cách ly trên chính ổ đĩa của chúng.',
+	'cart.execute_trash': 'Chuyển {size} vào thùng rác',
+	'cart.confirm_trash': {
+		other:
+			'Chuyển {n} bản sao ({size}) vào thùng rác, trên {disks} ổ đĩa? Mỗi bản được so sánh từng byte với bản giữ lại ngay trước đó.'
+	},
+	'cart.job.trash': 'Chuyển vào thùng rác',
+	'cart.in_trash': 'trong thùng rác: dọn sạch để giải phóng dung lượng',
+	'cart.use_trash': 'Dùng thùng rác của máy tính này thay cho cách ly',
+	'cart.export': 'Xuất ({format})',
+	'usage.title': 'Dung lượng theo thời gian',
+	'usage.all': 'Mọi ổ đĩa',
+	'usage.change': '{size} từ {date}',
+	'usage.first':
+		'Hôm nay {size}. Từ giờ Gemello ghi lại dung lượng đã dùng mỗi ngày: đường biểu diễn bắt đầu từ ngày mai.',
+	'usage.table': 'Xem số liệu',
+	'usage.used': 'Đã dùng trên ổ đĩa'
 };
 export default messages;

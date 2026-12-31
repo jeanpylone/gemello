@@ -124,6 +124,8 @@ pub struct PlanSummary {
     pub done: u64,
     pub failed: u64,
     pub skipped: u64,
+    /// In the trash of the desktop: emptied there, not by Gemello.
+    pub trashed: u64,
     /// When it was executed (its quarantine is purged some days after).
     pub executed: Option<i64>,
     /// The cart being filled.
@@ -657,6 +659,60 @@ pub fn groups(index: &Index, plan_id: i64) -> Result<Vec<PlanGroup>, IndexError>
     Ok(g)
 }
 
+/// The items of a plan as a table: one line per file or folder, what is kept
+/// next to what goes.
+pub fn csv(groups: &[PlanGroup]) -> String {
+    fn cell(v: &str) -> String {
+        // A spreadsheet would run a name starting like a formula.
+        let v = if v.starts_with(['=', '+', '-', '@', '\t', '\r']) {
+            format!("'{v}")
+        } else {
+            v.to_string()
+        };
+        if v.contains(['"', ',', ';', '\n', '\r']) {
+            format!("\"{}\"", v.replace('"', "\"\""))
+        } else {
+            v
+        }
+    }
+    // The mark that makes spreadsheets read accents right.
+    let mut out = String::from(
+        "\u{feff}group,kind,included,action,type,path,bytes,modified,status,message,moved_to\r\n",
+    );
+    for (n, g) in groups.iter().enumerate() {
+        for i in &g.items {
+            let t = i.mtime.div_euclid(1_000_000_000);
+            let (y, m, d) = crate::util::civil(t);
+            let s = t.rem_euclid(86_400);
+            let line = [
+                (n + 1).to_string(),
+                g.kind.clone(),
+                if g.excluded { "no" } else { "yes" }.into(),
+                i.op.clone(),
+                if i.is_dir { "folder" } else { "file" }.into(),
+                cell(&i.path),
+                i.bytes.to_string(),
+                format!(
+                    "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z",
+                    s / 3600,
+                    s / 60 % 60,
+                    s % 60
+                ),
+                if i.op == "keep" {
+                    String::new()
+                } else {
+                    i.status.clone()
+                },
+                cell(i.message.as_deref().unwrap_or_default()),
+                cell(i.dst.as_deref().unwrap_or_default()),
+            ];
+            out.push_str(&line.join(","));
+            out.push_str("\r\n");
+        }
+    }
+    out
+}
+
 pub fn summary(index: &Index, plan_id: i64) -> Result<Option<PlanSummary>, IndexError> {
     let head: Option<(i64, String, String, Option<i64>, bool)> = index
         .conn
@@ -672,10 +728,11 @@ pub fn summary(index: &Index, plan_id: i64) -> Result<Option<PlanSummary>, Index
     let Ok(options) = serde_json::from_str::<PlanOptions>(&json) else {
         return Ok(None);
     };
-    let (groups, removals, bytes, done, failed, skipped): (i64, i64, i64, i64, i64, i64) =
+    let (groups, removals, bytes, done, failed, skipped, trashed): (i64, i64, i64, i64, i64, i64, i64) =
         index.conn.query_row(
             "SELECT count(DISTINCT grp), count(*), coalesce(sum(bytes), 0),
-                    sum(status IN ('done', 'purged')), sum(status = 'failed'), sum(status = 'skipped')
+                    sum(status IN ('done', 'purged')), sum(status = 'failed'), sum(status = 'skipped'),
+                    sum(op = 'quarantine' AND status = 'done' AND dst NOT LIKE '%.gemello-quarantine%')
              FROM plan_items WHERE plan_id = ?1 AND op != 'keep' AND NOT excluded",
             [plan_id],
             |r| {
@@ -686,6 +743,7 @@ pub fn summary(index: &Index, plan_id: i64) -> Result<Option<PlanSummary>, Index
                     r.get::<_, Option<i64>>(3)?.unwrap_or(0),
                     r.get::<_, Option<i64>>(4)?.unwrap_or(0),
                     r.get::<_, Option<i64>>(5)?.unwrap_or(0),
+                    r.get::<_, Option<i64>>(6)?.unwrap_or(0),
                 ))
             },
         )?;
@@ -700,6 +758,7 @@ pub fn summary(index: &Index, plan_id: i64) -> Result<Option<PlanSummary>, Index
         done: done as u64,
         failed: failed as u64,
         skipped: skipped as u64,
+        trashed: trashed as u64,
         executed,
         cart,
     }))
@@ -720,17 +779,32 @@ pub fn list(index: &Index) -> Result<Vec<PlanSummary>, IndexError> {
     Ok(out)
 }
 
-/// The oldest plan executed before `before` whose quarantine is still there.
-pub fn quarantine_expired(index: &Index, before: i64) -> Result<Option<i64>, IndexError> {
+/// An executed item that went to the trash of the desktop, not to a
+/// quarantine: Gemello never empties it.
+pub fn trashed(i: &PlanItem) -> bool {
+    i.op == "quarantine"
+        && i.status == "done"
+        && i.dst
+            .as_ref()
+            .is_some_and(|d| !d.contains(".gemello-quarantine"))
+}
+
+/// Plans executed before `before` whose quarantine is still there, oldest
+/// first.
+pub fn quarantine_expired(index: &Index, before: i64) -> Result<Vec<i64>, IndexError> {
+    let in_quarantine = "EXISTS (SELECT 1 FROM plan_items i WHERE i.plan_id = p.id
+        AND i.op = 'quarantine' AND i.status = 'done' AND i.dst";
     Ok(index
         .conn
-        .query_row(
-            "SELECT id FROM plans WHERE status IN ('done', 'partial')
-             AND executed IS NOT NULL AND executed < ?1 ORDER BY id LIMIT 1",
-            [before],
-            |r| r.get(0),
-        )
-        .optional()?)
+        .prepare(&format!(
+            "SELECT p.id FROM plans p WHERE p.status IN ('done', 'partial')
+             AND p.executed IS NOT NULL AND p.executed < ?1
+             AND ({in_quarantine} LIKE '%.gemello-quarantine%')
+               OR NOT {in_quarantine} NOT LIKE '%.gemello-quarantine%'))
+             ORDER BY p.id"
+        ))?
+        .query_map([before], |r| r.get(0))?
+        .collect::<Result<_, _>>()?)
 }
 
 pub fn status(index: &Index, plan_id: i64) -> Result<Option<String>, IndexError> {

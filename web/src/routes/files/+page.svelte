@@ -21,6 +21,7 @@
 	import { tags } from '#lib/tags.svelte.ts';
 	import FolderSizes from '#lib/components/FolderSizes.svelte';
 	import EntryDetails from '#lib/components/EntryDetails.svelte';
+	import BatchRename from '#lib/components/BatchRename.svelte';
 	import TagChips from '#lib/components/TagChips.svelte';
 	import { opsAllowed, queueOp } from '#lib/ops.ts';
 
@@ -81,6 +82,8 @@
 	let canOps = $state(false);
 	opsAllowed().then((a) => (canOps = a));
 	let newFolder = $state<string | null>(null);
+	/** Renaming many files: those of the folder, or those found. */
+	let renaming = $state<{ folder?: number; entries?: number[] } | null>(null);
 	let opsCount = $state(0);
 	api
 		.ops()
@@ -144,6 +147,7 @@
 	// The folder's contents, or what the search found.
 	let listing = $state<Listing | null>(null);
 	let items = $state<(FileItem | FindHit)[]>([]);
+	const files = $derived(items.filter((i) => !i.dir).map((i) => i.entry_id));
 	let failed = $state<string | null>(null);
 	let loading = $state(false);
 	let rowTags = $state<Record<string, TagOn[]>>({});
@@ -451,6 +455,9 @@
 				{:else if !isSaved}
 					<button onclick={() => (naming = q)}>{t('files.save')}</button>
 				{/if}
+				{#if canOps && files.length > 1}
+					<button onclick={() => (renaming = { entries: files })}>{t('rename.open')}</button>
+				{/if}
 				<label class="sort">
 					<span>{t('files.sort')}</span>
 					<select value={sort} onchange={(e) => go({ sort: e.currentTarget.value }, true)}>
@@ -506,6 +513,9 @@
 						<button onclick={() => (newFolder = '')} title={t('ops.mkdir')}
 							>+ {t('ops.mkdir')}</button
 						>
+						{#if files.length}
+							<button onclick={() => (renaming = { folder: node })}>{t('rename.open')}</button>
+						{/if}
 					{/if}
 				{/if}
 				<div class="seg" role="group" aria-label={t('files.filter')}>
@@ -628,6 +638,10 @@
 			{/if}
 		</aside>{/if}
 </div>
+
+{#if renaming}
+	<BatchRename {...renaming} onclose={() => (renaming = null)} ondone={() => load()} />
+{/if}
 
 <style>
 	.explorer {

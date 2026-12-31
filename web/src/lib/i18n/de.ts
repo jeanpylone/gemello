@@ -1416,6 +1416,51 @@ const messages: Messages = {
 	'library.songs_keep': 'Diese Version behalten',
 	'library.songs_more': 'Weitere Titel ({n}) erscheinen, sobald diese erledigt sind.',
 	'library.songs_added': 'Titel im Warenkorb: {n} ({size} freizugeben).',
-	'library.osm': 'Dieser Ort auf OpenStreetMap'
+	'library.osm': 'Dieser Ort auf OpenStreetMap',
+	'rename.open': 'Mehrere umbenennen…',
+	'rename.title': 'Mehrere Dateien umbenennen',
+	'rename.hint':
+		'Klicken Sie auf ein Wort, um es in den Namen einzufügen. Die Endung ändert sich nie, und ein RAW und sein JPEG behalten denselben Namen.',
+	'rename.f.name': 'aktueller Name',
+	'rename.f.n': 'Nummer',
+	'rename.f.date': 'Datum',
+	'rename.f.time': 'Uhrzeit',
+	'rename.f.folder': 'Ordner',
+	'rename.f.camera': 'Kamera',
+	'rename.f.artist': 'Interpret',
+	'rename.f.album': 'Album',
+	'rename.f.track': 'Titelnummer',
+	'rename.f.title': 'Titel',
+	'rename.find': 'Ersetzen',
+	'rename.with': 'durch',
+	'rename.start': 'Erste Nummer',
+	'rename.order': 'Reihenfolge',
+	'rename.case': 'Buchstaben',
+	'rename.case.keep': 'unverändert',
+	'rename.case.lower': 'alles klein',
+	'rename.case.upper': 'alles groß',
+	'rename.invalid': 'Dieser Name ist nicht möglich',
+	'rename.none': 'Kein Name ändert sich',
+	'rename.go': { one: '{n} Datei umbenennen', other: '{n} Dateien umbenennen' },
+	'ops.kind.renames': 'Mehrere umbenennen',
+	'cart.mode_trash':
+		'Kopien kommen in den Papierkorb dieses Computers und können zurückgelegt werden, bis Sie ihn leeren. Die anderer Geräte kommen in einen Quarantäneordner auf ihrem eigenen Datenträger.',
+	'cart.execute_trash': '{size} in den Papierkorb verschieben',
+	'cart.confirm_trash': {
+		one: '{n} Kopie ({size}) in den Papierkorb verschieben, auf {disks} Datenträger(n)? Sie wird unmittelbar davor Byte für Byte mit der behaltenen Kopie verglichen.',
+		other:
+			'{n} Kopien ({size}) in den Papierkorb verschieben, auf {disks} Datenträger(n)? Jede wird unmittelbar davor Byte für Byte mit der behaltenen Kopie verglichen.'
+	},
+	'cart.job.trash': 'In den Papierkorb verschieben',
+	'cart.in_trash': 'im Papierkorb: leeren Sie ihn, um den Platz freizugeben',
+	'cart.use_trash': 'Den Papierkorb dieses Computers statt einer Quarantäne verwenden',
+	'cart.export': 'Exportieren ({format})',
+	'usage.title': 'Speicherplatz im Laufe der Zeit',
+	'usage.all': 'Alle Datenträger',
+	'usage.change': '{size} seit {date}',
+	'usage.first':
+		'{size} heute. Gemello notiert ab jetzt täglich den belegten Platz: Die Kurve beginnt morgen.',
+	'usage.table': 'Zahlen ansehen',
+	'usage.used': 'Auf dem Datenträger belegt'
 };
 export default messages;

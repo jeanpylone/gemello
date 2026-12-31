@@ -1583,6 +1583,56 @@ const messages: Messages = {
 	'library.songs_keep': 'Manter esta versão',
 	'library.songs_more': 'Outras músicas ({n}) aparecerão quando estas forem resolvidas.',
 	'library.songs_added': 'Músicas no carrinho: {n} ({size} a liberar).',
-	'library.osm': 'Este lugar no OpenStreetMap'
+	'library.osm': 'Este lugar no OpenStreetMap',
+	'rename.open': 'Renomear vários…',
+	'rename.title': 'Renomear vários arquivos',
+	'rename.hint':
+		'Clique em uma palavra para adicioná-la ao nome. A extensão nunca muda, e um RAW e seu JPEG mantêm o mesmo nome.',
+	'rename.f.name': 'nome atual',
+	'rename.f.n': 'número',
+	'rename.f.date': 'data',
+	'rename.f.time': 'hora',
+	'rename.f.folder': 'pasta',
+	'rename.f.camera': 'câmera',
+	'rename.f.artist': 'artista',
+	'rename.f.album': 'álbum',
+	'rename.f.track': 'faixa',
+	'rename.f.title': 'título',
+	'rename.find': 'Substituir',
+	'rename.with': 'por',
+	'rename.start': 'Primeiro número',
+	'rename.order': 'Ordem',
+	'rename.case': 'Letras',
+	'rename.case.keep': 'como estão',
+	'rename.case.lower': 'tudo em minúsculas',
+	'rename.case.upper': 'tudo em maiúsculas',
+	'rename.invalid': 'Este nome não pode ser usado',
+	'rename.none': 'Nenhum nome muda',
+	'rename.go': {
+		one: 'Renomear {n} arquivo',
+		many: 'Renomear {n} de arquivos',
+		other: 'Renomear {n} arquivos'
+	},
+	'ops.kind.renames': 'Renomear vários arquivos',
+	'cart.mode_trash':
+		'As cópias vão para a lixeira deste computador, de onde podem ser restauradas até você esvaziá-la. As de outras máquinas vão para uma pasta de quarentena no próprio disco.',
+	'cart.execute_trash': 'Mover {size} para a lixeira',
+	'cart.confirm_trash': {
+		one: 'Mover {n} cópia ({size}) para a lixeira, em {disks} disco(s)? Ela é comparada byte a byte com a cópia mantida logo antes.',
+		many: 'Mover {n} de cópias ({size}) para a lixeira, em {disks} disco(s)? Cada uma é comparada byte a byte com a cópia mantida logo antes.',
+		other:
+			'Mover {n} cópias ({size}) para a lixeira, em {disks} disco(s)? Cada uma é comparada byte a byte com a cópia mantida logo antes.'
+	},
+	'cart.job.trash': 'Envio para a lixeira',
+	'cart.in_trash': 'na lixeira: esvazie-a para liberar o espaço',
+	'cart.use_trash': 'Usar a lixeira deste computador em vez de uma quarentena',
+	'cart.export': 'Exportar ({format})',
+	'usage.title': 'O espaço ao longo do tempo',
+	'usage.all': 'Todos os discos',
+	'usage.change': '{size} desde {date}',
+	'usage.first':
+		'{size} hoje. A partir de agora o Gemello anota o espaço ocupado a cada dia: a curva começa amanhã.',
+	'usage.table': 'Ver os números',
+	'usage.used': 'Ocupado no disco'
 };
 export default messages;

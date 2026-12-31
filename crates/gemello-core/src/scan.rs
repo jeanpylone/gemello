@@ -152,6 +152,9 @@ pub fn scan(
     let loc = volume::locate(&canon).map_err(io_err)?;
     let mut skip = volume::nested_mount_points(&canon);
     skip.extend(opts.skip.iter().cloned());
+    if opts.default_excludes {
+        skip.extend(crate::trash::home().and_then(|t| fs::canonicalize(t).ok()));
+    }
     let filter = Filter::new(opts, skip)?;
 
     let node = index.local_node_id()?;

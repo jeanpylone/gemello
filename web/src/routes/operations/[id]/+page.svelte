@@ -249,7 +249,7 @@
 					>{t('plan.undo')}</button
 				>
 			{/if}
-			{#if (v.summary.status === 'done' || v.summary.status === 'partial') && v.summary.options.action === 'quarantine'}
+			{#if (v.summary.status === 'done' || v.summary.status === 'partial') && v.summary.options.action === 'quarantine' && v.summary.trashed < v.summary.done}
 				<button
 					class="danger"
 					disabled={!allowActions || running}
@@ -261,6 +261,12 @@
 			{#if v.summary.status === 'draft'}
 				<button onclick={remove}>{t('plan.delete')}</button>
 			{/if}
+			{#if v.summary.trashed}<span class="muted">{t('cart.in_trash')}</span>{/if}
+			{#each ['csv', 'json'] as const as f (f)}
+				<a href={api.planExportUrl(v.summary.id, f)} download
+					>{t('cart.export', { format: f.toUpperCase() })}</a
+				>
+			{/each}
 		{/if}
 	</div>
 {/snippet}

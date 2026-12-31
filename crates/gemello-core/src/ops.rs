@@ -8,6 +8,8 @@
 //! verified. A move between disks is a verified copy, then the removal of
 //! the source.
 
+use std::collections::BTreeMap;
+use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -54,7 +56,7 @@ fn done() -> Outcome {
 pub(crate) fn perform_file_op(req: &ActRequest) -> Outcome {
     match req {
         ActRequest::Rename { path, to } => {
-            if fs::symlink_metadata(to).is_ok() {
+            if fs::symlink_metadata(to).is_ok() && !only_case(path, to) {
                 return failed(format!("{} exists already", to.display()));
             }
             fs::rename(path, to).map_or_else(failed, |_| done())
@@ -105,6 +107,18 @@ pub(crate) fn perform_file_op(req: &ActRequest) -> Outcome {
         }
         _ => failed("not a file operation"),
     }
+}
+
+/// `a` and `b` are one file on a disk that ignores case: only the case of
+/// its name changes.
+fn only_case(a: &Path, b: &Path) -> bool {
+    a != b
+        && a.parent() == b.parent()
+        && a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
+        // Two files on a disk that tells them apart: both are listed.
+        && a.parent().and_then(|d| fs::read_dir(d).ok()).is_some_and(|l| {
+            !l.flatten().any(|e| Some(&*e.file_name()) == b.file_name())
+        })
 }
 
 fn list_into(dir: &Path, rel: &Path, out: &mut Vec<Listed>) -> std::io::Result<()> {
@@ -435,6 +449,8 @@ impl From<rusqlite::Error> for OpError {
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
     Rename,
+    /// Many files renamed at once (see [`crate::rename`]).
+    Renames,
     Mkdir,
     Move,
     Copy,
@@ -445,6 +461,7 @@ impl Kind {
     fn as_str(self) -> &'static str {
         match self {
             Kind::Rename => "rename",
+            Kind::Renames => "renames",
             Kind::Mkdir => "mkdir",
             Kind::Move => "move",
             Kind::Copy => "copy",
@@ -454,6 +471,7 @@ impl Kind {
     fn parse(s: &str) -> Kind {
         match s {
             "rename" => Kind::Rename,
+            "renames" => Kind::Renames,
             "mkdir" => Kind::Mkdir,
             "move" => Kind::Move,
             "copy" => Kind::Copy,
@@ -480,7 +498,7 @@ pub struct NewOp {
     pub subdir: Option<String>,
 }
 
-fn valid_name(n: &str) -> bool {
+pub(crate) fn valid_name(n: &str) -> bool {
     !n.is_empty() && n != "." && n != ".." && !n.contains(['/', '\\', '\0']) && n.len() <= 255
 }
 
@@ -535,7 +553,7 @@ pub fn queue(index: &Index, op: &NewOp, rule: Option<i64>, proposed: bool) -> Re
         Kind::Move | Kind::Copy if op.entry.is_none() || op.dest.is_none() => {
             return bad("move and copy need an item and a folder");
         }
-        Kind::Undo => return bad("not queued this way"),
+        Kind::Undo | Kind::Renames => return bad("not queued this way"),
         _ => {}
     }
     if let Some(e) = op.entry {
@@ -607,6 +625,8 @@ pub struct Op {
     /// Where it ended up.
     pub result: Option<String>,
     pub bytes: u64,
+    /// Files renamed at once.
+    pub count: Option<u64>,
     pub message: Option<String>,
     pub created: i64,
     pub finished: Option<i64>,
@@ -620,7 +640,8 @@ pub fn list(index: &Index, limit: usize) -> Result<Vec<Op>, IndexError> {
     let mut q = index.conn.prepare(
         "SELECT o.id, o.kind, o.status, o.src, o.dest, o.name, o.subdir, o.result, o.bytes,
                 o.message, o.created, o.finished, json_extract(r.json, '$.name'), o.undo_of,
-                o.undo_json IS NOT NULL AND o.status = 'done' AND o.kind <> 'undo'
+                o.undo_json IS NOT NULL AND o.status = 'done' AND o.kind <> 'undo',
+                json_array_length(o.items)
          FROM ops o LEFT JOIN rules r ON r.id = o.rule_id
          ORDER BY CASE o.status WHEN 'running' THEN 0 WHEN 'queued' THEN 1 WHEN 'proposed' THEN 2 ELSE 3 END,
                   CASE WHEN o.status IN ('queued', 'proposed') THEN o.id ELSE -coalesce(o.finished, o.created) END,
@@ -644,6 +665,7 @@ pub fn list(index: &Index, limit: usize) -> Result<Vec<Op>, IndexError> {
             rule: r.get(12)?,
             undo_of: r.get(13)?,
             can_undo: r.get(14)?,
+            count: r.get::<_, Option<i64>>(15)?.map(|n| n as u64),
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
@@ -719,6 +741,9 @@ struct Undo {
     /// A move done as a copy and a removal, or a copy.
     #[serde(default)]
     copied: Option<Copied>,
+    /// Files renamed at once: volume, path before, path after.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    renames: Vec<(i64, PathBuf, PathBuf)>,
 }
 
 struct Row {
@@ -729,6 +754,8 @@ struct Row {
     name: Option<String>,
     subdir: Option<String>,
     undo_of: Option<i64>,
+    /// JSON of [`crate::rename::Item`]s.
+    items: Option<String>,
 }
 
 /// Where an entry lives: its volume, its path on its machine, and the end
@@ -823,7 +850,7 @@ pub fn run_next(
     let row: Option<Row> = index
         .conn
         .query_row(
-            "SELECT id, kind, entry_id, dest_id, name, subdir, undo_of FROM ops
+            "SELECT id, kind, entry_id, dest_id, name, subdir, undo_of, items FROM ops
              WHERE status = 'queued' ORDER BY id LIMIT 1",
             [],
             |r| {
@@ -835,6 +862,7 @@ pub fn run_next(
                     name: r.get(4)?,
                     subdir: r.get(5)?,
                     undo_of: r.get(6)?,
+                    items: r.get(7)?,
                 })
             },
         )
@@ -854,16 +882,17 @@ pub fn run_next(
     };
     let mut refresh: Vec<Refresh> = Vec::new();
     match result {
-        Ok((undo, target, r)) => {
+        Ok((undo, target, r, note)) => {
             refresh = r;
             index.conn.execute(
-                "UPDATE ops SET status = 'done', result = ?2, undo_json = ?3, finished = ?4, message = NULL
+                "UPDATE ops SET status = 'done', result = ?2, undo_json = ?3, finished = ?4, message = ?5
                  WHERE id = ?1",
                 params![
                     row.id,
                     target,
                     undo.map(|u| serde_json::to_string(&u).unwrap_or_default()),
-                    now_secs()
+                    now_secs(),
+                    note
                 ],
             )?;
             if let Some(of) = row.undo_of {
@@ -907,6 +936,11 @@ enum Refresh {
     Renamed {
         entry: i64,
         name: Vec<u8>,
+    },
+    /// Many files of these folders: their new names.
+    RenamedMany {
+        entries: Vec<(i64, Vec<u8>)>,
+        dirs: Vec<PathBuf>,
     },
     /// Re-list a folder; then set the digests of the files written there.
     Rescan {
@@ -957,6 +991,21 @@ fn apply_refresh(index: &mut Index, todo: &[Refresh]) {
                     .map_err(|e| e.to_string())?;
                 Ok(())
             }
+            Refresh::RenamedMany { entries, dirs } => {
+                if let Err(e) = rename_entries(index, entries) {
+                    // Seen by a scan in the meantime: listed again.
+                    eprintln!("[gemello] renamed files listed again: {e}");
+                    let opts = ScanOptions {
+                        shallow: true,
+                        ..ScanOptions::default()
+                    };
+                    for d in dirs {
+                        scan::scan(index, d, &opts, &ScanProgress::default())
+                            .map_err(|e| e.to_string())?;
+                    }
+                }
+                Ok(())
+            }
             Refresh::Rescan { dir, digests } => {
                 let opts = ScanOptions {
                     shallow: true,
@@ -988,7 +1037,27 @@ fn apply_refresh(index: &mut Index, todo: &[Refresh]) {
     }
 }
 
-type Ran = (Option<Undo>, Option<String>, Vec<Refresh>);
+/// New names for entries, whatever they swap between them.
+fn rename_entries(index: &Index, entries: &[(i64, Vec<u8>)]) -> Result<(), IndexError> {
+    let tx = index.conn.unchecked_transaction()?;
+    {
+        // Names no file can have first: a name may pass from one to another.
+        let mut away =
+            tx.prepare("UPDATE entries SET name = CAST('/' || id AS BLOB) WHERE id = ?1")?;
+        for (id, _) in entries {
+            away.execute([id])?;
+        }
+        let mut set = tx.prepare("UPDATE entries SET name = ?2 WHERE id = ?1")?;
+        for (id, name) in entries {
+            set.execute(params![id, name])?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
+}
+
+/// How to undo it, where it ended up, what to update, what went wrong.
+type Ran = (Option<Undo>, Option<String>, Vec<Refresh>, Option<String>);
 
 fn name_bytes(p: &Path) -> Vec<u8> {
     p.file_name().map(os_to_bytes).unwrap_or_default()
@@ -1016,9 +1085,11 @@ fn run_op(index: &Index, places: &Places, row: &Row, p: &Progress) -> Result<Ran
                     from: (src.volume, src.path),
                     to: (src.volume, to.clone()),
                     copied: None,
+                    renames: Vec::new(),
                 }),
                 Some(disp(&to)),
                 refresh,
+                None,
             ))
         }
         Kind::Mkdir => {
@@ -1041,9 +1112,11 @@ fn run_op(index: &Index, places: &Places, row: &Row, p: &Progress) -> Result<Ran
                     from: (dest.volume, to.clone()),
                     to: (dest.volume, to.clone()),
                     copied: None,
+                    renames: Vec::new(),
                 }),
                 Some(disp(&to)),
                 refresh,
+                None,
             ))
         }
         Kind::Move | Kind::Copy => {
@@ -1096,9 +1169,11 @@ fn run_op(index: &Index, places: &Places, row: &Row, p: &Progress) -> Result<Ran
                         from: (src.volume, src.path),
                         to: (dest.volume, to.clone()),
                         copied: None,
+                        renames: Vec::new(),
                     }),
                     Some(disp(&to)),
                     refresh,
+                    None,
                 ));
             }
             let copied = copy_any(src.end, &src.path, dest.end, &to, p)?;
@@ -1133,13 +1208,177 @@ fn run_op(index: &Index, places: &Places, row: &Row, p: &Progress) -> Result<Ran
                     from: (src.volume, src.path),
                     to: (dest.volume, to.clone()),
                     copied: Some(copied),
+                    renames: Vec::new(),
                 }),
                 Some(disp(&to)),
                 refresh,
+                None,
             ))
+        }
+        Kind::Renames => {
+            let items: Vec<crate::rename::Item> =
+                serde_json::from_str(row.items.as_deref().unwrap_or("[]"))
+                    .map_err(|e| e.to_string())?;
+            run_renames(index, places, &items, p)
         }
         Kind::Undo => Err("not here".into()),
     }
+}
+
+/// Files of one folder given their new names, in an order (and through
+/// temporary names) such that none is ever in the way of another. Returns
+/// for each whether it got its name, or why not.
+fn rename_in_order(
+    end: End,
+    dir: &Path,
+    names: &[(OsString, OsString)],
+    p: &Progress,
+) -> Vec<Result<(), String>> {
+    let mut out: Vec<Result<(), String>> = vec![Err("not done".into()); names.len()];
+    let mut now: Vec<OsString> = names.iter().map(|n| n.0.clone()).collect();
+    let mv = |from: &OsString, to: &OsString| {
+        end.ok(ActRequest::Rename {
+            path: dir.join(from),
+            to: dir.join(to),
+        })
+    };
+    for s in crate::rename::steps(names) {
+        if p.cancel.load(Relaxed) {
+            out[s.item] = Err("cancelled".into());
+            continue;
+        }
+        match mv(&now[s.item], &s.to) {
+            Ok(()) => {
+                if s.last {
+                    out[s.item] = Ok(());
+                }
+                now[s.item] = s.to;
+            }
+            Err(e) => out[s.item] = Err(e),
+        }
+    }
+    // Never left under a temporary name.
+    for (i, (old, new)) in names.iter().enumerate() {
+        if now[i] != *old
+            && now[i] != *new
+            && let Err(e) = mv(&now[i], old)
+        {
+            out[i] = Err(format!("left as {}: {e}", dir.join(&now[i]).display()));
+        }
+    }
+    out
+}
+
+/// "3 of 40 not renamed: …" (the first reason).
+fn missed(errors: &[String], total: usize) -> Option<String> {
+    errors
+        .first()
+        .map(|e| format!("{} of {total} not renamed: {e}", errors.len()))
+}
+
+fn run_renames(
+    index: &Index,
+    places: &Places,
+    items: &[crate::rename::Item],
+    p: &Progress,
+) -> Result<Ran, String> {
+    // By folder: a name only matters there.
+    let mut dirs: BTreeMap<(i64, PathBuf), Vec<&crate::rename::Item>> = BTreeMap::new();
+    let mut errors = Vec::new();
+    for it in items {
+        match places.entry(index, it.entry) {
+            Ok(pl) if pl.path.file_name().is_some_and(|n| *n == *it.from) => {
+                let dir = pl.path.parent().map(Path::to_path_buf).unwrap_or_default();
+                dirs.entry((pl.volume, dir)).or_default().push(it);
+            }
+            Ok(_) => errors.push(format!("{} has another name now", it.from)),
+            Err(e) => errors.push(format!("{}: {e}", it.from)),
+        }
+    }
+    let first = dirs.keys().next().cloned();
+    let mut renames = Vec::new();
+    let mut local = Vec::new();
+    let mut listed = Vec::new();
+    for ((volume, dir), its) in dirs {
+        let end = places.stored(volume, &dir)?;
+        let names: Vec<(OsString, OsString)> = its
+            .iter()
+            .map(|i| (OsString::from(&i.from), OsString::from(&i.to)))
+            .collect();
+        for (it, r) in its.iter().zip(rename_in_order(end, &dir, &names, p)) {
+            match r {
+                Ok(()) => {
+                    renames.push((volume, dir.join(&it.from), dir.join(&it.to)));
+                    if matches!(end, End::Local) {
+                        local.push((it.entry, it.to.as_bytes().to_vec()));
+                    }
+                }
+                Err(e) => errors.push(format!("{}: {e}", it.from)),
+            }
+        }
+        if matches!(end, End::Local) {
+            listed.push(dir);
+        }
+    }
+    let note = missed(&errors, items.len());
+    let Some((volume, dir)) = first.filter(|_| !renames.is_empty()) else {
+        return Err(note.unwrap_or_else(|| "nothing to rename".into()));
+    };
+    let one_dir = renames.iter().all(|r| r.1.parent() == Some(&dir));
+    Ok((
+        Some(Undo {
+            kind: Kind::Renames,
+            from: (volume, dir.clone()),
+            to: (volume, dir.clone()),
+            copied: None,
+            renames,
+        }),
+        one_dir.then(|| dir.display().to_string()),
+        vec![Refresh::RenamedMany {
+            entries: local,
+            dirs: listed,
+        }],
+        note,
+    ))
+}
+
+fn undo_renames(
+    places: &Places,
+    renames: &[(i64, PathBuf, PathBuf)],
+    p: &Progress,
+) -> Result<Ran, String> {
+    let mut dirs: BTreeMap<(i64, PathBuf), Vec<(OsString, OsString)>> = BTreeMap::new();
+    for (volume, before, after) in renames {
+        let (Some(dir), Some(b), Some(a)) = (after.parent(), before.file_name(), after.file_name())
+        else {
+            continue;
+        };
+        dirs.entry((*volume, dir.to_path_buf()))
+            .or_default()
+            .push((a.to_owned(), b.to_owned()));
+    }
+    let mut errors = Vec::new();
+    let mut refresh = Vec::new();
+    let one = (dirs.len() == 1)
+        .then(|| dirs.keys().next().map(|k| k.1.display().to_string()))
+        .flatten();
+    for ((volume, dir), names) in dirs {
+        let end = places.stored(volume, &dir)?;
+        for r in rename_in_order(end, &dir, &names, p) {
+            errors.extend(r.err());
+        }
+        if matches!(end, End::Local) {
+            refresh.push(Refresh::Rescan {
+                dir,
+                digests: Vec::new(),
+            });
+        }
+    }
+    let note = missed(&errors, renames.len());
+    if errors.len() == renames.len() {
+        return Err(note.unwrap_or_else(|| "nothing to undo".into()));
+    }
+    Ok((None, one, refresh, note))
 }
 
 fn run_undo(index: &Index, places: &Places, row: &Row, p: &Progress) -> Result<Ran, String> {
@@ -1151,6 +1390,9 @@ fn run_undo(index: &Index, places: &Places, row: &Row, p: &Progress) -> Result<R
         })
         .map_err(|e| e.to_string())?;
     let u: Undo = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+    if u.kind == Kind::Renames {
+        return undo_renames(places, &u.renames, p);
+    }
     let from = places.stored(u.from.0, &u.from.1)?;
     let to = places.stored(u.to.0, &u.to.1)?;
     let mut refresh = Vec::new();
@@ -1193,7 +1435,7 @@ fn run_undo(index: &Index, places: &Places, row: &Row, p: &Progress) -> Result<R
         }
         _ => return Err("this operation cannot be undone".into()),
     }
-    Ok((None, Some(u.from.1.display().to_string()), refresh))
+    Ok((None, Some(u.from.1.display().to_string()), refresh, None))
 }
 
 // ---------------------------------------------------------------------------
@@ -1356,16 +1598,7 @@ fn subdir(sort: SortBy, mtime_ns: i64) -> Option<String> {
     if sort == SortBy::None {
         return None;
     }
-    // Civil date from days since 1970 (UTC).
-    let days = mtime_ns.div_euclid(86_400_000_000_000);
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = yoe + era * 400 + i64::from(m <= 2);
+    let (y, m, _) = crate::util::civil(mtime_ns.div_euclid(1_000_000_000));
     Some(match sort {
         SortBy::Year => format!("{y}"),
         _ => format!("{y}/{m:02}"),

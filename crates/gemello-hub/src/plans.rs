@@ -7,7 +7,7 @@ use std::sync::atomic::Ordering;
 use axum::{
     Json,
     extract::{Path, Query, State},
-    http::StatusCode,
+    http::{StatusCode, header},
     response::{IntoResponse, Response},
 };
 use gemello_core::actions::{self, ActionError, JobProgress, JobReport};
@@ -137,6 +137,60 @@ pub async fn show(
     .await;
     match res {
         Ok(Ok(Some(v))) => Json(v).into_response(),
+        Ok(Ok(None)) => StatusCode::NOT_FOUND.into_response(),
+        Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct ExportQuery {
+    #[serde(default)]
+    format: String,
+}
+
+/// Every item of a plan, to keep or to open in a spreadsheet.
+pub async fn export(
+    State(s): State<AppState>,
+    Path(id): Path<i64>,
+    Query(q): Query<ExportQuery>,
+) -> Response {
+    let json = q.format == "json";
+    let res = tokio::task::spawn_blocking(move || {
+        let idx = s.index.get()?;
+        let Some(summary) = plan::summary(&idx, id)? else {
+            return Ok(None);
+        };
+        let groups = plan::groups(&idx, id)?;
+        Ok::<_, gemello_core::index::IndexError>(Some(if json {
+            serde_json::to_string_pretty(&PlanView {
+                total_groups: groups.len(),
+                summary,
+                groups,
+            })
+            .unwrap_or_default()
+        } else {
+            plan::csv(&groups)
+        }))
+    })
+    .await;
+    let (kind, ext) = if json {
+        ("application/json", "json")
+    } else {
+        ("text/csv; charset=utf-8", "csv")
+    };
+    match res {
+        Ok(Ok(Some(body))) => (
+            [
+                (header::CONTENT_TYPE, kind.to_string()),
+                (
+                    header::CONTENT_DISPOSITION,
+                    format!("attachment; filename=\"gemello-plan-{id}.{ext}\""),
+                ),
+            ],
+            body,
+        )
+            .into_response(),
         Ok(Ok(None)) => StatusCode::NOT_FOUND.into_response(),
         Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),

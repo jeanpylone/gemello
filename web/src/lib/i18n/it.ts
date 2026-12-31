@@ -1584,6 +1584,56 @@ const messages: Messages = {
 	'library.songs_keep': 'Tieni questa versione',
 	'library.songs_more': 'Altri brani ({n}) appariranno quando questi saranno sistemati.',
 	'library.songs_added': 'Brani nel carrello: {n} ({size} da liberare).',
-	'library.osm': 'Questo luogo su OpenStreetMap'
+	'library.osm': 'Questo luogo su OpenStreetMap',
+	'rename.open': 'Rinomina in blocco…',
+	'rename.title': 'Rinomina più file',
+	'rename.hint':
+		'Fai clic su una parola per aggiungerla al nome. L’estensione non cambia mai, e un RAW e il suo JPEG mantengono lo stesso nome.',
+	'rename.f.name': 'nome attuale',
+	'rename.f.n': 'numero',
+	'rename.f.date': 'data',
+	'rename.f.time': 'ora',
+	'rename.f.folder': 'cartella',
+	'rename.f.camera': 'fotocamera',
+	'rename.f.artist': 'artista',
+	'rename.f.album': 'album',
+	'rename.f.track': 'traccia',
+	'rename.f.title': 'titolo',
+	'rename.find': 'Sostituisci',
+	'rename.with': 'con',
+	'rename.start': 'Primo numero',
+	'rename.order': 'Ordine',
+	'rename.case': 'Lettere',
+	'rename.case.keep': 'così come sono',
+	'rename.case.lower': 'tutto minuscolo',
+	'rename.case.upper': 'tutto maiuscolo',
+	'rename.invalid': 'Questo nome non può essere usato',
+	'rename.none': 'Nessun nome cambia',
+	'rename.go': {
+		one: 'Rinomina {n} file',
+		many: 'Rinomina {n} di file',
+		other: 'Rinomina {n} file'
+	},
+	'ops.kind.renames': 'Rinomina in blocco',
+	'cart.mode_trash':
+		'Le copie vanno nel cestino di questo computer, da cui si possono ripristinare finché non lo svuoti. Quelle delle altre macchine vanno in una cartella di quarantena sul proprio disco.',
+	'cart.execute_trash': 'Sposta {size} nel cestino',
+	'cart.confirm_trash': {
+		one: 'Spostare {n} copia ({size}) nel cestino, su {disks} disco/dischi? Viene confrontata byte per byte con la copia conservata subito prima.',
+		many: 'Spostare {n} di copie ({size}) nel cestino, su {disks} disco/dischi? Ognuna viene confrontata byte per byte con la copia conservata subito prima.',
+		other:
+			'Spostare {n} copie ({size}) nel cestino, su {disks} disco/dischi? Ognuna viene confrontata byte per byte con la copia conservata subito prima.'
+	},
+	'cart.job.trash': 'Spostamento nel cestino',
+	'cart.in_trash': 'nel cestino: svuotalo per liberare lo spazio',
+	'cart.use_trash': 'Usa il cestino di questo computer invece di una quarantena',
+	'cart.export': 'Esporta ({format})',
+	'usage.title': 'Lo spazio nel tempo',
+	'usage.all': 'Tutti i dischi',
+	'usage.change': '{size} dal {date}',
+	'usage.first':
+		'{size} oggi. Da ora Gemello annota ogni giorno lo spazio occupato: la curva comincia domani.',
+	'usage.table': 'Vedi le cifre',
+	'usage.used': 'Occupato sul disco'
 };
 export default messages;

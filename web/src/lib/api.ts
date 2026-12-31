@@ -334,6 +334,8 @@ export type PlanSummary = {
 	done: number;
 	failed: number;
 	skipped: number;
+	/** In the trash of the desktop: emptied there. */
+	trashed: number;
 	/** When it was executed (its quarantine is purged some days after). */
 	executed: number | null;
 	/** The cart being filled. */
@@ -466,7 +468,26 @@ export type DeletedView = {
 	total: number;
 };
 
-export type Settings = { quarantine_days: number; keep_rules: Rules };
+export type Settings = {
+	quarantine_days: number;
+	/** Copies of this machine go to the trash of its desktop. */
+	trash: boolean;
+	trash_available: boolean;
+	keep_rules: Rules;
+};
+
+/** The space a disk's files take, day after day. */
+export type UsageHistory = {
+	volume_id: number;
+	points: {
+		/** Days since 1970. */
+		day: number;
+		files: number;
+		bytes: number;
+		dup_bytes: number;
+		used: number | null;
+	}[];
+};
 
 /** What a folder is for (see SPEC: folder roles). */
 export type RoleName = 'sync' | 'backup' | 'reference' | 'important' | 'transit' | 'archive';
@@ -1071,7 +1092,7 @@ export type HubOptions = {
 };
 
 /** File operations, queued and run one at a time by the hub. */
-export type OpKind = 'rename' | 'mkdir' | 'move' | 'copy' | 'undo';
+export type OpKind = 'rename' | 'renames' | 'mkdir' | 'move' | 'copy' | 'undo';
 export type OpStatus =
 	'proposed' | 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'undone';
 export type FileOp = {
@@ -1084,6 +1105,8 @@ export type FileOp = {
 	subdir?: string | null;
 	result?: string | null;
 	bytes: number;
+	/** Files renamed at once. */
+	count?: number | null;
 	message?: string | null;
 	created: number;
 	finished?: number | null;
@@ -1098,6 +1121,18 @@ export type OpsView = {
 	/** Operations can run (--allow-actions). */
 	actions: boolean;
 };
+export type RenameRequest = {
+	folder?: number;
+	entries?: number[];
+	except: number[];
+	pattern: string;
+	find: string;
+	replace: string;
+	start: number;
+	order: 'name' | 'date';
+	case: 'keep' | 'lower' | 'upper';
+};
+export type RenameLine = { entry_id: number; from: string; to: string; invalid: boolean };
 export type NewOp = {
 	kind: 'rename' | 'mkdir' | 'move' | 'copy';
 	entry?: number;
@@ -1374,6 +1409,12 @@ export const api = {
 	setOptions: (o: HubOptions) => send('PUT', '/api/options', o),
 	ops: () => get<OpsView>('/api/ops'),
 	addOp: async (op: NewOp) => (await send('POST', '/api/ops', op)).json() as Promise<number>,
+	renamePreview: async (r: RenameRequest) =>
+		(await send('POST', '/api/ops/rename/preview', r)).json() as Promise<RenameLine[]>,
+	rename: async (r: RenameRequest) =>
+		(await send('POST', '/api/ops/rename', r)).json() as Promise<number>,
+	usage: () => get<UsageHistory[]>('/api/usage'),
+	planExportUrl: (id: number, format: 'csv' | 'json') => `/api/plans/${id}/export?format=${format}`,
 	decideOps: (ids: number[], approve: boolean) => post('/api/ops/decide', { ids, approve }),
 	cancelOp: (id: number) => post(`/api/ops/${id}/cancel`, {}),
 	undoOp: (id: number) => post(`/api/ops/${id}/undo`, {}),

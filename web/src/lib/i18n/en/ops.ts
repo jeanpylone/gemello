@@ -226,5 +226,50 @@ export default {
 		one: '{n} song in the cart ({size} to free).',
 		other: '{n} songs in the cart ({size} to free).'
 	},
-	'library.osm': 'This place on OpenStreetMap'
+	'library.osm': 'This place on OpenStreetMap',
+	'rename.open': 'Rename several…',
+	'rename.title': 'Rename several files',
+	'rename.hint':
+		'Click a word to add it to the name. The extension never changes, and a RAW and its JPEG keep the same name.',
+	'rename.f.name': 'current name',
+	'rename.f.n': 'number',
+	'rename.f.date': 'date',
+	'rename.f.time': 'time',
+	'rename.f.folder': 'folder',
+	'rename.f.camera': 'camera',
+	'rename.f.artist': 'artist',
+	'rename.f.album': 'album',
+	'rename.f.track': 'track',
+	'rename.f.title': 'title',
+	'rename.find': 'Replace',
+	'rename.with': 'with',
+	'rename.start': 'First number',
+	'rename.order': 'Order',
+	'rename.case': 'Letters',
+	'rename.case.keep': 'as they are',
+	'rename.case.lower': 'all lowercase',
+	'rename.case.upper': 'all capitals',
+	'rename.invalid': 'This name cannot be used',
+	'rename.none': 'No name changes',
+	'rename.go': { one: 'Rename {n} file', other: 'Rename {n} files' },
+	'ops.kind.renames': 'Rename several files',
+	'cart.mode_trash':
+		'Copies go to this computer’s trash, where they can be put back until you empty it. Those of other machines go to a quarantine folder on their own disk.',
+	'cart.execute_trash': 'Move {size} to the trash',
+	'cart.confirm_trash': {
+		one: 'Move {n} copy ({size}) to the trash, on {disks} disk(s)? Each one is compared byte by byte with the kept copy just before.',
+		other:
+			'Move {n} copies ({size}) to the trash, on {disks} disk(s)? Each one is compared byte by byte with the kept copy just before.'
+	},
+	'cart.job.trash': 'Moving to the trash',
+	'cart.in_trash': 'in the trash: empty it to free the space',
+	'cart.use_trash': 'Use this computer’s trash instead of a quarantine',
+	'cart.export': 'Export ({format})',
+	'usage.title': 'Space over time',
+	'usage.all': 'All disks',
+	'usage.change': '{size} since {date}',
+	'usage.first':
+		'{size} today. From now on, Gemello notes the space used every day: the curve starts tomorrow.',
+	'usage.table': 'See the figures',
+	'usage.used': 'Used on the disk'
 };

@@ -1634,6 +1634,56 @@ const messages: Messages = {
 		many: '{n} morceaux au panier ({size} à libérer).',
 		other: '{n} morceaux au panier ({size} à libérer).'
 	},
-	'library.osm': 'Cet endroit sur OpenStreetMap'
+	'library.osm': 'Cet endroit sur OpenStreetMap',
+	'rename.open': 'Renommer en lot…',
+	'rename.title': 'Renommer plusieurs fichiers',
+	'rename.hint':
+		'Cliquez sur un mot pour l’ajouter au nom. L’extension ne change jamais, et un RAW et son JPEG gardent le même nom.',
+	'rename.f.name': 'nom actuel',
+	'rename.f.n': 'numéro',
+	'rename.f.date': 'date',
+	'rename.f.time': 'heure',
+	'rename.f.folder': 'dossier',
+	'rename.f.camera': 'appareil',
+	'rename.f.artist': 'artiste',
+	'rename.f.album': 'album',
+	'rename.f.track': 'piste',
+	'rename.f.title': 'titre',
+	'rename.find': 'Remplacer',
+	'rename.with': 'par',
+	'rename.start': 'Premier numéro',
+	'rename.order': 'Ordre',
+	'rename.case': 'Lettres',
+	'rename.case.keep': 'telles quelles',
+	'rename.case.lower': 'tout en minuscules',
+	'rename.case.upper': 'tout en majuscules',
+	'rename.invalid': 'Ce nom ne peut pas être utilisé',
+	'rename.none': 'Aucun nom ne change',
+	'rename.go': {
+		one: 'Renommer {n} fichier',
+		many: 'Renommer {n} de fichiers',
+		other: 'Renommer {n} fichiers'
+	},
+	'ops.kind.renames': 'Renommage en lot',
+	'cart.mode_trash':
+		'Les copies vont dans la corbeille de cet ordinateur : on peut les remettre en place tant qu’elle n’est pas vidée. Celles des autres machines vont en quarantaine, sur leur propre disque.',
+	'cart.execute_trash': 'Mettre {size} à la corbeille',
+	'cart.confirm_trash': {
+		one: 'Mettre {n} copie ({size}) à la corbeille, sur {disks} disque(s) ? Elle est comparée octet par octet à la copie gardée juste avant.',
+		many: 'Mettre {n} de copies ({size}) à la corbeille, sur {disks} disque(s) ? Chacune est comparée octet par octet à la copie gardée juste avant.',
+		other:
+			'Mettre {n} copies ({size}) à la corbeille, sur {disks} disque(s) ? Chacune est comparée octet par octet à la copie gardée juste avant.'
+	},
+	'cart.job.trash': 'Mise à la corbeille',
+	'cart.in_trash': 'dans la corbeille : videz-la pour libérer la place',
+	'cart.use_trash': 'Utiliser la corbeille de cet ordinateur au lieu d’une quarantaine',
+	'cart.export': 'Exporter ({format})',
+	'usage.title': 'La place au fil du temps',
+	'usage.all': 'Tous les disques',
+	'usage.change': '{size} depuis le {date}',
+	'usage.first':
+		'{size} aujourd’hui. Gemello note désormais la place occupée chaque jour : la courbe commence demain.',
+	'usage.table': 'Voir les chiffres',
+	'usage.used': 'Occupé sur le disque'
 };
 export default messages;

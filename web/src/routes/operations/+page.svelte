@@ -76,13 +76,14 @@
 	}
 	/** When a plan's quarantine is purged (null: kept until purged by hand). */
 	function purgeOn(p: PlanSummary): number | null {
-		if (!p.executed || !settings?.quarantine_days) return null;
+		if (!p.executed || !settings?.quarantine_days || p.trashed >= p.done) return null;
 		if (p.status !== 'done' && p.status !== 'partial') return null;
 		return p.executed + settings.quarantine_days * 86_400;
 	}
-	async function saveDays() {
+	const saveDays = () => save({ quarantine_days: Math.max(0, Math.round(days)) });
+	async function save(change: Partial<Settings>) {
 		if (!settings) return;
-		const next = { ...settings, quarantine_days: Math.max(0, Math.round(days)) };
+		const next = { ...settings, ...change };
 		try {
 			await api.saveSettings(next);
 			settings = next;
@@ -91,6 +92,8 @@
 			toast((e as Error).message, true);
 		}
 	}
+	const jobName = (j: { kind: JobKind }) =>
+		t(j.kind === 'execute' && settings?.trash ? 'cart.job.trash' : `cart.job.${j.kind}`);
 	const date = (secs: number) =>
 		new Date(secs * 1000).toLocaleDateString(locale(), { dateStyle: 'medium' });
 
@@ -129,6 +132,7 @@
 		<div class="head">
 			<b>{t(`ops.kind.${o.kind}` as Key)}</b>
 			{#if o.kind === 'rename' || o.kind === 'mkdir'}<span>« {o.name} »</span>{/if}
+			{#if o.count}<span class="muted">{t('home.files', { n: o.count })}</span>{/if}
 			{#if o.bytes && o.kind !== 'rename' && o.kind !== 'mkdir'}<span class="muted"
 					>{bytes(o.bytes)}</span
 				>{/if}
@@ -140,7 +144,9 @@
 		{#if o.src}
 			<div class="paths">
 				<PathLabel path={o.src} online={false} reveal={false} />
-				{#if o.dest && o.kind !== 'mkdir'}<span class="arrow" aria-hidden="true">→</span><PathLabel
+				{#if o.dest && o.kind !== 'mkdir' && o.dest !== o.src}<span class="arrow" aria-hidden="true"
+						>→</span
+					><PathLabel
 						path={o.result ?? `${o.dest}${o.subdir ? `/${o.subdir}` : ''}`}
 						online={false}
 						reveal={false}
@@ -173,7 +179,7 @@
 {#snippet planLine(p: PlanSummary)}
 	<li class="op">
 		<div class="head">
-			<b>{t('cart.job.execute')}</b>
+			<b>{t(p.trashed ? 'cart.job.trash' : 'cart.job.execute')}</b>
 			<span class="muted">{bytes(p.bytes)}</span>
 			<a href="/operations/{p.id}">{t('cart.details')}</a>
 			<span class="grow"></span>
@@ -186,7 +192,8 @@
 			>{[
 				t('cart.groups', { n: p.groups }),
 				t('cart.removals', { n: p.removals }),
-				...(purgeOn(p) ? [t('cart.purged_on', { date: date(purgeOn(p) ?? 0) })] : [])
+				...(purgeOn(p) ? [t('cart.purged_on', { date: date(purgeOn(p) ?? 0) })] : []),
+				...(p.trashed ? [t('cart.in_trash')] : [])
 			].join(' · ')}</span
 		>
 		<div class="buttons">
@@ -201,7 +208,7 @@
 						onclick={() => (confirming = { kind: 'undo', id: p.id })}>{t('cart.undo')}</button
 					>
 				{/if}
-				{#if ['done', 'partial'].includes(p.status) && p.options.action === 'quarantine'}
+				{#if ['done', 'partial'].includes(p.status) && p.options.action === 'quarantine' && p.trashed < p.done}
 					<button
 						disabled={!view?.actions || running}
 						onclick={() => (confirming = { kind: 'purge', id: p.id })}>{t('cart.purge')}</button
@@ -260,7 +267,7 @@
 			{#if job && running}
 				<li class="op running">
 					<div class="head">
-						<b>{t(`cart.job.${job.kind}`)}</b>
+						<b>{jobName(job)}</b>
 						<span class="muted">{job.waiting ? '' : `${job.done} / ${job.total}`}</span>
 						<a href="/operations/{job.plan_id}">{t('cart.details')}</a>
 						<span class="grow"></span>
@@ -289,7 +296,7 @@
 	<h2>{t('ops.history')}</h2>
 	{#if job && !running && (job.error || job.report) && Date.now() / 1000 - (job.finished ?? 0) < 600}
 		<p class={['result', { bad: job.error || job.report?.failed }]}>
-			<b>{t(`cart.job.${job.kind}`)}</b> ·
+			<b>{jobName(job)}</b> ·
 			{#if job.error}{job.error}{:else if job.report}
 				{t('cart.job.result', {
 					done: job.report.done,
@@ -307,6 +314,16 @@
 		</ul>
 	{:else}
 		<p class="muted">{view ? t('ops.none_past') : t('common.loading')}</p>
+	{/if}
+	{#if settings?.trash_available}
+		<label class="keepfor">
+			<input
+				type="checkbox"
+				checked={settings.trash}
+				onchange={(e) => save({ trash: e.currentTarget.checked })}
+			/>
+			<span>{t('cart.use_trash')}</span>
+		</label>
 	{/if}
 	<div class="keepfor">
 		<label for="qdays">{t('cart.keep_for')}</label>
@@ -468,7 +485,7 @@
 		flex-wrap: wrap;
 		font-size: 13px;
 	}
-	.keepfor input {
+	.keepfor input[type='number'] {
 		width: 6em;
 	}
 	.buttons:empty {

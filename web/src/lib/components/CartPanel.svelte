@@ -93,9 +93,11 @@
 				>{`${t('cart.groups', { n: plan.groups })} · ${t('cart.removals', { n: plan.removals })}`}</span
 			>
 			<p class="mode">
-				{settings?.quarantine_days
-					? t('cart.mode', { days: settings.quarantine_days })
-					: t('cart.mode_forever')}
+				{settings?.trash
+					? t('cart.mode_trash')
+					: settings?.quarantine_days
+						? t('cart.mode', { days: settings.quarantine_days })
+						: t('cart.mode_forever')}
 			</p>
 			{#if !allowActions}
 				<p class="warn">{t('cart.actions_off')}</p>
@@ -103,7 +105,7 @@
 			{#if confirming}
 				<div class="confirm">
 					<p>
-						{t('cart.confirm', {
+						{t(settings?.trash ? 'cart.confirm_trash' : 'cart.confirm', {
 							n: plan.removals,
 							size: bytes(plan.bytes),
 							disks: checks?.disks.length ?? 0
@@ -118,9 +120,14 @@
 						class="primary"
 						disabled={!allowActions || running}
 						onclick={() => (confirming = true)}
-						>{t('cart.execute', { size: bytes(plan.bytes) })}</button
+						>{t(settings?.trash ? 'cart.execute_trash' : 'cart.execute', {
+							size: bytes(plan.bytes)
+						})}</button
 					>
 					<button onclick={clearAll} disabled={running}>{t('cart.clear')}</button>
+					<a href={api.planExportUrl(plan.id, 'csv')} download
+						>{t('cart.export', { format: 'CSV' })}</a
+					>
 				</div>
 			{/if}
 		</div>

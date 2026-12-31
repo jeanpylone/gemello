@@ -1349,6 +1349,51 @@ const messages: Messages = {
 	'library.songs_keep': 'এই সংস্করণ রাখুন',
 	'library.songs_more': 'এগুলো শেষ হলে আরও {n}টি গান দেখা যাবে।',
 	'library.songs_added': '{n}টি গান কার্টে ({size} খালি হবে)।',
-	'library.osm': 'OpenStreetMap-এ এই জায়গা'
+	'library.osm': 'OpenStreetMap-এ এই জায়গা',
+	'rename.open': 'একাধিকের নাম বদলান…',
+	'rename.title': 'একাধিক ফাইলের নাম বদলান',
+	'rename.hint':
+		'নামে যোগ করতে একটি শব্দে ক্লিক করুন। এক্সটেনশন কখনও বদলায় না, আর RAW ও তার JPEG একই নাম রাখে।',
+	'rename.f.name': 'বর্তমান নাম',
+	'rename.f.n': 'নম্বর',
+	'rename.f.date': 'তারিখ',
+	'rename.f.time': 'সময়',
+	'rename.f.folder': 'ফোল্ডার',
+	'rename.f.camera': 'ক্যামেরা',
+	'rename.f.artist': 'শিল্পী',
+	'rename.f.album': 'অ্যালবাম',
+	'rename.f.track': 'ট্র্যাক',
+	'rename.f.title': 'শিরোনাম',
+	'rename.find': 'বদলান',
+	'rename.with': 'এটি দিয়ে',
+	'rename.start': 'প্রথম নম্বর',
+	'rename.order': 'ক্রম',
+	'rename.case': 'অক্ষর',
+	'rename.case.keep': 'যেমন আছে',
+	'rename.case.lower': 'সব ছোট হাতের',
+	'rename.case.upper': 'সব বড় হাতের',
+	'rename.invalid': 'এই নাম ব্যবহার করা যাবে না',
+	'rename.none': 'কোনো নাম বদলাচ্ছে না',
+	'rename.go': { one: '{n}টি ফাইলের নাম বদলান', other: '{n}টি ফাইলের নাম বদলান' },
+	'ops.kind.renames': 'একাধিক ফাইলের নাম বদল',
+	'cart.mode_trash':
+		'কপিগুলো এই কম্পিউটারের ট্র্যাশে যায়, খালি না করা পর্যন্ত সেখান থেকে ফেরানো যায়। অন্য মেশিনের কপি তাদের নিজস্ব ডিস্কের কোয়ারেন্টাইন ফোল্ডারে যায়।',
+	'cart.execute_trash': '{size} ট্র্যাশে সরান',
+	'cart.confirm_trash': {
+		one: '{disks}টি ডিস্কে {n}টি কপি ({size}) ট্র্যাশে সরাবেন? ঠিক আগে সেটি রাখা কপির সঙ্গে বাইট ধরে মেলানো হয়।',
+		other:
+			'{disks}টি ডিস্কে {n}টি কপি ({size}) ট্র্যাশে সরাবেন? ঠিক আগে প্রতিটি রাখা কপির সঙ্গে বাইট ধরে মেলানো হয়।'
+	},
+	'cart.job.trash': 'ট্র্যাশে সরানো',
+	'cart.in_trash': 'ট্র্যাশে আছে: জায়গা খালি করতে ট্র্যাশ খালি করুন',
+	'cart.use_trash': 'কোয়ারেন্টাইনের বদলে এই কম্পিউটারের ট্র্যাশ ব্যবহার করুন',
+	'cart.export': 'রপ্তানি ({format})',
+	'usage.title': 'সময়ের সঙ্গে জায়গা',
+	'usage.all': 'সব ডিস্ক',
+	'usage.change': '{date} থেকে {size}',
+	'usage.first':
+		'আজ {size}। এখন থেকে Gemello প্রতিদিন ব্যবহৃত জায়গা লিখে রাখে: রেখাচিত্র কাল থেকে শুরু হবে।',
+	'usage.table': 'সংখ্যাগুলো দেখুন',
+	'usage.used': 'ডিস্কে ব্যবহৃত'
 };
 export default messages;

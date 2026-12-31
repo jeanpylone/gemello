@@ -656,6 +656,7 @@ pub fn execute_with(
     let router = Router::new(index, remote)?;
     // Checked again now: tags may have changed since the plan was made.
     let protection = crate::tags::Protection::load(index)?;
+    let trash = crate::settings::use_trash(index)?;
     let todo: Vec<&PlanItem> = items
         .iter()
         .filter(|i| {
@@ -715,6 +716,9 @@ pub fn execute_with(
                 };
                 match (item.op.as_str(), keeper) {
                     (_, Err(o)) => o,
+                    ("quarantine", Ok(keeper)) if trash && matches!(place, Place::Local(_)) => {
+                        trash_or_quarantine(&qname, &target, &keeper)
+                    }
                     ("quarantine", Ok(keeper)) => router.run(
                         &place,
                         &ActRequest::Quarantine {
@@ -909,8 +913,13 @@ pub fn purge_with(
     let router = Router::new(index, remote)?;
     let todo: Vec<&PlanItem> = items
         .iter()
-        .filter(|i| i.op == "quarantine" && i.status == "done")
+        .filter(|i| i.op == "quarantine" && i.status == "done" && !plan::trashed(i))
         .collect();
+    // What went to the trash of the desktop is emptied there.
+    let in_trash = items.iter().any(plan::trashed);
+    if todo.is_empty() && in_trash {
+        return Ok(JobReport::default());
+    }
     progress.total.store(todo.len() as u64, Relaxed);
     progress.done.store(0, Relaxed);
 
@@ -1286,13 +1295,34 @@ fn move_to(src: &Path, dst: &Path) -> Outcome {
     }
 }
 
-fn quarantine(qname: &str, t: &Target, keeper: &Keeper, limit: Option<&Path>) -> Outcome {
-    let checked = if t.is_dir {
+/// Still what was indexed, and its kept copy is there.
+fn check(t: &Target, keeper: &Keeper) -> Result<(), Outcome> {
+    if t.is_dir {
         check_dir(&t.path, keeper)
     } else {
         check_file(t, keeper).map(|_| ())
-    };
-    if let Err(o) = checked {
+    }
+}
+
+/// To the trash of the desktop; to the quarantine where there is none.
+fn trash_or_quarantine(qname: &str, t: &Target, keeper: &Keeper) -> Outcome {
+    if let Err(o) = check(t, keeper) {
+        return o;
+    }
+    if let Ok(dst) = crate::trash::put(&t.path) {
+        return Outcome::Done {
+            dst: Some(dst),
+            undo: None,
+        };
+    }
+    match quarantine_target(qname, &t.path, None) {
+        Ok(dst) => move_to(&t.path, &dst),
+        Err(o) => o,
+    }
+}
+
+fn quarantine(qname: &str, t: &Target, keeper: &Keeper, limit: Option<&Path>) -> Outcome {
+    if let Err(o) = check(t, keeper) {
         return o;
     }
     match quarantine_target(qname, &t.path, limit) {
@@ -1335,10 +1365,16 @@ fn restore_path(src: &Path, dst: &Path) -> Outcome {
         return Failed(format!("creating {}: {e}", parent.display()));
     }
     match fs::rename(dst, src) {
-        Ok(()) => Outcome::Done {
-            dst: None,
-            undo: None,
-        },
+        Ok(()) => {
+            crate::trash::taken_out(dst);
+            Outcome::Done {
+                dst: None,
+                undo: None,
+            }
+        }
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            Failed(format!("{} is no longer there", dst.display()))
+        }
         Err(e) => Failed(format!("restoring: {e}")),
     }
 }
