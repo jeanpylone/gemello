@@ -201,7 +201,7 @@ export default {
 		'Each copy counts for the folder at the same place as this one: a copied tree shows as one folder.',
 	'nodes.source': 'Add a place without Gemello',
 	'nodes.source_intro':
-		'A server over SFTP, an online disk over WebDAV, an S3 bucket: Gemello lists it and compares it with your files. It never changes anything there.',
+		'A server over SFTP, an online disk over WebDAV, an S3 bucket: Gemello lists it and compares it with your files. It changes nothing there unless you allow it.',
 	'nodes.source_cost':
 		'Files that seem to have a copy are read through the network: it can take long, and some providers charge for it.',
 	'nodes.source_address': 'Address',
@@ -215,5 +215,11 @@ export default {
 	'nodes.source_add': 'Connect',
 	'nodes.source_added': '{name} is connected. Its files are being listed.',
 	'nodes.state.comparing': 'comparing',
-	'nodes.left': '{n} files left to read'
+	'nodes.left': '{n} files left to read',
+	'nodes.source_allow': 'Allow copies to be removed there',
+	'nodes.source_allow_hint':
+		'Each one is read again and compared first, then moved to .gemello-quarantine on that server: it can be undone.',
+	'nodes.certificate':
+		'Nobody vouches for the certificate of this server: usual for a NAS at home. Check that it shows this fingerprint, then accept it. Only this certificate will be accepted from then on.',
+	'nodes.certificate_accept': 'Accept this certificate'
 };

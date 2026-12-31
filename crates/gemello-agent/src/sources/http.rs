@@ -4,9 +4,9 @@ use std::io::Read;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
-use ureq::http::{Request, Response, Uri};
+use ureq::http::{Response, Uri};
 
-use super::changed;
+use super::{changed, tls};
 
 /// Long files are asked for in parts: each has to come in a limited time.
 const PART: u64 = 64 << 20;
@@ -105,9 +105,49 @@ pub fn decode(b: &[u8]) -> Vec<u8> {
     out
 }
 
+/// Because of the certificate?
+pub fn untrusted(e: &anyhow::Error) -> bool {
+    e.chain().any(|e| {
+        matches!(
+            e.downcast_ref::<rustls::Error>(),
+            Some(rustls::Error::InvalidCertificate(_))
+        )
+    }) || format!("{e:#}").contains("invalid peer certificate")
+}
+
+/// The digest of the certificate a server shows; nothing is sent to it.
+pub fn certificate(base: &Base) -> Option<String> {
+    let look = tls::Pinned::new(None).ok()?;
+    let seen = look.seen.clone();
+    let _ = with(look).get(base.url(b"")).call();
+    let print = *seen.lock().unwrap_or_else(|e| e.into_inner());
+    print.map(|p| data_encoding::HEXLOWER.encode(&p))
+}
+
+/// Accepts one certificate only.
+fn with(pinned: tls::Pinned) -> ureq::Agent {
+    use ureq::unversioned::resolver::DefaultResolver;
+    use ureq::unversioned::transport::{Connector, TcpConnector};
+    let connector = ().chain(TcpConnector::default()).chain(pinned);
+    ureq::Agent::with_parts(config(), connector, DefaultResolver::default())
+}
+
+/// `print`: of the certificate accepted by the user, if there is one.
+pub fn agent(print: Option<&str>) -> Result<ureq::Agent> {
+    let Some(p) = print else {
+        return Ok(config().new_agent());
+    };
+    let p = data_encoding::HEXLOWER_PERMISSIVE
+        .decode(p.as_bytes())
+        .ok()
+        .and_then(|p| p.try_into().ok())
+        .context("this is not the digest of a certificate")?;
+    Ok(with(tls::Pinned::new(Some(p))?))
+}
+
 // `ring`, as everywhere else (see gemello_proto::tls::provider).
 #[allow(deprecated)]
-pub fn agent() -> ureq::Agent {
+fn config() -> ureq::config::Config {
     let provider = std::sync::Arc::new(rustls::crypto::ring::default_provider());
     let tls = ureq::tls::TlsConfig::builder()
         .provider(ureq::tls::TlsProvider::Rustls)
@@ -122,7 +162,6 @@ pub fn agent() -> ureq::Agent {
         .allow_non_standard_methods(true)
         .user_agent("gemello")
         .build()
-        .into()
 }
 
 pub type Reply = Response<ureq::Body>;
@@ -144,11 +183,9 @@ pub fn text(r: &mut Reply) -> Result<String> {
     Ok(String::from_utf8(b).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()))
 }
 
-/// Reads part of a file of `size` bytes; `request` makes a request for a
-/// `Range`.
+/// Reads part of a file of `size` bytes; `ask` gets a `Range` of it.
 pub fn read(
-    agent: &ureq::Agent,
-    request: &dyn Fn(&str) -> Result<Request<()>>,
+    ask: &dyn Fn(&str) -> Result<Reply>,
     (offset, len, size): (u64, u64, u64),
     each: &mut dyn FnMut(&[u8]) -> bool,
 ) -> Result<()> {
@@ -157,7 +194,7 @@ pub fn read(
     let mut buf = vec![0; 128 * 1024];
     while at < end {
         let to = end.min(at + PART);
-        let mut r = agent.run(request(&format!("bytes={at}-{}", to - 1))?)?;
+        let mut r = ask(&format!("bytes={at}-{}", to - 1))?;
         let header = |n: &str| r.headers().get(n).and_then(|v| v.to_str().ok());
         let (total, mut skip) = match r.status().as_u16() {
             206 => (

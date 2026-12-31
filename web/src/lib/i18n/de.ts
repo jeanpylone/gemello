@@ -1516,7 +1516,7 @@ const messages: Messages = {
 	'alike.look': 'Ansehen',
 	'nodes.source': 'Ort ohne Gemello hinzufügen',
 	'nodes.source_intro':
-		'Ein Server über SFTP, ein Online-Speicher über WebDAV, ein S3-Bucket: Gemello listet ihn auf und vergleicht ihn mit Ihren Dateien. Dort wird nie etwas geändert.',
+		'Ein Server über SFTP, ein Online-Speicher über WebDAV, ein S3-Bucket: Gemello listet ihn auf und vergleicht ihn mit Ihren Dateien. Ohne Ihre Erlaubnis wird dort nichts geändert.',
 	'nodes.source_cost':
 		'Dateien, die eine Kopie zu haben scheinen, werden über das Netzwerk gelesen: Das kann dauern, und manche Anbieter berechnen es.',
 	'nodes.source_address': 'Adresse',
@@ -1541,6 +1541,12 @@ const messages: Messages = {
 		'Eine Benachrichtigung auf dem Desktop dieses Geräts: was freigegeben werden kann und was sich geändert hat. Die erste kommt sofort.',
 	'nodes.left': 'noch {n} Dateien zu lesen',
 	'options.weekly_hint_nas':
-		'Eine Meldung im Systemprotokoll des NAS: was freigegeben werden kann und was sich geändert hat. Die erste kommt sofort.'
+		'Eine Meldung im Systemprotokoll des NAS: was freigegeben werden kann und was sich geändert hat. Die erste kommt sofort.',
+	'nodes.source_allow': 'Löschen von Kopien dort erlauben',
+	'nodes.source_allow_hint':
+		'Jede wird zuerst erneut gelesen und verglichen und dann auf diesem Server nach .gemello-quarantine verschoben: Das lässt sich rückgängig machen.',
+	'nodes.certificate':
+		'Niemand bürgt für das Zertifikat dieses Servers: bei einem NAS zu Hause üblich. Prüfen Sie, ob er diesen Fingerabdruck anzeigt, und akzeptieren Sie es dann. Danach wird nur noch dieses Zertifikat akzeptiert.',
+	'nodes.certificate_accept': 'Dieses Zertifikat akzeptieren'
 };
 export default messages;

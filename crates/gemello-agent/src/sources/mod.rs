@@ -2,12 +2,15 @@
 //! bucket. The hub lists and reads them itself; in the index each is a
 //! machine with one volume, whose device ID starts with [`SOURCE`].
 //!
-//! Read only: nothing is written, moved or deleted there (see
-//! [`gemello_core::roles::Roles`] and `RemoteActor`).
+//! Read only (see [`gemello_core::roles::Roles`]), until the user allows
+//! copies to be removed there (see [`act`]).
 
+mod act;
 mod http;
+mod login;
 mod s3;
 mod sftp;
+mod tls;
 mod webdav;
 
 use std::collections::{HashMap, HashSet};
@@ -17,15 +20,19 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use gemello_core::index::Kind as EntryKind;
+use gemello_core::paths::{PathResolver, VolumeLocator};
 pub use gemello_core::roles::SOURCE;
 use gemello_core::sync::{self, ApplyStats, NodeRecord, RemoteVolume, SyncEntry};
 use gemello_core::{Index, hash, roles};
 use serde::{Deserialize, Serialize};
 
+pub use act::Actor;
 pub use sftp::ASKPASS;
 
 /// Said when asked to change something there.
 pub const READ_ONLY: &str = "this source is read only";
+/// Where removed copies wait, in the folder of the source.
+const QUARANTINE: &[u8] = b".gemello-quarantine";
 /// Previews of files that are fetched whole.
 const PREVIEW_MAX: u64 = 64 << 20;
 
@@ -64,6 +71,9 @@ pub struct Config {
     /// S3 only; empty: from the address.
     #[serde(default)]
     pub region: String,
+    /// The certificate accepted by the user, none vouching for it (SHA-256).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub certificate: Option<String>,
 }
 
 /// A name found in a folder.
@@ -73,7 +83,11 @@ pub struct Item {
     pub size: u64,
     /// Nanoseconds.
     pub mtime: i64,
+    /// Told by the server.
+    pub md5: Option<Md5Sum>,
 }
+
+type Md5Sum = [u8; 16];
 
 /// What a folder holds, or why it could not be read; false: stop there.
 type Each<'a> = &'a mut dyn FnMut(&[u8], Result<Vec<Item>>) -> bool;
@@ -93,7 +107,43 @@ trait Store: Send {
         size: u64,
         each: &mut dyn FnMut(&[u8]) -> bool,
     ) -> Result<()>;
+
+    // To remove copies (see [`act`]).
+    /// What a folder holds.
+    fn list(&mut self, dir: &[u8]) -> Result<Vec<Item>>;
+    /// What is there now, if anything.
+    fn stat(&mut self, path: &[u8]) -> Result<Option<Item>> {
+        let (dir, name) = match path.iter().rposition(|b| *b == b'/') {
+            Some(i) => (&path[..i], &path[i + 1..]),
+            None => (&b""[..], path),
+        };
+        Ok(self.list(dir)?.into_iter().find(|i| i.name == name))
+    }
+    fn mkdir(&mut self, _path: &[u8]) -> Result<()> {
+        bail!(READ_ONLY)
+    }
+    /// Never replaces what is at `to`.
+    fn rename(&mut self, _from: &[u8], _to: &[u8], _is_dir: bool) -> Result<()> {
+        bail!(READ_ONLY)
+    }
+    /// A file, or an empty folder.
+    fn remove(&mut self, _path: &[u8], _is_dir: bool) -> Result<()> {
+        bail!(READ_ONLY)
+    }
 }
+
+/// The certificate of the server is vouched for by nobody: the user can
+/// accept it, by its digest.
+#[derive(Debug)]
+pub struct UnknownCertificate(pub String);
+
+impl std::fmt::Display for UnknownCertificate {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "the certificate of this server is not known")
+    }
+}
+
+impl std::error::Error for UnknownCertificate {}
 
 /// The file is not of the size known.
 fn changed() -> anyhow::Error {
@@ -173,7 +223,16 @@ pub fn add(index_path: &Path, mut c: Config) -> Result<(i64, String)> {
     if c.name.is_empty() {
         c.name = place.clone();
     }
-    check(&c)?;
+    if let Err(e) = check(&c) {
+        if c.kind != Kind::Sftp
+            && c.certificate.is_none()
+            && http::untrusted(&e)
+            && let Some(print) = http::certificate(&http::Base::parse(&c.address)?)
+        {
+            return Err(UnknownCertificate(print).into());
+        }
+        return Err(e);
+    }
     let mut rand = [0u8; 10];
     getrandom::fill(&mut rand).map_err(|e| anyhow::anyhow!("{e}"))?;
     let device = format!(
@@ -208,6 +267,30 @@ pub fn forget(index_path: &Path, device_id: &str) -> Result<()> {
     if all.remove(device_id).is_some() {
         save(index_path, &all)?;
     }
+    roles::allow_source(&Index::open(index_path)?, device_id, false)?;
+    Ok(())
+}
+
+/// The sources copies can be removed from, if allowed.
+pub fn can_remove(index_path: &Path) -> HashSet<String> {
+    let all = load(index_path).unwrap_or_default().into_iter();
+    all.filter(|(_, c)| c.kind != Kind::S3)
+        .map(|(d, _)| d)
+        .collect()
+}
+
+/// Lets copies be removed from a source, or no longer. Its folder then stops
+/// being a safety copy, unless it was given another role. Blocking.
+pub fn allow(index_path: &Path, node: &NodeRecord, yes: bool) -> Result<()> {
+    let c = config(index_path, &node.device_id)?;
+    if yes {
+        if c.kind == Kind::S3 {
+            bail!(READ_ONLY);
+        }
+        act::try_out(&c).context("nothing can be moved there")?;
+    }
+    let idx = Index::open(index_path)?;
+    roles::allow_source(&idx, &node.device_id, yes)?;
     Ok(())
 }
 
@@ -343,9 +426,11 @@ fn list(
             kind: EntryKind::Dir,
             size: 0,
             mtime: 0,
+            md5: None,
         };
         fresh.push(entry(1, None, &root));
     }
+    let mut sums: HashMap<i64, Md5Sum> = HashMap::new();
     let mut store = connect(&c)?;
     store.walk(&mut |dir, items| {
         if stopped(node.id) {
@@ -365,7 +450,7 @@ fn list(
         let mut before = known.remove(&parent).unwrap_or_default();
         let mut seen: HashSet<&[u8]> = HashSet::new();
         for i in &items {
-            if !valid(&i.name) || !seen.insert(&i.name) {
+            if !valid(&i.name) || i.name == QUARANTINE || !seen.insert(&i.name) {
                 continue;
             }
             files += u64::from(i.kind == EntryKind::File);
@@ -387,6 +472,9 @@ fn list(
             if i.kind == EntryKind::Dir {
                 ids.insert(join(dir, &i.name), id);
             }
+            if let Some(m) = i.md5 {
+                sums.insert(id, m);
+            }
         }
         gone.extend(before.into_values().map(|k| k.id));
         on(files);
@@ -399,6 +487,10 @@ fn list(
     })?;
     result?;
     sync::apply_changes(idx, &map, &gone, &fresh, &mut stats)?;
+    SUMS.lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get_or_insert_default()
+        .insert(node.id, sums);
     if first {
         // A copy elsewhere is most often a safety copy: said so on its
         // folder, where it can be changed.
@@ -430,6 +522,10 @@ fn join(dir: &[u8], name: &[u8]) -> Vec<u8> {
 
 /// Connections used at once.
 const READERS: usize = 3;
+/// What the last listing of each source (by node) told of its files (by
+/// their id there).
+static SUMS: Mutex<Option<HashMap<i64, HashMap<i64, Md5Sum>>>> = Mutex::new(None);
+
 /// Failures in a row before giving up: the network is down.
 const FAILURES: usize = 5;
 
@@ -446,7 +542,9 @@ struct Job {
 pub fn digest(index_path: &Path, node: &NodeRecord, budget: Duration) -> Result<u64> {
     let c = config(index_path, &node.device_id)?;
     let until = Instant::now() + budget;
-    let mut done = 0;
+    let mut done = by_md5(index_path, node, &|| {
+        Instant::now() < until && !stopped(node.id)
+    })?;
     for full in [false, true] {
         let idx = Index::open(index_path)?;
         let sql = if full {
@@ -548,6 +646,106 @@ pub fn digest(index_path: &Path, node: &NodeRecord, budget: Duration) -> Result<
         done += r?;
     }
     Ok(done)
+}
+
+/// Finds the copies on this machine of files whose MD5 is known, without
+/// reading them there: a removal still reads both.
+fn by_md5(index_path: &Path, node: &NodeRecord, go: &dyn Fn() -> bool) -> Result<u64> {
+    let sums = SUMS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_mut()
+        .and_then(|s| s.remove(&node.id))
+        .unwrap_or_default();
+    if sums.is_empty() {
+        return Ok(0);
+    }
+    let idx = Index::open(index_path)?;
+    let mut by_size: HashMap<i64, Vec<(i64, i64, Md5Sum)>> = HashMap::new();
+    {
+        let mut stmt = idx.connection().prepare(
+            "SELECT e.id, e.size, e.mtime, e.remote_id FROM entries e
+             JOIN volumes v ON v.id = e.volume_id
+             WHERE v.node_id = ?1 AND e.kind = 0 AND e.size > 0 AND e.partial_h IS NULL",
+        )?;
+        let mut rows = stmt.query([node.id])?;
+        while let Some(r) = rows.next()? {
+            if let Some(m) = sums.get(&r.get(3)?) {
+                let of = by_size.entry(r.get(1)?).or_default();
+                of.push((r.get(0)?, r.get(2)?, *m));
+            }
+        }
+    }
+    let locator = VolumeLocator::new(&idx)?;
+    let mut resolver = PathResolver::new(&idx);
+    let mut here = idx.connection().prepare(
+        "SELECT volume_id, parent_id, name FROM entries
+         WHERE size = ?1 AND kind = 0 AND remote_id IS NULL AND parent_id IS NOT NULL",
+    )?;
+    let mut set = idx.connection().prepare(
+        "UPDATE entries SET partial_h = ?4, full_h = ?5
+         WHERE id = ?1 AND size = ?2 AND mtime = ?3",
+    )?;
+    let mut done = 0;
+    for (size, mut there) in by_size {
+        let files: Vec<(i64, i64, Vec<u8>)> = here
+            .query_map([size], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<std::result::Result<_, _>>()?;
+        for (volume, parent, name) in files {
+            if there.is_empty() {
+                break;
+            }
+            if !go() {
+                return Ok(done);
+            }
+            let rel = resolver.child(parent, &name)?;
+            let Some(path) = locator.resolve(volume, &rel) else {
+                continue;
+            };
+            let Ok((md5, partial, full)) = digests_here(&path, size as u64) else {
+                continue;
+            };
+            for (id, mtime, _) in there.extract_if(.., |t| t.2 == md5) {
+                set.execute((id, size, mtime, &partial[..], &full[..]))?;
+                done += 1;
+            }
+        }
+    }
+    Ok(done)
+}
+
+/// All the digests of a file of this machine, read once.
+fn digests_here(path: &Path, size: u64) -> Result<(Md5Sum, hash::Partial, hash::Full)> {
+    use md5::Digest;
+    use std::io::Read;
+    let mut f = std::fs::File::open(path)?;
+    let (mut md5, mut all, mut ends) = (
+        md5::Md5::new(),
+        blake3::Hasher::new(),
+        hash::Ends::new(size),
+    );
+    let mut buf = vec![0; 1 << 20];
+    let mut at = 0;
+    loop {
+        let n = f.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        md5.update(&buf[..n]);
+        all.update(&buf[..n]);
+        ends.add_at(at, &buf[..n]);
+        at += n as u64;
+    }
+    if at != size {
+        return Err(changed());
+    }
+    let full = *all.finalize().as_bytes();
+    let partial = if size > hash::SMALL_FILE {
+        ends.finish()
+    } else {
+        hash::truncate(&full)
+    };
+    Ok((md5.finalize().into(), partial, full))
 }
 
 type Digests = (hash::Partial, Option<hash::Full>);

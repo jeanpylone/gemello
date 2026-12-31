@@ -1354,7 +1354,7 @@ const messages: Messages = {
 	'alike.look': '보기',
 	'nodes.source': 'Gemello가 없는 곳 추가',
 	'nodes.source_intro':
-		'SFTP 서버, WebDAV 온라인 디스크, S3 버킷: Gemello가 목록을 만들어 내 파일과 비교합니다. 그곳의 내용은 절대 바꾸지 않습니다.',
+		'SFTP 서버, WebDAV 온라인 디스크, S3 버킷: Gemello가 목록을 만들어 내 파일과 비교합니다. 허용하지 않는 한 그곳의 내용은 바꾸지 않습니다.',
 	'nodes.source_cost':
 		'사본이 있어 보이는 파일은 네트워크로 읽습니다. 오래 걸릴 수 있고, 요금을 받는 업체도 있습니다.',
 	'nodes.source_address': '주소',
@@ -1379,6 +1379,12 @@ const messages: Messages = {
 		'이 컴퓨터의 바탕 화면 알림: 비울 수 있는 용량과 달라진 점. 첫 알림은 바로 옵니다.',
 	'nodes.left': '읽을 파일 {n}개 남음',
 	'options.weekly_hint_nas':
-		'NAS 시스템 로그에 남는 메시지: 확보할 수 있는 공간과 변화. 첫 메시지는 바로 표시됩니다.'
+		'NAS 시스템 로그에 남는 메시지: 확보할 수 있는 공간과 변화. 첫 메시지는 바로 표시됩니다.',
+	'nodes.source_allow': '이곳의 사본 제거 허용',
+	'nodes.source_allow_hint':
+		'각 사본은 먼저 다시 읽어 비교한 뒤 해당 서버의 .gemello-quarantine으로 옮깁니다. 되돌릴 수 있습니다.',
+	'nodes.certificate':
+		'이 서버의 인증서를 보증하는 기관이 없습니다. 가정용 NAS에서는 흔한 일입니다. 서버에 이 지문이 표시되는지 확인한 뒤 수락하세요. 이후에는 이 인증서만 허용됩니다.',
+	'nodes.certificate_accept': '이 인증서 수락'
 };
 export default messages;

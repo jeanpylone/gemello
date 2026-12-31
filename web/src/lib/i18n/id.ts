@@ -1383,7 +1383,7 @@ const messages: Messages = {
 	'alike.look': 'Lihat',
 	'nodes.source': 'Tambah tempat tanpa Gemello',
 	'nodes.source_intro':
-		'Server lewat SFTP, disk daring lewat WebDAV, bucket S3: Gemello mendaftar isinya dan membandingkannya dengan file Anda. Tidak ada yang pernah diubah di sana.',
+		'Server lewat SFTP, disk daring lewat WebDAV, bucket S3: Gemello mendaftar isinya dan membandingkannya dengan file Anda. Tidak ada yang diubah di sana tanpa izin Anda.',
 	'nodes.source_cost':
 		'File yang tampaknya punya salinan dibaca lewat jaringan: bisa lama, dan beberapa penyedia mengenakan biaya.',
 	'nodes.source_address': 'Alamat',
@@ -1408,6 +1408,12 @@ const messages: Messages = {
 		'Notifikasi di desktop mesin ini: ruang yang bisa dibebaskan dan apa yang berubah. Yang pertama langsung muncul.',
 	'nodes.left': '{n} berkas belum dibaca',
 	'options.weekly_hint_nas':
-		'Pesan di log sistem NAS: yang dapat dikosongkan dan yang berubah. Yang pertama langsung muncul.'
+		'Pesan di log sistem NAS: yang dapat dikosongkan dan yang berubah. Yang pertama langsung muncul.',
+	'nodes.source_allow': 'Izinkan salinan dihapus di sana',
+	'nodes.source_allow_hint':
+		'Setiap salinan dibaca ulang dan dibandingkan dulu, lalu dipindahkan ke .gemello-quarantine di server itu: bisa diurungkan.',
+	'nodes.certificate':
+		'Tidak ada yang menjamin sertifikat server ini: biasa untuk NAS di rumah. Periksa bahwa server menampilkan sidik jari ini, lalu terima. Setelah itu hanya sertifikat ini yang diterima.',
+	'nodes.certificate_accept': 'Terima sertifikat ini'
 };
 export default messages;

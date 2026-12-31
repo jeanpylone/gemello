@@ -1302,7 +1302,7 @@ const messages: Messages = {
 	'alike.look': '查看',
 	'nodes.source': '添加没有 Gemello 的位置',
 	'nodes.source_intro':
-		'SFTP 服务器、WebDAV 网盘或 S3 存储桶：Gemello 会列出其中的文件并与您的文件比较，绝不更改那里的任何内容。',
+		'SFTP 服务器、WebDAV 网盘或 S3 存储桶：Gemello 会列出其中的文件并与您的文件比较，未经您允许不会更改那里的任何内容。',
 	'nodes.source_cost': '看起来有副本的文件会通过网络读取：可能需要较长时间，部分服务商会收费。',
 	'nodes.source_address': '地址',
 	'nodes.source_user': '用户',
@@ -1324,6 +1324,12 @@ const messages: Messages = {
 	'options.weekly': '每周小结',
 	'options.weekly_hint': '在本机桌面显示通知：可释放的空间以及发生的变化。第一条会立即出现。',
 	'nodes.left': '还有 {n} 个文件待读取',
-	'options.weekly_hint_nas': 'NAS 系统日志中的一条消息：可释放的空间和变化。第一条会立即出现。'
+	'options.weekly_hint_nas': 'NAS 系统日志中的一条消息：可释放的空间和变化。第一条会立即出现。',
+	'nodes.source_allow': '允许删除那里的副本',
+	'nodes.source_allow_hint':
+		'每个副本都会先重新读取并比较，然后移到该服务器的 .gemello-quarantine：可以撤销。',
+	'nodes.certificate':
+		'没有机构为此服务器的证书担保：家用 NAS 通常如此。请确认服务器显示的正是此指纹，然后接受。此后只接受这一证书。',
+	'nodes.certificate_accept': '接受此证书'
 };
 export default messages;

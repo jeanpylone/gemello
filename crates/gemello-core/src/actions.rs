@@ -152,7 +152,8 @@ pub struct Seal {
 }
 
 impl Seal {
-    fn add(&mut self, rel: &[u8], size: u64, mtime: i64) {
+    /// `rel`: the path below the folder, with `/`.
+    pub fn add(&mut self, rel: &[u8], size: u64, mtime: i64) {
         let mut h = blake3::Hasher::new();
         h.update(&(rel.len() as u64).to_le_bytes());
         h.update(rel);
@@ -499,6 +500,41 @@ impl<'a> Router<'a> {
         }
     }
 
+    /// The kept copy can still be read (its first file, for a folder).
+    fn readable(&self, index: &Index, keeper: &PlanItem) -> Result<bool, IndexError> {
+        let place = self.place(index, keeper.entry_id, keeper.volume_id)?;
+        let Some(path) = path_of(&place) else {
+            return Ok(false);
+        };
+        if crate::roles::source_volumes(index)?.contains(&keeper.volume_id) {
+            // It answers no such request; the digests are read whole.
+            let req = ActRequest::Digests {
+                path: path.to_path_buf(),
+                is_dir: keeper.is_dir,
+            };
+            return Ok(matches!(self.run(&place, &req), Outcome::Digests { .. }));
+        }
+        let mut path = path.to_path_buf();
+        if keeper.is_dir {
+            let list = ActRequest::List { path: path.clone() };
+            let Outcome::Listing { items } = self.run(&place, &list) else {
+                return Ok(false);
+            };
+            match items.iter().find(|i| !i.is_dir) {
+                Some(i) => path.push(&i.rel),
+                None => return Ok(false),
+            }
+        }
+        // Opened, not only looked at: a network disk remembers for a while
+        // what it saw.
+        let read = ActRequest::Read {
+            path,
+            offset: 0,
+            len: 1,
+        };
+        Ok(matches!(self.run(&place, &read), Outcome::Data { .. }))
+    }
+
     /// How `target` checks its kept copy: a path on the same machine, or
     /// fresh digests computed where the kept copy lives.
     fn keeper_for(
@@ -657,6 +693,7 @@ pub fn execute_with(
     // Checked again now: tags may have changed since the plan was made.
     let protection = crate::tags::Protection::load(index)?;
     let trash = crate::settings::use_trash(index)?;
+    let sources = crate::roles::source_volumes(index)?;
     let todo: Vec<&PlanItem> = items
         .iter()
         .filter(|i| {
@@ -736,6 +773,34 @@ pub fn execute_with(
                     (op, _) => Skipped(format!("unsupported operation {op}")),
                 }
             }
+        };
+        // A source may be another way to the very files that are kept (a
+        // server also seen as a shared folder, or by its own agent).
+        let outcome = match (outcome, keepers.get(&item.grp)) {
+            (Outcome::Done { dst: Some(dst), .. }, Some(k))
+                if sources.contains(&item.volume_id)
+                    // Else already checked there.
+                    && k.volume_id != item.volume_id
+                    && !router.readable(index, k)? =>
+            {
+                match router.run(
+                    &place,
+                    &ActRequest::Restore {
+                        path: path_of(&place).unwrap_or(Path::new("")).to_path_buf(),
+                        dst: dst.clone(),
+                    },
+                ) {
+                    Outcome::Done { .. } => {
+                        Skipped("the kept copy went with it: it is the same file, seen another way")
+                    }
+                    // Not back: written down as done, to be undone.
+                    _ => Outcome::Done {
+                        dst: Some(dst),
+                        undo: None,
+                    },
+                }
+            }
+            (o, _) => o,
         };
         match outcome {
             Outcome::Done { dst, undo } => {

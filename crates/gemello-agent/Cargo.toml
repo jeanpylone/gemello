@@ -24,5 +24,6 @@ getrandom.workspace = true
 data-encoding.workspace = true
 rustls.workspace = true
 sha2.workspace = true
+md-5.workspace = true
 blake3.workspace = true
 tempfile.workspace = true

@@ -28,16 +28,22 @@ const VERSION: u8 = 2;
 const OPEN: u8 = 3;
 const CLOSE: u8 = 4;
 const READ: u8 = 5;
+const LSTAT: u8 = 7;
 const FSTAT: u8 = 8;
 const OPENDIR: u8 = 11;
 const READDIR: u8 = 12;
+const REMOVE: u8 = 13;
+const MKDIR: u8 = 14;
+const RMDIR: u8 = 15;
 const REALPATH: u8 = 16;
+const RENAME: u8 = 18;
 const STATUS: u8 = 101;
 const HANDLE: u8 = 102;
 const DATA: u8 = 103;
 const NAME: u8 = 104;
 const ATTRS: u8 = 105;
 const EOF: u32 = 1;
+const NO_SUCH_FILE: u32 = 2;
 
 /// `sftp://user@host:port/folder`.
 pub struct Address {
@@ -196,6 +202,11 @@ impl Answer {
         if self.kind != STATUS {
             bail!("the server gave an unexpected answer ({})", self.kind);
         }
+        self.refusal()
+    }
+
+    /// What a status other than "done" says.
+    fn refusal<T>(&self) -> Result<T> {
         let mut f = Fields(&self.data);
         let code = f.u32()?;
         let text = f.string().map(String::from_utf8_lossy).unwrap_or_default();
@@ -368,6 +379,19 @@ impl Sftp {
         Ok(a)
     }
 
+    /// A request answered by yes or no.
+    fn order(&mut self, kind: u8, body: &[u8]) -> Result<()> {
+        let id = self.send(kind, body)?;
+        let a = self.answer(id)?;
+        if a.kind == STATUS && Fields(&a.data).u32()? == 0 {
+            return Ok(());
+        }
+        if a.kind != STATUS {
+            bail!("the server gave an unexpected answer ({})", a.kind);
+        }
+        a.refusal()
+    }
+
     fn full(&self, path: &[u8]) -> Vec<u8> {
         if path.is_empty() {
             self.root.clone()
@@ -524,6 +548,67 @@ impl Store for Sftp {
         self.answer(id)?;
         result
     }
+
+    fn list(&mut self, dir: &[u8]) -> Result<Vec<Item>> {
+        let id = self.send(OPENDIR, &string(&self.full(dir)))?;
+        let h = string(self.answer(id)?.expect(HANDLE)?.string()?);
+        let mut items = Vec::new();
+        let r = loop {
+            let id = self.send(READDIR, &h)?;
+            let a = self.answer(id)?;
+            if a.is_eof() {
+                break Ok(());
+            }
+            if let Err(e) = a.expect(NAME).and_then(|f| names(f, &mut items)) {
+                break Err(e);
+            }
+        };
+        let id = self.send(CLOSE, &h)?;
+        self.answer(id)?;
+        r.map(|()| items)
+    }
+
+    fn stat(&mut self, path: &[u8]) -> Result<Option<Item>> {
+        let id = self.send(LSTAT, &string(&self.full(path)))?;
+        let a = self.answer(id)?;
+        if a.kind == STATUS && Fields(&a.data).u32()? == NO_SUCH_FILE {
+            return Ok(None);
+        }
+        let (size, mode, mtime) = a.expect(ATTRS)?.attrs()?;
+        let kind = match mode.map(|m| m & 0o170_000) {
+            Some(0o100_000) => EntryKind::File,
+            Some(0o040_000) => EntryKind::Dir,
+            Some(0o120_000) => EntryKind::Symlink,
+            _ => bail!("the server does not say what this is"),
+        };
+        Ok(Some(Item {
+            name: path
+                .rsplit(|b| *b == b'/')
+                .next()
+                .unwrap_or_default()
+                .to_vec(),
+            kind,
+            size: if kind == EntryKind::File { size } else { 0 },
+            mtime,
+            md5: None,
+        }))
+    }
+
+    fn mkdir(&mut self, path: &[u8]) -> Result<()> {
+        let body = [string(&self.full(path)), 0u32.to_be_bytes().to_vec()].concat();
+        self.order(MKDIR, &body)
+    }
+
+    /// Version 3 of the protocol refuses to replace a file.
+    fn rename(&mut self, from: &[u8], to: &[u8], _is_dir: bool) -> Result<()> {
+        let body = [string(&self.full(from)), string(&self.full(to))].concat();
+        self.order(RENAME, &body)
+    }
+
+    fn remove(&mut self, path: &[u8], is_dir: bool) -> Result<()> {
+        let kind = if is_dir { RMDIR } else { REMOVE };
+        self.order(kind, &string(&self.full(path)))
+    }
 }
 
 fn request(handle: &[u8], at: u64, n: u64) -> Vec<u8> {
@@ -549,6 +634,7 @@ fn names(mut f: Fields, items: &mut Vec<Item>) -> Result<()> {
             size: if kind == EntryKind::File { size } else { 0 },
             kind,
             mtime,
+            md5: None,
         });
     }
     Ok(())

@@ -22,19 +22,60 @@ use serde::{Deserialize, Serialize};
 use crate::index::{Index, IndexError};
 use crate::paths::{PathResolver, VolumeLocator};
 use crate::plan::within;
+use crate::settings;
 use crate::util::now_secs;
 
 /// Device IDs, and volumes, of places without Gemello (SFTP, WebDAV, S3)
-/// start with this. They are only read.
+/// start with this. They are only read, unless the user allows more (see
+/// [`allow_source`]).
 pub const SOURCE: &str = "source-";
+
+/// Those volumes, and their device IDs.
+fn sources(index: &Index) -> Result<Vec<(i64, String)>, IndexError> {
+    Ok(index
+        .conn
+        .prepare("SELECT id, fs_uuid FROM volumes WHERE fs_uuid LIKE ?1")?
+        .query_map([format!("{SOURCE}%")], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<_, _>>()?)
+}
 
 /// Volumes nothing is removed from.
 pub(crate) fn read_only(index: &Index) -> Result<HashSet<i64>, IndexError> {
-    Ok(index
-        .conn
-        .prepare("SELECT id FROM volumes WHERE fs_uuid LIKE ?1")?
-        .query_map([format!("{SOURCE}%")], |r| r.get(0))?
-        .collect::<Result<_, _>>()?)
+    let writable = writable_sources(index)?;
+    Ok(sources(index)?
+        .into_iter()
+        .filter(|(_, d)| !writable.contains(d))
+        .map(|(v, _)| v)
+        .collect())
+}
+
+/// The sources copies may be removed from.
+pub fn writable_sources(index: &Index) -> Result<Vec<String>, IndexError> {
+    Ok(settings::get(index, settings::WRITABLE_SOURCES)?.unwrap_or_default())
+}
+
+/// Lets copies be removed from a source, or no longer. Its folder was said to
+/// hold safety copies when it was added: no longer once allowed.
+pub fn allow_source(index: &Index, device_id: &str, yes: bool) -> Result<(), IndexError> {
+    let mut all = writable_sources(index)?;
+    all.retain(|d| d != device_id);
+    if yes {
+        all.push(device_id.into());
+        index.conn.execute(
+            "DELETE FROM roles WHERE role = 'archive' AND entry_id IN (
+               SELECT e.id FROM entries e JOIN volumes v ON v.id = e.volume_id
+               WHERE v.fs_uuid = ?1 AND e.parent_id IS NULL)",
+            [device_id],
+        )?;
+    }
+    settings::set(index, settings::WRITABLE_SOURCES, &all)?;
+    index.rules_changed()?;
+    Ok(())
+}
+
+/// The volumes of places without Gemello.
+pub(crate) fn source_volumes(index: &Index) -> Result<HashSet<i64>, IndexError> {
+    Ok(sources(index)?.into_iter().map(|(v, _)| v).collect())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

@@ -1478,7 +1478,7 @@ const messages: Messages = {
 	'alike.look': 'Bak',
 	'nodes.source': 'Gemello olmayan bir yer ekle',
 	'nodes.source_intro':
-		'SFTP ile bir sunucu, WebDAV ile bir çevrimiçi disk, bir S3 alanı: Gemello listesini çıkarır ve dosyalarınızla karşılaştırır. Orada hiçbir şeyi değiştirmez.',
+		'SFTP ile bir sunucu, WebDAV ile bir çevrimiçi disk, bir S3 alanı: Gemello listesini çıkarır ve dosyalarınızla karşılaştırır. İzniniz olmadan orada hiçbir şeyi değiştirmez.',
 	'nodes.source_cost':
 		'Kopyası var gibi görünen dosyalar ağ üzerinden okunur: uzun sürebilir ve bazı sağlayıcılar bunun için ücret alır.',
 	'nodes.source_address': 'Adres',
@@ -1503,6 +1503,12 @@ const messages: Messages = {
 		'Bu makinenin masaüstünde bir bildirim: ne kadar yer açılabilir ve ne değişti. İlki hemen gelir.',
 	'nodes.left': 'okunacak {n} dosya kaldı',
 	'options.weekly_hint_nas':
-		'NAS’ın sistem günlüğünde bir mesaj: boşaltılabilecek alan ve değişenler. İlki hemen gelir.'
+		'NAS’ın sistem günlüğünde bir mesaj: boşaltılabilecek alan ve değişenler. İlki hemen gelir.',
+	'nodes.source_allow': 'Oradaki kopyaların kaldırılmasına izin ver',
+	'nodes.source_allow_hint':
+		'Her biri önce yeniden okunup karşılaştırılır, sonra o sunucuda .gemello-quarantine klasörüne taşınır: geri alınabilir.',
+	'nodes.certificate':
+		'Bu sunucunun sertifikasına kimse kefil değil: evdeki bir NAS için olağandır. Bu parmak izini gösterdiğini doğrulayın, sonra kabul edin. Bundan sonra yalnızca bu sertifika kabul edilir.',
+	'nodes.certificate_accept': 'Bu sertifikayı kabul et'
 };
 export default messages;

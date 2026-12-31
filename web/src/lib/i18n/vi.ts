@@ -1364,7 +1364,7 @@ const messages: Messages = {
 	'alike.look': 'Xem',
 	'nodes.source': 'Thêm một nơi không có Gemello',
 	'nodes.source_intro':
-		'Máy chủ qua SFTP, ổ đĩa trực tuyến qua WebDAV, bucket S3: Gemello liệt kê và so sánh với tệp của bạn. Không bao giờ thay đổi gì ở đó.',
+		'Máy chủ qua SFTP, ổ đĩa trực tuyến qua WebDAV, bucket S3: Gemello liệt kê và so sánh với tệp của bạn. Không thay đổi gì ở đó nếu bạn chưa cho phép.',
 	'nodes.source_cost':
 		'Các tệp có vẻ có bản sao được đọc qua mạng: có thể lâu, và một số nhà cung cấp tính phí.',
 	'nodes.source_address': 'Địa chỉ',
@@ -1389,6 +1389,12 @@ const messages: Messages = {
 		'Thông báo trên màn hình máy này: dung lượng có thể giải phóng và những gì đã thay đổi. Thông báo đầu tiên đến ngay.',
 	'nodes.left': 'còn {n} tệp cần đọc',
 	'options.weekly_hint_nas':
-		'Một thông báo trong nhật ký hệ thống của NAS: dung lượng có thể giải phóng và những gì đã thay đổi. Thông báo đầu tiên đến ngay.'
+		'Một thông báo trong nhật ký hệ thống của NAS: dung lượng có thể giải phóng và những gì đã thay đổi. Thông báo đầu tiên đến ngay.',
+	'nodes.source_allow': 'Cho phép xóa bản sao ở đó',
+	'nodes.source_allow_hint':
+		'Mỗi bản sao được đọc lại và so sánh trước, rồi chuyển vào .gemello-quarantine trên máy chủ đó: có thể hoàn tác.',
+	'nodes.certificate':
+		'Không ai bảo chứng cho chứng chỉ của máy chủ này: điều thường gặp với NAS tại nhà. Hãy kiểm tra máy chủ hiển thị đúng dấu vân tay này rồi chấp nhận. Sau đó chỉ chứng chỉ này được chấp nhận.',
+	'nodes.certificate_accept': 'Chấp nhận chứng chỉ này'
 };
 export default messages;

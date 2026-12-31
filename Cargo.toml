@@ -4,7 +4,7 @@ members = ["crates/*", "xtask"]
 default-members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.49"
+version = "0.1.50"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jeanpylone/gemello"
@@ -35,6 +35,7 @@ rustix = { version = "1", features = ["fs", "process"] }
 indicatif = "0.18"
 tempfile = "3"
 sha2 = "0.11"
+md-5 = "0.11"
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
 ed25519-dalek = "3"
 base64 = "0.23"

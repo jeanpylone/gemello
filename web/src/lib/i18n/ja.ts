@@ -1380,7 +1380,7 @@ const messages: Messages = {
 	'alike.look': '見る',
 	'nodes.source': 'Gemello のない場所を追加',
 	'nodes.source_intro':
-		'SFTP のサーバー、WebDAV のオンラインディスク、S3 バケット。Gemello が一覧を作り、あなたのファイルと比べます。そこでは何も変更しません。',
+		'SFTP のサーバー、WebDAV のオンラインディスク、S3 バケット。Gemello が一覧を作り、あなたのファイルと比べます。許可なしにそこで何かを変更することはありません。',
 	'nodes.source_cost':
 		'コピーがありそうなファイルはネットワーク越しに読み取ります。時間がかかることがあり、料金を請求する事業者もあります。',
 	'nodes.source_address': 'アドレス',
@@ -1405,6 +1405,12 @@ const messages: Messages = {
 		'このマシンのデスクトップに通知します。解放できる容量と変化が分かります。最初の通知はすぐに届きます。',
 	'nodes.left': '残り {n} 個のファイルを読み取り',
 	'options.weekly_hint_nas':
-		'NAS のシステムログへのメッセージ：解放できる容量と変化。最初の 1 件はすぐに届きます。'
+		'NAS のシステムログへのメッセージ：解放できる容量と変化。最初の 1 件はすぐに届きます。',
+	'nodes.source_allow': 'このサーバーでのコピーの削除を許可',
+	'nodes.source_allow_hint':
+		'削除前に毎回読み直して比較し、そのサーバーの .gemello-quarantine に移動します。元に戻せます。',
+	'nodes.certificate':
+		'このサーバーの証明書を保証する機関はありません（家庭の NAS ではよくあることです）。サーバーに同じフィンガープリントが表示されることを確認してから承認してください。以後はこの証明書だけを受け入れます。',
+	'nodes.certificate_accept': 'この証明書を承認'
 };
 export default messages;

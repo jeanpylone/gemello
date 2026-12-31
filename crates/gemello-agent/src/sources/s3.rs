@@ -48,7 +48,7 @@ impl Bucket {
             c.region.clone()
         };
         Ok(Self {
-            agent: http::agent(),
+            agent: http::agent(c.certificate.as_deref())?,
             bucket: bucket.to_vec(),
             prefix,
             keys: (!c.user.is_empty()).then(|| (c.user.clone(), c.password.clone())),
@@ -136,6 +136,8 @@ pub(super) struct Object {
     pub key: Vec<u8>,
     pub size: u64,
     pub mtime: i64,
+    /// Its `ETag`, when it is one (not for files sent in parts).
+    pub md5: Option<[u8; 16]>,
 }
 
 /// A page of a listing, and where the next one starts.
@@ -152,6 +154,7 @@ pub(super) fn objects(text: &str) -> (Vec<Object>, Option<String>) {
                     key: Vec::new(),
                     size: 0,
                     mtime: 0,
+                    md5: None,
                 });
             }
         }
@@ -164,6 +167,11 @@ pub(super) fn objects(text: &str) -> (Vec<Object>, Option<String>) {
                 ("Key", Some(o)) => o.key = http::decode(said.replace('+', " ").as_bytes()),
                 ("Size", Some(o)) => o.size = said.trim().parse().unwrap_or(0),
                 ("LastModified", Some(o)) => o.mtime = http::date(&said),
+                ("ETag", Some(o)) => {
+                    let hex = said.trim().trim_matches('"').as_bytes();
+                    let sum = data_encoding::HEXLOWER_PERMISSIVE.decode(hex);
+                    o.md5 = sum.ok().and_then(|m| m.try_into().ok());
+                }
                 ("IsTruncated", None) => more = said.trim() == "true",
                 ("NextContinuationToken", None) => next = Some(said),
                 _ => {}
@@ -197,6 +205,7 @@ impl Store for Bucket {
                         kind: EntryKind::Dir,
                         size: 0,
                         mtime: 0,
+                        md5: None,
                     };
                     let sub = join(&dir, p);
                     dirs.entry(dir).or_default().insert(p.to_vec(), item);
@@ -212,6 +221,7 @@ impl Store for Bucket {
                             kind: EntryKind::File,
                             size: o.size,
                             mtime: o.mtime,
+                            md5: o.md5,
                         });
                 }
             }
@@ -249,8 +259,21 @@ impl Store for Bucket {
         each: &mut dyn FnMut(&[u8]) -> bool,
     ) -> Result<()> {
         let key = [&self.prefix[..], path].concat();
-        let request = |range: &str| self.get(&key, &[], Some(range));
-        http::read(&self.agent, &request, (offset, len, size), each)
+        let ask = |range: &str| Ok(self.agent.run(self.get(&key, &[], Some(range))?)?);
+        http::read(&ask, (offset, len, size), each)
+    }
+
+    fn list(&mut self, dir: &[u8]) -> Result<Vec<Item>> {
+        // Folders do not exist there: all is listed.
+        let mut found = Vec::new();
+        self.walk(&mut |d, items| {
+            if d != dir {
+                return true;
+            }
+            found = items.unwrap_or_default();
+            false
+        })?;
+        Ok(found)
     }
 }
 

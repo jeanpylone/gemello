@@ -9,6 +9,7 @@ fn config(kind: Kind, address: &str) -> Config {
         user: String::new(),
         password: String::new(),
         region: String::new(),
+        certificate: None,
     }
 }
 
@@ -100,4 +101,57 @@ fn listings() {
     assert_eq!((o[0].key.as_slice(), o[0].size), (&b"a b/c+d"[..], 7));
     assert!(o[0].mtime > 0);
     assert_eq!(next.as_deref(), Some("x/="));
+}
+
+/// The examples of RFC 2617 and RFC 7616.
+#[test]
+fn digest_answers() {
+    use super::login::Challenge;
+    let old = "Basic realm=\"x\", Digest realm=\"testrealm@host.com\", qop=\"auth,auth-int\", \
+               nonce=\"dcd98b7102dd2f0e8b11d0f600bfb0c093\", opaque=\"5ccc069c403ebaf9f0171e9517f40e41\"";
+    let a = Challenge::parse(old).unwrap().answer(
+        ("Mufasa", "Circle Of Life"),
+        ("GET", "/dir/index.html"),
+        1,
+        "0a4f113b",
+    );
+    assert!(
+        a.contains("response=\"6629fae49393a05397450978507c4ef1\""),
+        "{a}"
+    );
+    assert!(a.contains("nc=00000001") && a.contains("opaque=\"5ccc"));
+    let new = "Digest realm=\"http-auth@example.org\", qop=\"auth, auth-int\", algorithm=SHA-256, \
+               nonce=\"7ypf/xlj9XXwfDPEoM4URrv/xwf94BcCAzFZH4GiTo0v\", opaque=\"FQhe/qaU925kfnzjCev0ciny7QMkPqMAFRtzCUYo5tdS\"";
+    let a = Challenge::parse(new).unwrap().answer(
+        ("Mufasa", "Circle of Life"),
+        ("GET", "/dir/index.html"),
+        1,
+        "f2/wE4q74E6zIJEtWaHKaf5wv/H5QzzpXusqGemxURZJ",
+    );
+    let response = "753927fa0e85d155564e2e272a28d1802ca10daf4496794697cf8db5856cb6c1";
+    assert!(a.contains(response), "{a}");
+    for no in [
+        "Basic realm=\"digest\"",
+        "Digest realm=\"x\"",
+        "Digest realm=\"x\", nonce=\"y\", algorithm=SHA-512-256",
+        "Digest realm=\"x\", nonce=\"y\", qop=\"auth-int\"",
+        "",
+    ] {
+        assert!(Challenge::parse(no).is_none(), "{no}");
+    }
+}
+
+#[test]
+fn sums_told_by_s3() {
+    let sum = |tag: &str| {
+        let t = format!(
+            "<ListBucketResult><Contents><Key>a</Key><ETag>{tag}</ETag></Contents></ListBucketResult>"
+        );
+        s3::objects(&t).0[0].md5
+    };
+    let m = sum("&quot;900150983cd24fb0d6963f7d28e17f72&quot;").unwrap();
+    assert_eq!(m[..2], [0x90, 0x01]);
+    // In parts, or not a sum.
+    assert_eq!(sum("\"900150983cd24fb0d6963f7d28e17f72-3\""), None);
+    assert_eq!(sum(""), None);
 }

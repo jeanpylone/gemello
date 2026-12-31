@@ -133,6 +133,21 @@
 	}
 
 	/** A place without Gemello: SFTP, WebDAV, S3. */
+	/** Lets copies be removed from a place without Gemello: tried out first. */
+	let allowing = $state<number | null>(null);
+	async function allow(id: number, box: HTMLInputElement) {
+		const yes = box.checked;
+		allowing = id;
+		error = '';
+		try {
+			await api.allowSource(id, yes);
+			await refresh();
+		} catch (e) {
+			box.checked = !yes;
+			error = (e as Error).message;
+		}
+		allowing = null;
+	}
 	const isSource = (n: { device_id: string }) => n.device_id.startsWith('source-');
 
 	function stateLabel(s: string): string {
@@ -307,7 +322,20 @@
 				{/if}
 				{#if isSource(n)}
 					<div class="version hint">
-						<span class="badge" title={t('nodes.source_intro')}>{t('nodes.actions_off')}</span>
+						{#if n.writable === null}
+							<span class="badge" title={t('nodes.source_intro')}>{t('nodes.actions_off')}</span>
+						{:else}
+							<label class="allow">
+								<input
+									type="checkbox"
+									checked={n.writable}
+									disabled={allowing === n.id}
+									onchange={(e) => allow(n.id, e.currentTarget)}
+								/>
+								{t('nodes.source_allow')}
+							</label>
+							<span>{t('nodes.source_allow_hint')}</span>
+						{/if}
 					</div>
 				{/if}
 				{#if n.agent && view}
@@ -513,5 +541,15 @@
 	}
 	.ok {
 		color: var(--ok, #1a7f37);
+	}
+	.allow {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--text);
+	}
+	.allow input {
+		width: auto;
+		margin: 0;
 	}
 </style>

@@ -521,6 +521,8 @@ pub struct RemoteHashers {
     volumes: std::collections::HashMap<i64, (String, DeviceId)>,
     /// Hub volumes that are places without Gemello.
     sources: std::collections::HashMap<i64, sources::Config>,
+    /// The same, to act on.
+    actors: std::collections::HashMap<i64, std::sync::Mutex<sources::Actor>>,
     index_path: std::path::PathBuf,
     clients:
         std::sync::Mutex<std::collections::HashMap<String, AgentClient<tonic::transport::Channel>>>,
@@ -536,10 +538,14 @@ impl RemoteHashers {
         }
         let mut volumes = std::collections::HashMap::new();
         let mut sources = std::collections::HashMap::new();
+        let mut actors = std::collections::HashMap::new();
+        let writable = gemello_core::roles::writable_sources(&idx)?;
         for v in idx.volumes()? {
             if sources::is_source(&v.fs_uuid)
                 && let Ok(Some(c)) = sources::of_volume(index_path, v.id)
             {
+                let a = sources::Actor::new(c.clone(), writable.contains(&v.fs_uuid));
+                actors.insert(v.id, std::sync::Mutex::new(a));
                 sources.insert(v.id, c);
             }
         }
@@ -562,6 +568,7 @@ impl RemoteHashers {
             id: identity(index_path)?,
             volumes,
             sources,
+            actors,
             index_path: index_path.to_path_buf(),
             clients: Default::default(),
         }))
@@ -605,8 +612,8 @@ impl gemello_core::actions::RemoteActor for RemoteHashers {
         volume_id: i64,
         req: &gemello_core::actions::ActRequest,
     ) -> std::result::Result<gemello_core::actions::Outcome, String> {
-        if self.sources.contains_key(&volume_id) {
-            return Err(sources::READ_ONLY.into());
+        if let Some(a) = self.actors.get(&volume_id) {
+            return Ok(a.lock().unwrap_or_else(|e| e.into_inner()).act(req));
         }
         let mut c = self.client_for(volume_id)?;
         let json = serde_json::to_string(req).map_err(|e| e.to_string())?;

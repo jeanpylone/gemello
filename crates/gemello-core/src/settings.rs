@@ -131,6 +131,9 @@ pub struct Weekly {
     pub text: String,
 }
 
+/// Places without Gemello copies may be removed from: their device IDs.
+pub const WRITABLE_SOURCES: &str = "writable_sources";
+
 /// Days a plan's quarantine is kept before being purged automatically.
 pub const QUARANTINE_DAYS: &str = "quarantine_days";
 pub const DEFAULT_QUARANTINE_DAYS: u32 = 30;

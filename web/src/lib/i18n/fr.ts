@@ -1745,7 +1745,7 @@ const messages: Messages = {
 	'alike.look': 'Voir',
 	'nodes.source': 'Ajouter un endroit sans Gemello',
 	'nodes.source_intro':
-		'Un serveur en SFTP, un disque en ligne en WebDAV, un espace S3 : Gemello en fait la liste et le compare à vos fichiers. Il n’y change jamais rien.',
+		'Un serveur en SFTP, un disque en ligne en WebDAV, un espace S3 : Gemello en fait la liste et le compare à vos fichiers. Il n’y change rien sans votre autorisation.',
 	'nodes.source_cost':
 		'Les fichiers qui semblent avoir une copie sont lus à travers le réseau : cela peut être long, et certains fournisseurs le facturent.',
 	'nodes.source_address': 'Adresse',
@@ -1770,6 +1770,12 @@ const messages: Messages = {
 		'Une notification sur le bureau de cette machine : la place récupérable et ce qui a changé. La première arrive tout de suite.',
 	'nodes.left': '{n} fichiers restent à lire',
 	'options.weekly_hint_nas':
-		'Un message dans le journal système du NAS : la place récupérable et ce qui a changé. Le premier arrive tout de suite.'
+		'Un message dans le journal système du NAS : la place récupérable et ce qui a changé. Le premier arrive tout de suite.',
+	'nodes.source_allow': 'Autoriser la suppression de copies',
+	'nodes.source_allow_hint':
+		'Chacune est d’abord relue et comparée, puis déplacée dans .gemello-quarantine sur ce serveur : cela peut être annulé.',
+	'nodes.certificate':
+		'Personne ne garantit le certificat de ce serveur : c’est courant pour un NAS à la maison. Vérifiez qu’il affiche bien cette empreinte, puis acceptez-le. Seul ce certificat sera ensuite accepté.',
+	'nodes.certificate_accept': 'Accepter ce certificat'
 };
 export default messages;

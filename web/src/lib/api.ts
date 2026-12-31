@@ -201,7 +201,16 @@ export type Source = {
 	user: string;
 	password: string;
 	region: string;
+	/** SHA-256 of a certificate nobody vouches for, accepted by the user. */
+	certificate?: string;
 };
+
+/** A server whose certificate has to be accepted. */
+export class UnknownCertificate extends Error {
+	constructor(public certificate: string) {
+		super(certificate);
+	}
+}
 
 /** Videos, sounds or documents in several versions. */
 export type AlikeKind = 'video' | 'audio' | 'document';
@@ -728,6 +737,8 @@ export type NodeView = {
 		/** Started with --allow-actions: the hub may change its files. */
 		actions: boolean;
 	} | null;
+	/** A place without Gemello: may copies be removed there? null: never. */
+	writable: boolean | null;
 	/** Last update sent: the version, or why not. */
 	update: { at: number; ok: boolean; message: string } | null;
 };
@@ -1399,8 +1410,18 @@ export const api = {
 			await send('POST', '/api/nodes/ask', { addr: d.addr, device_id: d.device_id, start })
 		).json()) as Asked,
 	/** A place without Gemello: checked, then listed. */
-	addSource: async (s: Source) =>
-		(await (await send('POST', '/api/sources', s)).json()) as { id: number; name: string },
+	addSource: async (s: Source) => {
+		const r = await fetch('/api/sources', {
+			method: 'POST',
+			headers: { 'x-gemello': '1', 'content-type': 'application/json' },
+			body: JSON.stringify(s)
+		});
+		if (r.status === 409) throw new UnknownCertificate((await r.json()).certificate);
+		if (!r.ok) throw new Error((await r.text()) || `${r.status} ${r.statusText}`);
+		return (await r.json()) as { id: number; name: string };
+	},
+	/** May copies be removed there? */
+	allowSource: (id: number, writable: boolean) => send('PUT', `/api/sources/${id}`, { writable }),
 	nodeAction: (id: number, action: 'sync' | 'scan' | 'update') =>
 		post(`/api/nodes/${id}/${action}`),
 	removeNode: (id: number) => send('DELETE', `/api/nodes/${id}`),

@@ -1694,7 +1694,7 @@ const messages: Messages = {
 	'alike.look': 'Ver',
 	'nodes.source': 'Adicionar um local sem Gemello',
 	'nodes.source_intro':
-		'Um servidor por SFTP, um disco online por WebDAV, um bucket S3: o Gemello lista-o e compara-o com os seus ficheiros. Nunca altera nada lá.',
+		'Um servidor por SFTP, um disco online por WebDAV, um bucket S3: o Gemello lista-o e compara-o com os seus ficheiros. Não altera nada lá sem a sua autorização.',
 	'nodes.source_cost':
 		'Os ficheiros que parecem ter uma cópia são lidos através da rede: pode demorar, e alguns fornecedores cobram por isso.',
 	'nodes.source_address': 'Endereço',
@@ -1719,6 +1719,12 @@ const messages: Messages = {
 		'Uma notificação no ambiente de trabalho deste computador: o que pode ser libertado e o que mudou. A primeira chega de imediato.',
 	'nodes.left': 'faltam ler {n} ficheiros',
 	'options.weekly_hint_nas':
-		'Uma mensagem no registo do sistema do NAS: o que pode ser libertado e o que mudou. A primeira chega de imediato.'
+		'Uma mensagem no registo do sistema do NAS: o que pode ser libertado e o que mudou. A primeira chega de imediato.',
+	'nodes.source_allow': 'Permitir remover cópias lá',
+	'nodes.source_allow_hint':
+		'Cada uma é primeiro relida e comparada e depois movida para .gemello-quarantine nesse servidor: pode ser anulado.',
+	'nodes.certificate':
+		'Ninguém garante o certificado deste servidor: é habitual num NAS doméstico. Verifique se mostra esta impressão digital e aceite-o. A partir daí só este certificado será aceite.',
+	'nodes.certificate_accept': 'Aceitar este certificado'
 };
 export default messages;

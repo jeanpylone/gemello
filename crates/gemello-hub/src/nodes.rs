@@ -12,7 +12,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use gemello_agent::{client, sources};
-use gemello_core::{Index, sync, twins, util::now_secs};
+use gemello_core::{Index, roles, sync, twins, util::now_secs};
 use serde::{Deserialize, Serialize};
 
 use crate::{AppState, SYNCING};
@@ -74,6 +74,9 @@ struct NodeView {
     agent: Option<client::AgentInfo>,
     /// Outcome of the last update sent to it.
     update: Option<UpdateOutcome>,
+    /// A place without Gemello: may copies be removed there? `None`: they
+    /// cannot be.
+    writable: Option<bool>,
 }
 
 #[derive(Clone, Serialize)]
@@ -111,6 +114,15 @@ pub async fn list(State(s): State<AppState>) -> Response {
         let idx = Index::open(&path).map_err(|e| e.to_string())?;
         let nodes = sync::nodes(&idx).map_err(|e| e.to_string())?;
         let id = client::identity(&path).map_err(|e| e.to_string())?;
+        let writable = roles::writable_sources(&idx).map_err(|e| e.to_string())?;
+        let can = sources::can_remove(&path);
+        let nodes: Vec<_> = nodes
+            .into_iter()
+            .map(|n| {
+                let w = can.contains(&n.device_id);
+                (w.then(|| writable.contains(&n.device_id)), n)
+            })
+            .collect();
         Ok::<_, String>((id.device_id.to_string(), nodes))
     })
     .await;
@@ -120,7 +132,7 @@ pub async fn list(State(s): State<AppState>) -> Response {
                 .into_iter()
                 // Nor this machine itself, when it shares its files.
                 .filter(|d| d.device_id != hub)
-                .filter(|d| !nodes.iter().any(|n| n.device_id == d.device_id))
+                .filter(|d| !nodes.iter().any(|(_, n)| n.device_id == d.device_id))
                 .map(|d| DiscoveredView {
                     name: d.name,
                     device_id: d.device_id,
@@ -139,7 +151,8 @@ pub async fn list(State(s): State<AppState>) -> Response {
                     .unwrap_or_default();
                 nodes
                     .into_iter()
-                    .map(|n| NodeView {
+                    .map(|(writable, n)| NodeView {
+                        writable,
                         activity: activity.get(&n.id).cloned(),
                         agent: agents.get(&n.id).cloned(),
                         update: updates.get(&n.id).cloned(),
@@ -196,6 +209,36 @@ pub async fn add_source(State(s): State<AppState>, Json(c): Json<sources::Config
             )
                 .into_response()
         }
+        Ok(Err(e)) => match e.downcast_ref::<sources::UnknownCertificate>() {
+            // The user may accept it.
+            Some(c) => (
+                StatusCode::CONFLICT,
+                Json(serde_json::json!({ "certificate": c.0 })),
+            )
+                .into_response(),
+            None => (StatusCode::BAD_REQUEST, format!("{e:#}")).into_response(),
+        },
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct Allow {
+    writable: bool,
+}
+
+/// `PUT /api/sources/{id}`: may copies be removed there?
+pub async fn allow_source(
+    State(s): State<AppState>,
+    Path(id): Path<i64>,
+    Json(a): Json<Allow>,
+) -> Response {
+    let Some(node) = source(&s, id).await else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let path = s.index_path.clone();
+    match tokio::task::spawn_blocking(move || sources::allow(&path, &node, a.writable)).await {
+        Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
         Ok(Err(e)) => (StatusCode::BAD_REQUEST, format!("{e:#}")).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }

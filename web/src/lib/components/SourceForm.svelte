@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api, type Source } from '#lib/api.ts';
+	import { api, UnknownCertificate, type Source } from '#lib/api.ts';
 	import { t } from '#lib/i18n.svelte.ts';
 
 	/** Adds a place without Gemello: SFTP, WebDAV, S3. */
@@ -25,17 +25,25 @@
 	const kind = $derived(KINDS.find((k) => k.id === source.kind) ?? KINDS[0]);
 	let busy = $state(false);
 	let error = $state('');
+	/** Of the server at this address, for the user to accept. */
+	let certificate = $state<{ print: string; address: string } | null>(null);
 
 	async function add(e: SubmitEvent) {
 		e.preventDefault();
+		await connect();
+	}
+	async function connect(accepted?: string) {
 		busy = true;
 		error = '';
+		certificate = null;
 		try {
-			const { name } = await api.addSource(source);
+			const { name } = await api.addSource({ ...source, certificate: accepted });
 			source = { ...source, name: '', address: '', user: '', password: '', region: '' };
 			onadded(name);
 		} catch (err) {
-			error = (err as Error).message;
+			if (err instanceof UnknownCertificate)
+				certificate = { print: err.certificate, address: source.address };
+			else error = (err as Error).message;
 		}
 		busy = false;
 	}
@@ -97,6 +105,17 @@
 		>
 		<span class="hint">{t('nodes.source_cost')}</span>
 	</div>
+	{#if certificate && certificate.address === source.address}
+		<div class="certificate" role="alert">
+			<p>{t('nodes.certificate')}</p>
+			<p class="mono" dir="ltr">
+				SHA-256 {certificate.print.toUpperCase().match(/../g)?.join(':')}
+			</p>
+			<button type="button" disabled={busy} onclick={() => connect(certificate?.print)}
+				>{t('nodes.certificate_accept')}</button
+			>
+		</div>
+	{/if}
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 </form>
 
@@ -163,6 +182,18 @@
 	}
 	.primary:disabled {
 		opacity: 0.5;
+	}
+	.certificate {
+		margin-top: 14px;
+		padding: 10px 14px;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		font-size: 13px;
+		overflow-wrap: anywhere;
+	}
+	.certificate p {
+		margin: 0 0 8px;
+		max-width: 80ch;
 	}
 	.error {
 		color: var(--bad);

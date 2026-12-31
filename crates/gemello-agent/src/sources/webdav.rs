@@ -5,7 +5,8 @@ use std::sync::{Mutex, mpsc};
 use anyhow::{Result, bail};
 use ureq::http::Request;
 
-use super::http::{self, Base, Xml};
+use super::http::{self, Base, Reply, Xml};
+use super::login::Challenge;
 use super::{Config, Each, EntryKind, Item, Store, join};
 
 /// Folders being listed at once.
@@ -16,21 +17,24 @@ const ASK: &str = r#"<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="
 pub struct Dav {
     agent: ureq::Agent,
     base: Base,
-    auth: Option<String>,
+    user: String,
+    password: String,
+    /// Once the server asked for it.
+    digest: Mutex<Option<(Challenge, u32)>>,
 }
 
 impl Dav {
     pub fn connect(c: &Config) -> Result<Self> {
-        let login = format!("{}:{}", c.user, c.password);
         Ok(Self {
-            agent: http::agent(),
+            agent: http::agent(c.certificate.as_deref())?,
             base: Base::parse(&c.address)?,
-            auth: (login != ":")
-                .then(|| format!("Basic {}", data_encoding::BASE64.encode(login.as_bytes()))),
+            user: c.user.clone(),
+            password: c.password.clone(),
+            digest: Mutex::new(None),
         })
     }
 
-    fn request(&self, method: &str, path: &[u8], dir: bool) -> ureq::http::request::Builder {
+    fn url(&self, path: &[u8], dir: bool) -> String {
         let mut full = self.base.path.clone();
         if !path.is_empty() {
             full = join(&full, path);
@@ -38,20 +42,80 @@ impl Dav {
         if dir && !full.is_empty() {
             full.push(b'/');
         }
-        let mut r = Request::builder().method(method).uri(self.base.url(&full));
-        if let Some(a) = &self.auth {
-            r = r.header("Authorization", a);
-        }
-        r
+        self.base.url(&full)
     }
 
-    fn list(&self, dir: &[u8]) -> Result<Vec<Item>> {
-        let r = self
-            .request("PROPFIND", dir, true)
-            .header("Depth", "1")
-            .header("Content-Type", "application/xml; charset=utf-8")
-            .body(ASK)?;
-        let mut r = self.agent.run(r)?;
+    fn authorization(&self, method: &str, url: &str) -> Option<String> {
+        if self.user.is_empty() && self.password.is_empty() {
+            return None;
+        }
+        let mut digest = self.digest.lock().unwrap_or_else(|e| e.into_inner());
+        let Some((c, count)) = digest.as_mut() else {
+            let login = format!("{}:{}", self.user, self.password);
+            let login = data_encoding::BASE64.encode(login.as_bytes());
+            return Some(format!("Basic {login}"));
+        };
+        *count += 1;
+        let mut rand = [0u8; 12];
+        getrandom::fill(&mut rand).ok()?;
+        let uri = url.splitn(4, '/').nth(3).unwrap_or_default();
+        Some(c.answer(
+            (&self.user, &self.password),
+            (method, &format!("/{uri}")),
+            *count,
+            &data_encoding::HEXLOWER.encode(&rand),
+        ))
+    }
+
+    fn send(
+        &self,
+        method: &str,
+        url: &str,
+        headers: &[(&str, &str)],
+        body: &'static str,
+    ) -> Result<Reply> {
+        let once = || -> Result<Reply> {
+            let mut r = Request::builder().method(method).uri(url);
+            for (k, v) in headers {
+                r = r.header(*k, *v);
+            }
+            if let Some(a) = self.authorization(method, url) {
+                r = r.header("Authorization", a);
+            }
+            // Without a body, none is announced.
+            Ok(if body.is_empty() {
+                self.agent.run(r.body(())?)?
+            } else {
+                self.agent.run(r.body(body)?)?
+            })
+        };
+        let r = once()?;
+        if r.status().as_u16() != 401 {
+            return Ok(r);
+        }
+        // Asks for the other way to sign in, or its challenge got old.
+        let asked = r
+            .headers()
+            .get_all("www-authenticate")
+            .iter()
+            .filter_map(|v| Challenge::parse(v.to_str().ok()?))
+            .next();
+        let Some(c) = asked else { return Ok(r) };
+        *self.digest.lock().unwrap_or_else(|e| e.into_inner()) = Some((c, 0));
+        drop(r);
+        once()
+    }
+
+    fn find(&self, url: &str, depth: &str) -> Result<Reply> {
+        let headers = [
+            ("Depth", depth),
+            ("Content-Type", "application/xml; charset=utf-8"),
+        ];
+        self.send("PROPFIND", url, &headers, ASK)
+    }
+
+    fn content(&self, dir: &[u8]) -> Result<Vec<Item>> {
+        let mut r = self.find(&self.url(dir, true), "1")?;
         match r.status().as_u16() {
             207 => {}
             200 | 405 | 501 => bail!("this address does not speak WebDAV"),
@@ -60,10 +124,34 @@ impl Dav {
         let text = http::text(&mut r)?;
         Ok(items(&text))
     }
+
+    /// Done, or why not. 207: only in part.
+    fn done(mut r: Reply, what: &str) -> Result<()> {
+        match r.status().as_u16() {
+            207 => bail!("{what}: the server did it only in part"),
+            200..=299 => Ok(()),
+            405 | 501 => bail!("{what}: not possible on this server"),
+            409 | 412 => bail!("{what}: something else is there"),
+            423 => bail!("{what}: locked"),
+            _ => Err(http::refused(&mut r, what)),
+        }
+    }
 }
 
 /// The items of an answer, without the folder itself.
 pub(super) fn items(text: &str) -> Vec<Item> {
+    let all = answers(text);
+    // The folder itself has the shortest path (a proxy may show another one
+    // than was asked for).
+    let own = all.iter().map(|(p, _)| p.len()).min();
+    all.into_iter()
+        .filter(|(p, _)| Some(p.len()) != own)
+        .map(|(_, i)| i)
+        .collect()
+}
+
+/// All of them, each with its path.
+fn answers(text: &str) -> Vec<(Vec<u8>, Item)> {
     let mut all: Vec<(Vec<u8>, Item)> = Vec::new();
     let mut href = String::new();
     let mut item = None;
@@ -78,6 +166,7 @@ pub(super) fn items(text: &str) -> Vec<Item> {
                     kind: EntryKind::File,
                     size: 0,
                     mtime: 0,
+                    md5: None,
                 });
             } else if name == "collection"
                 && let Some(i) = &mut item
@@ -113,13 +202,7 @@ pub(super) fn items(text: &str) -> Vec<Item> {
             }
         }
     });
-    // The folder itself has the shortest path (a proxy may show another one
-    // than was asked for).
-    let own = all.iter().map(|(p, _)| p.len()).min();
-    all.into_iter()
-        .filter(|(p, _)| Some(p.len()) != own)
-        .map(|(_, i)| i)
-        .collect()
+    all
 }
 
 impl Store for Dav {
@@ -137,7 +220,7 @@ impl Store for Dav {
                     loop {
                         let dir = todo.lock().unwrap_or_else(|e| e.into_inner()).recv();
                         let Ok(dir) = dir else { return };
-                        let found = this.list(&dir);
+                        let found = this.content(&dir);
                         if tx.send((dir, found)).is_err() {
                             return;
                         }
@@ -178,14 +261,64 @@ impl Store for Dav {
         size: u64,
         each: &mut dyn FnMut(&[u8]) -> bool,
     ) -> Result<()> {
-        let request = |range: &str| {
-            Ok(self
-                .request("GET", path, false)
-                .header("Range", range)
-                // As it is, not compressed.
-                .header("Accept-Encoding", "identity")
-                .body(())?)
+        let url = self.url(path, false);
+        let ask = |range: &str| {
+            // As it is, not compressed.
+            let headers = [("Range", range), ("Accept-Encoding", "identity")];
+            self.send("GET", &url, &headers, "")
         };
-        http::read(&self.agent, &request, (offset, len, size), each)
+        http::read(&ask, (offset, len, size), each)
+    }
+
+    fn list(&mut self, dir: &[u8]) -> Result<Vec<Item>> {
+        self.content(dir)
+    }
+
+    fn stat(&mut self, path: &[u8]) -> Result<Option<Item>> {
+        let name = path.rsplit(|b| *b == b'/').next().unwrap_or_default();
+        let mut r = self.find(&self.url(path, false), "0")?;
+        match r.status().as_u16() {
+            404 => return Ok(None),
+            207 => {
+                let mut all = answers(&http::text(&mut r)?);
+                if all.len() == 1
+                    && let Some((_, i)) = all.pop()
+                    && i.name == name
+                {
+                    return Ok(Some(i));
+                }
+            }
+            _ => {}
+        }
+        // Some servers want folders to be asked for as such.
+        Ok(self
+            .content(&path[..path.len().saturating_sub(name.len() + 1)])?
+            .into_iter()
+            .find(|i| i.name == name))
+    }
+
+    fn mkdir(&mut self, path: &[u8]) -> Result<()> {
+        Self::done(
+            self.send("MKCOL", &self.url(path, true), &[], "")?,
+            "new folder",
+        )
+    }
+
+    fn rename(&mut self, from: &[u8], to: &[u8], is_dir: bool) -> Result<()> {
+        let to = self.url(to, is_dir);
+        let headers = [("Destination", to.as_str()), ("Overwrite", "F")];
+        let r = self.send("MOVE", &self.url(from, is_dir), &headers, "")?;
+        Self::done(r, "moving")
+    }
+
+    fn remove(&mut self, path: &[u8], is_dir: bool) -> Result<()> {
+        // The server would delete a folder with all it holds.
+        if is_dir && !self.content(path)?.is_empty() {
+            bail!("this folder is not empty");
+        }
+        Self::done(
+            self.send("DELETE", &self.url(path, is_dir), &[], "")?,
+            "deleting",
+        )
     }
 }
