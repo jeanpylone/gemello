@@ -588,7 +588,9 @@ export type PlanItem = {
 	volume_id: number;
 	path: string;
 	is_dir: boolean;
+	/** What removing it frees (0: other hard links keep the data). */
 	bytes: number;
+	size: number;
 	mtime: number;
 	excluded: boolean;
 	status: 'planned' | 'done' | 'skipped' | 'failed' | 'undone' | 'purged';
@@ -919,6 +921,10 @@ export type EntryDetails = {
 	changed_seen?: number;
 	files?: number;
 	dup_bytes?: number;
+	/** Folders with hard links: the sum of the sizes (`size` counts them once), and what
+	 *  deleting the folder frees; absent when it is the same. */
+	apparent?: number;
+	freed?: number;
 	/** What happened to it and its contents, latest first (files). */
 	history: HistoryEvent[];
 	/** What a photo, song or video says of itself, once read. */

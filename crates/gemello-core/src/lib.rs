@@ -20,6 +20,7 @@ pub mod have;
 pub mod index;
 pub mod library;
 pub mod media;
+pub mod moves;
 pub mod ops;
 pub mod paths;
 pub mod peek;

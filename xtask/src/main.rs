@@ -577,7 +577,8 @@ Architecture: {arch}
 Maintainer: Gemello <jeanpylone@users.noreply.github.com>
 Installed-Size: {size_kib}
 Depends: adduser
-Recommends: xdg-utils
+Recommends: xdg-utils, libheif-examples
+Suggests: ffmpeg
 Section: utils
 Priority: optional
 Homepage: https://github.com/jeanpylone/gemello

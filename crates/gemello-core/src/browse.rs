@@ -173,7 +173,7 @@ pub fn list(index: &Index, dir: i64, o: &Options) -> Result<Option<Listing>, Ind
     // Folders, with their totals when analysed.
     let mut dirs: Vec<Item> = conn
         .prepare_cached(
-            "SELECT e.id, e.name, e.mtime, d.total_bytes, d.file_count, d.dup_bytes
+            "SELECT e.id, e.name, e.mtime, d.total_bytes - d.shared_bytes, d.file_count, d.dup_bytes
              FROM entries e LEFT JOIN dir_digests d ON d.entry_id = e.id
              WHERE e.parent_id = ?1 AND e.kind = 1",
         )?
@@ -367,6 +367,12 @@ pub struct Details {
     pub files: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dup_bytes: Option<u64>,
+    /// Folders with files that have several hard links: the sum of the sizes
+    /// (`size` counts them once), and what removing the folder frees.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub apparent: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub freed: Option<u64>,
     /// What happened to it and to its contents, latest first (files).
     pub history: Vec<Event>,
     /// What a photo, song or video says of itself, once read.
@@ -534,24 +540,30 @@ pub fn details(index: &Index, id: i64) -> Result<Option<Details>, IndexError> {
         changed_seen,
         files: None,
         dup_bytes: None,
+        apparent: None,
+        freed: None,
         history: Vec::new(),
         meta: None,
     };
     if dir {
-        if let Some((bytes, files, dup)) = conn
+        if let Some((bytes, files, dup, shared, held)) = conn
             .query_row(
-                "SELECT total_bytes, file_count, dup_bytes FROM dir_digests WHERE entry_id = ?1",
+                "SELECT total_bytes - shared_bytes, file_count, dup_bytes, shared_bytes, held_bytes FROM dir_digests WHERE entry_id = ?1",
                 [id],
                 |r| {
                     Ok((
                         r.get::<_, i64>(0)?,
                         r.get::<_, i64>(1)?,
                         r.get::<_, i64>(2)?,
+                        r.get::<_, i64>(3)?,
+                        r.get::<_, i64>(4)?,
                     ))
                 },
             )
             .optional()?
         {
+            d.apparent = (shared > 0).then_some((bytes + shared).max(0) as u64);
+            d.freed = (held > 0).then_some((bytes - held).max(0) as u64);
             d.size = bytes.max(0) as u64;
             d.files = Some(files.max(0) as u64);
             d.dup_bytes = Some(dup.max(0) as u64);

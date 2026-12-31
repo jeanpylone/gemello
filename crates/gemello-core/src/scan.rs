@@ -6,13 +6,15 @@
 //! walkers together with their entry id — so no path table is kept in memory.
 //!
 //! A file whose `(size, mtime, inode)` is unchanged keeps its digests. Entries
-//! that disappeared are deleted with their whole subtree.
+//! that disappeared are deleted with their whole subtree, unless they only
+//! changed names; what was known of those that moved follows (`moves`).
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
@@ -22,6 +24,7 @@ use rusqlite::{Connection, params};
 use serde::Serialize;
 
 use crate::index::{Index, IndexError, Kind};
+use crate::moves::{Moves, Same};
 use crate::util::{os_to_bytes, to_nanos};
 use crate::volume;
 
@@ -71,6 +74,8 @@ pub struct ScanOptions {
     pub shallow: bool,
     /// Folders left out (canonical paths): neither listed nor kept.
     pub skip: Vec<PathBuf>,
+    /// What left and what came, to be shared by scans following each other.
+    pub moves: Arc<Moves>,
 }
 
 impl Default for ScanOptions {
@@ -81,6 +86,7 @@ impl Default for ScanOptions {
             default_excludes: true,
             shallow: false,
             skip: Vec::new(),
+            moves: Arc::default(),
         }
     }
 }
@@ -156,6 +162,8 @@ pub fn scan(
         skip.extend(crate::trash::home().and_then(|t| fs::canonicalize(t).ok()));
     }
     let filter = Filter::new(opts, skip)?;
+
+    opts.moves.expire();
 
     let node = index.local_node_id()?;
     let volume_id = index.upsert_volume(node, &loc.volume, &loc.mount.mount_point)?;
@@ -234,6 +242,8 @@ impl Filter {
 struct Job {
     path: PathBuf,
     dir_id: i64,
+    /// Walk everything below, even in a shallow scan (renamed folder).
+    deep: bool,
 }
 
 struct Child {
@@ -358,15 +368,7 @@ fn walk(
         drop(job_rx);
 
         let result = write_loop(
-            conn,
-            volume_id,
-            rev,
-            root,
-            root_id,
-            &job_tx,
-            &list_rx,
-            progress,
-            opts.shallow,
+            conn, volume_id, rev, root, root_id, &job_tx, &list_rx, progress, opts,
         );
         // Release the walkers whatever happened.
         drop(job_tx);
@@ -385,13 +387,14 @@ fn write_loop(
     jobs: &Sender<Job>,
     listings: &Receiver<Listing>,
     progress: &ScanProgress,
-    shallow: bool,
+    opts: &ScanOptions,
 ) -> Result<(), ScanError> {
     const COMMIT_EVERY: Duration = Duration::from_millis(500);
 
     jobs.send(Job {
         path: root.to_path_buf(),
         dir_id: root_id,
+        deep: !opts.shallow,
     })
     .expect("walkers alive");
     let mut pending = 1usize;
@@ -404,7 +407,7 @@ fn write_loop(
         volume_id,
         rev,
         progress,
-        shallow,
+        moves: &opts.moves,
     };
     while pending > 0 {
         let listing = match listings.recv_timeout(COMMIT_EVERY) {
@@ -451,7 +454,7 @@ struct Writer<'a> {
     volume_id: i64,
     rev: i64,
     progress: &'a ScanProgress,
-    shallow: bool,
+    moves: &'a Moves,
 }
 
 struct Existing {
@@ -500,34 +503,97 @@ impl Writer<'_> {
         }
 
         let mut subdirs = Vec::new();
+        let mut walk = |name: &OsString, dir_id, deep| {
+            subdirs.push(Job {
+                path: job.path.join(name),
+                dir_id,
+                deep,
+            })
+        };
+        let mut news = Vec::new();
         for child in children {
             let key = os_to_bytes(&child.name);
             let old = existing.remove(&key);
             let Some(m) = child.meta else {
                 continue; // unreadable: leave the index as it is
             };
-            let (id, new) = match old {
+            match old {
                 Some(e) if e.kind == m.kind as i64 => {
                     self.update(&e, &m)?;
-                    (e.id, false)
+                    if m.kind == Kind::Dir && job.deep {
+                        walk(&child.name, e.id, true);
+                    }
                 }
-                Some(e) => {
-                    self.remove(e.id)?;
-                    (self.insert(job.dir_id, &key, &m)?, true)
+                old => {
+                    if let Some(e) = old {
+                        self.remove(e.id)?;
+                    }
+                    news.push((child.name, key, m));
                 }
-                None => (self.insert(job.dir_id, &key, &m)?, true),
+            }
+        }
+
+        // Renamed: a name is gone, another came with the same inode and date.
+        let mut renamed: HashMap<Same, Vec<Vec<u8>>> = HashMap::new();
+        if !news.is_empty() {
+            for (name, e) in &existing {
+                if let Some(s) = self.same(e.kind, e.size, e.mtime, e.inode) {
+                    renamed.entry(s).or_default().push(name.clone());
+                }
+            }
+        }
+        for (name, key, m) in news {
+            let old = self
+                .same(m.kind as i64, m.size, m.mtime, m.inode)
+                .and_then(|s| renamed.get_mut(&s)?.pop())
+                .and_then(|n| Some((existing.remove(&n)?, n)));
+            let id = match old {
+                Some((e, was)) => {
+                    self.rename(&e, &was, &key, &m)?;
+                    e.id
+                }
+                None => self.insert(job.dir_id, &key, &m)?,
             };
-            if m.kind == Kind::Dir && (new || !self.shallow) {
-                subdirs.push(Job {
-                    path: job.path.join(&child.name),
-                    dir_id: id,
-                });
+            if m.kind == Kind::Dir {
+                walk(&name, id, true);
             }
         }
         for e in existing.into_values() {
             self.remove(e.id)?;
         }
         Ok(subdirs)
+    }
+
+    fn same(&self, kind: i64, size: i64, mtime: i64, inode: Option<i64>) -> Option<Same> {
+        (mtime != 0).then_some(Same {
+            volume: self.volume_id,
+            inode: inode?,
+            kind,
+            size,
+            mtime,
+        })
+    }
+
+    /// Same file or folder, other name: it keeps all that is known of it.
+    fn rename(&mut self, e: &Existing, was: &[u8], name: &[u8], m: &Meta) -> Result<(), ScanError> {
+        self.conn
+            .prepare_cached("UPDATE entries SET name = ?2, dev = ?3, nlink = ?4 WHERE id = ?1")?
+            .execute(params![e.id, name, m.dev, m.nlink])?;
+        // What a file says of itself is read according to its extension.
+        let ext = |n: &[u8]| {
+            n.rsplit(|&b| b == b'.')
+                .next()
+                .map(<[u8]>::to_ascii_lowercase)
+        };
+        if m.kind == Kind::File && ext(was) != ext(name) {
+            for table in ["phashes", "meta"] {
+                self.conn
+                    .prepare_cached(&format!("DELETE FROM {table} WHERE entry_id = ?1"))?
+                    .execute([e.id])?;
+            }
+        }
+        self.progress.changed.fetch_add(1, Relaxed);
+        Ok(())
     }
 
     fn insert(&mut self, parent: i64, name: &[u8], m: &Meta) -> Result<i64, ScanError> {
@@ -548,14 +614,22 @@ impl Writer<'_> {
                 m.nlink,
                 self.rev
             ])?;
+        let id = self.conn.last_insert_rowid();
+        if let Some(s) = self.same(m.kind as i64, m.size, m.mtime, m.inode) {
+            self.moves.came(self.conn, s, id)?;
+        }
         self.progress.added.fetch_add(1, Relaxed);
-        Ok(self.conn.last_insert_rowid())
+        Ok(id)
     }
 
     fn update(&mut self, e: &Existing, m: &Meta) -> Result<(), ScanError> {
         let content_changed =
             m.kind == Kind::File && (e.size != m.size || e.mtime != m.mtime || e.inode != m.inode);
         if content_changed {
+            // Another file under this name: the former one may be elsewhere.
+            if e.inode != m.inode {
+                self.moves.leaves(self.conn, e.id)?;
+            }
             self.conn
                 .prepare_cached(
                     "UPDATE entries SET size = ?2, mtime = ?3, inode = ?4, dev = ?5, nlink = ?6,
@@ -565,6 +639,11 @@ impl Writer<'_> {
                 .execute(params![
                     e.id, m.size, m.mtime, m.inode, m.dev, m.nlink, self.rev
                 ])?;
+            if e.inode != m.inode
+                && let Some(s) = self.same(m.kind as i64, m.size, m.mtime, m.inode)
+            {
+                self.moves.came(self.conn, s, e.id)?;
+            }
             self.progress.changed.fetch_add(1, Relaxed);
         } else if e.mtime != m.mtime || e.dev != m.dev || e.nlink != m.nlink || e.inode != m.inode {
             // Metadata only (directory mtime, device number after reboot, link count).
@@ -578,6 +657,7 @@ impl Writer<'_> {
     }
 
     fn remove(&mut self, id: i64) -> Result<(), ScanError> {
+        self.moves.leaves(self.conn, id)?;
         let n = delete_subtree(self.conn, id)?;
         self.progress.removed.fetch_add(n as u64, Relaxed);
         Ok(())

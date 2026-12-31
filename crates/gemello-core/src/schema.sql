@@ -340,3 +340,10 @@ CREATE TABLE usage (
   total     INTEGER,
   PRIMARY KEY (volume_id, day)
 ) WITHOUT ROWID;
+-- v20: files with several hard links, counted once in each folder
+-- Bytes met more than once inside the folder (size on disk: total_bytes - shared_bytes).
+ALTER TABLE dir_digests ADD COLUMN shared_bytes INTEGER NOT NULL DEFAULT 0;
+-- Of the size on disk, bytes also linked from outside: not freed by removing the folder.
+ALTER TABLE dir_digests ADD COLUMN held_bytes INTEGER NOT NULL DEFAULT 0;
+-- Size of the file, as checked before acting; `bytes`: what removing it frees.
+ALTER TABLE plan_items ADD COLUMN size INTEGER;

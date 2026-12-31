@@ -84,9 +84,9 @@ impl FileKind {
         };
         let ext = name[dot + 1..].to_ascii_lowercase();
         match ext.as_slice() {
-            b"jpg" | b"jpeg" | b"png" | b"gif" | b"heic" | b"heif" | b"webp" | b"tif" | b"tiff"
-            | b"bmp" | b"cr2" | b"cr3" | b"nef" | b"arw" | b"dng" | b"orf" | b"rw2" | b"raf"
-            | b"raw" | b"psd" | b"xcf" => Self::Photos,
+            b"jpg" | b"jpeg" | b"png" | b"gif" | b"heic" | b"heif" | b"hif" | b"webp" | b"tif"
+            | b"tiff" | b"bmp" | b"cr2" | b"cr3" | b"nef" | b"arw" | b"dng" | b"orf" | b"rw2"
+            | b"raf" | b"raw" | b"psd" | b"xcf" => Self::Photos,
             b"mp4" | b"mov" | b"avi" | b"mkv" | b"m4v" | b"mts" | b"m2ts" | b"wmv" | b"mpg"
             | b"mpeg" | b"3gp" | b"webm" | b"flv" | b"vob" => Self::Videos,
             b"mp3" | b"flac" | b"m4a" | b"aac" | b"wav" | b"ogg" | b"opus" | b"wma" | b"aiff"
@@ -317,7 +317,7 @@ fn node(
     let conn = &index.conn;
     let Some((bytes, dup_bytes, files)) = conn
         .prepare_cached(
-            "SELECT total_bytes, dup_bytes, file_count FROM dir_digests WHERE entry_id = ?1",
+            "SELECT total_bytes - shared_bytes, dup_bytes, file_count FROM dir_digests WHERE entry_id = ?1",
         )?
         .query_row([id], |r| {
             Ok((
@@ -346,7 +346,7 @@ fn node(
         .prepare_cached(
             "SELECT e.id, e.name FROM entries e JOIN dir_digests d ON d.entry_id = e.id
              WHERE e.parent_id = ?1 AND e.kind = 1 AND d.total_bytes > 0
-             ORDER BY d.total_bytes DESC",
+             ORDER BY d.total_bytes - d.shared_bytes DESC",
         )?
         .query_map(params![id], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<Result<_, _>>()?;
@@ -453,7 +453,7 @@ pub fn dir_children(
     let conn = &index.conn;
     let Some((volume_id, bytes, files, dup_bytes)) = conn
         .query_row(
-            "SELECT e.volume_id, d.total_bytes, d.file_count, d.dup_bytes
+            "SELECT e.volume_id, d.total_bytes - d.shared_bytes, d.file_count, d.dup_bytes
              FROM entries e JOIN dir_digests d ON d.entry_id = e.id
              WHERE e.id = ?1 AND e.kind = 1",
             [entry_id],
@@ -474,7 +474,7 @@ pub fn dir_children(
     type Digests = (Vec<u8>, Vec<u8>);
     let mut rows: Vec<(DirRow, Digests)> = conn
         .prepare_cached(
-            "SELECT e.id, e.name, d.total_bytes, d.file_count, d.dup_bytes, d.content_h, d.strict_h,
+            "SELECT e.id, e.name, d.total_bytes - d.shared_bytes, d.file_count, d.dup_bytes, d.content_h, d.strict_h,
                     EXISTS (SELECT 1 FROM entries c WHERE c.parent_id = e.id AND c.kind = 1)
              FROM entries e JOIN dir_digests d ON d.entry_id = e.id
              WHERE e.parent_id = ?1 AND e.kind = 1",
@@ -1054,13 +1054,13 @@ pub fn search(index: &Index, q: &str, limit: usize) -> Result<Vec<SearchHit>, In
         .conn
         .prepare_cached(
             "SELECT e.id, e.volume_id, e.parent_id, e.name, e.kind,
-                    coalesce(d.total_bytes, e.size), g.phys, e.id
+                    coalesce(d.total_bytes - d.shared_bytes, e.size), g.phys, e.id
              FROM entries e
              LEFT JOIN dir_digests d ON d.entry_id = e.id
              LEFT JOIN dup_groups g ON g.full_h = e.full_h
              WHERE e.parent_id IS NOT NULL AND e.kind IN (0, 1)
                AND CAST(e.name AS TEXT) LIKE ?1 ESCAPE '\\'
-             ORDER BY e.kind DESC, coalesce(d.total_bytes, e.size) DESC
+             ORDER BY e.kind DESC, coalesce(d.total_bytes - d.shared_bytes, e.size) DESC
              LIMIT ?2",
         )?
         .query_map(params![pattern, limit as i64], |r| {

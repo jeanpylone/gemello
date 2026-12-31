@@ -85,7 +85,7 @@ pub fn find(index: &Index, min: u64, big_file: u64) -> Result<Vec<BigDir>, Index
     let mut parents: Vec<Option<i64>> = Vec::new();
     {
         let mut stmt = index.conn.prepare(
-            "SELECT e.id, e.parent_id, e.name, e.mtime, d.total_bytes, d.file_count, d.dup_bytes
+            "SELECT e.id, e.parent_id, e.name, e.mtime, d.total_bytes - d.shared_bytes - d.held_bytes, d.file_count, d.dup_bytes
              FROM dir_digests d JOIN entries e ON e.id = d.entry_id",
         )?;
         let mut rows = stmt.query([])?;

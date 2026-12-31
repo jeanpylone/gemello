@@ -13,9 +13,10 @@
 //! make two folders look alike.
 
 use std::collections::{HashMap, HashSet};
+use std::hash::{BuildHasher, RandomState};
 use std::time::Instant;
 
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
 use crate::dupes::is_junk;
@@ -46,9 +47,97 @@ struct Dir {
     /// Bytes of files with other hard links: removing this folder does not
     /// free them (timeshift-like snapshots share most of their files).
     linked_bytes: u64,
+    /// Bytes met again through another hard link in the folder.
+    shared_bytes: u64,
+    /// The same, in `dup_bytes`.
+    dup_shared: u64,
+    /// Bytes of files all the hard links of which are in the folder.
+    whole_bytes: u64,
     /// Left out by the settings (an ignored pattern): with all its content.
     ignored: bool,
     strict: Digest,
+}
+
+impl Dir {
+    fn dup_on_disk(&self) -> u64 {
+        self.dup_bytes.saturating_sub(self.dup_shared)
+    }
+
+    /// Bytes on disk that removing the folder does not free.
+    fn held_bytes(&self) -> u64 {
+        self.linked_bytes
+            .saturating_sub(self.shared_bytes)
+            .saturating_sub(self.whole_bytes)
+    }
+}
+
+/// A file that has other hard links.
+struct Link {
+    phys: u64,
+    size: u64,
+    dir: u32,
+    nlink: u32,
+}
+
+/// Where folders are in the tree, to find what two of them have in common.
+struct Places {
+    /// Rank of each folder, going down each branch in turn.
+    at: Vec<u32>,
+    depth: Vec<u32>,
+}
+
+impl Places {
+    /// `order`: top-down.
+    fn new(dirs: &[Dir], order: &[usize], children: &[Vec<usize>]) -> Self {
+        let mut below = vec![1u32; dirs.len()];
+        let mut depth = vec![0u32; dirs.len()];
+        for &i in order.iter().rev() {
+            if let Some(p) = dirs[i].parent {
+                below[p] += below[i];
+            }
+        }
+        let mut at = vec![0u32; dirs.len()];
+        let mut next = 0;
+        for &i in order {
+            if dirs[i].parent.is_none() {
+                at[i] = next;
+                next += below[i];
+            }
+            let mut k = at[i] + 1;
+            for &c in &children[i] {
+                at[c] = k;
+                k += below[c];
+                depth[c] = depth[i] + 1;
+            }
+        }
+        Self { at, depth }
+    }
+
+    /// The deepest folder holding both (one may be the other).
+    fn common(&self, dirs: &[Dir], a: u32, b: u32) -> Option<usize> {
+        let (mut a, mut b) = (a as usize, b as usize);
+        while a != b {
+            if self.depth[a] >= self.depth[b] {
+                a = dirs[a].parent?;
+            } else {
+                b = dirs[b].parent?;
+            }
+        }
+        Some(a)
+    }
+}
+
+/// Bytes removing folder `id` frees: data also linked from elsewhere stays.
+pub(crate) fn freed(index: &Index, id: i64) -> Result<u64, IndexError> {
+    Ok(index
+        .conn
+        .prepare_cached(
+            "SELECT total_bytes - shared_bytes - held_bytes FROM dir_digests WHERE entry_id = ?1",
+        )?
+        .query_row([id], |r| r.get::<_, i64>(0))
+        .optional()?
+        .unwrap_or(0)
+        .max(0) as u64)
 }
 
 /// Fills `dup_groups` when migrating to schema v4.
@@ -97,6 +186,9 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
                 files: 0,
                 dup_bytes: 0,
                 linked_bytes: 0,
+                shared_bytes: 0,
+                dup_shared: 0,
+                whole_bytes: 0,
                 ignored: false,
                 strict: [0; 32],
             });
@@ -136,9 +228,12 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
     let mut stats = IgnoredStats::default();
     let mut file_count = 0u64;
     let mut starts: Vec<u64> = Vec::new();
+    let mut links: Vec<Link> = Vec::new();
+    let hasher = RandomState::new();
     {
         let mut stmt = conn.prepare(
-            "SELECT id, parent_id, name, kind, size, full_h, nlink, ignored FROM entries NOT INDEXED
+            "SELECT id, parent_id, name, kind, size, full_h, nlink, ignored, volume_id, dev, inode
+             FROM entries NOT INDEXED
              WHERE kind IN (0, 2)",
         )?;
         let mut rows = stmt.query([])?;
@@ -178,8 +273,18 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
                 add_lanes(&mut d.content, &lanes(&identity));
                 d.bytes += size;
                 d.files += 1;
-                if r.get::<_, Option<i64>>(6)?.is_some_and(|n| n > 1) {
+                let nlink = r.get::<_, Option<i64>>(6)?.unwrap_or(1);
+                if nlink > 1 {
                     d.linked_bytes += size;
+                    if let Some(inode) = r.get::<_, Option<i64>>(10)? {
+                        let (volume, dev): (i64, Option<i64>) = (r.get(8)?, r.get(9)?);
+                        links.push(Link {
+                            phys: hasher.hash_one((volume, dev, inode)),
+                            size,
+                            dir: di as u32,
+                            nlink: nlink.min(u32::MAX.into()) as u32,
+                        });
+                    }
                 }
                 file_count += 1;
             }
@@ -199,14 +304,33 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
         tx.commit()?;
     }
 
+    // Hard links: a folder holds their data once.
+    let places = Places::new(&dirs, &order, &children);
+    links.sort_unstable_by_key(|l| (l.phys, places.at[l.dir as usize]));
+    for l in links.chunk_by(|a, b| a.phys == b.phys) {
+        for two in l.windows(2) {
+            if let Some(top) = places.common(&dirs, two[0].dir, two[1].dir) {
+                dirs[top].shared_bytes += two[1].size;
+            }
+        }
+        let (first, last) = (&l[0], &l[l.len() - 1]);
+        if l.len() >= first.nlink as usize
+            && let Some(top) = places.common(&dirs, first.dir, last.dir)
+        {
+            dirs[top].whole_bytes += first.size;
+        }
+    }
+    drop(links);
+
     // Second reading: the files whose digest seems shared.
-    let groups = duplicate_groups(conn, starts, &idx_of, &mut dirs)?;
+    let groups = duplicate_groups(conn, starts, &idx_of, &mut dirs, &places)?;
 
     for &i in order.iter().rev() {
         let d = &dirs[i];
         let mut listing = d.listing;
         let (mut content, mut bytes, mut files, mut dup_bytes, mut linked) =
             (d.content, d.bytes, d.files, d.dup_bytes, d.linked_bytes);
+        let (mut shared, mut dup_shared, mut whole) = (d.shared_bytes, d.dup_shared, d.whole_bytes);
         for &c in children[i].iter().filter(|&&c| !dirs[c].ignored) {
             let c = &dirs[c];
             add_lanes(&mut listing, &listed(b"D", &c.name, &c.strict));
@@ -215,11 +339,15 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
             files += c.files;
             dup_bytes += c.dup_bytes;
             linked += c.linked_bytes;
+            shared += c.shared_bytes;
+            dup_shared += c.dup_shared;
+            whole += c.whole_bytes;
         }
         let d = &mut dirs[i];
         d.strict = *blake3::hash(&lanes_to_bytes(&listing)).as_bytes();
         (d.content, d.bytes, d.files, d.dup_bytes, d.linked_bytes) =
             (content, bytes, files, dup_bytes, linked);
+        (d.shared_bytes, d.dup_shared, d.whole_bytes) = (shared, dup_shared, whole);
     }
 
     conn.execute_batch("BEGIN IMMEDIATE")?;
@@ -260,8 +388,8 @@ fn duplicate_groups(
     mut starts: Vec<u64>,
     idx_of: &HashMap<i64, usize>,
     dirs: &mut [Dir],
+    places: &Places,
 ) -> Result<Vec<DupGroup>, IndexError> {
-    use std::hash::{BuildHasher, RandomState};
     starts.sort_unstable();
     let mut shared: Vec<u64> = starts
         .chunk_by(|a, b| a == b)
@@ -337,13 +465,24 @@ fn duplicate_groups(
             size,
         });
     }
-    copies.sort_unstable_by_key(|c| (c.group, c.phys));
+    copies.sort_unstable_by_key(|c| {
+        let at = places.at.get(c.dir as usize).copied();
+        (c.group, c.phys, at.unwrap_or(u32::MAX))
+    });
     for c in copies.chunk_by(|a, b| a.group == b.group) {
         let phys = c.chunk_by(|a, b| a.phys == b.phys).count() as u64;
         groups[c[0].group as usize].phys = phys;
         if phys > 1 {
             for c in c.iter().filter(|c| c.dir != u32::MAX) {
                 dirs[c.dir as usize].dup_bytes += c.size;
+            }
+            // Hard links of one copy count once in a folder.
+            for two in c.windows(2).filter(|t| t[0].phys == t[1].phys) {
+                if two[1].dir != u32::MAX
+                    && let Some(top) = places.common(dirs, two[0].dir, two[1].dir)
+                {
+                    dirs[top].dup_shared += two[1].size;
+                }
             }
         }
     }
@@ -404,7 +543,8 @@ fn save_dirs(
     let mut gone: Vec<i64> = Vec::new();
     {
         let mut stmt = conn.prepare(
-            "SELECT entry_id, strict_h, content_h, total_bytes, file_count, dup_bytes, linked_bytes
+            "SELECT entry_id, strict_h, content_h, total_bytes, file_count, dup_bytes, linked_bytes,
+                    shared_bytes, held_bytes
              FROM dir_digests",
         )?;
         let mut rows = stmt.query([])?;
@@ -421,8 +561,10 @@ fn save_dirs(
                     .is_ok_and(|b| *b == lanes_to_bytes(&d.content))
                 && r.get::<_, i64>(3)? == d.bytes as i64
                 && r.get::<_, i64>(4)? == d.files as i64
-                && r.get::<_, i64>(5)? == d.dup_bytes as i64
-                && r.get::<_, i64>(6)? == d.linked_bytes as i64;
+                && r.get::<_, i64>(5)? == d.dup_on_disk() as i64
+                && r.get::<_, i64>(6)? == d.linked_bytes as i64
+                && r.get::<_, i64>(7)? == d.shared_bytes as i64
+                && r.get::<_, i64>(8)? == d.held_bytes() as i64;
         }
     }
     // The latest `analysis_rev` tells when the analysis was done.
@@ -436,8 +578,9 @@ fn save_dirs(
     let rev = now_secs();
     // A folder may be gone since it was read.
     let mut ins = conn.prepare(
-        "INSERT OR REPLACE INTO dir_digests (entry_id, strict_h, content_h, total_bytes, file_count, dup_bytes, analysis_rev, linked_bytes)
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE EXISTS (SELECT 1 FROM entries WHERE id = ?1)",
+        "INSERT OR REPLACE INTO dir_digests (entry_id, strict_h, content_h, total_bytes, file_count, dup_bytes, analysis_rev, linked_bytes,
+           shared_bytes, held_bytes)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 WHERE EXISTS (SELECT 1 FROM entries WHERE id = ?1)",
     )?;
     for d in dirs.iter().zip(&same).filter(|(_, s)| !**s).map(|(d, _)| d) {
         ins.execute(params![
@@ -446,9 +589,11 @@ fn save_dirs(
             &lanes_to_bytes(&d.content)[..],
             d.bytes as i64,
             d.files as i64,
-            d.dup_bytes as i64,
+            d.dup_on_disk() as i64,
             rev,
-            d.linked_bytes as i64
+            d.linked_bytes as i64,
+            d.shared_bytes as i64,
+            d.held_bytes() as i64
         ])?;
     }
     Ok(())

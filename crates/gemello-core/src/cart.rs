@@ -558,10 +558,6 @@ fn add_in(
             "nothing to remove without losing a kept or protected copy",
         ));
     };
-    let mut seen_phys: HashSet<(i64, i64, i64)> = HashSet::new();
-    if let Some(p) = keeper.phys {
-        seen_phys.insert((keeper.volume_id, p.0, p.1));
-    }
     let removable: Vec<Member> = rest
         .into_iter()
         .filter(|m| !cautious || !crate::alerts::is_system_path(&m.path))
@@ -570,19 +566,26 @@ fn add_in(
                 .as_deref()
                 .is_none_or(|p| within(&m.path, p))
         })
-        // Hard links of a copy already handled free nothing.
+        // Hard links of the kept copy take no room.
         .filter(|m| {
-            is_dir
-                || m.phys
-                    .is_none_or(|p| seen_phys.insert((m.volume_id, p.0, p.1)))
+            is_dir || m.phys.is_none() || m.phys != keeper.phys || m.volume_id != keeper.volume_id
         })
         .collect();
     if removable.is_empty() {
         return Ok(Added::no("nothing to remove without losing a kept copy"));
     }
+    let freed: Vec<u64> = if is_dir {
+        removable
+            .iter()
+            .map(|m| crate::twins::freed(index, m.entry_id))
+            .collect::<Result<_, _>>()?
+    } else {
+        let files: Vec<_> = removable.iter().map(|m| (m, bytes)).collect();
+        plan::freed(index, &files)?
+    };
     let proposal = |grp| Added {
         added: true,
-        bytes: bytes * removable.len() as u64,
+        bytes: freed.iter().sum(),
         reason: None,
         grp,
         keep: Some(Copy::from(&keeper)),
@@ -615,13 +618,16 @@ fn add_in(
     }
     {
         let mut insert = tx.prepare(
-            "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime, reason)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+            "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime, reason, size)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
         )?;
         let keeper_bytes = if kind == "included" { 0 } else { bytes };
-        for (op, m, b) in std::iter::once(("keep", &keeper, keeper_bytes))
-            .chain(removable.iter().map(|m| ("quarantine", m, bytes)))
-        {
+        for (op, m, b) in std::iter::once(("keep", &keeper, keeper_bytes)).chain(
+            removable
+                .iter()
+                .zip(&freed)
+                .map(|(m, &b)| ("quarantine", m, b)),
+        ) {
             insert.execute(params![
                 plan_id,
                 st.next_grp,
@@ -633,7 +639,8 @@ fn add_in(
                 is_dir,
                 b as i64,
                 m.mtime,
-                (op == "keep").then_some(why)
+                (op == "keep").then_some(why),
+                (!is_dir).then_some(bytes as i64)
             ])?;
         }
     }
@@ -806,9 +813,10 @@ fn add_purge_folder(
 ) -> Result<Added, EditError> {
     let locator = VolumeLocator::new(index)?;
     let mut resolver = PathResolver::new(index);
-    let Some((m, reachable, bytes, _)) = folder(index, &mut resolver, &locator, entry)? else {
+    let Some((m, reachable, _, _)) = folder(index, &mut resolver, &locator, entry)? else {
         return Err(EditError::Invalid(format!("no file or folder {entry}")));
     };
+    let bytes = crate::twins::freed(index, entry)?;
     // The root of a disk, or a folder only known for what it holds.
     if m.mtime == 0 || resolver.dir(entry)?.as_os_str().is_empty() {
         return Ok(Added::no("not a folder that can be removed"));
@@ -922,16 +930,11 @@ fn add_purge(
     if removable.is_empty() {
         return Ok(Added::no("nothing to remove"));
     }
-    // Hard links to the same data free it once.
-    let mut seen = HashSet::new();
-    let freed: u64 = removable
-        .iter()
-        .filter(|m| m.phys.is_none_or(|p| seen.insert((m.volume_id, p))))
-        .count() as u64
-        * size.max(0) as u64;
+    let files: Vec<_> = removable.iter().map(|m| (m, size.max(0) as u64)).collect();
+    let freed = plan::freed(index, &files)?;
     let result = Added {
         added: true,
-        bytes: freed,
+        bytes: freed.iter().sum(),
         reason: None,
         grp: (!dry).then_some(st.next_grp),
         keep: None,
@@ -943,18 +946,19 @@ fn add_purge(
         let tx = index.conn.unchecked_transaction()?;
         {
             let mut insert = tx.prepare(
-                "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime)
-                 VALUES (?1, ?2, 'purge', 'quarantine', ?3, ?4, ?5, 0, ?6, ?7)",
+                "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime, size)
+                 VALUES (?1, ?2, 'purge', 'quarantine', ?3, ?4, ?5, 0, ?6, ?7, ?8)",
             )?;
-            for m in &removable {
+            for (m, freed) in removable.iter().zip(&freed) {
                 insert.execute(params![
                     plan_id,
                     st.next_grp,
                     m.entry_id,
                     m.volume_id,
                     m.path,
-                    size,
-                    m.mtime
+                    *freed as i64,
+                    m.mtime,
+                    size
                 ])?;
             }
         }
@@ -1078,7 +1082,9 @@ fn add_photos(
         return Ok(Added::no("nothing to remove without losing a kept copy"));
     }
     let why = if best { "best_picture" } else { "chosen" };
-    let freed: u64 = removable.iter().map(|(_, s)| s).sum();
+    let files: Vec<_> = removable.iter().map(|(m, s)| (m, *s)).collect();
+    let each = plan::freed(index, &files)?;
+    let freed: u64 = each.iter().sum();
     let out = |grp| Added {
         added: true,
         bytes: freed,
@@ -1094,12 +1100,15 @@ fn add_photos(
         let tx = index.conn.unchecked_transaction()?;
         {
             let mut insert = tx.prepare(
-                "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime, reason)
-                 VALUES (?1, ?2, 'similar', ?3, ?4, ?5, ?6, 0, ?7, ?8, ?9)",
+                "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime, reason, size)
+                 VALUES (?1, ?2, 'similar', ?3, ?4, ?5, ?6, 0, ?7, ?8, ?9, ?10)",
             )?;
-            for (op, m, b) in std::iter::once(("keep", &keeper, keep_size))
-                .chain(removable.iter().map(|(m, s)| ("quarantine", m, *s)))
-            {
+            for (op, m, b, size) in std::iter::once(("keep", &keeper, keep_size, keep_size)).chain(
+                removable
+                    .iter()
+                    .zip(&each)
+                    .map(|((m, size), &b)| ("quarantine", m, b, *size)),
+            ) {
                 insert.execute(params![
                     plan_id,
                     st.next_grp,
@@ -1109,7 +1118,8 @@ fn add_photos(
                     m.path,
                     b as i64,
                     m.mtime,
-                    (op == "keep").then_some(why)
+                    (op == "keep").then_some(why),
+                    size as i64
                 ])?;
             }
         }

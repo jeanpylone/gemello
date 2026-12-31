@@ -8,7 +8,7 @@ const add = (kind: FileKind, exts: string) => exts.split(' ').forEach((e) => (BY
 add('video', 'mkv mp4 m4v mov avi wmv webm mpg mpeg ts m2ts mts flv 3gp vob ogv');
 add(
 	'image',
-	'jpg jpeg png gif webp heic heif avif tif tiff bmp svg raw nef nrw cr2 cr3 arw srf sr2 dng orf rw2 raf pef srw x3f psd xcf'
+	'jpg jpeg png gif webp heic heif hif avif tif tiff bmp svg raw nef nrw cr2 cr3 arw srf sr2 dng orf rw2 raf pef srw x3f psd xcf'
 );
 add('audio', 'mp3 flac wav ogg opus m4a aac wma aiff aif alac ape mid midi');
 add('archive', 'zip rar 7z tar gz tgz bz2 xz zst lz4 cab deb rpm apk jar');

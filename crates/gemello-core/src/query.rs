@@ -21,7 +21,7 @@ pub const KINDS: &[(&str, &str)] = &[
     ),
     (
         "image",
-        "jpg jpeg png gif webp heic heif avif tif tiff bmp svg raw nef nrw cr2 cr3 arw srf sr2 dng orf rw2 raf pef srw x3f psd xcf",
+        "jpg jpeg png gif webp heic heif hif avif tif tiff bmp svg raw nef nrw cr2 cr3 arw srf sr2 dng orf rw2 raf pef srw x3f psd xcf",
     ),
     (
         "audio",
@@ -383,8 +383,9 @@ fn build(
                         Some(n) => {
                             let p = sql.arg(n);
                             let op = if op == "=" { ">=" } else { compare(op) };
-                            sql.cond
-                                .push(format!("coalesce(d.total_bytes, e.size) {op} {p}"));
+                            sql.cond.push(format!(
+                                "coalesce(d.total_bytes - d.shared_bytes, e.size) {op} {p}"
+                            ));
                             true
                         }
                         None => false,
@@ -665,7 +666,7 @@ pub fn count(index: &Index, q: &str, under: Option<i64>) -> Result<(u64, u64), I
         return Ok((0, 0));
     };
     let text = format!(
-        "{}SELECT COUNT(*), coalesce(SUM(coalesce(d.total_bytes, e.size)), 0){}",
+        "{}SELECT COUNT(*), coalesce(SUM(coalesce(d.total_bytes - d.shared_bytes, e.size)), 0){}",
         with(&sql),
         from_where(&sql)
     );
@@ -697,14 +698,14 @@ pub fn find(
     };
     let names = volume_names(index)?;
     let order_by = match order {
-        Order::Size => "coalesce(d.total_bytes, e.size) DESC",
+        Order::Size => "coalesce(d.total_bytes - d.shared_bytes, e.size) DESC",
         Order::Name => "lower(CAST(e.name AS TEXT))",
         Order::Date => "e.mtime DESC",
     };
     let lim = sql.arg(limit as i64 + 1);
     let text = format!(
         "{}SELECT e.id, e.volume_id, e.parent_id, e.name, e.kind,
-                coalesce(d.total_bytes, e.size), e.mtime, e.partial_h, e.full_h{}
+                coalesce(d.total_bytes - d.shared_bytes, e.size), e.mtime, e.partial_h, e.full_h{}
          ORDER BY {order_by}, e.id
          LIMIT {lim}",
         with(&sql),

@@ -28,7 +28,7 @@ pub const RAW: &[&str] = &[
     "x3f", "3fr", "iiq", "erf", "kdc", "mrw",
 ];
 /// HEIF pictures (iPhone): decoded by an external tool, when one is installed.
-pub const HEIF: &[&str] = &["heic", "heif"];
+pub const HEIF: &[&str] = &["heic", "heif", "hif"];
 /// Videos: a frame is shown, taken by ffmpeg when it is installed.
 pub const VIDEO: &[&str] = &[
     "mp4", "m4v", "mov", "qt", "mkv", "webm", "avi", "wmv", "mpg", "mpeg", "m2ts", "mts", "ts",
@@ -727,26 +727,34 @@ pub fn media_frame(path: &Path, max: u32) -> Option<Vec<u8>> {
 fn load_heif(path: &Path, min: u16) -> Option<(DynamicImage, u32, u32)> {
     let tool = heif_tool()?;
     static N: AtomicU64 = AtomicU64::new(0);
-    let out = std::env::temp_dir().join(format!(
-        "gemello-heif-{}-{}.jpg",
+    // Its own folder: a file holding several pictures gives `x-1.jpg`,
+    // `x-2.jpg`... instead of the name asked for.
+    let dir = std::env::temp_dir().join(format!(
+        "gemello-heif-{}-{}",
         std::process::id(),
         N.fetch_add(1, Ordering::Relaxed)
     ));
+    std::fs::create_dir(&dir).ok()?;
+    let out = dir.join("x.jpg");
     let mut cmd = std::process::Command::new(tool);
     match tool {
-        "magick" => cmd.arg(path).arg(&out),
+        // The first picture only.
+        "magick" => {
+            let mut first = path.as_os_str().to_owned();
+            first.push("[0]");
+            cmd.arg(first).arg(&out)
+        }
         _ => cmd.arg("-q").arg("90").arg(path).arg(&out),
     };
-    let ok = cmd
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success());
-    let res = ok
-        .then(|| std::fs::File::open(&out).ok())
+    let res = run_for(&mut cmd, 60)
+        .then(|| {
+            [out, dir.join("x-1.jpg")]
+                .iter()
+                .find_map(|p| std::fs::File::open(p).ok())
+        })
         .flatten()
         .and_then(|f| load_jpeg(BufReader::new(f), min));
-    let _ = std::fs::remove_file(&out);
+    let _ = std::fs::remove_dir_all(&dir);
     res
 }
 

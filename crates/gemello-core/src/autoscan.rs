@@ -410,6 +410,8 @@ struct Engine {
     analysis_took: Duration,
     last_analysis_at: Option<i64>,
     last_online_check: Instant,
+    /// Files moved from one reported folder to another.
+    moves: Arc<crate::moves::Moves>,
 }
 
 impl Engine {
@@ -439,6 +441,7 @@ impl Engine {
             analysis_took: Duration::ZERO,
             last_analysis_at: None,
             last_online_check: Instant::now(),
+            moves: Arc::default(),
         }
     }
 
@@ -658,6 +661,7 @@ impl Engine {
         }
         let opts = ScanOptions {
             shallow,
+            moves: self.moves.clone(),
             skip: self
                 .roots
                 .iter()

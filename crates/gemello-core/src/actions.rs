@@ -703,7 +703,7 @@ pub fn execute_with(
                 let target = Target {
                     path: path.to_path_buf(),
                     is_dir: item.is_dir,
-                    size: item.bytes,
+                    size: item.size,
                     mtime: item.mtime,
                 };
                 // Every copy goes (purge): only checked unchanged.
@@ -741,7 +741,7 @@ pub fn execute_with(
             Outcome::Done { dst, undo } => {
                 if let Some(h) = &memo {
                     let name = item.path.rsplit(['/', '\\']).next().unwrap_or(&item.path);
-                    crate::deleted::remember(index, h, item.bytes, name, plan_id)?;
+                    crate::deleted::remember(index, h, item.size, name, plan_id)?;
                 }
                 let rec = done_record(&place, item.volume_id, undo);
                 record(index, item, "done", None, dst.as_deref(), rec.as_deref())?;

@@ -91,7 +91,10 @@ pub struct PlanItem {
     pub volume_id: i64,
     pub path: String,
     pub is_dir: bool,
+    /// What removing it frees (0: other hard links keep the data).
     pub bytes: u64,
+    /// Its size, checked before acting.
+    pub size: u64,
     pub mtime: i64,
     pub excluded: bool,
     pub status: String,
@@ -344,6 +347,32 @@ pub(crate) fn entry_meta(index: &Index, id: i64) -> Result<Option<EntryMeta>, In
         .optional()?)
 }
 
+/// Bytes that removing each of these files (with its size) frees, all going
+/// together: the data of a file with several hard links goes with the last.
+pub(crate) fn freed(index: &Index, files: &[(&Member, u64)]) -> Result<Vec<u64>, IndexError> {
+    let mut links: HashMap<(i64, i64, i64), i64> = HashMap::new();
+    let key = |m: &Member| m.phys.map(|p| (m.volume_id, p.0, p.1));
+    for k in files.iter().filter_map(|(m, _)| key(m)) {
+        *links.entry(k).or_default() += 1;
+    }
+    let mut nlink = index
+        .conn
+        .prepare_cached("SELECT coalesce(nlink, 1) FROM entries WHERE id = ?1")?;
+    let mut counted = HashSet::new();
+    files
+        .iter()
+        .map(|(m, size)| {
+            let Some(k) = key(m) else { return Ok(*size) };
+            let n: i64 = nlink.query_row([m.entry_id], |r| r.get(0))?;
+            Ok(if links[&k] >= n && counted.insert(k) {
+                *size
+            } else {
+                0
+            })
+        })
+        .collect()
+}
+
 /// Unique suffix of a plan's quarantine folders.
 pub(crate) fn new_token() -> String {
     let mut h = blake3::Hasher::new();
@@ -384,8 +413,8 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
     )?;
     let plan_id = tx.last_insert_rowid();
     let mut insert = tx.prepare(
-        "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime, reason)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+        "INSERT INTO plan_items (plan_id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime, reason, size)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
     )?;
     let mut emit = |grp: i64,
                     kind: &str,
@@ -393,7 +422,8 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                     m: &Member,
                     is_dir: bool,
                     bytes: u64,
-                    reason: Option<&str>| {
+                    reason: Option<&str>,
+                    size: Option<u64>| {
         insert
             .execute(params![
                 plan_id,
@@ -406,7 +436,8 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                 is_dir,
                 bytes as i64,
                 m.mtime,
-                reason
+                reason,
+                size.map(|s| s as i64)
             ])
             .map(|_| ())
     };
@@ -436,10 +467,11 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
         };
         grp += 1;
         guard.keep_dir(&keeper.path);
-        emit(grp, "twin", "keep", &keeper, true, g.bytes, Some(why))?;
+        emit(grp, "twin", "keep", &keeper, true, g.bytes, Some(why), None)?;
         for m in removable {
             guard.removed_dirs.insert(m.path.clone());
-            emit(grp, "twin", "quarantine", &m, true, g.bytes, None)?;
+            let freed = twins::freed(index, m.entry_id)?;
+            emit(grp, "twin", "quarantine", &m, true, freed, None, None)?;
         }
     }
     drop(twin_groups);
@@ -513,6 +545,7 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                 true,
                 inc.container_bytes,
                 Some("container"),
+                None,
             )?;
             emit(
                 grp,
@@ -520,7 +553,8 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                 "quarantine",
                 &removed,
                 true,
-                inc.bytes,
+                twins::freed(index, removed.entry_id)?,
+                None,
                 None,
             )?;
         }
@@ -550,15 +584,10 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                 let Some((keeper, why, rest)) = choose(members, &opts.rules, &guard) else {
                     continue;
                 };
-                let mut seen_phys: HashSet<(i64, i64, i64)> = HashSet::new();
-                if let Some(p) = keeper.phys {
-                    seen_phys.insert((keeper.volume_id, p.0, p.1));
-                }
                 let mut removable = Vec::new();
                 for m in rest {
-                    // Already a hard link of a copy we keep or remove: nothing to gain.
-                    if let Some(p) = m.phys
-                        && !seen_phys.insert((m.volume_id, p.0, p.1))
+                    // Already a hard link of the copy we keep: nothing to gain.
+                    if m.phys.is_some() && m.phys == keeper.phys && m.volume_id == keeper.volume_id
                     {
                         continue;
                     }
@@ -574,9 +603,19 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                     continue;
                 }
                 grp += 1;
-                emit(grp, "dupe", "keep", &keeper, false, g.size, Some(why))?;
-                for m in &removable {
-                    emit(grp, "dupe", opts.action.as_str(), m, false, g.size, None)?;
+                emit(grp, "dupe", "keep", &keeper, false, g.size, Some(why), None)?;
+                let files: Vec<_> = removable.iter().map(|m| (m, g.size)).collect();
+                for (m, freed) in removable.iter().zip(freed(index, &files)?) {
+                    emit(
+                        grp,
+                        "dupe",
+                        opts.action.as_str(),
+                        m,
+                        false,
+                        freed,
+                        None,
+                        Some(g.size),
+                    )?;
                 }
             }
             match next {
@@ -597,7 +636,7 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
 fn read_items(index: &Index, plan_id: i64, grp: Option<i64>) -> Result<Vec<PlanItem>, IndexError> {
     let mut stmt = index.conn.prepare_cached(
         "SELECT id, grp, kind, op, entry_id, volume_id, path, is_dir, bytes, mtime, excluded,
-                status, message, dst, reason
+                status, message, dst, reason, coalesce(size, bytes)
          FROM plan_items WHERE plan_id = ?1 AND (?2 IS NULL OR grp = ?2)
          ORDER BY grp, op != 'keep', path",
     )?;
@@ -618,6 +657,7 @@ fn read_items(index: &Index, plan_id: i64, grp: Option<i64>) -> Result<Vec<PlanI
             message: r.get(12)?,
             dst: r.get(13)?,
             reason: r.get(14)?,
+            size: r.get::<_, i64>(15)? as u64,
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
@@ -691,7 +731,7 @@ pub fn csv(groups: &[PlanGroup]) -> String {
                 i.op.clone(),
                 if i.is_dir { "folder" } else { "file" }.into(),
                 cell(&i.path),
-                i.bytes.to_string(),
+                i.size.to_string(),
                 format!(
                     "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z",
                     s / 3600,

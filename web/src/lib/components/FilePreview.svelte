@@ -5,6 +5,7 @@
 		'tif',
 		'tiff',
 		'heic',
+		'hif',
 		'heif',
 		'nef',
 		'nrw',

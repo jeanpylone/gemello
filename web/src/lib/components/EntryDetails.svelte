@@ -224,6 +224,14 @@
 				{d.volume}{#if !d.online && !d.remote}<span class="muted">&nbsp;· {t('files.offline')}</span
 					>{/if}
 			</dd>
+			{#if d.apparent !== undefined}
+				<dt>{t('files.apparent')}</dt>
+				<dd>{bytes(d.apparent)}<span class="muted">&nbsp;· {t('files.apparent_why')}</span></dd>
+			{/if}
+			{#if d.freed !== undefined}
+				<dt>{t('files.freed')}</dt>
+				<dd>{bytes(d.freed)}<span class="muted">&nbsp;· {t('files.freed_why')}</span></dd>
+			{/if}
 			{#if d.changed_seen}
 				<dt>{t('files.seen')}</dt>
 				<dd>{ago(d.changed_seen)}</dd>
