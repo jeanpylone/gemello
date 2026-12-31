@@ -1776,6 +1776,33 @@ const messages: Messages = {
 		'Chacune est d’abord relue et comparée, puis déplacée dans .gemello-quarantine sur ce serveur : cela peut être annulé.',
 	'nodes.certificate':
 		'Personne ne garantit le certificat de ce serveur : c’est courant pour un NAS à la maison. Vérifiez qu’il affiche bien cette empreinte, puis acceptez-le. Seul ce certificat sera ensuite accepté.',
-	'nodes.certificate_accept': 'Accepter ce certificat'
+	'nodes.certificate_accept': 'Accepter ce certificat',
+	'cart.then': 'Ce que deviennent les copies',
+	'cart.then.quarantine': 'Retirées',
+	'cart.then.reflink': 'Clones',
+	'cart.then.hardlink': 'Liens physiques',
+	'cart.then.symlink': 'Liens symboliques',
+	'cart.hint.reflink':
+		'Chaque copie reste à sa place mais n’occupe plus d’espace à elle. Modifier l’une ne change pas l’autre.',
+	'cart.hint.hardlink':
+		'Chaque copie reste à sa place et ne fait plus qu’un avec le fichier gardé : modifier l’un change l’autre.',
+	'cart.hint.symlink':
+		'Chaque copie devient un raccourci vers le fichier gardé. S’il est déplacé ou supprimé, le raccourci ne mène plus nulle part.',
+	'cart.links_undo': 'L’espace est libéré tout de suite, et vous pourrez annuler.',
+	'cart.check_unlinked': {
+		one: '{n} élément ne peut pas devenir un lien : il sera retiré',
+		many: '{n} éléments ne peuvent pas devenir des liens : ils seront retirés',
+		other: '{n} éléments ne peuvent pas devenir des liens : ils seront retirés'
+	},
+	'cart.becomes': 'Devient un lien',
+	'cart.execute_links': 'Libérer {size}',
+	'cart.confirm_links':
+		'Deviennent des liens : {links}. Retirées : {removed}. Espace libéré : {size}. Chaque copie est comparée octet par octet avec celle gardée juste avant.',
+	'cart.job.links': 'Remplacement par des liens',
+	'cart.job.result_links': 'Terminé : {done} traités, {skipped} ignorés, {failed} en échec.',
+	'plans.action.reflink': 'Clones',
+	'plans.action.symlink': 'Liens symboliques',
+	'plan.op.reflink': 'clone',
+	'plan.op.symlink': 'lien symbolique'
 };
 export default messages;

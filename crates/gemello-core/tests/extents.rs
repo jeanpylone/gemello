@@ -5,8 +5,10 @@
 use std::fs;
 use std::path::Path;
 
+use gemello_core::actions::{self, JobProgress};
 use gemello_core::cart::{self, Addition};
 use gemello_core::dupes::{self, HashOptions, HashProgress};
+use gemello_core::plan::{self, Action};
 use gemello_core::scan::{self, ScanOptions, ScanProgress};
 use gemello_core::{Index, extents, twins, volume};
 
@@ -111,4 +113,113 @@ fn clones_take_the_room_of_one() {
     assert_eq!((d.total, d.reclaimable), (1, N as u64), "{d:#?}");
     assert_eq!(d.items[0].files.iter().filter(|f| f.hardlink).count(), 0);
     assert_eq!(room(&idx, "copy"), (n, 0));
+}
+
+/// Copies made into clones of the kept one, then given their own data again.
+#[test]
+fn copies_become_clones_and_back() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+
+    let tmp = tempfile::tempdir().unwrap();
+    let root = fs::canonicalize(tmp.path()).unwrap().join("disk");
+    if !extents::shares(&volume::locate(tmp.path()).unwrap().mount.fs_type) {
+        assert!(std::env::var_os("GEMELLO_CLONES").is_none());
+        return;
+    }
+    fs::create_dir_all(&root).unwrap();
+    // More than Btrfs shares at once, and not whole blocks.
+    const N: usize = (17 << 20) + 4321;
+    let at = |p: &str| root.join(p);
+    let (kept, copy) = (at("a.bin"), at("b.bin"));
+    write(&kept, 1, N);
+    write(&copy, 1, N);
+    // The copy has a date and rights of its own.
+    let date = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+    let f = fs::File::options().write(true).open(&copy).unwrap();
+    f.set_modified(date).unwrap();
+    drop(f);
+    fs::set_permissions(&copy, fs::Permissions::from_mode(0o440)).unwrap();
+    // Too small to share anything.
+    write(&at("s1"), 2, 100);
+    write(&at("s2"), 2, 100);
+
+    let mut idx = Index::open(tmp.path().join("i.db")).unwrap();
+    scan::scan(
+        &mut idx,
+        &root,
+        &ScanOptions::default(),
+        &ScanProgress::default(),
+    )
+    .unwrap();
+    dupes::hash_candidates(&mut idx, &HashOptions::default(), &HashProgress::default()).unwrap();
+    twins::analyze(&mut idx).unwrap();
+    let page = dupes::duplicates_page(&idx, 0, 0, 10).unwrap();
+    assert_eq!(page.total, 2);
+    for g in &page.items {
+        let keep = g.files.iter().find(|f| f.path.ends_with("a.bin"));
+        let hash = g.hash.clone();
+        let keep = keep.map(|f| f.entry_id);
+        assert!(
+            cart::add(&idx, &Addition::Files { hash, keep })
+                .unwrap()
+                .added
+        );
+    }
+    cart::set_action(&idx, Action::Reflink).unwrap();
+    let v = cart::view(&idx).unwrap();
+    let s = v.plan.unwrap();
+    assert_eq!((v.checks.links.reflink, s.linked, s.removals), (1, 1, 2));
+    let small = plan::items(&idx, s.id).unwrap();
+    let small = small
+        .iter()
+        .find(|i| i.size == 100 && i.op != "keep")
+        .unwrap();
+    plan::set_excluded(&idx, s.id, small.grp, true).unwrap();
+
+    let same = || {
+        let (a, b) = (
+            extents::place(&kept).unwrap(),
+            extents::place(&copy).unwrap(),
+        );
+        a == b && a.is_some_and(|p| p > 0)
+    };
+    let intact = || {
+        let m = fs::metadata(&copy).unwrap();
+        assert_eq!(m.modified().unwrap(), date);
+        assert_eq!(m.mode() & 0o777, 0o440);
+        assert_eq!(fs::read(&copy).unwrap(), fs::read(&kept).unwrap());
+    };
+    assert!(!same());
+    let r = actions::execute(&mut idx, s.id, &JobProgress::default()).unwrap();
+    assert_eq!(
+        (r.done, r.skipped, r.failed),
+        (1, 0, 0),
+        "{r:?} {:?}",
+        plan::items(&idx, s.id)
+    );
+    assert!(same());
+    intact();
+    // The index knows at once: nothing is left to gain.
+    assert_eq!(
+        dupes::duplicates_page(&idx, 1000, 0, 10)
+            .unwrap()
+            .reclaimable,
+        0
+    );
+
+    let r = actions::undo(&mut idx, s.id, &JobProgress::default()).unwrap();
+    assert_eq!(
+        (r.done, r.skipped, r.failed),
+        (1, 0, 0),
+        "{r:?} {:?}",
+        plan::items(&idx, s.id)
+    );
+    assert!(!same());
+    intact();
+    assert_eq!(
+        dupes::duplicates_page(&idx, 1000, 0, 10)
+            .unwrap()
+            .reclaimable,
+        N as u64
+    );
 }

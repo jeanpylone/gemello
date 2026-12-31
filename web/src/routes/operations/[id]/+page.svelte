@@ -239,8 +239,10 @@
 						: t(
 								v.summary.options.action === 'quarantine'
 									? 'plan.apply.quarantine'
-									: 'plan.apply.hardlink',
-								{ n: v.summary.removals }
+									: v.summary.options.action === 'hardlink'
+										? 'plan.apply.hardlink'
+										: 'cart.execute_links',
+								{ n: v.summary.removals, size: bytes(v.summary.bytes) }
 							)}
 				</button>
 			{/if}
@@ -249,13 +251,13 @@
 					>{t('plan.undo')}</button
 				>
 			{/if}
-			{#if (v.summary.status === 'done' || v.summary.status === 'partial') && v.summary.options.action === 'quarantine' && v.summary.trashed < v.summary.done}
+			{#if (v.summary.status === 'done' || v.summary.status === 'partial') && v.summary.quarantined > 0}
 				<button
 					class="danger"
 					disabled={!allowActions || running}
 					onclick={() => (confirming = 'purge')}
 				>
-					{t('plan.purge', { size: bytes(v.summary.bytes) })}
+					{t('plan.purge', { size: bytes(v.summary.quarantined_bytes) })}
 				</button>
 			{/if}
 			{#if v.summary.status === 'draft'}
@@ -419,7 +421,9 @@
 		color: var(--ok);
 	}
 	.op-quarantine .op,
-	.op-hardlink .op {
+	.op-hardlink .op,
+	.op-reflink .op,
+	.op-symlink .op {
 		color: var(--dup);
 	}
 	li.msg {

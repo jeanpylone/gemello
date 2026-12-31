@@ -55,6 +55,16 @@ pub async fn remove(State(s): State<AppState>, Path(grp): Path<i64>) -> Response
     plans::edit(s, move |idx| cart::remove(idx, grp)).await
 }
 
+#[derive(serde::Deserialize)]
+pub struct Become {
+    action: gemello_core::plan::Action,
+}
+
+/// What becomes of the copies: removed, or replaced by links.
+pub async fn set_action(State(s): State<AppState>, Json(v): Json<Become>) -> Response {
+    plans::edit(s, move |idx| cart::set_action(idx, v.action)).await
+}
+
 pub async fn clear(State(s): State<AppState>) -> Response {
     plans::edit(s, cart::clear).await
 }

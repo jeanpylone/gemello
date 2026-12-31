@@ -747,8 +747,19 @@ impl agent_server::Agent for Service {
             peer.device_id.short(),
             req.get_ref().json.chars().take(200).collect::<String>()
         );
+        let index = self.index.clone();
         let outcome = tokio::task::spawn_blocking(move || {
-            gemello_core::actions::perform(&act, limit.as_deref())
+            use gemello_core::actions::{ActRequest, Outcome};
+            let outcome = gemello_core::actions::perform(&act, limit.as_deref());
+            // Nothing else tells that a clone was made, or undone.
+            if matches!(outcome, Outcome::Done { .. })
+                && matches!(act, ActRequest::Reflink { .. } | ActRequest::Unshare { .. })
+                && let Err(e) = Index::open(&index)
+                    .and_then(|i| gemello_core::links::forget_places(&i, &act.paths()))
+            {
+                tracing::warn!("reading what files share again: {e}");
+            }
+            outcome
         })
         .await
         .map_err(|e| Status::internal(e.to_string()))?;

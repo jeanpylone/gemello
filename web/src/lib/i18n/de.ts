@@ -1547,6 +1547,33 @@ const messages: Messages = {
 		'Jede wird zuerst erneut gelesen und verglichen und dann auf diesem Server nach .gemello-quarantine verschoben: Das lässt sich rückgängig machen.',
 	'nodes.certificate':
 		'Niemand bürgt für das Zertifikat dieses Servers: bei einem NAS zu Hause üblich. Prüfen Sie, ob er diesen Fingerabdruck anzeigt, und akzeptieren Sie es dann. Danach wird nur noch dieses Zertifikat akzeptiert.',
-	'nodes.certificate_accept': 'Dieses Zertifikat akzeptieren'
+	'nodes.certificate_accept': 'Dieses Zertifikat akzeptieren',
+	'cart.then': 'Was aus den Kopien wird',
+	'cart.then.quarantine': 'Entfernt',
+	'cart.then.reflink': 'Klone',
+	'cart.then.hardlink': 'Hardlinks',
+	'cart.then.symlink': 'Symbolische Links',
+	'cart.hint.reflink':
+		'Jede Kopie bleibt an ihrem Platz, belegt aber keinen eigenen Speicher mehr. Eine Änderung an der einen lässt die andere unberührt.',
+	'cart.hint.hardlink':
+		'Jede Kopie bleibt an ihrem Platz und ist dieselbe Datei wie die behaltene: Eine Änderung an der einen ändert auch die andere.',
+	'cart.hint.symlink':
+		'Jede Kopie wird zu einer Verknüpfung mit der behaltenen Datei. Wird diese verschoben oder gelöscht, führt die Verknüpfung ins Leere.',
+	'cart.links_undo': 'Der Speicherplatz wird sofort frei, und es lässt sich rückgängig machen.',
+	'cart.check_unlinked': {
+		one: '{n} Element kann kein Link werden: Es wird entfernt',
+		other: '{n} Elemente können keine Links werden: Sie werden entfernt'
+	},
+	'cart.becomes': 'Wird ein Link',
+	'cart.execute_links': '{size} freigeben',
+	'cart.confirm_links':
+		'Werden Links: {links}. Entfernt: {removed}. Frei werden: {size}. Jede Kopie wird unmittelbar vorher Byte für Byte mit der behaltenen verglichen.',
+	'cart.job.links': 'Durch Links ersetzen',
+	'cart.job.result_links':
+		'Fertig: {done} bearbeitet, {skipped} übersprungen, {failed} fehlgeschlagen.',
+	'plans.action.reflink': 'Klone',
+	'plans.action.symlink': 'Symbolische Links',
+	'plan.op.reflink': 'Klon',
+	'plan.op.symlink': 'symbolischer Link'
 };
 export default messages;

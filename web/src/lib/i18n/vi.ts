@@ -1395,6 +1395,29 @@ const messages: Messages = {
 		'Mỗi bản sao được đọc lại và so sánh trước, rồi chuyển vào .gemello-quarantine trên máy chủ đó: có thể hoàn tác.',
 	'nodes.certificate':
 		'Không ai bảo chứng cho chứng chỉ của máy chủ này: điều thường gặp với NAS tại nhà. Hãy kiểm tra máy chủ hiển thị đúng dấu vân tay này rồi chấp nhận. Sau đó chỉ chứng chỉ này được chấp nhận.',
-	'nodes.certificate_accept': 'Chấp nhận chứng chỉ này'
+	'nodes.certificate_accept': 'Chấp nhận chứng chỉ này',
+	'cart.then': 'Các bản sao sẽ ra sao',
+	'cart.then.quarantine': 'Gỡ bỏ',
+	'cart.then.reflink': 'Bản nhân',
+	'cart.then.hardlink': 'Liên kết cứng',
+	'cart.then.symlink': 'Liên kết tượng trưng',
+	'cart.hint.reflink':
+		'Mỗi bản sao vẫn ở chỗ cũ nhưng không còn chiếm chỗ riêng. Sửa bản này không làm thay đổi bản kia.',
+	'cart.hint.hardlink':
+		'Mỗi bản sao vẫn ở chỗ cũ và là cùng một tệp với bản giữ lại: sửa bản này thì bản kia cũng đổi.',
+	'cart.hint.symlink':
+		'Mỗi bản sao thành lối tắt đến tệp giữ lại. Nếu tệp đó bị di chuyển hoặc xóa, lối tắt không dẫn đến đâu cả.',
+	'cart.links_undo': 'Dung lượng được giải phóng ngay, và có thể hoàn tác.',
+	'cart.check_unlinked': { other: '{n} mục không thể thành liên kết: sẽ bị gỡ bỏ' },
+	'cart.becomes': 'Thành liên kết',
+	'cart.execute_links': 'Giải phóng {size}',
+	'cart.confirm_links':
+		'Thành liên kết: {links}. Gỡ bỏ: {removed}. Dung lượng giải phóng: {size}. Mỗi bản sao được so từng byte với bản giữ lại ngay trước đó.',
+	'cart.job.links': 'Đang thay bằng liên kết',
+	'cart.job.result_links': 'Xong: {done} đã xử lý, {skipped} bỏ qua, {failed} lỗi.',
+	'plans.action.reflink': 'Bản nhân',
+	'plans.action.symlink': 'Liên kết tượng trưng',
+	'plan.op.reflink': 'bản nhân',
+	'plan.op.symlink': 'liên kết tượng trưng'
 };
 export default messages;

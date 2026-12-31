@@ -1509,6 +1509,32 @@ const messages: Messages = {
 		'Her biri önce yeniden okunup karşılaştırılır, sonra o sunucuda .gemello-quarantine klasörüne taşınır: geri alınabilir.',
 	'nodes.certificate':
 		'Bu sunucunun sertifikasına kimse kefil değil: evdeki bir NAS için olağandır. Bu parmak izini gösterdiğini doğrulayın, sonra kabul edin. Bundan sonra yalnızca bu sertifika kabul edilir.',
-	'nodes.certificate_accept': 'Bu sertifikayı kabul et'
+	'nodes.certificate_accept': 'Bu sertifikayı kabul et',
+	'cart.then': 'Kopyalara ne olacak',
+	'cart.then.quarantine': 'Kaldırılır',
+	'cart.then.reflink': 'Klonlar',
+	'cart.then.hardlink': 'Sabit bağlantılar',
+	'cart.then.symlink': 'Sembolik bağlantılar',
+	'cart.hint.reflink':
+		'Her kopya yerinde kalır ama artık kendine ait yer kaplamaz. Birini değiştirmek diğerini değiştirmez.',
+	'cart.hint.hardlink':
+		'Her kopya yerinde kalır ve saklanan dosyayla aynı dosya olur: birini değiştirmek diğerini de değiştirir.',
+	'cart.hint.symlink':
+		'Her kopya, saklanan dosyanın kısayolu olur. O dosya taşınır veya silinirse kısayol hiçbir yere götürmez.',
+	'cart.links_undo': 'Yer hemen açılır ve geri alınabilir.',
+	'cart.check_unlinked': {
+		one: '{n} öğe bağlantı olamaz: kaldırılacak',
+		other: '{n} öğe bağlantı olamaz: kaldırılacaklar'
+	},
+	'cart.becomes': 'Bağlantı olur',
+	'cart.execute_links': '{size} boşalt',
+	'cart.confirm_links':
+		'Bağlantı olacak: {links}. Kaldırılacak: {removed}. Açılacak yer: {size}. Her kopya hemen öncesinde saklananla bayt bayt karşılaştırılır.',
+	'cart.job.links': 'Bağlantılarla değiştiriliyor',
+	'cart.job.result_links': 'Bitti: {done} işlendi, {skipped} atlandı, {failed} başarısız.',
+	'plans.action.reflink': 'Klonlar',
+	'plans.action.symlink': 'Sembolik bağlantılar',
+	'plan.op.reflink': 'klon',
+	'plan.op.symlink': 'sembolik bağlantı'
 };
 export default messages;

@@ -103,5 +103,31 @@ export default {
 	'cart.check_folders': {
 		one: '{n} whole folder goes, even files that exist nowhere else',
 		other: '{n} whole folders go, even files that exist nowhere else'
-	}
+	},
+	'cart.then': 'What becomes of the copies',
+	'cart.then.quarantine': 'Removed',
+	'cart.then.reflink': 'Clones',
+	'cart.then.hardlink': 'Hard links',
+	'cart.then.symlink': 'Symbolic links',
+	'cart.hint.reflink':
+		'Each copy stays where it is but takes no room of its own. Changing one leaves the other as it is.',
+	'cart.hint.hardlink':
+		'Each copy stays where it is and is one and the same file as the kept one: changing one changes the other.',
+	'cart.hint.symlink':
+		'Each copy becomes a shortcut to the kept one. If that one is moved or deleted, the shortcut leads nowhere.',
+	'cart.links_undo': 'The space is freed at once, and it can be undone.',
+	'cart.check_unlinked': {
+		one: '{n} item cannot become a link: it will be removed',
+		other: '{n} items cannot become links: they will be removed'
+	},
+	'cart.becomes': 'Becomes a link',
+	'cart.execute_links': 'Free {size}',
+	'cart.confirm_links':
+		'Become links: {links}. Removed: {removed}. Space freed: {size}. Each copy is compared byte by byte with the kept one just before.',
+	'cart.job.links': 'Replacing by links',
+	'cart.job.result_links': 'Done: {done} handled, {skipped} skipped, {failed} failed.',
+	'plans.action.reflink': 'Clones',
+	'plans.action.symlink': 'Symbolic links',
+	'plan.op.reflink': 'clone',
+	'plan.op.symlink': 'symbolic link'
 };

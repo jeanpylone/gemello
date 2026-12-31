@@ -1723,6 +1723,33 @@ const messages: Messages = {
 		'Cada una se vuelve a leer y se compara primero, y luego se mueve a .gemello-quarantine en ese servidor: se puede deshacer.',
 	'nodes.certificate':
 		'Nadie avala el certificado de este servidor: es habitual en un NAS doméstico. Compruebe que muestra esta huella y acéptelo. A partir de entonces solo se aceptará este certificado.',
-	'nodes.certificate_accept': 'Aceptar este certificado'
+	'nodes.certificate_accept': 'Aceptar este certificado',
+	'cart.then': 'Qué pasa con las copias',
+	'cart.then.quarantine': 'Se retiran',
+	'cart.then.reflink': 'Clones',
+	'cart.then.hardlink': 'Enlaces físicos',
+	'cart.then.symlink': 'Enlaces simbólicos',
+	'cart.hint.reflink':
+		'Cada copia sigue en su sitio, pero ya no ocupa espacio propio. Cambiar una no cambia la otra.',
+	'cart.hint.hardlink':
+		'Cada copia sigue en su sitio y es el mismo archivo que el conservado: cambiar uno cambia el otro.',
+	'cart.hint.symlink':
+		'Cada copia se convierte en un acceso directo al archivo conservado. Si este se mueve o se elimina, el acceso no lleva a ninguna parte.',
+	'cart.links_undo': 'El espacio se libera al momento, y se puede deshacer.',
+	'cart.check_unlinked': {
+		one: '{n} elemento no puede ser un enlace: se retirará',
+		many: '{n} elementos no pueden ser enlaces: se retirarán',
+		other: '{n} elementos no pueden ser enlaces: se retirarán'
+	},
+	'cart.becomes': 'Pasa a ser un enlace',
+	'cart.execute_links': 'Liberar {size}',
+	'cart.confirm_links':
+		'Pasan a ser enlaces: {links}. Se retiran: {removed}. Espacio liberado: {size}. Cada copia se compara byte a byte con la conservada justo antes.',
+	'cart.job.links': 'Sustituyendo por enlaces',
+	'cart.job.result_links': 'Terminado: {done} tratados, {skipped} omitidos, {failed} con error.',
+	'plans.action.reflink': 'Clones',
+	'plans.action.symlink': 'Enlaces simbólicos',
+	'plan.op.reflink': 'clon',
+	'plan.op.symlink': 'enlace simbólico'
 };
 export default messages;

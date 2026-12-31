@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::dupes::{self, HashOptions, HashProgress, is_junk};
 use crate::index::{Index, IndexError};
+use crate::links;
 use crate::paths::VolumeLocator;
 use crate::plan::{self, PlanItem};
 use crate::scan::{self, ScanOptions, ScanProgress};
@@ -248,10 +249,25 @@ pub enum ActRequest {
         target: Target,
         keeper: PathBuf,
     },
+    /// The file shares the data of its kept copy (Btrfs, XFS, APFS…).
+    /// Agents older than 0.1.51 refuse it, as [`Self::Symlink`].
+    Reflink {
+        target: Target,
+        keeper: PathBuf,
+    },
+    Symlink {
+        target: Target,
+        keeper: PathBuf,
+    },
     Restore {
         path: PathBuf,
         dst: PathBuf,
     },
+    /// A clone gets data of its own again.
+    Unshare {
+        path: PathBuf,
+    },
+    /// A link (hard or symbolic) becomes a copy again.
     Unlink {
         path: PathBuf,
         keeper: PathBuf,
@@ -322,7 +338,9 @@ impl ActRequest {
                 }
                 v
             }
-            Self::Hardlink { target, keeper } => vec![&target.path, keeper],
+            Self::Hardlink { target, keeper }
+            | Self::Reflink { target, keeper }
+            | Self::Symlink { target, keeper } => vec![&target.path, keeper],
             Self::Restore { path, dst } => vec![path, dst],
             Self::Unlink { path, keeper, .. } => vec![path, keeper],
             Self::Purge { dst, keeper, .. } => {
@@ -335,7 +353,8 @@ impl ActRequest {
             Self::Digests { path, .. } => vec![path],
             Self::Rename { path, to } => vec![path, to],
             Self::Finish { tmp, to, .. } => vec![tmp, to],
-            Self::Mkdir { path }
+            Self::Unshare { path }
+            | Self::Mkdir { path }
             | Self::Stat { path }
             | Self::List { path }
             | Self::Read { path, .. }
@@ -354,7 +373,20 @@ pub fn perform(req: &ActRequest, limit: Option<&Path>) -> Outcome {
             target,
             keeper,
         } => quarantine(qname, target, keeper, limit),
-        ActRequest::Hardlink { target, keeper } => hardlink(target, keeper),
+        ActRequest::Hardlink { target, keeper } => link(target, keeper, |k, tmp| {
+            fs::hard_link(k, tmp).map_err(|e| format!("creating hard link: {e}"))
+        }),
+        ActRequest::Symlink { target, keeper } => link(target, keeper, |k, tmp| {
+            links::symlink(k, tmp).map_err(|e| format!("creating symbolic link: {e}"))
+        }),
+        ActRequest::Reflink { target, keeper } => reflink(target, keeper),
+        ActRequest::Unshare { path } => match links::unshare(path) {
+            Ok(()) => Outcome::Done {
+                dst: None,
+                undo: None,
+            },
+            Err(e) => Failed(format!("copying: {e}")),
+        },
         ActRequest::Restore { path, dst } => restore_path(path, dst),
         ActRequest::Unlink { path, keeper, undo } => unlink_path(path, keeper, undo.as_deref()),
         ActRequest::Purge {
@@ -377,7 +409,7 @@ pub trait RemoteActor {
 }
 
 #[derive(Serialize, Deserialize)]
-struct HardlinkUndo {
+struct LinkUndo {
     mtime_ns: i64,
     #[serde(default)]
     mode: Option<u32>,
@@ -767,8 +799,24 @@ pub fn execute_with(
                     ("hardlink", Ok(Keeper::Path(keeper))) => {
                         router.run(&place, &ActRequest::Hardlink { target, keeper })
                     }
-                    ("hardlink", Ok(_)) => {
-                        Skipped("hard links need the kept copy on the same volume")
+                    ("symlink", Ok(Keeper::Path(keeper))) => {
+                        router.run(&place, &ActRequest::Symlink { target, keeper })
+                    }
+                    ("reflink", Ok(Keeper::Path(keeper))) => {
+                        let o = router.run(
+                            &place,
+                            &ActRequest::Reflink {
+                                target,
+                                keeper: keeper.clone(),
+                            },
+                        );
+                        if let (Place::Local(p), Outcome::Done { .. }) = (&place, &o) {
+                            links::forget_places(index, &[p, &keeper])?;
+                        }
+                        o
+                    }
+                    ("hardlink" | "symlink" | "reflink", Ok(_)) => {
+                        Skipped("a link needs the kept copy on the same machine")
                     }
                     (op, _) => Skipped(format!("unsupported operation {op}")),
                 }
@@ -892,7 +940,21 @@ pub fn undo_with(
                 },
             ),
             ("quarantine", None) => Failed("quarantine location unknown"),
-            ("hardlink", _) => match keepers.get(&item.grp) {
+            ("reflink", _) => {
+                let o = router.run(&place, &ActRequest::Unshare { path: path.clone() });
+                if let (Place::Local(p), Outcome::Done { .. }) = (&place, &o) {
+                    let mut paths = vec![p.clone()];
+                    if let Some(k) = keepers.get(&item.grp)
+                        && let Place::Local(k) = router.place(index, k.entry_id, k.volume_id)?
+                    {
+                        paths.push(k);
+                    }
+                    let paths: Vec<&Path> = paths.iter().map(PathBuf::as_path).collect();
+                    links::forget_places(index, &paths)?;
+                }
+                o
+            }
+            ("hardlink" | "symlink", _) => match keepers.get(&item.grp) {
                 Some(k) => match router.keeper_for(index, k, &place) {
                     Ok(Keeper::Path(keeper)) => router.run(
                         &place,
@@ -1045,7 +1107,7 @@ pub fn purge_with(
         progress.done.fetch_add(1, Relaxed);
     }
     if report.failed + report.skipped == 0 {
-        // Hard links stay done; the plan can no longer be undone.
+        // Links stay done; the plan can no longer be undone.
         plan::set_status(index, plan_id, "purged")?;
     }
     Ok(report)
@@ -1108,13 +1170,19 @@ fn check_unchanged(t: &Target) -> Result<fs::Metadata, Outcome> {
     Ok(m)
 }
 
-fn same_file(a: &fs::Metadata, b: &fs::Metadata) -> bool {
+/// Both paths lead to one file (links are followed).
+pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
-        a.dev() == b.dev() && a.ino() == b.ino()
+        matches!((fs::metadata(a), fs::metadata(b)),
+            (Ok(a), Ok(b)) if a.dev() == b.dev() && a.ino() == b.ino())
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        crate::winid::of(a).is_some_and(|a| Some(a) == crate::winid::of(b))
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         let _ = (a, b);
         false
@@ -1131,7 +1199,7 @@ fn check_file(t: &Target, keeper: &Keeper) -> Result<fs::Metadata, Outcome> {
             if !km.is_file() || km.len() != m.len() {
                 return Err(Skipped("kept copy has changed"));
             }
-            if same_file(&m, &km) {
+            if same_file(&t.path, k) {
                 return Err(Skipped("already the same file as the kept copy"));
             }
             match files_equal(&t.path, k) {
@@ -1152,7 +1220,7 @@ fn check_file(t: &Target, keeper: &Keeper) -> Result<fs::Metadata, Outcome> {
                 if !km.is_file() {
                     return Err(Skipped("kept picture is missing"));
                 }
-                if same_file(&m, &km) {
+                if same_file(&t.path, k) {
                     return Err(Skipped("already the same file as the kept picture"));
                 }
             }
@@ -1396,19 +1464,34 @@ fn quarantine(qname: &str, t: &Target, keeper: &Keeper, limit: Option<&Path>) ->
     }
 }
 
-fn hardlink(t: &Target, keeper: &Path) -> Outcome {
+/// The file shares the data of its kept copy, and stays the same otherwise.
+fn reflink(t: &Target, keeper: &Path) -> Outcome {
+    if let Err(o) = check_file(t, &Keeper::Path(keeper.to_path_buf())) {
+        return o;
+    }
+    match links::clone_onto(keeper, &t.path) {
+        Ok(()) => Outcome::Done {
+            dst: None,
+            undo: None,
+        },
+        Err(e) => Failed(format!("cloning: {e}")),
+    }
+}
+
+/// Replaces a file by a link to its kept copy, made aside by `make`.
+fn link(t: &Target, keeper: &Path, make: impl Fn(&Path, &Path) -> Result<(), String>) -> Outcome {
     let meta = match check_file(t, &Keeper::Path(keeper.to_path_buf())) {
         Ok(m) => m,
         Err(o) => return o,
     };
-    let undo = HardlinkUndo {
+    let undo = LinkUndo {
         mtime_ns: t.mtime,
         mode: mode_of(&meta),
         readonly: meta.permissions().readonly(),
     };
     let tmp = sibling(&t.path, "link");
-    if let Err(e) = fs::hard_link(keeper, &tmp) {
-        return Failed(format!("creating hard link: {e}"));
+    if let Err(e) = make(keeper, &tmp) {
+        return Failed(e);
     }
     if let Err(e) = fs::rename(&tmp, &t.path) {
         let _ = fs::remove_file(&tmp);
@@ -1444,12 +1527,12 @@ fn restore_path(src: &Path, dst: &Path) -> Outcome {
     }
 }
 
-/// Turns a hard link back into an independent copy with its old metadata.
+/// Turns a link back into an independent copy with its old metadata.
 fn unlink_path(src: &Path, keeper: &Path, undo: Option<&str>) -> Outcome {
-    let (Ok(m), Ok(k)) = (fs::symlink_metadata(src), fs::metadata(keeper)) else {
+    if fs::symlink_metadata(src).is_err() || !keeper.is_file() {
         return Skipped("file or kept copy is missing");
-    };
-    if !same_file(&m, &k) {
+    }
+    if !same_file(src, keeper) {
         return Skipped("no longer linked to the kept copy");
     }
     let tmp = sibling(src, "copy");
@@ -1457,7 +1540,7 @@ fn unlink_path(src: &Path, keeper: &Path, undo: Option<&str>) -> Outcome {
         let _ = fs::remove_file(&tmp);
         return Failed(format!("copying: {e}"));
     }
-    if let Some(u) = undo.and_then(|u| serde_json::from_str::<HardlinkUndo>(u).ok()) {
+    if let Some(u) = undo.and_then(|u| serde_json::from_str::<LinkUndo>(u).ok()) {
         set_mode(&tmp, u.mode, u.readonly);
         if let Ok(f) = File::options().write(true).open(&tmp) {
             let t =
@@ -1534,7 +1617,7 @@ fn purge_one(qname: &str, dst: &Path, is_dir: bool, keeper: &Keeper) -> Outcome 
     }
 }
 
-fn sibling(p: &Path, what: &str) -> PathBuf {
+pub(crate) fn sibling(p: &Path, what: &str) -> PathBuf {
     let name = p
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())

@@ -643,6 +643,9 @@ fn add_in(
         }
     }
     tx.commit()?;
+    if kind == "dupe" {
+        plan::assign(index, plan_id, Some(st.next_grp))?;
+    }
     let out = proposal(Some(st.next_grp));
     st.next_grp += 1;
     st.entries.insert(keeper.entry_id);
@@ -674,6 +677,15 @@ pub fn clear(index: &Index) -> Result<(), EditError> {
     }
 }
 
+/// What becomes of the copies in the cart: removed, or replaced by a link to
+/// the kept one where that is possible.
+pub fn set_action(index: &Index, action: Action) -> Result<(), EditError> {
+    match current(index)? {
+        Some(id) => plan::set_action(index, id, action),
+        None => Err(EditError::NotFound),
+    }
+}
+
 /// Removals on one disk.
 #[derive(Debug, Clone, Serialize)]
 pub struct DiskShare {
@@ -698,6 +710,8 @@ pub struct Checks {
     pub purges: u64,
     /// Folders deleted with all they hold.
     pub folders: u64,
+    /// Copies that can become each kind of link.
+    pub links: plan::Linkable,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -715,6 +729,7 @@ pub fn view(index: &Index) -> Result<CartView, IndexError> {
         kept_on_removable: 0,
         purges: 0,
         folders: 0,
+        links: plan::Linkable::default(),
     };
     let Some(plan_id) = current(index)? else {
         return Ok(CartView {
@@ -751,6 +766,7 @@ pub fn view(index: &Index) -> Result<CartView, IndexError> {
             }),
         }
     }
+    checks.links = plan::linkable(index, plan_id)?;
     checks.disks.sort_by_key(|d| std::cmp::Reverse(d.bytes));
     checks.purges = items
         .iter()

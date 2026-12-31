@@ -2023,6 +2023,29 @@ const messages: Messages = {
 		'تُقرأ كل نسخة من جديد وتُقارَن أولًا، ثم تُنقل إلى .gemello-quarantine على ذلك الخادم: يمكن التراجع عن ذلك.',
 	'nodes.certificate':
 		'لا أحد يضمن شهادة هذا الخادم: هذا معتاد لجهاز NAS منزلي. تحقق من أنه يعرض هذه البصمة، ثم اقبلها. بعد ذلك لن تُقبل سوى هذه الشهادة.',
-	'nodes.certificate_accept': 'قبول هذه الشهادة'
+	'nodes.certificate_accept': 'قبول هذه الشهادة',
+	'cart.then': 'مصير النسخ',
+	'cart.then.quarantine': 'تُزال',
+	'cart.then.reflink': 'نسخ متشاركة',
+	'cart.then.hardlink': 'روابط صلبة',
+	'cart.then.symlink': 'روابط رمزية',
+	'cart.hint.reflink':
+		'تبقى كل نسخة في مكانها دون أن تشغل مساحة خاصة بها. تعديل إحداها لا يغيّر الأخرى.',
+	'cart.hint.hardlink':
+		'تبقى كل نسخة في مكانها وتصبح هي نفسها الملف المحتفَظ به: تعديل أحدهما يغيّر الآخر.',
+	'cart.hint.symlink':
+		'تصبح كل نسخة اختصارًا إلى الملف المحتفَظ به. إذا نُقل أو حُذف فلن يؤدي الاختصار إلى شيء.',
+	'cart.links_undo': 'تتحرر المساحة فورًا، ويمكن التراجع عن ذلك.',
+	'cart.check_unlinked': { other: 'عناصر لا يمكن أن تصبح روابط وستُزال: {n}' },
+	'cart.becomes': 'تصبح رابطًا',
+	'cart.execute_links': 'تحرير {size}',
+	'cart.confirm_links':
+		'تصبح روابط: {links}. تُزال: {removed}. المساحة المحررة: {size}. تُقارن كل نسخة بايتًا ببايت مع المحتفَظ بها قبل ذلك مباشرة.',
+	'cart.job.links': 'الاستبدال بروابط',
+	'cart.job.result_links': 'انتهى: عولج {done}، وتُخطي {skipped}، وفشل {failed}.',
+	'plans.action.reflink': 'نسخ متشاركة',
+	'plans.action.symlink': 'روابط رمزية',
+	'plan.op.reflink': 'نسخة متشاركة',
+	'plan.op.symlink': 'رابط رمزي'
 };
 export default messages;

@@ -1725,6 +1725,33 @@ const messages: Messages = {
 		'Cada uma é primeiro relida e comparada e depois movida para .gemello-quarantine nesse servidor: pode ser anulado.',
 	'nodes.certificate':
 		'Ninguém garante o certificado deste servidor: é habitual num NAS doméstico. Verifique se mostra esta impressão digital e aceite-o. A partir daí só este certificado será aceite.',
-	'nodes.certificate_accept': 'Aceitar este certificado'
+	'nodes.certificate_accept': 'Aceitar este certificado',
+	'cart.then': 'O que acontece às cópias',
+	'cart.then.quarantine': 'Removidas',
+	'cart.then.reflink': 'Clones',
+	'cart.then.hardlink': 'Ligações físicas',
+	'cart.then.symlink': 'Ligações simbólicas',
+	'cart.hint.reflink':
+		'Cada cópia fica no seu lugar, mas deixa de ocupar espaço próprio. Alterar uma não altera a outra.',
+	'cart.hint.hardlink':
+		'Cada cópia fica no seu lugar e é o mesmo ficheiro que o mantido: alterar um altera o outro.',
+	'cart.hint.symlink':
+		'Cada cópia torna-se um atalho para o ficheiro mantido. Se este for movido ou eliminado, o atalho não leva a lado nenhum.',
+	'cart.links_undo': 'O espaço é libertado de imediato, e pode ser anulado.',
+	'cart.check_unlinked': {
+		one: '{n} elemento não pode ser uma ligação: será removido',
+		many: '{n} elementos não podem ser ligações: serão removidos',
+		other: '{n} elementos não podem ser ligações: serão removidos'
+	},
+	'cart.becomes': 'Torna-se uma ligação',
+	'cart.execute_links': 'Libertar {size}',
+	'cart.confirm_links':
+		'Tornam-se ligações: {links}. Removidas: {removed}. Espaço libertado: {size}. Cada cópia é comparada byte a byte com a mantida imediatamente antes.',
+	'cart.job.links': 'A substituir por ligações',
+	'cart.job.result_links': 'Concluído: {done} tratados, {skipped} ignorados, {failed} com erro.',
+	'plans.action.reflink': 'Clones',
+	'plans.action.symlink': 'Ligações simbólicas',
+	'plan.op.reflink': 'clone',
+	'plan.op.symlink': 'ligação simbólica'
 };
 export default messages;

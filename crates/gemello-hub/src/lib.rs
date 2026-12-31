@@ -751,7 +751,10 @@ fn router(state: AppState) -> Router {
         .route("/api/job", get(plans::job))
         .route(
             "/api/cart",
-            get(cart::show).post(cart::add).delete(cart::clear),
+            get(cart::show)
+                .post(cart::add)
+                .put(cart::set_action)
+                .delete(cart::clear),
         )
         .route("/api/cart/execute", post(cart::execute))
         .route("/api/cart/clean", post(cart::clean))

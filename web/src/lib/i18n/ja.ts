@@ -1411,6 +1411,29 @@ const messages: Messages = {
 		'削除前に毎回読み直して比較し、そのサーバーの .gemello-quarantine に移動します。元に戻せます。',
 	'nodes.certificate':
 		'このサーバーの証明書を保証する機関はありません（家庭の NAS ではよくあることです）。サーバーに同じフィンガープリントが表示されることを確認してから承認してください。以後はこの証明書だけを受け入れます。',
-	'nodes.certificate_accept': 'この証明書を承認'
+	'nodes.certificate_accept': 'この証明書を承認',
+	'cart.then': 'コピーをどうするか',
+	'cart.then.quarantine': '取り除く',
+	'cart.then.reflink': 'クローン',
+	'cart.then.hardlink': 'ハードリンク',
+	'cart.then.symlink': 'シンボリックリンク',
+	'cart.hint.reflink':
+		'各コピーは元の場所に残りますが、独自の容量は使いません。一方を変更しても他方は変わりません。',
+	'cart.hint.hardlink':
+		'各コピーは元の場所に残り、残すファイルと同一のファイルになります。一方を変更すると他方も変わります。',
+	'cart.hint.symlink':
+		'各コピーは残すファイルへのショートカットになります。そのファイルを移動または削除すると、リンク切れになります。',
+	'cart.links_undo': '容量はすぐに空き、元に戻すこともできます。',
+	'cart.check_unlinked': { other: '{n} 件はリンクにできないため、取り除かれます' },
+	'cart.becomes': 'リンクになる',
+	'cart.execute_links': '{size} を空ける',
+	'cart.confirm_links':
+		'リンクになる: {links}。取り除く: {removed}。空く容量: {size}。各コピーは直前に、残すコピーと 1 バイトずつ比較されます。',
+	'cart.job.links': 'リンクに置き換え中',
+	'cart.job.result_links': '完了: 処理 {done}、スキップ {skipped}、失敗 {failed}。',
+	'plans.action.reflink': 'クローン',
+	'plans.action.symlink': 'シンボリックリンク',
+	'plan.op.reflink': 'クローン',
+	'plan.op.symlink': 'シンボリックリンク'
 };
 export default messages;

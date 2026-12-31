@@ -383,7 +383,7 @@ export type SystemStatus =
 
 export type SystemAction = 'install' | 'check' | 'restart' | 'rollback' | 'settings';
 
-export type PlanAction = 'quarantine' | 'hardlink';
+export type PlanAction = 'quarantine' | 'hardlink' | 'reflink' | 'symlink';
 
 export type PlanOptions = {
 	action: PlanAction;
@@ -417,6 +417,11 @@ export type PlanSummary = {
 	skipped: number;
 	/** In the trash of the desktop: emptied there. */
 	trashed: number;
+	/** Copies replaced by a link, or to be. */
+	linked: number;
+	/** In the quarantine now. */
+	quarantined: number;
+	quarantined_bytes: number;
 	/** When it was executed (its quarantine is purged some days after). */
 	executed: number | null;
 	/** The cart being filled. */
@@ -536,6 +541,8 @@ export type CartView = {
 		purges: number;
 		/** Folders deleted with all they hold. */
 		folders: number;
+		/** Copies that can become each kind of link. */
+		links: Record<Exclude<PlanAction, 'quarantine'>, number>;
 	};
 	entries: number[];
 };
@@ -1383,6 +1390,8 @@ export const api = {
 		(await (await send('POST', '/api/triage', r)).json()) as TriageQueue,
 	notDuplicate: (id: string) => post('/api/triage/dismiss', { id }),
 	undoNotDuplicate: (id: string) => post('/api/triage/undismiss', { id }),
+	/** What becomes of the copies: removed, or links where that is possible. */
+	cartAction: (action: PlanAction) => send('PUT', '/api/cart', { action }),
 	cartClear: () => send('DELETE', '/api/cart'),
 	cartExecute: () => post('/api/cart/execute'),
 	settings: () => get<Settings>('/api/settings'),

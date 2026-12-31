@@ -23,6 +23,7 @@ pub mod have;
 pub mod index;
 mod jpeg8;
 pub mod library;
+pub mod links;
 pub mod media;
 pub mod moves;
 pub mod near;

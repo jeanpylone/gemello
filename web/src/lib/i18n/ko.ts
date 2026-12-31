@@ -1385,6 +1385,29 @@ const messages: Messages = {
 		'각 사본은 먼저 다시 읽어 비교한 뒤 해당 서버의 .gemello-quarantine으로 옮깁니다. 되돌릴 수 있습니다.',
 	'nodes.certificate':
 		'이 서버의 인증서를 보증하는 기관이 없습니다. 가정용 NAS에서는 흔한 일입니다. 서버에 이 지문이 표시되는지 확인한 뒤 수락하세요. 이후에는 이 인증서만 허용됩니다.',
-	'nodes.certificate_accept': '이 인증서 수락'
+	'nodes.certificate_accept': '이 인증서 수락',
+	'cart.then': '사본 처리 방법',
+	'cart.then.quarantine': '제거',
+	'cart.then.reflink': '클론',
+	'cart.then.hardlink': '하드 링크',
+	'cart.then.symlink': '심볼릭 링크',
+	'cart.hint.reflink':
+		'각 사본은 제자리에 남지만 별도의 공간을 차지하지 않습니다. 하나를 바꿔도 다른 것은 바뀌지 않습니다.',
+	'cart.hint.hardlink':
+		'각 사본은 제자리에 남고 보관하는 파일과 같은 파일이 됩니다. 하나를 바꾸면 다른 것도 바뀝니다.',
+	'cart.hint.symlink':
+		'각 사본은 보관하는 파일의 바로 가기가 됩니다. 그 파일을 옮기거나 삭제하면 바로 가기가 끊어집니다.',
+	'cart.links_undo': '공간이 바로 확보되며, 되돌릴 수 있습니다.',
+	'cart.check_unlinked': { other: '{n}개 항목은 링크가 될 수 없어 제거됩니다' },
+	'cart.becomes': '링크가 됨',
+	'cart.execute_links': '{size} 확보',
+	'cart.confirm_links':
+		'링크가 됨: {links}. 제거: {removed}. 확보 공간: {size}. 각 사본은 직전에 보관하는 사본과 바이트 단위로 비교됩니다.',
+	'cart.job.links': '링크로 바꾸는 중',
+	'cart.job.result_links': '완료: 처리 {done}, 건너뜀 {skipped}, 실패 {failed}.',
+	'plans.action.reflink': '클론',
+	'plans.action.symlink': '심볼릭 링크',
+	'plan.op.reflink': '클론',
+	'plan.op.symlink': '심볼릭 링크'
 };
 export default messages;

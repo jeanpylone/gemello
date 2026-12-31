@@ -242,7 +242,9 @@ enum NodeCmd {
 enum PlanCmd {
     /// Build a plan from twin folders and duplicate files.
     New {
-        /// quarantine (reversible move) or hardlink (files on the same volume).
+        /// quarantine (reversible move), or a link to the kept copy: reflink
+        /// (clone: Btrfs, XFS, APFS), hardlink (same volume), symlink (same
+        /// machine).
         #[arg(long, default_value = "quarantine")]
         action: String,
         /// Twin folders at least this big (quarantine only).
@@ -940,7 +942,11 @@ async fn plan_cmd(idx: &mut Index, index_path: &Path, cmd: PlanCmd) -> anyhow::R
             let action = match action.as_str() {
                 "quarantine" => plan::Action::Quarantine,
                 "hardlink" => plan::Action::Hardlink,
-                a => anyhow::bail!("unknown action {a:?} (quarantine or hardlink)"),
+                "reflink" => plan::Action::Reflink,
+                "symlink" => plan::Action::Symlink,
+                a => {
+                    anyhow::bail!("unknown action {a:?} (quarantine, reflink, hardlink or symlink)")
+                }
             };
             let tie = match keep.as_str() {
                 "oldest" => plan::Tie::Oldest,

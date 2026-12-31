@@ -1330,6 +1330,28 @@ const messages: Messages = {
 		'每个副本都会先重新读取并比较，然后移到该服务器的 .gemello-quarantine：可以撤销。',
 	'nodes.certificate':
 		'没有机构为此服务器的证书担保：家用 NAS 通常如此。请确认服务器显示的正是此指纹，然后接受。此后只接受这一证书。',
-	'nodes.certificate_accept': '接受此证书'
+	'nodes.certificate_accept': '接受此证书',
+	'cart.then': '如何处理副本',
+	'cart.then.quarantine': '移除',
+	'cart.then.reflink': '克隆',
+	'cart.then.hardlink': '硬链接',
+	'cart.then.symlink': '符号链接',
+	'cart.hint.reflink': '每个副本留在原处，但不再单独占用空间。修改其中一个不会影响另一个。',
+	'cart.hint.hardlink':
+		'每个副本留在原处，并与保留的文件成为同一个文件：修改其中一个，另一个也会改变。',
+	'cart.hint.symlink':
+		'每个副本变成指向保留文件的快捷方式。如果该文件被移动或删除，快捷方式就会失效。',
+	'cart.links_undo': '空间立即释放，并且可以撤销。',
+	'cart.check_unlinked': { other: '{n} 项无法变成链接：将被移除' },
+	'cart.becomes': '变成链接',
+	'cart.execute_links': '释放 {size}',
+	'cart.confirm_links':
+		'变成链接：{links}。移除：{removed}。释放空间：{size}。每个副本都会在操作前与保留的副本逐字节比较。',
+	'cart.job.links': '正在替换为链接',
+	'cart.job.result_links': '完成：已处理 {done}，跳过 {skipped}，失败 {failed}。',
+	'plans.action.reflink': '克隆',
+	'plans.action.symlink': '符号链接',
+	'plan.op.reflink': '克隆',
+	'plan.op.symlink': '符号链接'
 };
 export default messages;

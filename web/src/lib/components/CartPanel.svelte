@@ -1,7 +1,7 @@
 <script lang="ts">
 	// What was put in the cart: checked, changed, then run from here.
 	import { untrack } from 'svelte';
-	import { api, type PlanGroup, type Settings } from '#lib/api.ts';
+	import { api, type PlanAction, type PlanGroup, type Settings } from '#lib/api.ts';
 	import { cart, toast } from '#lib/cart.svelte.ts';
 	import { bytes } from '#lib/format.ts';
 	import { t, type Key } from '#lib/i18n.svelte.ts';
@@ -27,6 +27,25 @@
 
 	const plan = $derived(cart.view?.plan ?? null);
 	const checks = $derived(cart.view?.checks ?? null);
+	const action = $derived(plan?.options.action ?? 'quarantine');
+	/** What the disks allow. */
+	const choices = $derived<PlanAction[]>([
+		'quarantine',
+		...(['reflink', 'hardlink', 'symlink'] as const).filter(
+			(a) => a === action || (checks?.links[a] ?? 0) > 0
+		)
+	]);
+	const removed = $derived(plan ? plan.removals - plan.linked : 0);
+
+	async function become(a: PlanAction) {
+		confirming = false;
+		try {
+			await api.cartAction(a);
+		} catch (e) {
+			toast((e as Error).message, true);
+		}
+		await cart.refresh();
+	}
 
 	async function loadGroups(more = false) {
 		if (!plan) {
@@ -43,7 +62,7 @@
 		}
 	}
 	// Another cart, or groups added or taken out (here or in another tab).
-	const version = $derived(`${plan?.id} ${plan?.groups} ${plan?.bytes}`);
+	const version = $derived(`${plan?.id} ${plan?.groups} ${plan?.bytes} ${plan?.options.action}`);
 	$effect(() => {
 		void version;
 		untrack(() => loadGroups());
@@ -92,26 +111,51 @@
 			<span class="muted num"
 				>{`${t('cart.groups', { n: plan.groups })} · ${t('cart.removals', { n: plan.removals })}`}</span
 			>
-			<p class="mode">
-				{settings?.trash
-					? t('cart.mode_trash')
-					: settings?.quarantine_days
-						? t('cart.mode', { days: settings.quarantine_days })
-						: t('cart.mode_forever')}
-			</p>
+			{#if choices.length > 1}
+				<label class="then">
+					<span>{t('cart.then')}</span>
+					<select
+						value={action}
+						disabled={running}
+						onchange={(e) => become(e.currentTarget.value as PlanAction)}
+					>
+						{#each choices as c (c)}<option value={c}>{t(`cart.then.${c}`)}</option>{/each}
+					</select>
+				</label>
+			{/if}
+			{#if action !== 'quarantine'}
+				<p class="mode">{t(`cart.hint.${action}`)} {t('cart.links_undo')}</p>
+			{/if}
+			{#if removed > 0}
+				<p class="mode">
+					{settings?.trash
+						? t('cart.mode_trash')
+						: settings?.quarantine_days
+							? t('cart.mode', { days: settings.quarantine_days })
+							: t('cart.mode_forever')}
+				</p>
+			{/if}
 			{#if !allowActions}
 				<p class="warn">{t('cart.actions_off')}</p>
 			{/if}
 			{#if confirming}
 				<div class="confirm">
 					<p>
-						{t(settings?.trash ? 'cart.confirm_trash' : 'cart.confirm', {
-							n: plan.removals,
-							size: bytes(plan.bytes),
-							disks: checks?.disks.length ?? 0
-						})}
+						{plan.linked
+							? t('cart.confirm_links', {
+									links: plan.linked,
+									removed,
+									size: bytes(plan.bytes)
+								})
+							: t(settings?.trash ? 'cart.confirm_trash' : 'cart.confirm', {
+									n: plan.removals,
+									size: bytes(plan.bytes),
+									disks: checks?.disks.length ?? 0
+								})}
 					</p>
-					<button class="primary" onclick={confirm}>{t('cart.confirm_go')}</button>
+					<button class="primary" onclick={confirm}
+						>{t(plan.linked ? 'plan.confirm' : 'cart.confirm_go')}</button
+					>
 					<button onclick={() => (confirming = false)}>{t('common.cancel')}</button>
 				</div>
 			{:else}
@@ -120,9 +164,14 @@
 						class="primary"
 						disabled={!allowActions || running}
 						onclick={() => (confirming = true)}
-						>{t(settings?.trash ? 'cart.execute_trash' : 'cart.execute', {
-							size: bytes(plan.bytes)
-						})}</button
+						>{t(
+							plan.linked
+								? 'cart.execute_links'
+								: settings?.trash
+									? 'cart.execute_trash'
+									: 'cart.execute',
+							{ size: bytes(plan.bytes) }
+						)}</button
 					>
 					<button onclick={clearAll} disabled={running}>{t('cart.clear')}</button>
 					<a href={api.planExportUrl(plan.id, 'csv')} download
@@ -135,6 +184,9 @@
 			<div class="card">
 				<h3 class="first">{t('cart.checks')}</h3>
 				<ul class="checks">
+					{#if action !== 'quarantine' && removed > 0}
+						<li class="bad">! {t('cart.check_unlinked', { n: removed })}</li>
+					{/if}
 					{#if checks.purges > 0}
 						<li class="bad">! {t('cart.check_purges', { n: checks.purges })}</li>
 					{/if}
@@ -185,8 +237,16 @@
 					</p>{/if}
 				<ul>
 					{#each g.items as it (it.id)}
-						<li class={it.op === 'keep' ? 'kept' : 'gone'}>
-							<span class="tag">{it.op === 'keep' ? t('cart.kept') : t('cart.removed')}</span>
+						<li class={it.op === 'keep' ? 'kept' : it.op === 'quarantine' ? 'gone' : 'linked'}>
+							<span class="tag"
+								>{t(
+									it.op === 'keep'
+										? 'cart.kept'
+										: it.op === 'quarantine'
+											? 'cart.removed'
+											: 'cart.becomes'
+								)}</span
+							>
 							<PathLabel path={it.path} online={true} />
 							{#if it.op === 'keep' && it.reason}
 								<small class="why">{t(`reason.${it.reason}` as Key)}</small>
@@ -241,6 +301,14 @@
 		font-size: 44px;
 		font-weight: 800;
 		line-height: 1.05;
+	}
+	.then {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-top: 8px;
+		font-size: 13px;
 	}
 	.mode {
 		font-size: 13px;

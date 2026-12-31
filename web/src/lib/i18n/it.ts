@@ -1726,6 +1726,33 @@ const messages: Messages = {
 		'Ognuna viene prima riletta e confrontata, poi spostata in .gemello-quarantine su quel server: si può annullare.',
 	'nodes.certificate':
 		'Nessuno garantisce il certificato di questo server: è normale per un NAS di casa. Verificate che mostri questa impronta, poi accettatelo. Da quel momento sarà accettato solo questo certificato.',
-	'nodes.certificate_accept': 'Accetta questo certificato'
+	'nodes.certificate_accept': 'Accetta questo certificato',
+	'cart.then': 'Che cosa diventano le copie',
+	'cart.then.quarantine': 'Rimosse',
+	'cart.then.reflink': 'Cloni',
+	'cart.then.hardlink': 'Collegamenti fisici',
+	'cart.then.symlink': 'Collegamenti simbolici',
+	'cart.hint.reflink':
+		'Ogni copia resta al suo posto ma non occupa più spazio proprio. Modificarne una non cambia l’altra.',
+	'cart.hint.hardlink':
+		'Ogni copia resta al suo posto ed è lo stesso file di quello conservato: modificarne uno cambia l’altro.',
+	'cart.hint.symlink':
+		'Ogni copia diventa una scorciatoia al file conservato. Se questo viene spostato o eliminato, la scorciatoia non porta da nessuna parte.',
+	'cart.links_undo': 'Lo spazio si libera subito, e si può annullare.',
+	'cart.check_unlinked': {
+		one: '{n} elemento non può diventare un collegamento: sarà rimosso',
+		many: '{n} elementi non possono diventare collegamenti: saranno rimossi',
+		other: '{n} elementi non possono diventare collegamenti: saranno rimossi'
+	},
+	'cart.becomes': 'Diventa un collegamento',
+	'cart.execute_links': 'Libera {size}',
+	'cart.confirm_links':
+		'Diventano collegamenti: {links}. Rimosse: {removed}. Spazio liberato: {size}. Ogni copia è confrontata byte per byte con quella conservata subito prima.',
+	'cart.job.links': 'Sostituzione con collegamenti',
+	'cart.job.result_links': 'Finito: {done} trattati, {skipped} saltati, {failed} non riusciti.',
+	'plans.action.reflink': 'Cloni',
+	'plans.action.symlink': 'Collegamenti simbolici',
+	'plan.op.reflink': 'clone',
+	'plan.op.symlink': 'collegamento simbolico'
 };
 export default messages;

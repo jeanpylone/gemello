@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::dupes;
 use crate::index::{Index, IndexError};
+use crate::links::{At, Links};
 use crate::roles::{Role, Roles};
 use crate::twins::{self, TwinGroup, TwinOptions};
 use crate::util::now_secs;
@@ -24,6 +25,10 @@ pub enum Action {
     Quarantine,
     /// Replace by a hard link to the kept copy (files on the same volume).
     Hardlink,
+    /// Share the data of the kept copy (clones: Btrfs, XFS, APFS).
+    Reflink,
+    /// Replace by a symbolic link to the kept copy (same machine).
+    Symlink,
 }
 
 impl Action {
@@ -31,6 +36,8 @@ impl Action {
         match self {
             Self::Quarantine => "quarantine",
             Self::Hardlink => "hardlink",
+            Self::Reflink => "reflink",
+            Self::Symlink => "symlink",
         }
     }
 }
@@ -129,6 +136,11 @@ pub struct PlanSummary {
     pub skipped: u64,
     /// In the trash of the desktop: emptied there, not by Gemello.
     pub trashed: u64,
+    /// Copies replaced by a link, or to be.
+    pub linked: u64,
+    /// In the quarantine now.
+    pub quarantined: u64,
+    pub quarantined_bytes: u64,
     /// When it was executed (its quarantine is purged some days after).
     pub executed: Option<i64>,
     /// The cart being filled.
@@ -153,6 +165,13 @@ impl Member {
     fn data(&self) -> Option<(i64, i64, i64)> {
         self.phys
             .map(|(dev, n)| (self.volume_id, if n < 0 { 0 } else { dev }, n))
+    }
+
+    fn at(&self) -> At {
+        At {
+            volume_id: self.volume_id,
+            dev: self.phys.map(|p| p.0),
+        }
     }
 
     /// One copy on disk for both.
@@ -463,6 +482,7 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
     };
 
     let mut guard = Guard::with_roles(Roles::load(index)?);
+    let links = Links::load(index)?;
     let mut grp = 0i64;
 
     for g in &twin_groups {
@@ -610,11 +630,8 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                     if m.same_data(&keeper) {
                         continue;
                     }
-                    if opts.action == Action::Hardlink
-                        && (m.volume_id != keeper.volume_id
-                            || m.phys.map(|p| p.0) != keeper.phys.map(|p| p.0))
-                    {
-                        continue; // hard links cannot cross file systems
+                    if !links.possible(opts.action, m.at(), keeper.at(), g.size) {
+                        continue;
                     }
                     removable.push(m);
                 }
@@ -787,23 +804,22 @@ pub fn summary(index: &Index, plan_id: i64) -> Result<Option<PlanSummary>, Index
     let Ok(options) = serde_json::from_str::<PlanOptions>(&json) else {
         return Ok(None);
     };
-    let (groups, removals, bytes, done, failed, skipped, trashed): (i64, i64, i64, i64, i64, i64, i64) =
+    let [groups, removals, bytes, done, failed, skipped, trashed, linked, held, held_bytes]: [i64; 10] =
         index.conn.query_row(
             "SELECT count(DISTINCT grp), count(*), coalesce(sum(bytes), 0),
                     sum(status IN ('done', 'purged')), sum(status = 'failed'), sum(status = 'skipped'),
-                    sum(op = 'quarantine' AND status = 'done' AND dst NOT LIKE '%.gemello-quarantine%')
+                    sum(op = 'quarantine' AND status = 'done' AND dst NOT LIKE '%.gemello-quarantine%'),
+                    sum(op != 'quarantine'),
+                    sum(op = 'quarantine' AND status = 'done' AND dst LIKE '%.gemello-quarantine%'),
+                    sum(CASE WHEN op = 'quarantine' AND status = 'done' AND dst LIKE '%.gemello-quarantine%' THEN bytes END)
              FROM plan_items WHERE plan_id = ?1 AND op != 'keep' AND NOT excluded",
             [plan_id],
             |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get::<_, Option<i64>>(3)?.unwrap_or(0),
-                    r.get::<_, Option<i64>>(4)?.unwrap_or(0),
-                    r.get::<_, Option<i64>>(5)?.unwrap_or(0),
-                    r.get::<_, Option<i64>>(6)?.unwrap_or(0),
-                ))
+                let mut n = [0; 10];
+                for (i, n) in n.iter_mut().enumerate() {
+                    *n = r.get::<_, Option<i64>>(i)?.unwrap_or(0);
+                }
+                Ok(n)
             },
         )?;
     Ok(Some(PlanSummary {
@@ -818,6 +834,9 @@ pub fn summary(index: &Index, plan_id: i64) -> Result<Option<PlanSummary>, Index
         failed: failed as u64,
         skipped: skipped as u64,
         trashed: trashed as u64,
+        linked: linked as u64,
+        quarantined: held as u64,
+        quarantined_bytes: held_bytes as u64,
         executed,
         cart,
     }))
@@ -989,6 +1008,106 @@ pub fn set_keeper(index: &Index, plan_id: i64, item_id: i64) -> Result<(), EditE
         [new.id],
     )?;
     tx.commit()?;
+    // Another kept copy: what can be a link to it differs.
+    assign(index, plan_id, Some(grp))?;
+    Ok(())
+}
+
+/// How many copies of a plan could become each kind of link.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct Linkable {
+    pub reflink: u64,
+    pub hardlink: u64,
+    pub symlink: u64,
+}
+
+/// Copies of identical files in a plan, with their size, next to the kept
+/// one: `(item, op, copy, kept, size)`.
+type Pair = (i64, String, At, At, u64);
+
+fn pairs(index: &Index, plan_id: i64, grp: Option<i64>) -> Result<Vec<Pair>, IndexError> {
+    Ok(index
+        .conn
+        .prepare_cached(
+            "SELECT i.id, i.op, i.volume_id, e.dev, k.volume_id, ke.dev, coalesce(i.size, i.bytes)
+             FROM plan_items i
+             JOIN plan_items k ON k.plan_id = i.plan_id AND k.grp = i.grp AND k.op = 'keep'
+             JOIN entries e ON e.id = i.entry_id
+             JOIN entries ke ON ke.id = k.entry_id
+             WHERE i.plan_id = ?1 AND (?2 IS NULL OR i.grp = ?2)
+               AND i.op != 'keep' AND i.kind = 'dupe' AND NOT i.excluded",
+        )?
+        .query_map(params![plan_id, grp], |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                At {
+                    volume_id: r.get(2)?,
+                    dev: r.get(3)?,
+                },
+                At {
+                    volume_id: r.get(4)?,
+                    dev: r.get(5)?,
+                },
+                r.get::<_, i64>(6)?.max(0) as u64,
+            ))
+        })?
+        .collect::<Result<_, _>>()?)
+}
+
+pub(crate) fn linkable(index: &Index, plan_id: i64) -> Result<Linkable, IndexError> {
+    let links = Links::load(index)?;
+    let mut n = Linkable::default();
+    for (_, _, copy, kept, size) in pairs(index, plan_id, None)? {
+        let can = |a| u64::from(links.possible(a, copy, kept, size));
+        n.reflink += can(Action::Reflink);
+        n.hardlink += can(Action::Hardlink);
+        n.symlink += can(Action::Symlink);
+    }
+    Ok(n)
+}
+
+/// Gives each copy of identical files (of one group, or all) the action of
+/// the plan where it is possible, the quarantine elsewhere.
+pub(crate) fn assign(index: &Index, plan_id: i64, grp: Option<i64>) -> Result<(), IndexError> {
+    let json: String = index.conn.query_row(
+        "SELECT rules_json FROM plans WHERE id = ?1",
+        [plan_id],
+        |r| r.get(0),
+    )?;
+    let action =
+        serde_json::from_str::<PlanOptions>(&json).map_or(Action::Quarantine, |o| o.action);
+    // One group: just added, or already so.
+    if action == Action::Quarantine && grp.is_some() {
+        return Ok(());
+    }
+    let links = Links::load(index)?;
+    let tx = index.conn.unchecked_transaction()?;
+    for (id, op, copy, kept, size) in pairs(index, plan_id, grp)? {
+        let to = if links.possible(action, copy, kept, size) {
+            action
+        } else {
+            Action::Quarantine
+        };
+        if op != to.as_str() {
+            tx.execute(
+                "UPDATE plan_items SET op = ?2 WHERE id = ?1",
+                params![id, to.as_str()],
+            )?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
+}
+
+/// Changes what becomes of the copies of a draft.
+pub(crate) fn set_action(index: &Index, plan_id: i64, action: Action) -> Result<(), EditError> {
+    require_draft(index, plan_id)?;
+    index.conn.execute(
+        "UPDATE plans SET rules_json = json_set(rules_json, '$.action', ?2) WHERE id = ?1",
+        params![plan_id, action.as_str()],
+    )?;
+    assign(index, plan_id, None)?;
     Ok(())
 }
 

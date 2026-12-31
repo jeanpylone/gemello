@@ -423,3 +423,102 @@ fn moving_a_scan_root_never_indexes_its_siblings() {
     assert_eq!(indexed(&idx, "x.bin"), 2, "restored root re-indexed");
     assert_eq!(indexed(&idx, "secret.txt"), 0);
 }
+
+/// Hard links on every system, Windows included.
+#[test]
+fn hard_links_can_be_undone() {
+    let mut f = Fixture::new();
+    f.write("a/song.mp3", &data(3, 50_000));
+    f.write("b/song.mp3", &data(3, 50_000));
+    f.index();
+    let o = PlanOptions {
+        twins_min_size: None,
+        ..opts(Action::Hardlink, Rules::default())
+    };
+    let id = plan::create(&mut f.idx, &o).unwrap();
+    let r = actions::execute(&mut f.idx, id, &JobProgress::default()).unwrap();
+    assert_eq!(r.done, 1, "{r:?} {:?}", plan::items(&f.idx, id));
+    assert!(dupes::find_duplicates(&f.idx, 1).unwrap().is_empty());
+    let r = actions::undo(&mut f.idx, id, &JobProgress::default()).unwrap();
+    assert_eq!(r.done, 1, "{r:?} {:?}", plan::items(&f.idx, id));
+    // Two files again: writing one leaves the other.
+    f.write("a/song.mp3", b"new");
+    assert_eq!(
+        fs::read(f.root.join("b/song.mp3")).unwrap(),
+        data(3, 50_000)
+    );
+}
+
+/// The cart: what can be a link becomes one, the rest is removed.
+#[cfg(unix)]
+#[test]
+fn cart_leaves_symbolic_links() {
+    use gemello_core::cart::{self, Addition};
+    use std::os::unix::fs::PermissionsExt;
+
+    let mut f = Fixture::new();
+    f.write("keep/deep/song.mp3", &data(3, 50_000));
+    f.write("old/song.mp3", &data(3, 50_000));
+    f.write("d1/x.txt", b"the same folder");
+    f.write("d2/x.txt", b"the same folder");
+    let old = f.root.join("old/song.mp3");
+    fs::set_permissions(&old, fs::Permissions::from_mode(0o640)).unwrap();
+    let date = fs::metadata(&old).unwrap().modified().unwrap();
+    f.index();
+    let id = |f: &Fixture, path: &str| -> i64 {
+        let files = dupes::find_duplicates(&f.idx, 1).unwrap();
+        let mut all = files.iter().flat_map(|g| &g.files);
+        all.find(|x| x.path == f.p(path)).unwrap().entry_id
+    };
+    let folder = |f: &Fixture, name: &str| -> i64 {
+        f.idx
+            .connection()
+            .query_row(
+                "SELECT id FROM entries WHERE name = CAST(?1 AS BLOB)",
+                [name],
+                |r| r.get(0),
+            )
+            .unwrap()
+    };
+    let keep = id(&f, "keep/deep/song.mp3");
+    let hash = dupes::find_duplicates(&f.idx, 1000).unwrap()[0]
+        .hash
+        .clone();
+    let song = Addition::Files {
+        hash,
+        keep: Some(keep),
+    };
+    // Set before or after adding: the same.
+    let entries = vec![folder(&f, "d1"), folder(&f, "d2")];
+    let twins = Addition::Folders {
+        entries,
+        keep: None,
+    };
+    assert!(cart::add(&f.idx, &twins).unwrap().added);
+    cart::set_action(&f.idx, Action::Symlink).unwrap();
+    assert!(cart::add(&f.idx, &song).unwrap().added);
+    let v = cart::view(&f.idx).unwrap();
+    let s = v.plan.unwrap();
+    assert_eq!((s.linked, s.removals, v.checks.links.symlink), (1, 2, 1));
+    // And back, then again.
+    cart::set_action(&f.idx, Action::Quarantine).unwrap();
+    assert_eq!(cart::view(&f.idx).unwrap().plan.unwrap().linked, 0);
+    cart::set_action(&f.idx, Action::Symlink).unwrap();
+
+    let r = actions::execute(&mut f.idx, s.id, &JobProgress::default()).unwrap();
+    assert_eq!((r.done, r.skipped), (2, 0), "{r:?}");
+    let to = fs::read_link(&old).unwrap();
+    assert_eq!(to, Path::new("../keep/deep/song.mp3"));
+    assert_eq!(fs::read(&old).unwrap(), data(3, 50_000));
+    let s = plan::summary(&f.idx, s.id).unwrap().unwrap();
+    assert_eq!((s.linked, s.quarantined, s.trashed), (1, 1, 0));
+    assert_eq!(s.quarantined_bytes, 15);
+
+    let r = actions::undo(&mut f.idx, s.id, &JobProgress::default()).unwrap();
+    assert_eq!((r.done, r.skipped), (2, 0), "{r:?}");
+    let m = fs::symlink_metadata(&old).unwrap();
+    assert!(m.is_file());
+    assert_eq!(m.permissions().mode() & 0o777, 0o640);
+    assert_eq!(m.modified().unwrap(), date);
+    assert_eq!(fs::read(&old).unwrap(), data(3, 50_000));
+}

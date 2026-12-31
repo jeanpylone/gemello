@@ -1414,6 +1414,29 @@ const messages: Messages = {
 		'Setiap salinan dibaca ulang dan dibandingkan dulu, lalu dipindahkan ke .gemello-quarantine di server itu: bisa diurungkan.',
 	'nodes.certificate':
 		'Tidak ada yang menjamin sertifikat server ini: biasa untuk NAS di rumah. Periksa bahwa server menampilkan sidik jari ini, lalu terima. Setelah itu hanya sertifikat ini yang diterima.',
-	'nodes.certificate_accept': 'Terima sertifikat ini'
+	'nodes.certificate_accept': 'Terima sertifikat ini',
+	'cart.then': 'Nasib salinan',
+	'cart.then.quarantine': 'Dihapus',
+	'cart.then.reflink': 'Klon',
+	'cart.then.hardlink': 'Tautan keras',
+	'cart.then.symlink': 'Tautan simbolis',
+	'cart.hint.reflink':
+		'Setiap salinan tetap di tempatnya tetapi tidak lagi memakai ruang sendiri. Mengubah yang satu tidak mengubah yang lain.',
+	'cart.hint.hardlink':
+		'Setiap salinan tetap di tempatnya dan menjadi file yang sama dengan yang disimpan: mengubah yang satu mengubah yang lain.',
+	'cart.hint.symlink':
+		'Setiap salinan menjadi pintasan ke file yang disimpan. Jika file itu dipindahkan atau dihapus, pintasan tidak mengarah ke mana pun.',
+	'cart.links_undo': 'Ruang langsung dibebaskan, dan ini dapat dibatalkan.',
+	'cart.check_unlinked': { other: '{n} item tidak dapat menjadi tautan: akan dihapus' },
+	'cart.becomes': 'Menjadi tautan',
+	'cart.execute_links': 'Bebaskan {size}',
+	'cart.confirm_links':
+		'Menjadi tautan: {links}. Dihapus: {removed}. Ruang dibebaskan: {size}. Setiap salinan dibandingkan bita demi bita dengan yang disimpan tepat sebelumnya.',
+	'cart.job.links': 'Mengganti dengan tautan',
+	'cart.job.result_links': 'Selesai: {done} ditangani, {skipped} dilewati, {failed} gagal.',
+	'plans.action.reflink': 'Klon',
+	'plans.action.symlink': 'Tautan simbolis',
+	'plan.op.reflink': 'klon',
+	'plan.op.symlink': 'tautan simbolis'
 };
 export default messages;

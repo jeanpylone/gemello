@@ -22,6 +22,18 @@ pub(crate) struct Ids {
     pub files: HashMap<OsString, i64>,
 }
 
+/// The disk and the number of a file; links are followed.
+pub(crate) fn of(path: &Path) -> Option<(u32, u64)> {
+    let f = std::fs::File::open(path).ok()?;
+    // SAFETY: plain numbers, for which zero is valid; the handle is open.
+    let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
+    if unsafe { GetFileInformationByHandle(f.as_raw_handle() as _, &mut info) } == 0 {
+        return None;
+    }
+    let n = u64::from(info.nFileIndexHigh) << 32 | u64::from(info.nFileIndexLow);
+    (n != 0).then_some((info.dwVolumeSerialNumber, n))
+}
+
 /// Empty when the file system has no such numbers.
 pub(crate) fn list(dir: &Path) -> Ids {
     let mut out = Ids::default();

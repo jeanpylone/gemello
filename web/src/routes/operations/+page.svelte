@@ -76,7 +76,7 @@
 	}
 	/** When a plan's quarantine is purged (null: kept until purged by hand). */
 	function purgeOn(p: PlanSummary): number | null {
-		if (!p.executed || !settings?.quarantine_days || p.trashed >= p.done) return null;
+		if (!p.executed || !settings?.quarantine_days || !p.quarantined) return null;
 		if (p.status !== 'done' && p.status !== 'partial') return null;
 		return p.executed + settings.quarantine_days * 86_400;
 	}
@@ -92,8 +92,18 @@
 			toast((e as Error).message, true);
 		}
 	}
-	const jobName = (j: { kind: JobKind }) =>
-		t(j.kind === 'execute' && settings?.trash ? 'cart.job.trash' : `cart.job.${j.kind}`);
+	const withLinks = (j: { plan_id: number }) =>
+		(plans.find((p) => p.id === j.plan_id)?.linked ?? 0) > 0;
+	const jobName = (j: { kind: JobKind; plan_id: number }) =>
+		t(
+			j.kind !== 'execute'
+				? `cart.job.${j.kind}`
+				: withLinks(j)
+					? 'cart.job.links'
+					: settings?.trash
+						? 'cart.job.trash'
+						: 'cart.job.execute'
+		);
 	const date = (secs: number) =>
 		new Date(secs * 1000).toLocaleDateString(locale(), { dateStyle: 'medium' });
 
@@ -179,7 +189,7 @@
 {#snippet planLine(p: PlanSummary)}
 	<li class="op">
 		<div class="head">
-			<b>{t(p.trashed ? 'cart.job.trash' : 'cart.job.execute')}</b>
+			<b>{t(p.linked ? 'cart.job.links' : p.trashed ? 'cart.job.trash' : 'cart.job.execute')}</b>
 			<span class="muted">{bytes(p.bytes)}</span>
 			<a href="/operations/{p.id}">{t('cart.details')}</a>
 			<span class="grow"></span>
@@ -208,7 +218,7 @@
 						onclick={() => (confirming = { kind: 'undo', id: p.id })}>{t('cart.undo')}</button
 					>
 				{/if}
-				{#if ['done', 'partial'].includes(p.status) && p.options.action === 'quarantine' && p.trashed < p.done}
+				{#if ['done', 'partial'].includes(p.status) && p.quarantined > 0}
 					<button
 						disabled={!view?.actions || running}
 						onclick={() => (confirming = { kind: 'purge', id: p.id })}>{t('cart.purge')}</button
@@ -298,7 +308,7 @@
 		<p class={['result', { bad: job.error || job.report?.failed }]}>
 			<b>{jobName(job)}</b> ·
 			{#if job.error}{job.error}{:else if job.report}
-				{t('cart.job.result', {
+				{t(withLinks(job) ? 'cart.job.result_links' : 'cart.job.result', {
 					done: job.report.done,
 					skipped: job.report.skipped,
 					failed: job.report.failed
