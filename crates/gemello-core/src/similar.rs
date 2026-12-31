@@ -18,6 +18,7 @@ use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
 use crate::index::{Index, IndexError};
+use crate::jpeg8;
 use crate::paths::{PathResolver, VolumeLocator};
 
 /// Extensions of the pictures that get a fingerprint.
@@ -484,7 +485,36 @@ fn oriented(w: u32, h: u32, o: Option<image::metadata::Orientation>) -> (u32, u3
 /// faster than a full decode, which matters for large photo libraries on a
 /// NAS.
 fn load_jpeg<R: Read>(reader: R, min: u16) -> Option<(DynamicImage, u32, u32)> {
-    let mut d = jpeg_decoder::Decoder::new(reader);
+    let mut data = Vec::new();
+    reader.take(MAX_SIZE as u64).read_to_end(&mut data).ok()?;
+    decode_jpeg(&data, min)
+}
+
+/// An eighth of the picture is enough: see [`jpeg8`].
+fn load_eighth(data: &[u8], min: u16) -> Option<(DynamicImage, u32, u32)> {
+    let head = jpeg8::head(data).filter(|h| h.simple)?;
+    if head.width.min(head.height) < u32::from(min) * 8 {
+        return None;
+    }
+    let _room = reserve(u64::from(head.width) * u64::from(head.height) / 8);
+    let e = jpeg8::decode(data)?;
+    let mut img = match e.channels {
+        1 => DynamicImage::ImageLuma8(image::GrayImage::from_raw(e.width, e.height, e.pixels)?),
+        _ => DynamicImage::ImageRgb8(image::RgbImage::from_raw(e.width, e.height, e.pixels)?),
+    };
+    let o = jpeg8::exif(data).and_then(image::metadata::Orientation::from_exif_chunk);
+    if let Some(o) = o {
+        img.apply_orientation(o);
+    }
+    let (w, h) = oriented(head.width, head.height, o);
+    Some((img, w, h))
+}
+
+fn decode_jpeg(data: &[u8], min: u16) -> Option<(DynamicImage, u32, u32)> {
+    if let Some(found) = load_eighth(data, min) {
+        return Some(found);
+    }
+    let mut d = jpeg_decoder::Decoder::new(data);
     d.read_info().ok()?;
     let info = d.info()?;
     let (w, h) = (u32::from(info.width), u32::from(info.height));
@@ -550,6 +580,14 @@ fn load_raw(path: &Path, min: u16) -> Option<(DynamicImage, u32, u32)> {
     if len > MAX_SIZE as u64 {
         return None;
     }
+    let found = std::fs::File::open(path)
+        .ok()
+        .and_then(|f| crate::raw::preview(f, min.into()));
+    if let Some(p) = found
+        && let Some((img, w, h)) = decode_jpeg(&p.jpeg, min)
+    {
+        return Some(upright(img, w, h, (p.width, p.height), p.orientation));
+    }
     let _room = reserve(len);
     let data = std::fs::read(path).ok()?;
     let mut best: Option<(u64, usize)> = None;
@@ -569,15 +607,27 @@ fn load_raw(path: &Path, min: u16) -> Option<(DynamicImage, u32, u32)> {
         at = start + 3;
     }
     let (_, start) = best?;
-    let (mut img, w, h) = load_jpeg(std::io::Cursor::new(&data[start..]), min)?;
-    // The preview of most raw files has no orientation of its own.
-    let o = tiff_orientation(&data);
-    if let Some(o) = o.filter(|_| (img.width() >= img.height()) == (w >= h)) {
+    let (img, w, h) = decode_jpeg(&data[start..], min)?;
+    Some(upright(img, w, h, (w, h), tiff_orientation(&data)))
+}
+
+/// The preview of a raw file (`w`×`h`, upright if it says how) turned as the
+/// raw file says; the size becomes that of its largest one, `full`.
+fn upright(
+    mut img: DynamicImage,
+    w: u32,
+    h: u32,
+    full: (u32, u32),
+    o: Option<image::metadata::Orientation>,
+) -> (DynamicImage, u32, u32) {
+    let turned = (w >= h) != (full.0 >= full.1);
+    let (mut w, mut h) = if turned { (full.1, full.0) } else { full };
+    // Most previews have no orientation of their own.
+    if let Some(o) = o.filter(|_| !turned) {
         img.apply_orientation(o);
-        let (w, h) = oriented(w, h, Some(o));
-        return Some((img, w, h));
+        (w, h) = oriented(w, h, Some(o));
     }
-    Some((img, w, h))
+    (img, w, h)
 }
 
 /// Next JPEG start (FF D8 FF).

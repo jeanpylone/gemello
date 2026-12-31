@@ -115,7 +115,9 @@ fn video(path: &Path, seconds: f64) -> Vec<u8> {
         // Not the very start and end: black, or the same titles everywhere.
         let at = seconds * (0.06 + 0.88 * i as f64 / (FRAMES - 1) as f64);
         let mut cmd = Command::new("ffmpeg");
-        cmd.args(["-v", "error", "-threads", "1", "-ss", &format!("{at:.3}")])
+        // Smoothing between blocks takes time and does not show at 64 pixels.
+        cmd.args(["-v", "error", "-threads", "1", "-skip_loop_filter", "all"])
+            .args(["-ss", &format!("{at:.3}")])
             .arg("-i")
             .arg(path)
             .args(["-an", "-sn", "-dn", "-frames:v", "1", "-vf"])

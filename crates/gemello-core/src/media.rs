@@ -5,7 +5,7 @@
 //! again when the file changes.
 
 use std::collections::HashMap;
-use std::io::BufReader;
+use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
 
 use rusqlite::{OptionalExtension, params};
@@ -88,9 +88,34 @@ fn civil_secs(y: i64, mo: i64, d: i64, h: i64, mi: i64, s: i64) -> Option<i64> {
         .then(|| civil_days(y, mo, d) * 86_400 + h * 3600 + mi * 60 + s)
 }
 
+/// What the first megabyte of a raw file says, when its date is there: the
+/// 30 others are the picture.
+fn raw_start(path: &Path) -> Option<exif::Exif> {
+    const START: u64 = 1 << 20;
+    let f = std::fs::File::open(path).ok()?;
+    if f.metadata().ok()?.len() <= START {
+        return None;
+    }
+    let mut b = vec![0; 4];
+    let mut f = f;
+    f.read_exact(&mut b).ok()?;
+    if !matches!(&b[..], b"II*\0" | b"MM\0*") {
+        return None;
+    }
+    f.take(START - 4).read_to_end(&mut b).ok()?;
+    let x = exif::Reader::new()
+        .continue_on_error(true)
+        .read_raw(b)
+        .or_else(|e| e.distill_partial_result(|_| {}))
+        .ok()?;
+    x.get_field(exif::Tag::DateTimeOriginal, exif::In::PRIMARY)?;
+    Some(x)
+}
+
 fn photo(path: &Path) -> Meta {
     let mut m = Meta::default();
-    let exif = std::fs::File::open(path).ok().and_then(|f| {
+    let exif = raw_start(path).or_else(|| {
+        let f = std::fs::File::open(path).ok()?;
         exif::Reader::new()
             .read_from_container(&mut BufReader::new(f))
             .ok()

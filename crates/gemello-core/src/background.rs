@@ -22,6 +22,8 @@ use crate::util::{now_secs, to_nanos};
 const KEY: &str = "background";
 /// Files read before the results are saved.
 const BATCH: usize = 64;
+/// Metadata of photos, music and videos: that long at a time.
+const MEDIA: Duration = Duration::from_secs(20);
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -143,12 +145,21 @@ fn run(path: &std::path::Path, idle: &dyn Fn() -> bool, stop: &AtomicBool, live:
         let mut media_read = 0;
         if Instant::now() >= media_at {
             let go = || !stop.load(Ordering::SeqCst) && idle();
-            match crate::media::run_batch(&idx, BATCH, &go) {
-                Ok(0) => media_at = Instant::now() + Duration::from_secs(300),
-                Ok(n) => media_read = n,
-                Err(e) => {
-                    eprintln!("[gemello] media: {e}");
-                    media_at = Instant::now() + Duration::from_secs(600);
+            // A few KB of each: thousands of them pass while the contents of
+            // one batch below are read.
+            let end = Instant::now() + MEDIA;
+            while go() && Instant::now() < end {
+                match crate::media::run_batch(&idx, BATCH, &go) {
+                    Ok(0) => {
+                        media_at = Instant::now() + Duration::from_secs(300);
+                        break;
+                    }
+                    Ok(n) => media_read += n,
+                    Err(e) => {
+                        eprintln!("[gemello] media: {e}");
+                        media_at = Instant::now() + Duration::from_secs(600);
+                        break;
+                    }
                 }
             }
         }
