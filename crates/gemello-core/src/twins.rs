@@ -71,12 +71,14 @@ impl Dir {
     }
 }
 
-/// A file that has other hard links.
+/// A file that has other hard links, or may have clones.
 struct Link {
     phys: u64,
     size: u64,
     dir: u32,
     nlink: u32,
+    /// Known by its place (see [`crate::extents`]).
+    clone: bool,
 }
 
 /// Where folders are in the tree, to find what two of them have in common.
@@ -157,6 +159,17 @@ pub(crate) const DUP_GROUPS_SQL_V4: &str = "DELETE FROM dup_groups;
 /// in memory per file. Only rows that differ are written.
 pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
     let started = Instant::now();
+    let mut report = analyze_once(index)?;
+    // Copies turn out to share their data: count again.
+    if crate::extents::refresh(index)? {
+        report = analyze_once(index)?;
+    }
+    report.elapsed_ms = started.elapsed().as_millis() as u64;
+    Ok(report)
+}
+
+fn analyze_once(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
+    let started = Instant::now();
     let conn = &index.conn;
 
     // All directories.
@@ -232,7 +245,7 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
     let hasher = RandomState::new();
     {
         let mut stmt = conn.prepare(
-            "SELECT id, parent_id, name, kind, size, full_h, nlink, ignored, volume_id, dev, inode
+            "SELECT id, parent_id, name, kind, size, full_h, nlink, ignored, volume_id, dev, inode, place
              FROM entries NOT INDEXED
              WHERE kind IN (0, 2)",
         )?;
@@ -274,7 +287,16 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
                 d.bytes += size;
                 d.files += 1;
                 let nlink = r.get::<_, Option<i64>>(6)?.unwrap_or(1);
-                if nlink > 1 {
+                let place = r.get::<_, Option<i64>>(11)?.filter(|p| *p > 0);
+                if let Some(place) = place {
+                    links.push(Link {
+                        phys: hasher.hash_one((r.get::<_, i64>(8)?, None::<i64>, -place)),
+                        size,
+                        dir: di as u32,
+                        nlink: nlink.min(u32::MAX.into()) as u32,
+                        clone: true,
+                    });
+                } else if nlink > 1 {
                     d.linked_bytes += size;
                     if let Some(inode) = r.get::<_, Option<i64>>(10)? {
                         let (volume, dev): (i64, Option<i64>) = (r.get(8)?, r.get(9)?);
@@ -283,6 +305,7 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
                             size,
                             dir: di as u32,
                             nlink: nlink.min(u32::MAX.into()) as u32,
+                            clone: false,
                         });
                     }
                 }
@@ -304,10 +327,17 @@ pub fn analyze(index: &mut Index) -> Result<AnalyzeReport, IndexError> {
         tx.commit()?;
     }
 
-    // Hard links: a folder holds their data once.
+    // Hard links and clones: a folder holds their data once.
     let places = Places::new(&dirs, &order, &children);
     links.sort_unstable_by_key(|l| (l.phys, places.at[l.dir as usize]));
     for l in links.chunk_by(|a, b| a.phys == b.phys) {
+        // A clone alone (its like is in a snapshot, or gone) counts as any file.
+        if l[0].clone && l.len() == 1 && l[0].nlink == 1 {
+            continue;
+        }
+        for one in l.iter().filter(|l| l.clone) {
+            dirs[one.dir as usize].linked_bytes += one.size;
+        }
         for two in l.windows(2) {
             if let Some(top) = places.common(&dirs, two[0].dir, two[1].dir) {
                 dirs[top].shared_bytes += two[1].size;
@@ -420,7 +450,8 @@ fn duplicate_groups(
     let mut copies: Vec<Copy> = Vec::new();
     let hasher = RandomState::new();
     let mut stmt = conn.prepare(
-        "SELECT id, parent_id, name, size, full_h, volume_id, dev, inode FROM entries NOT INDEXED
+        "SELECT id, parent_id, name, size, full_h, volume_id, dev, inode, place
+         FROM entries NOT INDEXED
          WHERE kind = 0 AND full_h IS NOT NULL AND ignored = 0",
     )?;
     let mut rows = stmt.query([])?;
@@ -446,8 +477,12 @@ fn duplicate_groups(
         }
         let size = r.get::<_, i64>(3)?.max(0) as u64;
         groups[g].size = groups[g].size.max(size);
-        let (volume, dev): (i64, Option<i64>) = (r.get(5)?, r.get(6)?);
-        let file = match r.get::<_, Option<i64>>(7)? {
+        let (volume, mut dev): (i64, Option<i64>) = (r.get(5)?, r.get(6)?);
+        let place = r.get::<_, Option<i64>>(8)?.filter(|p| *p > 0);
+        if place.is_some() {
+            dev = None;
+        }
+        let file = match place.map(|p| -p).or(r.get(7)?) {
             Some(inode) => (true, inode),
             None => (false, r.get(0)?),
         };

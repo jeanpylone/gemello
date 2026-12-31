@@ -50,6 +50,20 @@ jobs:
         run: |
           set -o pipefail
           cargo test --locked 2>&1 | tee test.log
+      - name: Clones on Btrfs and XFS
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -eo pipefail
+          sudo apt-get install -y --no-install-recommends btrfs-progs xfsprogs
+          for fs in btrfs xfs; do
+            truncate -s 1G "$RUNNER_TEMP/$fs.img"
+            mkfs.$fs -q "$RUNNER_TEMP/$fs.img"
+            sudo mkdir -p "/mnt/$fs"
+            sudo mount -o loop "$RUNNER_TEMP/$fs.img" "/mnt/$fs"
+            sudo chmod 777 "/mnt/$fs"
+            TMPDIR="/mnt/$fs" GEMELLO_CLONES=1 cargo test --locked -p gemello-core --test extents 2>&1 | tee -a test.log
+          done
       - name: Report failing tests
         if: failure()
         shell: bash

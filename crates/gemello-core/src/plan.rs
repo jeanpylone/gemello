@@ -147,6 +147,20 @@ pub(crate) struct Member {
     pub(crate) phys: Option<(i64, i64)>,
 }
 
+impl Member {
+    /// What tells its data from any other; places do not depend on the
+    /// device (each Btrfs subvolume has its own).
+    fn data(&self) -> Option<(i64, i64, i64)> {
+        self.phys
+            .map(|(dev, n)| (self.volume_id, if n < 0 { 0 } else { dev }, n))
+    }
+
+    /// One copy on disk for both.
+    pub(crate) fn same_data(&self, other: &Member) -> bool {
+        self.data().is_some() && self.data() == other.data()
+    }
+}
+
 /// What the plan already decided about folders. Only twin folders are
 /// remembered: a file belongs to a single duplicate group, so file-level
 /// decisions never interact and need no memory (this keeps plans of
@@ -238,7 +252,8 @@ pub fn looks_like_copy(path: &str) -> bool {
     false
 }
 
-/// `(mtime, dev, inode)` of an entry.
+/// `(mtime, dev, inode)` of an entry; for shared data (see
+/// [`crate::extents`]), its place, negative, instead of the inode.
 pub(crate) type EntryMeta = (i64, Option<i64>, Option<i64>);
 
 pub(crate) type RankKey = (u8, usize, u8, u8, u8, i128, usize, usize, String);
@@ -342,27 +357,32 @@ pub(crate) fn rank(m: &Member, rules: &Rules, guard: &Guard) -> RankKey {
 pub(crate) fn entry_meta(index: &Index, id: i64) -> Result<Option<EntryMeta>, IndexError> {
     Ok(index
         .conn
-        .prepare_cached("SELECT mtime, dev, inode FROM entries WHERE id = ?1")?
+        .prepare_cached("SELECT mtime, dev, CASE WHEN place > 0 THEN -place ELSE inode END FROM entries WHERE id = ?1")?
         .query_row([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
         .optional()?)
 }
 
 /// Bytes that removing each of these files (with its size) frees, all going
-/// together: the data of a file with several hard links goes with the last.
+/// together: the data of a file with several hard links or clones goes with
+/// the last. A clone out of the index is not known; a snapshot goes in time.
 pub(crate) fn freed(index: &Index, files: &[(&Member, u64)]) -> Result<Vec<u64>, IndexError> {
     let mut links: HashMap<(i64, i64, i64), i64> = HashMap::new();
-    let key = |m: &Member| m.phys.map(|p| (m.volume_id, p.0, p.1));
-    for k in files.iter().filter_map(|(m, _)| key(m)) {
+    for k in files.iter().filter_map(|(m, _)| m.data()) {
         *links.entry(k).or_default() += 1;
     }
-    let mut nlink = index
-        .conn
-        .prepare_cached("SELECT coalesce(nlink, 1) FROM entries WHERE id = ?1")?;
+    let mut nlink = index.conn.prepare_cached(
+        "SELECT max(coalesce(e.nlink, 1),
+                        CASE WHEN e.place > 0 THEN
+                          (SELECT count(*) FROM entries o WHERE o.full_h = e.full_h
+                             AND o.volume_id = e.volume_id AND o.place = e.place)
+                        ELSE 1 END)
+             FROM entries e WHERE e.id = ?1",
+    )?;
     let mut counted = HashSet::new();
     files
         .iter()
         .map(|(m, size)| {
-            let Some(k) = key(m) else { return Ok(*size) };
+            let Some(k) = m.data() else { return Ok(*size) };
             let n: i64 = nlink.query_row([m.entry_id], |r| r.get(0))?;
             Ok(if links[&k] >= n && counted.insert(k) {
                 *size
@@ -587,8 +607,7 @@ pub fn create(index: &mut Index, opts: &PlanOptions) -> Result<i64, IndexError> 
                 let mut removable = Vec::new();
                 for m in rest {
                     // Already a hard link of the copy we keep: nothing to gain.
-                    if m.phys.is_some() && m.phys == keeper.phys && m.volume_id == keeper.volume_id
-                    {
+                    if m.same_data(&keeper) {
                         continue;
                     }
                     if opts.action == Action::Hardlink

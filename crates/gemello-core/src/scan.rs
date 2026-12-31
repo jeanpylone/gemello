@@ -633,7 +633,7 @@ impl Writer<'_> {
             self.conn
                 .prepare_cached(
                     "UPDATE entries SET size = ?2, mtime = ?3, inode = ?4, dev = ?5, nlink = ?6,
-                       partial_h = NULL, full_h = NULL, changed_rev = ?7
+                       partial_h = NULL, full_h = NULL, place = NULL, changed_rev = ?7
                      WHERE id = ?1",
                 )?
                 .execute(params![

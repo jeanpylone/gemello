@@ -316,6 +316,7 @@ fn from_proto(e: v1::Entry) -> SyncEntry {
         inode: e.inode,
         dev: e.dev,
         nlink: e.nlink,
+        place: e.place,
         partial: (!e.partial.is_empty()).then_some(e.partial),
         full: (!e.full.is_empty()).then_some(e.full),
         sign: e

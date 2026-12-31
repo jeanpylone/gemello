@@ -944,6 +944,7 @@ fn to_proto(e: sync::SyncEntry) -> v1::Entry {
         inode: e.inode,
         dev: e.dev,
         nlink: e.nlink,
+        place: e.place,
         partial: e.partial.unwrap_or_default(),
         full: e.full.unwrap_or_default(),
         media: e.media.map(|(kind, m)| v1::Media {

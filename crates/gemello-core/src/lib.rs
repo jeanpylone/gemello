@@ -15,6 +15,7 @@ pub mod cart;
 pub mod decisions;
 pub mod deleted;
 pub mod dupes;
+pub mod extents;
 pub mod folders;
 pub mod hash;
 pub mod have;

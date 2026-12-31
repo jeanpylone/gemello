@@ -567,9 +567,7 @@ fn add_in(
                 .is_none_or(|p| within(&m.path, p))
         })
         // Hard links of the kept copy take no room.
-        .filter(|m| {
-            is_dir || m.phys.is_none() || m.phys != keeper.phys || m.volume_id != keeper.volume_id
-        })
+        .filter(|m| is_dir || !m.same_data(&keeper))
         .collect();
     if removable.is_empty() {
         return Ok(Added::no("nothing to remove without losing a kept copy"));
@@ -1069,8 +1067,7 @@ fn add_photos(
             .roles
             .of(m.volume_id, &m.path)
             .is_some_and(Role::expected);
-        let same_data =
-            m.phys.is_some() && m.phys == keeper.phys && m.volume_id == keeper.volume_id;
+        let same_data = m.same_data(&keeper);
         let protected = protected || shield.content(index, m.entry_id)?;
         if usable(&m) && st.guard.can_remove(&m) && !protected && !same_data {
             removable.push((m, size));

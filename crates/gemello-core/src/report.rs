@@ -151,7 +151,7 @@ pub fn reclaim(index: &Index) -> Result<Reclaim, IndexError> {
     let mut stmt = index.conn.prepare(if wanted {
         "SELECT g.size, g.phys, g.reclaim,
                 (SELECT name FROM entries e WHERE e.full_h = g.full_h LIMIT 1),
-                (SELECT count(DISTINCT coalesce(e.dev || ':' || e.inode, 'id' || e.id))
+                (SELECT count(DISTINCT coalesce('p' || nullif(e.place, 0), e.dev || ':' || e.inode, 'id' || e.id))
                  FROM entries e JOIN temp.expected x ON x.id = e.id
                  WHERE e.full_h = g.full_h)
          FROM dup_groups g"

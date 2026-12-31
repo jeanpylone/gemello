@@ -353,3 +353,8 @@ ALTER TABLE plan_items ADD COLUMN size INTEGER;
 ALTER TABLE meta ADD COLUMN sign BLOB;
 CREATE INDEX meta_unsigned ON meta(kind) WHERE kind > 1 AND sign IS NULL;
 CREATE INDEX meta_signed ON meta(kind) WHERE kind > 1 AND length(sign) > 0;
+
+-- v22: copies sharing their data without being hard links (extents.rs)
+-- Where the data lies: the same number, one copy on disk. 0: its own; NULL: not looked at.
+ALTER TABLE entries ADD COLUMN place INTEGER;
+CREATE INDEX entries_place ON entries(place) WHERE place > 0;

@@ -646,7 +646,7 @@ pub struct DupFile {
     pub online: bool,
     /// On another node.
     pub remote: bool,
-    /// Shares its data with another member of the group (hard link).
+    /// Shares its data with another member of the group (hard link, clone).
     pub hardlink: bool,
 }
 
@@ -702,7 +702,8 @@ pub fn duplicates_page(
     })
 }
 
-/// `(id, volume_id, parent_id, name, size, dev, inode)`.
+/// `(id, volume_id, parent_id, name, size, dev, inode)`; `(0, -place)` for
+/// shared data.
 type MemberRow = (i64, i64, i64, Vec<u8>, i64, Option<i64>, Option<i64>);
 
 /// Builds the groups for the given full digests.
@@ -715,8 +716,9 @@ fn materialize(index: &Index, heads: Vec<Vec<u8>>, min: i64) -> Result<Vec<DupGr
     let locator = VolumeLocator::new(index)?;
     let mut resolver = PathResolver::new(index);
     let mut members = index.conn.prepare_cached(
-        "SELECT id, volume_id, parent_id, name, size, dev, inode FROM entries
-         WHERE full_h = ?1 AND kind = 0 AND size >= ?2 AND ignored = 0",
+        "SELECT id, volume_id, parent_id, name, size,
+                CASE WHEN place > 0 THEN 0 ELSE dev END, CASE WHEN place > 0 THEN -place ELSE inode END
+         FROM entries WHERE full_h = ?1 AND kind = 0 AND size >= ?2 AND ignored = 0",
     )?;
 
     let mut items = Vec::with_capacity(heads.len());

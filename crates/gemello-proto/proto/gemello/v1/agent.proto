@@ -194,6 +194,9 @@ message Entry {
   optional Media media = 13;
   // Set when its contents changed although its size and date did not.
   optional Damage damage = 14;
+  // Where its data lies: files of a volume sharing all of it have the same
+  // number; 0: its own (since 0.1.43).
+  optional int64 place = 15;
 }
 
 message Media {

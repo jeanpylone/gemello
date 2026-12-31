@@ -10,7 +10,7 @@ use crate::util::now_secs;
 use crate::volume::VolumeId;
 
 /// Current schema version, stored in `PRAGMA user_version`.
-pub const SCHEMA_VERSION: i32 = 21;
+pub const SCHEMA_VERSION: i32 = 22;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -194,7 +194,7 @@ impl Index {
                     conn.execute_batch(section("-- v20:", Some("-- v21:")))?;
                 }
                 if v < 21 {
-                    conn.execute_batch(section("-- v21:", None))?;
+                    conn.execute_batch(section("-- v21:", Some("-- v22:")))?;
                     // Documents seen before they were compared: looked at again.
                     conn.execute_batch(
                         "DELETE FROM meta WHERE kind = 0 AND entry_id IN (
@@ -203,6 +203,9 @@ impl Index {
                                ('.docx', '.docm', '.pptx', '.pptm', '.epub')
                               OR lower(substr(CAST(name AS TEXT), -4)) IN ('.pdf', '.odt', '.odp')))",
                     )?;
+                }
+                if v < 22 {
+                    conn.execute_batch(section("-- v22:", None))?;
                 }
                 // Only when migrating: a write here would make every opening
                 // wait for (and time out behind) long writers such as hashing.
@@ -424,7 +427,7 @@ impl Index {
                UPDATE entries SET seq = (SELECT value FROM counters WHERE name = 'seq') WHERE id = NEW.id;
              END;
              CREATE TRIGGER entries_seq_upd
-             AFTER UPDATE OF parent_id, name, kind, size, mtime, inode, dev, nlink, partial_h, full_h ON entries
+             AFTER UPDATE OF parent_id, name, kind, size, mtime, inode, dev, nlink, partial_h, full_h, place ON entries
              WHEN NEW.remote_id IS NULL
              BEGIN
                UPDATE counters SET value = value + 1 WHERE name = 'seq';
@@ -480,7 +483,7 @@ impl Index {
             )?;
         }
         self.conn.execute(
-            "INSERT OR REPLACE INTO counters (name, value) VALUES ('tracking', 3)",
+            "INSERT OR REPLACE INTO counters (name, value) VALUES ('tracking', 4)",
             [],
         )?;
         Ok(())
@@ -489,7 +492,7 @@ impl Index {
     /// [`Index::enable_sync_tracking`] was done (it stays in force).
     pub fn tracks_changes(&self) -> Result<bool, IndexError> {
         Ok(self.conn.query_row(
-            "SELECT count(*) FROM counters WHERE name = 'tracking' AND value = 3",
+            "SELECT count(*) FROM counters WHERE name = 'tracking' AND value = 4",
             [],
             |r| r.get::<_, i64>(0),
         )? > 0)

@@ -392,7 +392,7 @@ fn shot(index: &Index, id: i64, when: i64) -> Result<Option<Shot>, IndexError> {
         .prepare_cached(
             "SELECT e.name, e.size, m.taken, m.width, m.height, m.duration, m.camera,
                     CASE WHEN e.full_h IS NULL THEN 1 ELSE
-                      (SELECT count(DISTINCT coalesce(o.inode || ':' || o.dev, o.id))
+                      (SELECT count(DISTINCT coalesce('p' || nullif(o.place, 0), o.inode || ':' || o.dev, o.id))
                        FROM entries o WHERE o.full_h = e.full_h AND o.kind = 0) END
              FROM entries e JOIN meta m ON m.entry_id = e.id WHERE e.id = ?1",
         )?

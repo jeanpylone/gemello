@@ -39,6 +39,8 @@ pub struct SyncEntry {
     pub sign: Option<Vec<u8>>,
     /// Contents that changed although size and date did not.
     pub damage: Option<Damage>,
+    /// Where its data lies (see [`crate::extents`]).
+    pub place: Option<i64>,
 }
 
 /// A damaged file as the agent saw it.
@@ -98,7 +100,7 @@ pub fn read_changes(
                     e.nlink, e.partial_h, e.full_h,
                     m.kind, m.taken, m.camera, m.width, m.height, m.duration, m.artist, m.album,
                     m.title, m.year, m.track, m.lat, m.lon,
-                    i.expected, i.found, i.seen, m.sign
+                    i.expected, i.found, i.seen, m.sign, e.place
              FROM entries e
              LEFT JOIN meta m ON m.entry_id = e.id AND m.kind > 0 AND m.mtime = e.mtime
              LEFT JOIN integrity i ON i.entry_id = e.id
@@ -141,6 +143,7 @@ pub fn read_changes(
                     )),
                 },
                 sign: r.get(28)?,
+                place: r.get(29)?,
                 damage: match r.get::<_, Option<Vec<u8>>>(25)? {
                     None => None,
                     Some(expected) => Some(Damage {
@@ -378,17 +381,17 @@ pub fn apply_changes(
         let upsert = |tx: &rusqlite::Transaction| {
             tx.prepare_cached(
                 "INSERT INTO entries (volume_id, parent_id, name, kind, size, mtime, inode, dev, nlink,
-                                      partial_h, full_h, changed_rev, remote_id)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 0, ?12)
+                                      partial_h, full_h, changed_rev, remote_id, place)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 0, ?12, ?13)
                  ON CONFLICT(volume_id, remote_id) WHERE remote_id IS NOT NULL DO UPDATE SET
                    parent_id = excluded.parent_id, name = excluded.name, kind = excluded.kind,
                    size = excluded.size, mtime = excluded.mtime, inode = excluded.inode,
                    dev = excluded.dev, nlink = excluded.nlink,
-                   partial_h = excluded.partial_h, full_h = excluded.full_h",
+                   partial_h = excluded.partial_h, full_h = excluded.full_h, place = excluded.place",
             )?
             .execute(params![
                 vol, parent, e.name, e.kind, e.size, e.mtime, e.inode, e.dev, e.nlink, e.partial,
-                e.full, e.id
+                e.full, e.id, e.place
             ])
         };
         if let Err(err) = upsert(&tx) {
@@ -640,7 +643,8 @@ mod tests {
                  INSERT INTO meta (entry_id, mtime, kind)
                    SELECT {notes}, mtime, 0 FROM entries WHERE id = {notes};
                  INSERT INTO integrity VALUES ({notes}, x'01', x'02', 42);
-                 UPDATE meta SET sign = x'0a0b' WHERE entry_id = {song};"
+                 UPDATE meta SET sign = x'0a0b' WHERE entry_id = {song};
+                 UPDATE entries SET place = 77 WHERE id = {song};"
             ))
             .unwrap();
         let (seq2, s2) = pull(&agent, &hub, node, seq1);
@@ -664,6 +668,13 @@ mod tests {
                 .unwrap()
         };
         assert_eq!(sign(&hub), Some(vec![10, 11]));
+        let place: Option<i64> = hub
+            .conn
+            .query_row("SELECT place FROM entries WHERE id = ?1", [hsong], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(place, Some(77));
         let none: i64 = hub
             .conn
             .query_row(
