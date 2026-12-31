@@ -165,6 +165,7 @@ pub fn scan(
     let filter = Filter::new(opts, skip)?;
 
     opts.moves.expire();
+    crate::adopt::adopt(index, &loc, &opts.moves)?;
 
     let node = index.local_node_id()?;
     let volume_id = index.upsert_volume(node, &loc.volume, &loc.mount.mount_point)?;

@@ -4,6 +4,7 @@
 //! See `SPEC.md` at the repository root for the design.
 
 pub mod actions;
+mod adopt;
 pub mod alerts;
 pub mod alike;
 pub mod autoscan;

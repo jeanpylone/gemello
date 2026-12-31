@@ -25,8 +25,7 @@ impl Folder {
     /// The folder is reachable on the volume it was added from (a removable
     /// drive may be unplugged, or another one mounted at the same place).
     pub fn online(&self) -> bool {
-        self.path.is_dir()
-            && volume::locate(&self.path).is_ok_and(|l| l.volume.fs_uuid == self.fs_uuid)
+        self.path.is_dir() && volume::holds(&self.fs_uuid, &self.path)
     }
 }
 

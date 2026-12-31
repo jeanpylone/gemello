@@ -504,7 +504,7 @@ impl Engine {
         for r in &mut self.roots {
             let online = r.root.path.is_dir()
                 && match &r.root.fs_uuid {
-                    Some(u) => volume::locate(&r.root.path).is_ok_and(|l| &l.volume.fs_uuid == u),
+                    Some(u) => volume::holds(u, &r.root.path),
                     None => true,
                 };
             if online && !r.online {

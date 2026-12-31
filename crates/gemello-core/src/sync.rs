@@ -286,6 +286,12 @@ pub fn apply_volumes(
 ) -> Result<HashMap<i64, i64>, IndexError> {
     let mut map = HashMap::new();
     for v in vols {
+        // The same disk, under a better name (see `adopt`).
+        index.conn.execute(
+            "UPDATE OR IGNORE volumes SET fs_uuid = ?3
+             WHERE node_id = ?1 AND remote_id = ?2 AND fs_uuid != ?3 AND fs_uuid LIKE 'path:%'",
+            params![node_id, v.remote_id, v.fs_uuid],
+        )?;
         let id: i64 = index.conn.query_row(
             "INSERT INTO volumes (node_id, fs_uuid, label, fs_type, total_bytes, mount_hint, removable,
                                   last_seen, fs_root, remote_id)

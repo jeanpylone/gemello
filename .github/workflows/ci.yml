@@ -63,9 +63,9 @@ jobs:
             sudo mount -o loop "$RUNNER_TEMP/$fs.img" "/mnt/$fs"
             sudo chmod 777 "/mnt/$fs"
             TMPDIR="/mnt/$fs" GEMELLO_CLONES=1 cargo test --locked -p gemello-core --test extents 2>&1 | tee -a test.log
-            GEMELLO_DISK="/mnt/$fs" cargo test --locked -p gemello-core --test trash 2>&1 | tee -a test.log
+            GEMELLO_DISK="/mnt/$fs" cargo test --locked -p gemello-core --test trash --test disks 2>&1 | tee -a test.log
           done
-      - name: Trash of another disk
+      - name: Another disk
         if: runner.os == 'macOS'
         shell: bash
         run: |
@@ -74,6 +74,9 @@ jobs:
             hdiutil create -quiet -size 100m -fs "$fs" -volname "GEM$fs" "$RUNNER_TEMP/$fs.dmg"
             hdiutil attach -quiet "$RUNNER_TEMP/$fs.dmg"
             GEMELLO_DISK="/Volumes/GEM$fs" cargo test --locked -p gemello-core --test trash 2>&1 | tee -a test.log
+            # In this order: the last one unplugs the disk.
+            GEMELLO_DISK="/Volumes/GEM$fs" cargo test --locked -p gemello-core --test disks what_was 2>&1 | tee -a test.log
+            GEMELLO_DISK="/Volumes/GEM$fs" cargo test --locked -p gemello-core --test disks another 2>&1 | tee -a test.log
           done
       - name: Report failing tests
         if: failure()

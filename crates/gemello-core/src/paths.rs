@@ -84,7 +84,8 @@ impl VolumeLocator {
         for (id, m) in volume::mounted().unwrap_or_default() {
             by_uuid.entry(id.fs_uuid).or_default().push(m);
         }
-        // Without a mount table, a volume is reachable through its last mount point.
+        // Without a mount table (or a Windows share, not in it), a volume is
+        // reachable through its last mount point.
         let has_table = !by_uuid.is_empty();
         let mut mounts = HashMap::new();
         let mut remote = HashMap::new();
@@ -102,7 +103,8 @@ impl VolumeLocator {
                 );
             } else if let Some(ms) = by_uuid.get(&v.fs_uuid) {
                 mounts.insert(v.id, ms.clone());
-            } else if !has_table && let Some(hint) = v.mount_hint.filter(|h| Path::new(h).exists())
+            } else if (!has_table || (cfg!(windows) && v.fs_uuid.starts_with("path:")))
+                && let Some(hint) = v.mount_hint.filter(|h| Path::new(h).exists())
             {
                 mounts.insert(
                     v.id,

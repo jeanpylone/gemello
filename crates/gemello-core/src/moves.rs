@@ -19,6 +19,8 @@ use crate::index::Kind;
 const KEEP: Duration = Duration::from_secs(600);
 /// Items remembered at most, on each side.
 const MAX: usize = 100_000;
+/// The same for a whole disk that changes names, once.
+const MAX_DISK: usize = 2_000_000;
 
 /// What tells a file is the same one: inode numbers are used again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -94,9 +96,24 @@ impl Moves {
 
     /// Entry `id` and all it holds are about to leave the index.
     pub(crate) fn leaves(&self, conn: &Connection, id: i64) -> rusqlite::Result<()> {
+        self.remember(conn, id, None, MAX)
+    }
+
+    /// The same; it will come back as volume `to`.
+    pub(crate) fn hand_over(&self, conn: &Connection, id: i64, to: i64) -> rusqlite::Result<()> {
+        self.remember(conn, id, Some(to), MAX_DISK)
+    }
+
+    fn remember(
+        &self,
+        conn: &Connection,
+        id: i64,
+        to: Option<i64>,
+        max: usize,
+    ) -> rusqlite::Result<()> {
         type Row = (i64, Same, Option<Vec<u8>>, Option<Vec<u8>>, Option<i64>);
         let mut m = self.inner();
-        let room = MAX.saturating_sub(m.gone.len());
+        let room = max.saturating_sub(m.gone.len());
         if room == 0 {
             return Ok(());
         }
@@ -116,7 +133,7 @@ impl Moves {
                 Ok((
                     r.get(0)?,
                     Same {
-                        volume: r.get(1)?,
+                        volume: to.map_or_else(|| r.get(1), Ok)?,
                         inode: r.get(2)?,
                         kind: r.get(3)?,
                         size: r.get(4)?,
