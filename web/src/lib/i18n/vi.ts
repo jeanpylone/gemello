@@ -1425,6 +1425,12 @@ const messages: Messages = {
 		'ffmpeg trên {name} không đọc được các định dạng video thông dụng: không có hình của video và không tìm thấy video tương tự ở đó.',
 	'nodes.ffmpeg_missing':
 		'Không có ffmpeg trên {name}: không có hình của video và không tìm thấy video tương tự ở đó.',
-	'nodes.ffmpeg_fix': 'Hãy cài bản ffmpeg đầy đủ trên đó: Gemello sẽ tự tìm thấy.'
+	'nodes.ffmpeg_fix': 'Hãy cài bản ffmpeg đầy đủ trên đó: Gemello sẽ tự tìm thấy.',
+	'local.hidden': 'Bỏ qua tệp và thư mục ẩn',
+	'local.hidden_hint':
+		'Những mục có tên bắt đầu bằng dấu chấm, như .config hoặc .cache, cùng toàn bộ nội dung: bộ nhớ đệm và cài đặt của ứng dụng.',
+	'local.summary_hidden': 'đã loại tệp và thư mục ẩn',
+	'library.system': 'Thư mục ẩn và thư mục ứng dụng ({n})',
+	'library.system_shown': 'Thư mục ẩn và thư mục ứng dụng'
 };
 export default messages;

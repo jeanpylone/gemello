@@ -484,6 +484,14 @@ mod tests {
             "patterns add up"
         );
         assert!(r.dir(&disk, 8).is_none());
+        // What the box for hidden files and folders writes.
+        let hidden = Local {
+            min_file_size: None,
+            ignore: ignore(&[".*"]),
+        };
+        let h = Effective::default().with(&hidden);
+        assert!(h.ignores(b".config") && h.ignores(b".bashrc"));
+        assert!(!h.ignores(b"a.txt") && !h.ignores(b"Documents"));
         // Back to inherited.
         set_local(&idx, Scope::Dir(7), &Local::default()).unwrap();
         assert!(Resolver::load(&idx).unwrap().dir(&disk, 7).is_none());

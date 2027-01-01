@@ -1582,6 +1582,12 @@ const messages: Messages = {
 	'nodes.ffmpeg_missing':
 		'Auf {name} gibt es kein ffmpeg: keine Bilder seiner Videos, und dort werden keine ähnlichen Videos gefunden.',
 	'nodes.ffmpeg_fix':
-		'Installieren Sie dort ein vollständiges ffmpeg: Gemello findet es von selbst.'
+		'Installieren Sie dort ein vollständiges ffmpeg: Gemello findet es von selbst.',
+	'local.hidden': 'Versteckte Dateien und Ordner ignorieren',
+	'local.hidden_hint':
+		'Alle, deren Name mit einem Punkt beginnt, etwa .config oder .cache, samt Inhalt: Caches und Einstellungen von Anwendungen.',
+	'local.summary_hidden': 'versteckte Dateien und Ordner ausgelassen',
+	'library.system': 'Versteckte und Anwendungsordner ({n})',
+	'library.system_shown': 'Versteckte und Anwendungsordner'
 };
 export default messages;

@@ -1444,6 +1444,12 @@ const messages: Messages = {
 		'ffmpeg di {name} tidak dapat membaca format video umum: tidak ada gambar dari videonya, dan video serupa tidak ditemukan di sana.',
 	'nodes.ffmpeg_missing':
 		'Tidak ada ffmpeg di {name}: tidak ada gambar dari videonya, dan video serupa tidak ditemukan di sana.',
-	'nodes.ffmpeg_fix': 'Pasang ffmpeg lengkap di sana: Gemello menemukannya sendiri.'
+	'nodes.ffmpeg_fix': 'Pasang ffmpeg lengkap di sana: Gemello menemukannya sendiri.',
+	'local.hidden': 'Abaikan file dan folder tersembunyi',
+	'local.hidden_hint':
+		'Yang namanya diawali titik, seperti .config atau .cache, beserta seluruh isinya: cache dan pengaturan aplikasi.',
+	'local.summary_hidden': 'file dan folder tersembunyi dikecualikan',
+	'library.system': 'Folder tersembunyi dan aplikasi ({n})',
+	'library.system_shown': 'Folder tersembunyi dan aplikasi'
 };
 export default messages;

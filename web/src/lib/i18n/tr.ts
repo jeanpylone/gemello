@@ -1542,6 +1542,12 @@ const messages: Messages = {
 		'{name} üzerindeki ffmpeg yaygın video biçimlerini okuyamıyor: videolarının görüntüleri gösterilmez ve orada benzer videolar bulunmaz.',
 	'nodes.ffmpeg_missing':
 		'{name} üzerinde ffmpeg yok: videolarının görüntüleri gösterilmez ve orada benzer videolar bulunmaz.',
-	'nodes.ffmpeg_fix': 'Oraya eksiksiz bir ffmpeg kurun: Gemello onu kendisi bulur.'
+	'nodes.ffmpeg_fix': 'Oraya eksiksiz bir ffmpeg kurun: Gemello onu kendisi bulur.',
+	'local.hidden': 'Gizli dosya ve klasörleri yok say',
+	'local.hidden_hint':
+		'Adı noktayla başlayanlar (.config veya .cache gibi), tüm içerikleriyle: uygulamaların önbellekleri ve ayarları.',
+	'local.summary_hidden': 'gizli dosya ve klasörler hariç',
+	'library.system': 'Gizli klasörler ve uygulama klasörleri ({n})',
+	'library.system_shown': 'Gizli klasörler ve uygulama klasörleri'
 };
 export default messages;

@@ -2053,6 +2053,12 @@ const messages: Messages = {
 		'لا يقرأ ffmpeg على {name} صيغ الفيديو المعتادة: لا صور لمقاطع الفيديو فيه، ولا يُعثر على مقاطع متشابهة هناك.',
 	'nodes.ffmpeg_missing':
 		'لا يوجد ffmpeg على {name}: لا صور لمقاطع الفيديو فيه، ولا يُعثر على مقاطع متشابهة هناك.',
-	'nodes.ffmpeg_fix': 'ثبّت عليه نسخة كاملة من ffmpeg: يجدها Gemello بنفسه.'
+	'nodes.ffmpeg_fix': 'ثبّت عليه نسخة كاملة من ffmpeg: يجدها Gemello بنفسه.',
+	'local.hidden': 'تجاهل الملفات والمجلدات المخفية',
+	'local.hidden_hint':
+		'التي يبدأ اسمها بنقطة، مثل ‎.config أو ‎.cache، مع كل محتواها: ذاكرات التطبيقات المؤقتة وإعداداتها.',
+	'local.summary_hidden': 'الملفات والمجلدات المخفية مستبعدة',
+	'library.system': 'المجلدات المخفية ومجلدات التطبيقات ({n})',
+	'library.system_shown': 'المجلدات المخفية ومجلدات التطبيقات'
 };
 export default messages;

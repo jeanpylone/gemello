@@ -515,9 +515,6 @@ pub async fn browse(State(s): State<AppState>, Query(q): Query<BrowseQuery>) -> 
             .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
             .filter_map(|e| {
                 let name = e.file_name().to_str()?.to_string();
-                if name.starts_with('.') {
-                    return None;
-                }
                 let path = e.path();
                 let c = covered.of(&path);
                 Some(Dir {
@@ -531,7 +528,8 @@ pub async fn browse(State(s): State<AppState>, Query(q): Query<BrowseQuery>) -> 
                 })
             })
             .collect();
-        dirs.sort_by_key(|d| d.name.to_lowercase());
+        // Hidden ones too, last: they are indexed like the others.
+        dirs.sort_by_key(|d| (d.name.starts_with('.'), d.name.to_lowercase()));
         let Cov {
             coverage, folder, ..
         } = covered.of(&p);

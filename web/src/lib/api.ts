@@ -1127,6 +1127,8 @@ export type Shots = {
 	next?: [number, number];
 	/** Small undated pictures left out. */
 	small: number;
+	/** Those of hidden and application folders left out. */
+	system: number;
 	/** Those with a place. */
 	located: number;
 };
@@ -1138,6 +1140,7 @@ export type ShotFilter = {
 	/** West, south, east, north. */
 	area?: string;
 	small?: boolean;
+	system?: boolean;
 };
 /** Photos taken close to each other. */
 export type Place = {

@@ -1810,6 +1810,12 @@ const messages: Messages = {
 		'Le ffmpeg de {name} ne lit pas les formats vidéo courants : pas d’image de ses vidéos, ni de vidéos semblables trouvées dessus.',
 	'nodes.ffmpeg_missing':
 		'Il n’y a pas de ffmpeg sur {name} : pas d’image de ses vidéos, ni de vidéos semblables trouvées dessus.',
-	'nodes.ffmpeg_fix': 'Installez-y un ffmpeg complet : Gemello le trouve tout seul.'
+	'nodes.ffmpeg_fix': 'Installez-y un ffmpeg complet : Gemello le trouve tout seul.',
+	'local.hidden': 'Ignorer les fichiers et dossiers cachés',
+	'local.hidden_hint':
+		'Ceux dont le nom commence par un point, comme .config ou .cache, avec tout leur contenu : caches et réglages des applications.',
+	'local.summary_hidden': 'fichiers et dossiers cachés écartés',
+	'library.system': 'Dossiers cachés et d’applications ({n})',
+	'library.system_shown': 'Dossiers cachés et d’applications'
 };
 export default messages;

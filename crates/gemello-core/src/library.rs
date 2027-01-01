@@ -34,6 +34,8 @@ struct Point {
     camera: u32,
     place: Option<(f64, f64)>,
     small: bool,
+    /// In a hidden folder or one of the system or of an application.
+    system: bool,
     /// 1 + index in [`Timeline::bursts`]; 0: none.
     burst: u32,
     /// In a burst, but not the one shown for it.
@@ -59,6 +61,8 @@ pub struct Filter {
     pub area: Option<[f64; 4]>,
     /// Small pictures without a date too.
     pub small: bool,
+    /// Those of hidden, system and application folders too.
+    pub system: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -96,6 +100,8 @@ pub struct Page {
     pub next: Option<(i64, i64)>,
     /// Small pictures left out.
     pub small: u64,
+    /// Those of hidden, system and application folders left out.
+    pub system: u64,
     /// Those that match and have a place.
     pub located: u64,
 }
@@ -164,11 +170,16 @@ pub fn timeline(index: &Index, video: bool) -> Result<Timeline, IndexError> {
                     small: !video
                         && taken.is_none()
                         && w.zip(h).is_some_and(|(w, h)| w * h < SMALL),
+                    system: false,
                     burst: 0,
                     hidden: false,
                 },
             });
         }
+    }
+    let mut systems = Systems::new(index)?;
+    for r in &mut raw {
+        r.p.system = systems.of(r.parent)?;
     }
     raw.sort_unstable_by_key(|r| std::cmp::Reverse((r.p.when, r.p.id)));
 
@@ -212,6 +223,50 @@ pub fn timeline(index: &Index, video: bool) -> Result<Timeline, IndexError> {
     })
 }
 
+/// Which folders are, or are inside, a hidden folder or one of the system or
+/// of an application.
+struct Systems<'a> {
+    known: HashMap<i64, bool>,
+    get: rusqlite::Statement<'a>,
+}
+
+impl<'a> Systems<'a> {
+    fn new(index: &'a Index) -> Result<Self, IndexError> {
+        Ok(Self {
+            known: HashMap::new(),
+            get: index
+                .conn
+                .prepare("SELECT parent_id, name FROM entries WHERE id = ?1")?,
+        })
+    }
+
+    fn of(&mut self, dir: i64) -> Result<bool, IndexError> {
+        let (mut at, mut below) = (dir, Vec::new());
+        let found = loop {
+            if let Some(&k) = self.known.get(&at) {
+                break k;
+            }
+            below.push(at);
+            let row = self
+                .get
+                .query_row([at], |r| {
+                    let name = r.get_ref(1)?.as_blob().unwrap_or_default();
+                    let system = crate::alerts::is_system_name(&String::from_utf8_lossy(name));
+                    Ok((r.get::<_, Option<i64>>(0)?, system))
+                })
+                .optional()?;
+            match row {
+                Some((_, true)) => break true,
+                Some((Some(parent), false)) => at = parent,
+                _ => break false,
+            }
+        };
+        // Up to the one that decided, all are alike.
+        self.known.extend(below.into_iter().map(|d| (d, found)));
+        Ok(found)
+    }
+}
+
 fn inside(place: Option<(f64, f64)>, area: &[f64; 4]) -> bool {
     place.is_some_and(|(lat, lon)| {
         (area[0]..=area[2]).contains(&lon) && (area[1]..=area[3]).contains(&lat)
@@ -238,10 +293,14 @@ impl Timeline {
         let mut years: Vec<YearCount> = Vec::new();
         let mut months: Vec<((i64, u32), u64)> = Vec::new();
         let mut cameras = vec![0u64; self.cameras.len()];
-        let (mut total, mut small, mut located) = (0, 0, 0);
+        let (mut total, mut small, mut system, mut located) = (0, 0, 0, 0);
         let mut shown: Vec<Point> = Vec::new();
         let mut next = None;
         for p in &self.points {
+            if p.system && !f.system {
+                system += 1;
+                continue;
+            }
             if p.small && !f.small {
                 small += 1;
                 continue;
@@ -323,6 +382,7 @@ impl Timeline {
             total,
             next,
             small,
+            system,
             located,
         })
     }
@@ -347,7 +407,8 @@ impl Timeline {
         let mut by: HashMap<(i64, i64), Place> = HashMap::new();
         for p in &self.points {
             let Some((lat, lon)) = p.place else { continue };
-            if f.area.as_ref().is_some_and(|a| !inside(p.place, a))
+            if (p.system && !f.system)
+                || f.area.as_ref().is_some_and(|a| !inside(p.place, a))
                 || f.year.is_some_and(|y| y != year_month(p.when).0)
                 || camera.is_some_and(|c| c != Some(p.camera))
             {
@@ -817,6 +878,45 @@ mod tests {
         assert!(!same_moment_or_song(&idx, 10, 15).unwrap());
         assert!(!same_moment_or_song(&idx, 10, 19).unwrap());
         assert!(!same_moment_or_song(&idx, 20, 21).unwrap());
+    }
+
+    #[test]
+    fn hidden_and_application_folders_are_left_out() {
+        let idx = library();
+        idx.conn
+            .execute_batch(
+                "INSERT INTO entries (id, volume_id, parent_id, name, kind, size, mtime, changed_rev)
+                 VALUES (3, 1, 2, CAST('.config' AS BLOB), 1, 0, 1, 1),
+                        (4, 1, 3, CAST('icons' AS BLOB), 1, 0, 1, 1),
+                        (5, 1, 1, CAST('usr' AS BLOB), 1, 0, 1, 1);",
+            )
+            .unwrap();
+        let here = Some((48.85, 2.35));
+        photo(
+            &idx,
+            10,
+            2,
+            "mine.jpg",
+            Some(1_700_000_000),
+            None,
+            here,
+            4000,
+        );
+        photo(&idx, 11, 4, "a.png", Some(1_700_000_001), None, here, 4000);
+        photo(&idx, 12, 3, "b.png", None, None, None, 64);
+        photo(&idx, 13, 5, "c.png", None, None, None, 4000);
+        photo(&idx, 14, 2, ".d.png", None, None, None, 4000);
+        let t = timeline(&idx, false).unwrap();
+        let p = t.page(&idx, &Filter::default(), None, 10).unwrap();
+        assert_eq!((p.total, p.system, p.small), (2, 3, 0));
+        let all = Filter {
+            system: true,
+            ..Filter::default()
+        };
+        let p = t.page(&idx, &all, None, 10).unwrap();
+        assert_eq!((p.total, p.system, p.small), (4, 0, 1));
+        assert_eq!(t.places(&Filter::default(), 1.0)[0].count, 1);
+        assert_eq!(t.places(&all, 1.0)[0].count, 2);
     }
 
     #[test]

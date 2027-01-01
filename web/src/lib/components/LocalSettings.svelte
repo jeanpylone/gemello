@@ -26,6 +26,9 @@
 	let min = $state<number | null>(null);
 	let unit = $state(1024);
 	let ignore = $state('');
+	/** Hidden files and folders: a pattern like another, with its own box. */
+	const HIDDEN = '.*';
+	let hidden = $state(false);
 	let saving = $state(false);
 
 	async function load() {
@@ -102,7 +105,8 @@
 		} else {
 			min = null;
 		}
-		ignore = (l?.ignore ?? []).join('\n');
+		hidden = l?.ignore?.includes(HIDDEN) ?? false;
+		ignore = (l?.ignore ?? []).filter((p) => p !== HIDDEN).join('\n');
 	});
 
 	function edit(s: Scope, label: string) {
@@ -129,7 +133,8 @@
 		const names = ignore
 			.split('\n')
 			.map((l) => l.trim())
-			.filter(Boolean);
+			.filter((l) => l && l !== HIDDEN);
+		if (hidden) names.unshift(HIDDEN);
 		put({
 			min_file_size: min === null || Number.isNaN(min) ? undefined : Math.round(min * unit),
 			ignore: names.length ? names : undefined
@@ -143,7 +148,9 @@
 		const parts: string[] = [];
 		if (l.min_file_size !== undefined)
 			parts.push(t('local.summary_min', { size: bytes(l.min_file_size) }));
-		if (l.ignore?.length) parts.push(t('local.summary_ignore', { names: l.ignore.join(', ') }));
+		if (l.ignore?.includes(HIDDEN)) parts.push(t('local.summary_hidden'));
+		const names = l.ignore?.filter((p) => p !== HIDDEN) ?? [];
+		if (names.length) parts.push(t('local.summary_ignore', { names: names.join(', ') }));
 		return parts.join(' · ');
 	}
 </script>
@@ -218,6 +225,14 @@
 			<textarea id="li" rows="3" bind:value={ignore} placeholder="node_modules&#10;*.tmp"
 			></textarea>
 			<small class="muted">{t('local.ignore_hint')}</small>
+		</div>
+
+		<span></span>
+		<div>
+			<label class="hidden"
+				><input type="checkbox" bind:checked={hidden} /> {t('local.hidden')}</label
+			>
+			<small class="muted">{t('local.hidden_hint')}</small>
 		</div>
 
 		<span></span>
@@ -317,6 +332,11 @@
 	}
 	.min input {
 		width: 110px;
+	}
+	.hidden {
+		display: flex;
+		gap: 8px;
+		align-items: center;
 	}
 	textarea {
 		width: 100%;

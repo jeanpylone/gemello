@@ -33,7 +33,8 @@
 		video: tab === 'videos',
 		year: Number(param('year')) || undefined,
 		camera: param('camera') ?? undefined,
-		small: param('small') === '1' || undefined
+		small: param('small') === '1' || undefined,
+		system: param('system') === '1' || undefined
 	});
 	function set(changes: Record<string, string | null>) {
 		const q = new URLSearchParams(page.url.search);
@@ -211,6 +212,18 @@
 						{/each}
 					</select></label
 				>
+				{#if filter.system || shots?.system}
+					<label class="check"
+						><input
+							type="checkbox"
+							checked={filter.system ?? false}
+							onchange={(e) => set({ system: e.currentTarget.checked ? '1' : null })}
+						/>
+						{filter.system
+							? t('library.system_shown')
+							: t('library.system', { n: shots?.system ?? 0 })}</label
+					>
+				{/if}
 				{#if !map && (filter.small || shots?.small)}
 					<label class="check"
 						><input
@@ -224,7 +237,12 @@
 			</div>
 			{#if map}
 				<LibraryMap
-					filter={{ video: filter.video, year: filter.year, camera: filter.camera }}
+					filter={{
+						video: filter.video,
+						year: filter.year,
+						camera: filter.camera,
+						system: filter.system
+					}}
 					onarea={(a) => {
 						if (a === area) return;
 						area = a;

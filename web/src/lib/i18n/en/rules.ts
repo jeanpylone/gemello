@@ -178,5 +178,9 @@ export default {
 	'local.ignored_detail': 'too small: {small} ({small_size}) · by name: {named} ({named_size})',
 	'local.ignored_total': 'In all:',
 	'local.moved': 'Minimum file size and ignored names are now set in',
-	'sources.min': 'minimum size {size}'
+	'sources.min': 'minimum size {size}',
+	'local.hidden': 'Ignore hidden files and folders',
+	'local.hidden_hint':
+		'Those whose name starts with a dot, such as .config or .cache, with all they contain: caches and settings of applications.',
+	'local.summary_hidden': 'hidden files and folders left out'
 };

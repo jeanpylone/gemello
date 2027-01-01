@@ -282,5 +282,7 @@ export default {
 	'options.weekly_hint':
 		'A notification on this machine’s desktop: what can be freed and what changed. The first one comes at once.',
 	'options.weekly_hint_nas':
-		'A message in the system log of the NAS: what can be freed and what changed. The first one comes at once.'
+		'A message in the system log of the NAS: what can be freed and what changed. The first one comes at once.',
+	'library.system': 'Hidden and application folders ({n})',
+	'library.system_shown': 'Hidden and application folders'
 };

@@ -1759,6 +1759,12 @@ const messages: Messages = {
 		'O ffmpeg de {name} não lê os formatos de vídeo habituais: sem imagens dos seus vídeos, nem vídeos semelhantes encontrados lá.',
 	'nodes.ffmpeg_missing':
 		'Não há ffmpeg em {name}: sem imagens dos seus vídeos, nem vídeos semelhantes encontrados lá.',
-	'nodes.ffmpeg_fix': 'Instale lá um ffmpeg completo: o Gemello encontra-o sozinho.'
+	'nodes.ffmpeg_fix': 'Instale lá um ffmpeg completo: o Gemello encontra-o sozinho.',
+	'local.hidden': 'Ignorar arquivos e pastas ocultos',
+	'local.hidden_hint':
+		'Aqueles cujo nome começa com um ponto, como .config ou .cache, com todo o conteúdo: caches e configurações dos aplicativos.',
+	'local.summary_hidden': 'arquivos e pastas ocultos descartados',
+	'library.system': 'Pastas ocultas e de aplicativos ({n})',
+	'library.system_shown': 'Pastas ocultas e de aplicativos'
 };
 export default messages;

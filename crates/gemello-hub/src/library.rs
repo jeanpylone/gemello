@@ -67,6 +67,8 @@ pub(crate) struct ShotsQuery {
     area: Option<String>,
     #[serde(default)]
     small: bool,
+    #[serde(default)]
+    system: bool,
     /// The last one shown: its date and entry.
     after: Option<String>,
     limit: Option<usize>,
@@ -85,6 +87,7 @@ impl ShotsQuery {
             camera: self.camera.clone(),
             area: area.and_then(|a| a.try_into().ok()),
             small: self.small,
+            system: self.system,
         }
     }
 }

@@ -1415,6 +1415,12 @@ const messages: Messages = {
 		'{name}의 ffmpeg는 일반적인 동영상 형식을 읽지 못합니다. 동영상 이미지가 표시되지 않고 비슷한 동영상도 찾지 못합니다.',
 	'nodes.ffmpeg_missing':
 		'{name}에 ffmpeg가 없습니다. 동영상 이미지가 표시되지 않고 비슷한 동영상도 찾지 못합니다.',
-	'nodes.ffmpeg_fix': '완전한 ffmpeg를 설치하세요. Gemello가 알아서 찾습니다.'
+	'nodes.ffmpeg_fix': '완전한 ffmpeg를 설치하세요. Gemello가 알아서 찾습니다.',
+	'local.hidden': '숨김 파일과 폴더 무시',
+	'local.hidden_hint':
+		'.config나 .cache처럼 이름이 점으로 시작하는 항목과 그 안의 모든 내용: 앱의 캐시와 설정입니다.',
+	'local.summary_hidden': '숨김 파일과 폴더 제외',
+	'library.system': '숨김 폴더와 앱 폴더({n})',
+	'library.system_shown': '숨김 폴더와 앱 폴더'
 };
 export default messages;

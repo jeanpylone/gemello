@@ -1842,6 +1842,12 @@ const messages: Messages = {
 		'ffmpeg на {name} не читает обычные форматы видео: нет кадров из видео, и похожие видео там не находятся.',
 	'nodes.ffmpeg_missing':
 		'На {name} нет ffmpeg: нет кадров из видео, и похожие видео там не находятся.',
-	'nodes.ffmpeg_fix': 'Установите там полный ffmpeg: Gemello найдёт его сам.'
+	'nodes.ffmpeg_fix': 'Установите там полный ffmpeg: Gemello найдёт его сам.',
+	'local.hidden': 'Игнорировать скрытые файлы и папки',
+	'local.hidden_hint':
+		'Те, чьё имя начинается с точки, например .config или .cache, со всем содержимым: кэш и настройки приложений.',
+	'local.summary_hidden': 'скрытые файлы и папки исключены',
+	'library.system': 'Скрытые папки и папки приложений ({n})',
+	'library.system_shown': 'Скрытые папки и папки приложений'
 };
 export default messages;

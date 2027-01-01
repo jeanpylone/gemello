@@ -1441,6 +1441,12 @@ const messages: Messages = {
 		'{name} の ffmpeg は一般的な動画形式を読めません。動画の画像は表示されず、似た動画も見つかりません。',
 	'nodes.ffmpeg_missing':
 		'{name} に ffmpeg がありません。動画の画像は表示されず、似た動画も見つかりません。',
-	'nodes.ffmpeg_fix': '完全版の ffmpeg をインストールしてください。Gemello が自動で見つけます。'
+	'nodes.ffmpeg_fix': '完全版の ffmpeg をインストールしてください。Gemello が自動で見つけます。',
+	'local.hidden': '隠しファイルと隠しフォルダーを無視する',
+	'local.hidden_hint':
+		'.config や .cache のように名前がドットで始まるものを、中身ごと除外します（アプリのキャッシュや設定）。',
+	'local.summary_hidden': '隠しファイルと隠しフォルダーを除外',
+	'library.system': '隠しフォルダーとアプリのフォルダー（{n}）',
+	'library.system_shown': '隠しフォルダーとアプリのフォルダー'
 };
 export default messages;

@@ -1358,6 +1358,12 @@ const messages: Messages = {
 	'nodes.ffmpeg_limited':
 		'{name} 上的 ffmpeg 无法读取常见视频格式：不显示其视频画面，也找不到那里的相似视频。',
 	'nodes.ffmpeg_missing': '{name} 上没有 ffmpeg：不显示其视频画面，也找不到那里的相似视频。',
-	'nodes.ffmpeg_fix': '请在上面安装完整的 ffmpeg：Gemello 会自动找到它。'
+	'nodes.ffmpeg_fix': '请在上面安装完整的 ffmpeg：Gemello 会自动找到它。',
+	'local.hidden': '忽略隐藏的文件和文件夹',
+	'local.hidden_hint':
+		'名称以点开头的项目（如 .config 或 .cache）及其全部内容：应用程序的缓存和设置。',
+	'local.summary_hidden': '已排除隐藏的文件和文件夹',
+	'library.system': '隐藏文件夹和应用程序文件夹（{n}）',
+	'library.system_shown': '隐藏文件夹和应用程序文件夹'
 };
 export default messages;

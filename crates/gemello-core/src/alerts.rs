@@ -378,8 +378,12 @@ const SYSTEM: [&str; 28] = [
 /// something to clean up from a recommendation (removing a copy inside an
 /// installed application breaks it).
 pub fn is_system_path(path: &str) -> bool {
-    path.split(['/', '\\'])
-        .any(|c| (c.starts_with('.') && c.len() > 1) || SYSTEM.contains(&c))
+    path.split(['/', '\\']).any(is_system_name)
+}
+
+/// The same for the name of one folder.
+pub(crate) fn is_system_name(name: &str) -> bool {
+    (name.starts_with('.') && name.len() > 1) || SYSTEM.contains(&name)
 }
 
 /// Suggestions the user dismissed (entry ids).
