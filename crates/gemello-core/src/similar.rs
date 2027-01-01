@@ -1369,7 +1369,7 @@ mod tests {
                  INSERT INTO entries (id, parent_id, volume_id, name, kind, size, mtime, full_h, changed_rev, remote_id)
                    SELECT id + 1000, 900, 90, name, 0, size, mtime, full_h, 0, id FROM entries WHERE kind = 0;
                  INSERT INTO entries (id, parent_id, volume_id, name, kind, size, mtime, full_h, changed_rev, remote_id)
-                   VALUES (3000, 900, 90, CAST('z.jpg' AS BLOB), 0, 30000, 5, x'0102', 0, 9);",
+                   VALUES (3000, 900, 90, CAST('z.jpg' AS BLOB), 0, 30000, 5, x'0102', 0, 99999);",
             )
             .unwrap();
         let (mut local, mut remote) = (pending(&idx).unwrap(), pending_remote(&idx).unwrap());
