@@ -241,7 +241,15 @@ fn entities(s: &str, out: &mut String) {
 
 /// Duration, container and streams of a video or a sound, through ffprobe.
 fn media(path: &Path) -> Option<Peek> {
-    let out = crate::tools::ffprobe()?
+    let Some(mut probe) = crate::tools::ffprobe() else {
+        let f = crate::tools::describe(path)?;
+        return Some(Peek::Media {
+            duration: f.seconds,
+            format: None,
+            streams: f.streams,
+        });
+    };
+    let out = probe
         .args([
             "-v",
             "error",

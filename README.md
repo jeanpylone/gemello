@@ -137,3 +137,5 @@ See [`deploy/systemd`](deploy/systemd/) and [`deploy/docker`](deploy/docker/).
 ## License
 
 Licensed under either of [Apache License 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT) at your option.
+
+The Linux programs carry a small build of [FFmpeg](https://ffmpeg.org), under the LGPL 2.1 or later: see [THIRD-PARTY.md](THIRD-PARTY.md).

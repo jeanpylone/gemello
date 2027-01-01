@@ -339,6 +339,8 @@ fn dev(root: &Path, args: &[String]) -> Result<()> {
     }
 }
 
+const FFMPEG_LICENSE: &str = "deploy/ffmpeg/COPYING.LGPLv2.1";
+
 fn dist(root: &Path, target: Option<&str>) -> Result<()> {
     web_build(root)?;
     let bin = cargo_build(root, true, target)?;
@@ -351,8 +353,21 @@ fn dist(root: &Path, target: Option<&str>) -> Result<()> {
     let _ = fs::remove_dir_all(&stage);
     fs::create_dir_all(&stage)?;
     fs::copy(&bin, stage.join(bin.file_name().expect("file name")))?;
-    for f in ["README.md", "LICENSE-MIT", "LICENSE-APACHE"] {
+    for f in [
+        "README.md",
+        "LICENSE-MIT",
+        "LICENSE-APACHE",
+        "THIRD-PARTY.md",
+    ] {
         fs::copy(root.join(f), stage.join(f))?;
+    }
+    if triple.contains("linux") {
+        fs::copy(root.join(FFMPEG_LICENSE), stage.join("COPYING.LGPLv2.1"))?;
+        if std::env::var_os("GEMELLO_FFMPEG").is_none() {
+            eprintln!(
+                "warning: no ffmpeg carried (build it with deploy/ffmpeg/build.sh, then set GEMELLO_FFMPEG)"
+            );
+        }
     }
 
     step("packaging");
@@ -598,6 +613,10 @@ fn deb(root: &Path, target: &str) -> Result<()> {
         &root.join("LICENSE-MIT"),
         0o644,
     )?;
+    for f in ["THIRD-PARTY.md", FFMPEG_LICENSE] {
+        let name = f.rsplit('/').next().unwrap_or(f);
+        put(&format!("{doc}/{name}"), &root.join(f), 0o644)?;
+    }
     for script in ["postinst", "prerm", "postrm"] {
         put(&format!("DEBIAN/{script}"), &src.join(script), 0o755)?;
     }
@@ -865,6 +884,10 @@ fn qpkg(root: &Path, repo_url: &str) -> Result<()> {
         fs::copy(src.join("icons").join(f), stage.join("icons").join(f))?;
     }
     fs::copy(&bin, stage.join("x86_64/gemello"))?;
+    for f in ["LICENSE-MIT", "THIRD-PARTY.md", FFMPEG_LICENSE] {
+        let name = f.rsplit('/').next().unwrap_or(f);
+        fs::copy(root.join(f), stage.join("shared").join(name))?;
+    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

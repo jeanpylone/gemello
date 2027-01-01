@@ -12,6 +12,8 @@ pub mod background;
 pub mod big;
 pub mod bigdirs;
 pub mod browse;
+#[cfg(carried_ffmpeg)]
+mod carried;
 pub mod cart;
 pub mod decisions;
 pub mod deleted;

@@ -1,0 +1,22 @@
+# The small ffmpeg carried by the Linux programs: compiled once for each
+# version of its script, then taken from the cache. Sets GEMELLO_FFMPEG.
+name: ffmpeg
+description: Small ffmpeg carried by Gemello
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: ffmpeg-built
+        key: ffmpeg-${{ runner.arch }}-${{ hashFiles('deploy/ffmpeg/build.sh') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -eo pipefail
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends musl-tools nasm
+        deploy/ffmpeg/build.sh ffmpeg-built/ffmpeg "$RUNNER_TEMP/ffmpeg"
+        cp "$RUNNER_TEMP"/ffmpeg/ffmpeg-*.tar.xz ffmpeg-built/
+    - shell: bash
+      run: echo "GEMELLO_FFMPEG=$GITHUB_WORKSPACE/ffmpeg-built/ffmpeg" >> "$GITHUB_ENV"

@@ -782,12 +782,6 @@ fn is_media(path: &Path) -> bool {
 /// A frame of a video (a few seconds in), or the cover of a sound file, as a
 /// JPEG at most `max` pixels wide, through ffmpeg.
 pub fn media_frame(path: &Path, max: u32) -> Option<Vec<u8>> {
-    static N: AtomicU64 = AtomicU64::new(0);
-    let out = std::env::temp_dir().join(format!(
-        "gemello-frame-{}-{}.jpg",
-        std::process::id(),
-        N.fetch_add(1, Ordering::Relaxed)
-    ));
     let video = path
         .extension()
         .and_then(|e| e.to_str())
@@ -795,28 +789,33 @@ pub fn media_frame(path: &Path, max: u32) -> Option<Vec<u8>> {
     // Past a black first frame when the video is long enough, else its start
     // (a sound's cover is lost when seeking).
     let starts: &[Option<&str>] = if video { &[Some("3"), None] } else { &[None] };
-    let mut res = None;
-    for ss in starts {
-        let mut cmd = crate::tools::ffmpeg()?;
-        cmd.args(["-v", "error", "-y"]);
+    starts.iter().find_map(|ss| {
+        let mut before = vec!["-v", "error"];
         if let Some(ss) = ss {
-            cmd.args(["-ss", ss]);
+            before.extend(["-ss", ss]);
         }
-        cmd.arg("-i")
-            .arg(path)
-            .args(["-an", "-sn", "-dn", "-frames:v", "1", "-vf"])
-            .arg(format!("scale='min({max},iw)':-2"))
-            .args(["-q:v", "4"])
-            .arg(&out);
-        if run_for(&mut cmd, 30) {
-            res = std::fs::read(&out).ok().filter(|b| !b.is_empty());
-        }
-        let _ = std::fs::remove_file(&out);
-        if res.is_some() {
-            break;
-        }
-    }
-    res
+        let mut cmd = crate::tools::ffmpeg(
+            path,
+            &before,
+            &[
+                "-an",
+                "-sn",
+                "-dn",
+                "-frames:v",
+                "1",
+                "-vf",
+                &format!("scale='min({max},iw)':-2:out_range=pc,format=yuvj420p"),
+                "-q:v",
+                "4",
+                "-c:v",
+                "mjpeg",
+                "-f",
+                "image2pipe",
+                "-",
+            ],
+        )?;
+        crate::alike::output(&mut cmd, 30, 32 << 20)
+    })
 }
 
 /// HEIF, its tiles decoded one after the other straight to the size asked

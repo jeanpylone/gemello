@@ -79,6 +79,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           prefix-key: v1-rust
+      - if: runner.os == 'Linux'
+        uses: ./.github/actions/ffmpeg
       # Not needed by the tests, but the folder is.
       - run: mkdir -p web/build
         shell: bash
@@ -89,6 +91,16 @@ jobs:
         run: |
           set -o pipefail
           cargo test --locked 2>&1 | tee test.log
+      # As on a NAS, where Gemello is the administrator: the ffmpeg it carries
+      # must lose these rights.
+      - name: Carried ffmpeg, as root
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -eo pipefail
+          bin=$(cargo test --locked -p gemello-core --lib --no-run --message-format=json | jq -r 'select(.executable != null) | .executable')
+          sudo "$bin" carried 2>&1 | tee -a test.log
+          grep -q 'the_one_carried_reads_a_video ... ok' test.log
       - name: Clones on Btrfs and XFS
         if: runner.os == 'Linux'
         shell: bash
@@ -155,11 +167,16 @@ jobs:
           key: ${{ matrix.target }}
       - if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - if: contains(matrix.target, 'linux')
+        uses: ./.github/actions/ffmpeg
       - run: cargo xtask dist --target ${{ matrix.target }}
       - if: matrix.deb
         run: cargo xtask deb --target ${{ matrix.target }}
       - if: matrix.qpkg
         run: cargo xtask qpkg --repo-url "https://github.com/${{ github.repository }}/releases/latest/download/"
+      # Its licence asks for the source to go with it.
+      - if: matrix.qpkg
+        run: cp ffmpeg-built/ffmpeg-*.tar.xz dist/
       - uses: actions/upload-artifact@v5
         with:
           name: dist-${{ matrix.target }}

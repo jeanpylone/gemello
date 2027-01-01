@@ -230,9 +230,15 @@ fn audio(path: &Path) -> Meta {
 fn video(path: &Path) -> Meta {
     let mut m = Meta::default();
     let Some(mut probe) = crate::tools::ffprobe() else {
-        if let Some((duration, size)) = crate::tools::describe(path) {
-            m.duration = duration;
-            (m.width, m.height) = size.unzip();
+        if let Some(f) = crate::tools::describe(path) {
+            m.duration = f.seconds;
+            (m.width, m.height) = f.size.unzip();
+            video_tags(&mut m, &|k| {
+                f.tags
+                    .iter()
+                    .find(|(n, _)| n.eq_ignore_ascii_case(k))
+                    .map(|(_, v)| v.as_str())
+            });
         }
         return m;
     };
@@ -269,13 +275,18 @@ fn video(path: &Path) -> Meta {
         m.height = s["height"].as_u64().map(|h| h as u32);
     }
     let tags = &format["tags"];
-    let tag = |k: &str| {
+    video_tags(&mut m, &|k| {
         tags.as_object().and_then(|o| {
             o.iter()
                 .find(|(n, _)| n.eq_ignore_ascii_case(k))
                 .and_then(|(_, v)| v.as_str())
         })
-    };
+    });
+    m
+}
+
+/// Date, place and camera, as phones and cameras write them.
+fn video_tags<'a>(m: &mut Meta, tag: &dyn Fn(&str) -> Option<&'a str>) {
     // The phone's local time first, else the UTC creation time.
     m.taken = tag("com.apple.quicktime.creationdate")
         .or_else(|| tag("creation_time"))
@@ -293,7 +304,6 @@ fn video(path: &Path) -> Meta {
         (Some(a), Some(b)) => clean(&format!("{a} {b}")),
         (a, b) => a.or(b).and_then(clean),
     };
-    m
 }
 
 /// `2023-06-01T10:20:30.000000Z` or `2023-06-01T10:20:30+0200`: the civil
@@ -485,7 +495,9 @@ fn again(index: &Index, now: crate::tools::Level) -> Result<usize, IndexError> {
     if now > before {
         let mine = "entry_id IN (SELECT id FROM entries WHERE remote_id IS NULL)";
         n += index.conn.execute(
-            &format!("DELETE FROM meta WHERE kind = 3 AND duration IS NULL AND {mine}"),
+            &format!(
+                "DELETE FROM meta WHERE kind = 3 AND (duration IS NULL OR taken IS NULL) AND {mine}"
+            ),
             [],
         )?;
         n += index.conn.execute(

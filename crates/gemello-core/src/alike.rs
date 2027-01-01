@@ -78,9 +78,8 @@ pub fn pdftotext() -> bool {
 }
 
 /// What a command writes, `max` bytes at most, stopped after `secs` seconds.
-fn output(cmd: &mut Command, secs: u64, max: u64) -> Option<Vec<u8>> {
+pub(crate) fn output(cmd: &mut Command, secs: u64, max: u64) -> Option<Vec<u8>> {
     let mut child = cmd
-        .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
@@ -110,28 +109,54 @@ fn output(cmd: &mut Command, secs: u64, max: u64) -> Option<Vec<u8>> {
 const FRAMES: usize = 10;
 
 fn video(path: &Path, seconds: f64) -> Vec<u8> {
-    let mut out = Vec::with_capacity(FRAMES * 8);
-    for i in 0..FRAMES {
+    let one = |i: usize| -> Option<u64> {
         // Not the very start and end: black, or the same titles everywhere.
         let at = seconds * (0.06 + 0.88 * i as f64 / (FRAMES - 1) as f64);
-        let Some(mut cmd) = crate::tools::ffmpeg() else {
-            return Vec::new();
-        };
         // Smoothing between blocks takes time and does not show at 64 pixels.
-        cmd.args(["-v", "error", "-threads", "1", "-skip_loop_filter", "all"])
-            .args(["-ss", &format!("{at:.3}")])
-            .arg("-i")
-            .arg(path)
-            .args(["-an", "-sn", "-dn", "-frames:v", "1", "-vf"])
-            .args(["scale=64:64:flags=area,format=gray", "-f", "rawvideo", "-"]);
-        let hash = output(&mut cmd, 30, 64 * 64)
+        let mut cmd = crate::tools::ffmpeg(
+            path,
+            &[
+                "-v",
+                "error",
+                "-threads",
+                "1",
+                "-skip_loop_filter",
+                "all",
+                "-ss",
+                &format!("{at:.3}"),
+            ],
+            &[
+                "-an",
+                "-sn",
+                "-dn",
+                "-frames:v",
+                "1",
+                "-vf",
+                "scale=64:64:flags=area,format=gray",
+                "-f",
+                "rawvideo",
+                "-",
+            ],
+        )?;
+        output(&mut cmd, 30, 64 * 64)
             .and_then(|px| image::GrayImage::from_raw(64, 64, px))
-            .and_then(|g| similar::phash(&image::DynamicImage::ImageLuma8(g)));
-        if hash.is_none() && i == 2 && out.iter().all(|&b| b == 0) {
+            .and_then(|g| similar::phash(&image::DynamicImage::ImageLuma8(g)))
+    };
+    let mut out = Vec::with_capacity(FRAMES * 8);
+    // Two at a time: almost twice as fast, and little memory. (All of them
+    // in one run of ffmpeg: as slow as one by one, eight times the memory.)
+    for i in (0..FRAMES).step_by(2) {
+        let (a, b) = std::thread::scope(|s| {
+            let b = s.spawn(|| one(i + 1));
+            (one(i), b.join().ok().flatten())
+        });
+        // 0: a flat picture, or none.
+        for h in [a, b] {
+            out.extend_from_slice(&h.unwrap_or(0).to_le_bytes());
+        }
+        if i == 2 && out.iter().all(|&b| b == 0) {
             return Vec::new(); // cannot be read
         }
-        // 0: a flat picture, or none.
-        out.extend_from_slice(&hash.unwrap_or(0).to_le_bytes());
     }
     if out.iter().all(|&b| b == 0) {
         out.clear();
@@ -180,13 +205,26 @@ const LISTEN: u64 = 40;
 /// Two words in one: the way the energy moves from a band to the next and
 /// from a moment to the next (Haitsma and Kalker).
 fn sound(path: &Path) -> Vec<u8> {
-    let Some(mut cmd) = crate::tools::ffmpeg() else {
+    let Some(mut cmd) = crate::tools::ffmpeg(
+        path,
+        &["-v", "error", "-threads", "1"],
+        &[
+            "-vn",
+            "-sn",
+            "-dn",
+            "-t",
+            &LISTEN.to_string(),
+            "-ac",
+            "1",
+            "-ar",
+            "5512",
+            "-f",
+            "s16le",
+            "-",
+        ],
+    ) else {
         return Vec::new();
     };
-    cmd.args(["-v", "error", "-threads", "1", "-i"])
-        .arg(path)
-        .args(["-vn", "-sn", "-dn", "-t", &LISTEN.to_string()])
-        .args(["-ac", "1", "-ar", "5512", "-f", "s16le", "-"]);
     let max = LISTEN * RATE as u64 * 2 + 4096;
     let Some(pcm) = output(&mut cmd, 60, max) else {
         return Vec::new();
@@ -380,7 +418,8 @@ fn document(path: &Path) -> Vec<u8> {
     let s = if is_pdf {
         let mut cmd = Command::new("pdftotext");
         cmd.args(["-q", "-l", "60"]).arg(path).arg("-");
-        output(&mut cmd, 30, 1 << 20).map(|b| String::from_utf8_lossy(&b).into_owned())
+        output(cmd.stdin(Stdio::null()), 30, 1 << 20)
+            .map(|b| String::from_utf8_lossy(&b).into_owned())
     } else {
         crate::peek::words_of(path)
     };
