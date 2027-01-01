@@ -114,7 +114,9 @@ fn video(path: &Path, seconds: f64) -> Vec<u8> {
     for i in 0..FRAMES {
         // Not the very start and end: black, or the same titles everywhere.
         let at = seconds * (0.06 + 0.88 * i as f64 / (FRAMES - 1) as f64);
-        let mut cmd = Command::new("ffmpeg");
+        let Some(mut cmd) = crate::tools::ffmpeg() else {
+            return Vec::new();
+        };
         // Smoothing between blocks takes time and does not show at 64 pixels.
         cmd.args(["-v", "error", "-threads", "1", "-skip_loop_filter", "all"])
             .args(["-ss", &format!("{at:.3}")])
@@ -178,7 +180,9 @@ const LISTEN: u64 = 40;
 /// Two words in one: the way the energy moves from a band to the next and
 /// from a moment to the next (Haitsma and Kalker).
 fn sound(path: &Path) -> Vec<u8> {
-    let mut cmd = Command::new("ffmpeg");
+    let Some(mut cmd) = crate::tools::ffmpeg() else {
+        return Vec::new();
+    };
     cmd.args(["-v", "error", "-threads", "1", "-i"])
         .arg(path)
         .args(["-vn", "-sn", "-dn", "-t", &LISTEN.to_string()])

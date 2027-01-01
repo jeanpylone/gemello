@@ -62,6 +62,8 @@ pub struct Job {
     pub path: PathBuf,
     pub size: i64,
     pub mtime: i64,
+    /// Digest of the contents, if known: copies share one fingerprint.
+    pub full: Option<Vec<u8>>,
 }
 
 /// Result for one picture (`phash` is `None` when it cannot be decoded).
@@ -82,17 +84,45 @@ fn ext_filter() -> String {
         .join(" OR ")
 }
 
-/// Local, reachable pictures without an up-to-date fingerprint. Also forgets
-/// fingerprints of pictures that changed.
-pub fn pending(index: &Index) -> Result<Vec<Job>, IndexError> {
+/// Gives pictures the fingerprint of an identical file, wherever it is, and
+/// forgets those of pictures that changed. Returns how many were given.
+pub fn share(index: &Index) -> Result<usize, IndexError> {
     index.conn.execute(
         "DELETE FROM phashes WHERE entry_id IN (
            SELECT p.entry_id FROM phashes p JOIN entries e ON e.id = p.entry_id
            WHERE e.size != p.size OR e.mtime != p.mtime)",
         [],
     )?;
+    // Not decoded: the name or the machine may be why, each is tried.
+    Ok(index.conn.execute(
+        &format!(
+            "INSERT OR IGNORE INTO phashes (entry_id, size, mtime, phash, width, height)
+             SELECT e.id, e.size, e.mtime, p.phash, p.width, p.height
+             FROM phashes p CROSS JOIN entries o ON o.id = p.entry_id
+             CROSS JOIN entries e ON e.full_h = o.full_h
+             WHERE p.width > 0 AND o.full_h IS NOT NULL AND e.kind = 0
+               AND e.size BETWEEN ?1 AND ?2 AND ({})
+               AND NOT EXISTS (SELECT 1 FROM phashes x WHERE x.entry_id = e.id)",
+            ext_filter()
+        ),
+        params![MIN_SIZE, MAX_SIZE],
+    )?)
+}
+
+/// One picture of each contents, those of `local` left out: [`share`] gives
+/// the others its fingerprint (those it cannot are asked for on their own).
+pub fn unique(local: &mut Vec<Job>, remote: &mut Vec<RemoteJob>) {
+    let mut seen = std::collections::HashSet::new();
+    local.retain(|j| j.full.as_ref().is_none_or(|h| seen.insert(h.clone())));
+    remote.retain(|j| j.full.as_ref().is_none_or(|h| seen.insert(h.clone())));
+}
+
+/// Local, reachable pictures without an up-to-date fingerprint. Also forgets
+/// fingerprints of pictures that changed.
+pub fn pending(index: &Index) -> Result<Vec<Job>, IndexError> {
+    share(index)?;
     let sql = format!(
-        "SELECT e.id, e.volume_id, e.parent_id, e.name, e.size, e.mtime FROM entries e
+        "SELECT e.id, e.volume_id, e.parent_id, e.name, e.size, e.mtime, e.full_h FROM entries e
          LEFT JOIN phashes p ON p.entry_id = e.id
          WHERE e.kind = 0 AND p.entry_id IS NULL AND e.size BETWEEN ?1 AND ?2 AND ({})",
         ext_filter()
@@ -100,7 +130,8 @@ pub fn pending(index: &Index) -> Result<Vec<Job>, IndexError> {
     let locator = VolumeLocator::new(index)?;
     let mut resolver = PathResolver::new(index);
     let mut stmt = index.conn.prepare(&sql)?;
-    let rows: Vec<(i64, i64, i64, Vec<u8>, i64, i64)> = stmt
+    type Row = (i64, i64, i64, Vec<u8>, i64, i64, Option<Vec<u8>>);
+    let rows: Vec<Row> = stmt
         .query_map(params![MIN_SIZE, MAX_SIZE], |r| {
             Ok((
                 r.get(0)?,
@@ -109,11 +140,12 @@ pub fn pending(index: &Index) -> Result<Vec<Job>, IndexError> {
                 r.get(3)?,
                 r.get(4)?,
                 r.get(5)?,
+                r.get(6)?,
             ))
         })?
         .collect::<Result<_, _>>()?;
     let mut jobs = Vec::with_capacity(rows.len());
-    for (id, vol, parent, name, size, mtime) in rows {
+    for (id, vol, parent, name, size, mtime, full) in rows {
         if locator.is_remote(vol) || !locator.is_online(vol) {
             continue;
         }
@@ -124,6 +156,7 @@ pub fn pending(index: &Index) -> Result<Vec<Job>, IndexError> {
                 path,
                 size,
                 mtime,
+                full,
             });
         }
     }
@@ -140,6 +173,8 @@ pub struct RemoteJob {
     pub mtime: i64,
     /// HEIF: agents older than 0.1.45 cannot always decode it.
     pub heif: bool,
+    /// As in [`Job`].
+    pub full: Option<Vec<u8>>,
 }
 
 /// What an agent answers for one of its pictures.
@@ -184,7 +219,7 @@ pub fn pending_remote(index: &Index) -> Result<Vec<RemoteJob>, IndexError> {
         [],
     )?;
     let sql = format!(
-        "SELECT e.id, e.volume_id, e.remote_id, e.size, e.mtime, ({heif}) FROM entries e
+        "SELECT e.id, e.volume_id, e.remote_id, e.size, e.mtime, ({heif}), e.full_h FROM entries e
          JOIN volumes v ON v.id = e.volume_id
          LEFT JOIN phashes p ON p.entry_id = e.id
          WHERE v.remote_id IS NOT NULL AND e.remote_id IS NOT NULL AND e.kind = 0
@@ -203,6 +238,7 @@ pub fn pending_remote(index: &Index) -> Result<Vec<RemoteJob>, IndexError> {
                 size: r.get(3)?,
                 mtime: r.get(4)?,
                 heif: r.get(5)?,
+                full: r.get(6)?,
             })
         })?
         .collect::<Result<_, _>>()?;
@@ -246,6 +282,7 @@ pub fn fingerprint_remote(
                         path: PathBuf::new(),
                         size: j.size,
                         mtime: j.mtime,
+                        full: None,
                     },
                     fp,
                 )),
@@ -367,13 +404,24 @@ pub fn store(index: &mut Index, results: &[(Job, Fingerprint)]) -> Result<(), In
 
 /// Fingerprints every pending picture (in parallel, in batches).
 pub fn compute(index: &mut Index, progress: &Progress) -> Result<usize, IndexError> {
-    let jobs = pending(index)?;
-    progress.total.store(jobs.len() as u64, Ordering::Relaxed);
-    for chunk in jobs.chunks(256) {
-        let results = fingerprint_all(chunk, progress);
-        store(index, &results)?;
+    let mut n = 0;
+    // Then the copies of those that could not be read.
+    for first in [true, false] {
+        let mut jobs = pending(index)?;
+        if first {
+            unique(&mut jobs, &mut Vec::new());
+        }
+        n += jobs.len();
+        progress
+            .total
+            .fetch_add(jobs.len() as u64, Ordering::Relaxed);
+        for chunk in jobs.chunks(256) {
+            let results = fingerprint_all(chunk, progress);
+            store(index, &results)?;
+        }
     }
-    Ok(jobs.len())
+    share(index)?;
+    Ok(n)
 }
 
 /// Fingerprints a batch (no index access). JPEGs are decoded at a reduced
@@ -693,26 +741,9 @@ pub fn heif_tool() -> Option<&'static str> {
     })
 }
 
-/// An installed program, found once.
-fn installed(cache: &'static std::sync::OnceLock<bool>, tool: &str) -> bool {
-    *cache.get_or_init(|| {
-        std::process::Command::new(tool)
-            .arg("-version")
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status()
-            .is_ok()
-    })
-}
-
-/// ffmpeg and ffprobe are installed (frames and facts of videos).
+/// ffmpeg is installed (frames of videos, sounds), see [`crate::tools`].
 pub fn ffmpeg() -> bool {
-    static F: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    installed(&F, "ffmpeg")
-}
-pub fn ffprobe() -> bool {
-    static F: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    installed(&F, "ffprobe")
+    crate::tools::level() > crate::tools::Level::Missing
 }
 
 /// Runs a command, stopped after `secs` seconds; true if it succeeded.
@@ -751,9 +782,6 @@ fn is_media(path: &Path) -> bool {
 /// A frame of a video (a few seconds in), or the cover of a sound file, as a
 /// JPEG at most `max` pixels wide, through ffmpeg.
 pub fn media_frame(path: &Path, max: u32) -> Option<Vec<u8>> {
-    if !ffmpeg() {
-        return None;
-    }
     static N: AtomicU64 = AtomicU64::new(0);
     let out = std::env::temp_dir().join(format!(
         "gemello-frame-{}-{}.jpg",
@@ -769,7 +797,7 @@ pub fn media_frame(path: &Path, max: u32) -> Option<Vec<u8>> {
     let starts: &[Option<&str>] = if video { &[Some("3"), None] } else { &[None] };
     let mut res = None;
     for ss in starts {
-        let mut cmd = std::process::Command::new("ffmpeg");
+        let mut cmd = crate::tools::ffmpeg()?;
         cmd.args(["-v", "error", "-y"]);
         if let Some(ss) = ss {
             cmd.args(["-ss", ss]);
@@ -1309,6 +1337,61 @@ mod tests {
         let thumb = thumbnail(&orig, 256).unwrap();
         let t = image::load_from_memory(&thumb).unwrap();
         assert_eq!(t.dimensions(), (256, 192));
+    }
+
+    #[test]
+    fn copies_share_one_fingerprint() {
+        use crate::scan::{self, ScanOptions, ScanProgress};
+        let dir = tempfile::tempdir().unwrap();
+        let at = |n: &str| dir.path().join(n);
+        photo(800, 600).save(at("a.jpg")).unwrap();
+        std::fs::copy(at("a.jpg"), at("b.jpg")).unwrap();
+        // Two copies of something that is not a picture.
+        for n in ["x.jpg", "y.jpg"] {
+            std::fs::write(at(n), vec![7u8; 20_000]).unwrap();
+        }
+        let mut idx = Index::open_in_memory().unwrap();
+        let (o, p) = (ScanOptions::default(), ScanProgress::default());
+        scan::scan(&mut idx, dir.path(), &o, &p).unwrap();
+        idx.conn
+            .execute(
+                "UPDATE entries SET full_h = CAST(size AS BLOB) WHERE kind = 0",
+                [],
+            )
+            .unwrap();
+        // The same pictures on another machine, and one only there.
+        idx.conn
+            .execute_batch(
+                "INSERT OR IGNORE INTO nodes (id, device_id, name) VALUES (1, 'x', 'x');
+                 INSERT INTO volumes (id, node_id, fs_uuid, remote_id) VALUES (90, 1, 'nas', 1);
+                 INSERT INTO entries (id, volume_id, name, kind, size, mtime, changed_rev)
+                   VALUES (900, 90, x'', 1, 0, 0, 0);
+                 INSERT INTO entries (id, parent_id, volume_id, name, kind, size, mtime, full_h, changed_rev, remote_id)
+                   SELECT id + 1000, 900, 90, name, 0, size, mtime, full_h, 0, id FROM entries WHERE kind = 0;
+                 INSERT INTO entries (id, parent_id, volume_id, name, kind, size, mtime, full_h, changed_rev, remote_id)
+                   VALUES (3000, 900, 90, CAST('z.jpg' AS BLOB), 0, 30000, 5, x'0102', 0, 9);",
+            )
+            .unwrap();
+        let (mut local, mut remote) = (pending(&idx).unwrap(), pending_remote(&idx).unwrap());
+        assert_eq!((local.len(), remote.len()), (4, 5));
+        unique(&mut local, &mut remote);
+        assert_eq!((local.len(), remote.len()), (2, 1));
+        assert_eq!(remote[0].entry_id, 3000);
+        // Two read, then the copy of the one that cannot be.
+        assert_eq!(compute(&mut idx, &Progress::default()).unwrap(), 3);
+        let same: i64 = idx
+            .conn
+            .query_row(
+                "SELECT count(*) FROM phashes p JOIN entries e ON e.id = p.entry_id
+                 WHERE p.width = 800 AND CAST(e.name AS TEXT) IN ('a.jpg', 'b.jpg')",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(same, 4, "here and on the other machine");
+        // What this machine cannot read, the other is asked.
+        assert!(pending(&idx).unwrap().is_empty());
+        assert_eq!(pending_remote(&idx).unwrap().len(), 3);
     }
 
     #[test]

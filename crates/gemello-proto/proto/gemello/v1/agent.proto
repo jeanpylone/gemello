@@ -111,6 +111,13 @@ message NodeInfo {
   string target = 9;
   // Run by `gemello daemon`, which can install updates sent by the hub.
   bool supervised = 10;
+  // Its ffmpeg: "full", "limited" (without the usual video formats) or
+  // "missing". Since 0.1.52, as what follows.
+  string ffmpeg = 11;
+  // Memory of the agent in bytes, now and at most since it started; 0 when
+  // not known.
+  uint64 memory = 12;
+  uint64 memory_peak = 13;
 }
 
 message PairRequest {

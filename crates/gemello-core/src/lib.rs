@@ -42,6 +42,7 @@ pub mod settings;
 pub mod similar;
 pub mod sync;
 pub mod tags;
+pub mod tools;
 pub mod trash;
 pub mod triage;
 pub mod twins;

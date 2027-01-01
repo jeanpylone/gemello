@@ -1,6 +1,6 @@
 //! Similar photos: background fingerprinting, groups, thumbnails.
 
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use axum::{
@@ -57,6 +57,91 @@ pub(crate) async fn list(State(s): State<AppState>, Query(q): Query<SimilarQuery
     }
 }
 
+/// Pictures are being fingerprinted: not the time to install an update.
+pub(crate) static RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// Holds [`BUSY`]: a plan or an operation under way goes first, and can come
+/// between two batches (an agent may have hours of pictures to read).
+struct Turn;
+
+impl Turn {
+    fn take() -> Self {
+        while BUSY.swap(true, Ordering::SeqCst) {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+        Turn
+    }
+}
+
+impl Drop for Turn {
+    fn drop(&mut self) {
+        BUSY.store(false, Ordering::SeqCst);
+    }
+}
+
+fn fingerprint(
+    state: &AppState,
+    progress: &similar::Progress,
+) -> Result<usize, gemello_core::index::IndexError> {
+    // Pictures of other machines: fingerprinted by their agent.
+    let remote = gemello_agent::client::RemoteHashers::new(&state.index_path)
+        .map_err(|e| tracing::warn!("agents: {e:#}"))
+        .ok()
+        .flatten();
+    let (mut read, mut failed) = (0, 0);
+    // Machines that did not answer for some: not asked a second time.
+    let mut silent = std::collections::HashSet::new();
+    // Each contents once, on this machine when it is here; then the copies
+    // of what could not be read.
+    for first in [true, false] {
+        let (mut jobs, mut remote_jobs) = {
+            let _turn = Turn::take();
+            let idx = state.index.get()?;
+            (similar::pending(&idx)?, similar::pending_remote(&idx)?)
+        };
+        if first {
+            similar::unique(&mut jobs, &mut remote_jobs);
+        }
+        if remote.is_none() {
+            remote_jobs.clear();
+        }
+        remote_jobs.retain(|j| !silent.contains(&j.volume_id));
+        progress
+            .total
+            .fetch_add((jobs.len() + remote_jobs.len()) as u64, Ordering::Relaxed);
+        for chunk in jobs.chunks(128) {
+            let _turn = Turn::take();
+            let results = similar::fingerprint_all(chunk, progress);
+            let mut idx = state.index.get()?;
+            similar::store(&mut idx, &results)?;
+            read += results.len();
+        }
+        if let Some(r) = &remote {
+            remote_jobs.sort_by_key(|j| j.volume_id);
+            for chunk in remote_jobs.chunk_by(|a, b| a.volume_id == b.volume_id) {
+                for chunk in chunk.chunks(100) {
+                    let (results, f) = similar::fingerprint_remote(chunk, r, progress);
+                    if f > 0 {
+                        silent.insert(chunk[0].volume_id);
+                    }
+                    failed += f;
+                    read += results.len();
+                    let _turn = Turn::take();
+                    let mut idx = state.index.get()?;
+                    similar::store(&mut idx, &results)?;
+                }
+            }
+        }
+    }
+    similar::share(&*state.index.get()?)?;
+    if failed > 0 {
+        tracing::info!(
+            "{failed} pictures of other machines not fingerprinted (agent unreachable, older than 0.1.12, or files changed)"
+        );
+    }
+    Ok(read)
+}
+
 /// Fingerprints new pictures in the background. The index is only locked
 /// to list the work and to save each batch, so the UI stays responsive.
 pub(crate) async fn scan(State(s): State<AppState>) -> Response {
@@ -70,58 +155,13 @@ pub(crate) async fn scan(State(s): State<AppState>) -> Response {
     }
     let state = s.clone();
     std::thread::spawn(move || {
-        // One at a time: a plan or an operation under way goes first.
-        while BUSY.swap(true, Ordering::SeqCst) {
-            std::thread::sleep(std::time::Duration::from_millis(200));
-        }
-        let res = (|| -> Result<usize, gemello_core::index::IndexError> {
-            let (jobs, remote_jobs) = {
-                let idx = state.index.get()?;
-                (similar::pending(&idx)?, similar::pending_remote(&idx)?)
-            };
-            // Pictures of other machines: fingerprinted by their agent.
-            let remote = if remote_jobs.is_empty() {
-                None
-            } else {
-                gemello_agent::client::RemoteHashers::new(&state.index_path)
-                    .map_err(|e| tracing::warn!("agents: {e:#}"))
-                    .ok()
-                    .flatten()
-            };
-            let remote_jobs = if remote.is_some() {
-                remote_jobs
-            } else {
-                Vec::new()
-            };
-            progress
-                .total
-                .store((jobs.len() + remote_jobs.len()) as u64, Ordering::Relaxed);
-            for chunk in jobs.chunks(128) {
-                let results = similar::fingerprint_all(chunk, &progress);
-                let mut idx = state.index.get()?;
-                similar::store(&mut idx, &results)?;
-            }
-            let mut failed = 0;
-            if let Some(r) = &remote {
-                for chunk in remote_jobs.chunks(500) {
-                    let (results, f) = similar::fingerprint_remote(chunk, r, &progress);
-                    failed += f;
-                    let mut idx = state.index.get()?;
-                    similar::store(&mut idx, &results)?;
-                }
-            }
-            if failed > 0 {
-                tracing::info!(
-                    "{failed} pictures of other machines not fingerprinted (agent unreachable, older than 0.1.12, or files changed)"
-                );
-            }
-            Ok(jobs.len() + remote_jobs.len() - failed)
-        })();
+        RUNNING.store(true, Ordering::SeqCst);
+        let res = fingerprint(&state, &progress);
         match res {
             Ok(n) => tracing::info!("{n} pictures fingerprinted"),
             Err(e) => tracing::warn!("fingerprinting failed: {e}"),
         }
-        BUSY.store(false, Ordering::SeqCst);
+        RUNNING.store(false, Ordering::SeqCst);
         *state.similar.0.lock().unwrap_or_else(|e| e.into_inner()) = None;
     });
     StatusCode::ACCEPTED.into_response()

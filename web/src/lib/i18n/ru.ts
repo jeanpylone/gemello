@@ -1835,6 +1835,13 @@ const messages: Messages = {
 	'plans.action.reflink': 'Клоны',
 	'plans.action.symlink': 'Символические ссылки',
 	'plan.op.reflink': 'клон',
-	'plan.op.symlink': 'символическая ссылка'
+	'plan.op.symlink': 'символическая ссылка',
+	'nodes.memory': 'Память: {now}, не более {peak}',
+	'nodes.speed': 'Фото: {n} в секунду',
+	'nodes.ffmpeg_limited':
+		'ffmpeg на {name} не читает обычные форматы видео: нет кадров из видео, и похожие видео там не находятся.',
+	'nodes.ffmpeg_missing':
+		'На {name} нет ffmpeg: нет кадров из видео, и похожие видео там не находятся.',
+	'nodes.ffmpeg_fix': 'Установите там полный ffmpeg: Gemello найдёт его сам.'
 };
 export default messages;

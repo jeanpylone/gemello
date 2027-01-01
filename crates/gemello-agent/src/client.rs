@@ -59,6 +59,11 @@ pub struct AgentInfo {
     pub supervised: bool,
     /// Started with `--allow-actions`: hubs may change its files.
     pub actions: bool,
+    /// "full", "limited", "missing"; empty before 0.1.52.
+    pub ffmpeg: String,
+    /// In bytes, now and at most; 0 when not known.
+    pub memory: u64,
+    pub memory_peak: u64,
 }
 
 static AGENTS: std::sync::Mutex<Option<std::collections::HashMap<i64, AgentInfo>>> =
@@ -78,6 +83,9 @@ fn remember(node_id: i64, info: &v1::NodeInfo) {
                 target: info.target.clone(),
                 supervised: info.supervised,
                 actions: info.actions_allowed,
+                ffmpeg: info.ffmpeg.clone(),
+                memory: info.memory,
+                memory_peak: info.memory_peak,
             },
         );
 }
@@ -89,6 +97,35 @@ pub fn agents() -> std::collections::HashMap<i64, AgentInfo> {
         .unwrap_or_else(|e| e.into_inner())
         .clone()
         .unwrap_or_default()
+}
+
+/// How fast an agent fingerprints pictures, as seen from here.
+#[derive(Debug, Clone, Copy, Default, Serialize)]
+pub struct Speed {
+    pub pictures: u64,
+    pub seconds: f64,
+}
+
+/// By address, since this hub started.
+static SPEEDS: std::sync::Mutex<Option<std::collections::HashMap<String, Speed>>> =
+    std::sync::Mutex::new(None);
+
+pub fn speeds() -> std::collections::HashMap<String, Speed> {
+    SPEEDS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+        .unwrap_or_default()
+}
+
+fn timed(addr: &str, pictures: usize, took: std::time::Duration) {
+    let mut all = SPEEDS.lock().unwrap_or_else(|e| e.into_inner());
+    let s = all
+        .get_or_insert_default()
+        .entry(addr.to_string())
+        .or_default();
+    s.pictures += pictures as u64;
+    s.seconds += took.as_secs_f64();
 }
 
 /// Where the hub looks for releases to send to agents:
@@ -716,6 +753,7 @@ impl gemello_core::similar::RemotePictures for RemoteHashers {
         }
         let mut c = self.client_for(volume_id)?;
         self.rt.block_on(async {
+            let start = std::time::Instant::now();
             let resp = c
                 .pictures(v1::PicturesRequest {
                     ids: remote_ids.to_vec(),
@@ -724,6 +762,12 @@ impl gemello_core::similar::RemotePictures for RemoteHashers {
                 .await
                 .map_err(|s| s.message().to_string())?
                 .into_inner();
+            if thumbnail == 0
+                && let Some((addr, _)) = self.volumes.get(&volume_id)
+            {
+                let read = resp.results.iter().filter(|r| r.error.is_empty()).count();
+                timed(addr, read, start.elapsed());
+            }
             Ok(resp
                 .results
                 .into_iter()

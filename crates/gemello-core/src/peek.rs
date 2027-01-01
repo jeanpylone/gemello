@@ -241,10 +241,7 @@ fn entities(s: &str, out: &mut String) {
 
 /// Duration, container and streams of a video or a sound, through ffprobe.
 fn media(path: &Path) -> Option<Peek> {
-    if !similar::ffprobe() {
-        return None;
-    }
-    let out = std::process::Command::new("ffprobe")
+    let out = crate::tools::ffprobe()?
         .args([
             "-v",
             "error",

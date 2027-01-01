@@ -2046,6 +2046,13 @@ const messages: Messages = {
 	'plans.action.reflink': 'نسخ متشاركة',
 	'plans.action.symlink': 'روابط رمزية',
 	'plan.op.reflink': 'نسخة متشاركة',
-	'plan.op.symlink': 'رابط رمزي'
+	'plan.op.symlink': 'رابط رمزي',
+	'nodes.memory': 'الذاكرة: {now}، بحد أقصى {peak}',
+	'nodes.speed': 'الصور: {n} في الثانية',
+	'nodes.ffmpeg_limited':
+		'لا يقرأ ffmpeg على {name} صيغ الفيديو المعتادة: لا صور لمقاطع الفيديو فيه، ولا يُعثر على مقاطع متشابهة هناك.',
+	'nodes.ffmpeg_missing':
+		'لا يوجد ffmpeg على {name}: لا صور لمقاطع الفيديو فيه، ولا يُعثر على مقاطع متشابهة هناك.',
+	'nodes.ffmpeg_fix': 'ثبّت عليه نسخة كاملة من ffmpeg: يجدها Gemello بنفسه.'
 };
 export default messages;

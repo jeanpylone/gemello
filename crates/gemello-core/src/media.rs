@@ -229,10 +229,14 @@ fn audio(path: &Path) -> Meta {
 
 fn video(path: &Path) -> Meta {
     let mut m = Meta::default();
-    if !crate::similar::ffprobe() {
+    let Some(mut probe) = crate::tools::ffprobe() else {
+        if let Some((duration, size)) = crate::tools::describe(path) {
+            m.duration = duration;
+            (m.width, m.height) = size.unzip();
+        }
         return m;
-    }
-    let Ok(out) = std::process::Command::new("ffprobe")
+    };
+    let Ok(out) = probe
         .args([
             "-v",
             "error",
@@ -449,6 +453,50 @@ pub fn store(index: &Index, done: &[(Job, Meta)]) -> Result<(), IndexError> {
     }
     tx.commit()?;
     Ok(())
+}
+
+/// Videos and sounds looked at with a lesser ffmpeg than the one found now
+/// (see [`crate::tools`]) are read again. Called before each pass.
+pub fn read_again(index: &Index) -> Result<usize, IndexError> {
+    again(index, crate::tools::level())
+}
+
+fn again(index: &Index, now: crate::tools::Level) -> Result<usize, IndexError> {
+    use crate::tools::Level;
+    const KEY: &str = "ffmpeg";
+    let last: Option<Level> = crate::settings::get(index, KEY)?;
+    if last == Some(now) {
+        return Ok(0);
+    }
+    // Never noted (before 0.1.52): complete if it told the length of a video.
+    let before = match last {
+        Some(l) => l,
+        None => {
+            let told: bool = index.conn.query_row(
+                "SELECT EXISTS (SELECT 1 FROM meta m JOIN entries e ON e.id = m.entry_id
+                   WHERE m.kind = 3 AND m.duration IS NOT NULL AND e.remote_id IS NULL)",
+                [],
+                |r| r.get(0),
+            )?;
+            if told { Level::Full } else { Level::Missing }
+        }
+    };
+    let mut n = 0;
+    if now > before {
+        let mine = "entry_id IN (SELECT id FROM entries WHERE remote_id IS NULL)";
+        n += index.conn.execute(
+            &format!("DELETE FROM meta WHERE kind = 3 AND duration IS NULL AND {mine}"),
+            [],
+        )?;
+        n += index.conn.execute(
+            &format!(
+                "UPDATE meta SET sign = NULL WHERE kind IN (2, 3) AND length(sign) = 0 AND {mine}"
+            ),
+            [],
+        )?;
+    }
+    crate::settings::note(index, KEY, &now)?;
+    Ok(n)
 }
 
 /// Reads and keeps up to `n` files; `go` is asked before each one.
@@ -771,6 +819,33 @@ mod tests {
         let (a, o) = iso6709("+48.8566+002.3522+035.000/").unwrap();
         assert!((a - 48.8566).abs() < 1e-9 && (o - 2.3522).abs() < 1e-9);
         assert_eq!(iso6709("-33.8688+151.2093/"), Some((-33.8688, 151.2093)));
+    }
+
+    #[test]
+    fn a_better_ffmpeg_reads_again() {
+        use crate::tools::Level;
+        let idx = Index::open_in_memory().unwrap();
+        idx.conn
+            .execute_batch(
+                "INSERT OR IGNORE INTO nodes (id, device_id, name) VALUES (1, 'x', 'x');
+                 INSERT INTO volumes (id, node_id, fs_uuid) VALUES (1, 1, 'd');
+                 INSERT INTO entries (id, volume_id, name, kind, size, mtime, changed_rev, remote_id)
+                   VALUES (1, 1, x'61', 0, 9, 1, 0, NULL), (2, 1, x'62', 0, 9, 1, 0, NULL),
+                          (3, 1, x'63', 0, 9, 1, 0, 7);
+                 INSERT INTO meta (entry_id, mtime, kind, duration, sign)
+                   VALUES (1, 1, 3, NULL, x''), (2, 1, 2, 60.0, x''), (3, 1, 3, NULL, x'');",
+            )
+            .unwrap();
+        let count = |sql: &str| -> i64 { idx.conn.query_row(sql, [], |r| r.get(0)).unwrap() };
+        // The video forgotten, the sound signed again; not another machine's.
+        assert_eq!(again(&idx, Level::Limited).unwrap(), 2);
+        assert_eq!(count("SELECT count(*) FROM meta WHERE kind = 3"), 1);
+        assert_eq!(count("SELECT count(*) FROM meta WHERE sign IS NULL"), 1);
+        assert_eq!(again(&idx, Level::Limited).unwrap(), 0);
+        idx.conn.execute("UPDATE meta SET sign = x''", []).unwrap();
+        assert_eq!(again(&idx, Level::Missing).unwrap(), 0);
+        assert_eq!(again(&idx, Level::Full).unwrap(), 1);
+        assert_eq!(again(&idx, Level::Full).unwrap(), 0);
     }
 
     #[test]

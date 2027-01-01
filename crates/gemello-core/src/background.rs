@@ -148,6 +148,14 @@ fn run(path: &std::path::Path, idle: &dyn Fn() -> bool, stop: &AtomicBool, live:
             // A few KB of each: thousands of them pass while the contents of
             // one batch below are read.
             let end = Instant::now() + MEDIA;
+            match crate::media::read_again(&idx) {
+                Ok(0) => {}
+                Ok(n) => {
+                    eprintln!("[gemello] a better ffmpeg: {n} videos and sounds read again");
+                    signs_at = Instant::now();
+                }
+                Err(e) => eprintln!("[gemello] media: {e}"),
+            }
             while go() && Instant::now() < end {
                 match crate::media::run_batch(&idx, BATCH, &go) {
                     Ok(0) => {

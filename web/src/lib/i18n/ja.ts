@@ -1434,6 +1434,13 @@ const messages: Messages = {
 	'plans.action.reflink': 'クローン',
 	'plans.action.symlink': 'シンボリックリンク',
 	'plan.op.reflink': 'クローン',
-	'plan.op.symlink': 'シンボリックリンク'
+	'plan.op.symlink': 'シンボリックリンク',
+	'nodes.memory': 'メモリ: {now}（最大 {peak}）',
+	'nodes.speed': '写真: 毎秒 {n} 枚',
+	'nodes.ffmpeg_limited':
+		'{name} の ffmpeg は一般的な動画形式を読めません。動画の画像は表示されず、似た動画も見つかりません。',
+	'nodes.ffmpeg_missing':
+		'{name} に ffmpeg がありません。動画の画像は表示されず、似た動画も見つかりません。',
+	'nodes.ffmpeg_fix': '完全版の ffmpeg をインストールしてください。Gemello が自動で見つけます。'
 };
 export default messages;

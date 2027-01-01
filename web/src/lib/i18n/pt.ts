@@ -1752,6 +1752,13 @@ const messages: Messages = {
 	'plans.action.reflink': 'Clones',
 	'plans.action.symlink': 'Ligações simbólicas',
 	'plan.op.reflink': 'clone',
-	'plan.op.symlink': 'ligação simbólica'
+	'plan.op.symlink': 'ligação simbólica',
+	'nodes.memory': 'Memória: {now}, {peak} no máximo',
+	'nodes.speed': 'Fotos: {n} por segundo',
+	'nodes.ffmpeg_limited':
+		'O ffmpeg de {name} não lê os formatos de vídeo habituais: sem imagens dos seus vídeos, nem vídeos semelhantes encontrados lá.',
+	'nodes.ffmpeg_missing':
+		'Não há ffmpeg em {name}: sem imagens dos seus vídeos, nem vídeos semelhantes encontrados lá.',
+	'nodes.ffmpeg_fix': 'Instale lá um ffmpeg completo: o Gemello encontra-o sozinho.'
 };
 export default messages;

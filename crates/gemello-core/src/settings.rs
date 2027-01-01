@@ -174,6 +174,19 @@ pub fn set<T: Serialize>(index: &Index, key: &str, value: &T) -> Result<(), Inde
     Ok(())
 }
 
+/// Keeps something the program noted for itself: no rule changed.
+pub(crate) fn note<T: Serialize>(index: &Index, key: &str, value: &T) -> Result<(), IndexError> {
+    index.conn.execute(
+        "INSERT OR REPLACE INTO settings (scope, key, value) VALUES (?1, ?2, ?3)",
+        params![
+            GLOBAL,
+            key,
+            serde_json::to_string(value).unwrap_or_default()
+        ],
+    )?;
+    Ok(())
+}
+
 /// 0 keeps quarantines until they are purged by hand.
 pub fn quarantine_days(index: &Index) -> Result<u32, IndexError> {
     Ok(get(index, QUARANTINE_DAYS)?.unwrap_or(DEFAULT_QUARANTINE_DAYS))

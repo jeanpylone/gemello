@@ -1418,6 +1418,13 @@ const messages: Messages = {
 	'plans.action.reflink': 'Bản nhân',
 	'plans.action.symlink': 'Liên kết tượng trưng',
 	'plan.op.reflink': 'bản nhân',
-	'plan.op.symlink': 'liên kết tượng trưng'
+	'plan.op.symlink': 'liên kết tượng trưng',
+	'nodes.memory': 'Bộ nhớ: {now}, nhiều nhất {peak}',
+	'nodes.speed': 'Ảnh: {n} mỗi giây',
+	'nodes.ffmpeg_limited':
+		'ffmpeg trên {name} không đọc được các định dạng video thông dụng: không có hình của video và không tìm thấy video tương tự ở đó.',
+	'nodes.ffmpeg_missing':
+		'Không có ffmpeg trên {name}: không có hình của video và không tìm thấy video tương tự ở đó.',
+	'nodes.ffmpeg_fix': 'Hãy cài bản ffmpeg đầy đủ trên đó: Gemello sẽ tự tìm thấy.'
 };
 export default messages;

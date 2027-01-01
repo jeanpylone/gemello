@@ -227,7 +227,10 @@ pub(crate) async fn alike(State(s): State<AppState>, Query(q): Query<AlikeQuery>
             progress: alike::progress(idx, kind)?,
             needs: match kind {
                 Kind::Document => (!alike::pdftotext()).then_some("pdftotext"),
-                _ => (!gemello_core::similar::ffmpeg()).then_some("ffmpeg"),
+                _ => {
+                    use gemello_core::tools::{Level, level};
+                    (level() < Level::Full).then_some("ffmpeg")
+                }
             },
         })
     })

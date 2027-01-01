@@ -129,6 +129,7 @@ async fn health() -> Json<Health> {
         pid: std::process::id(),
         uptime_s: STARTED.get().map_or(0, |s| s.elapsed().as_secs()),
         busy: BUSY.load(std::sync::atomic::Ordering::SeqCst)
+            || similar::RUNNING.load(std::sync::atomic::Ordering::SeqCst)
             || SYNCING.load(std::sync::atomic::Ordering::SeqCst) > 0,
     })
 }

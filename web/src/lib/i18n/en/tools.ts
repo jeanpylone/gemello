@@ -221,5 +221,12 @@ export default {
 		'Each one is read again and compared first, then moved to .gemello-quarantine on that server: it can be undone.',
 	'nodes.certificate':
 		'Nobody vouches for the certificate of this server: usual for a NAS at home. Check that it shows this fingerprint, then accept it. Only this certificate will be accepted from then on.',
-	'nodes.certificate_accept': 'Accept this certificate'
+	'nodes.certificate_accept': 'Accept this certificate',
+	'nodes.memory': 'Memory: {now}, {peak} at most',
+	'nodes.speed': 'Photos: {n} per second',
+	'nodes.ffmpeg_limited':
+		'The ffmpeg of {name} cannot read the usual video formats: no pictures of its videos, and no similar videos found there.',
+	'nodes.ffmpeg_missing':
+		'There is no ffmpeg on {name}: no pictures of its videos, and no similar videos found there.',
+	'nodes.ffmpeg_fix': 'Install a complete ffmpeg on it: Gemello finds it by itself.'
 };

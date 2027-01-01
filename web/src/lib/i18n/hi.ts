@@ -1492,6 +1492,13 @@ const messages: Messages = {
 	'plans.action.reflink': 'क्लोन',
 	'plans.action.symlink': 'सिम्बॉलिक लिंक',
 	'plan.op.reflink': 'क्लोन',
-	'plan.op.symlink': 'सिम्बॉलिक लिंक'
+	'plan.op.symlink': 'सिम्बॉलिक लिंक',
+	'nodes.memory': 'मेमोरी: {now}, अधिकतम {peak}',
+	'nodes.speed': 'फ़ोटो: {n} प्रति सेकंड',
+	'nodes.ffmpeg_limited':
+		'{name} का ffmpeg सामान्य वीडियो फ़ॉर्मैट नहीं पढ़ता: उसके वीडियो की तस्वीरें नहीं दिखेंगी और वहाँ मिलते-जुलते वीडियो नहीं मिलेंगे।',
+	'nodes.ffmpeg_missing':
+		'{name} पर ffmpeg नहीं है: उसके वीडियो की तस्वीरें नहीं दिखेंगी और वहाँ मिलते-जुलते वीडियो नहीं मिलेंगे।',
+	'nodes.ffmpeg_fix': 'उस पर पूरा ffmpeg इंस्टॉल करें: Gemello उसे अपने आप ढूँढ लेगा।'
 };
 export default messages;

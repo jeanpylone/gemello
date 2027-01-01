@@ -1352,6 +1352,12 @@ const messages: Messages = {
 	'plans.action.reflink': '克隆',
 	'plans.action.symlink': '符号链接',
 	'plan.op.reflink': '克隆',
-	'plan.op.symlink': '符号链接'
+	'plan.op.symlink': '符号链接',
+	'nodes.memory': '内存：{now}，最高 {peak}',
+	'nodes.speed': '照片：每秒 {n} 张',
+	'nodes.ffmpeg_limited':
+		'{name} 上的 ffmpeg 无法读取常见视频格式：不显示其视频画面，也找不到那里的相似视频。',
+	'nodes.ffmpeg_missing': '{name} 上没有 ffmpeg：不显示其视频画面，也找不到那里的相似视频。',
+	'nodes.ffmpeg_fix': '请在上面安装完整的 ffmpeg：Gemello 会自动找到它。'
 };
 export default messages;

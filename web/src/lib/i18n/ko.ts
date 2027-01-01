@@ -1408,6 +1408,13 @@ const messages: Messages = {
 	'plans.action.reflink': '클론',
 	'plans.action.symlink': '심볼릭 링크',
 	'plan.op.reflink': '클론',
-	'plan.op.symlink': '심볼릭 링크'
+	'plan.op.symlink': '심볼릭 링크',
+	'nodes.memory': '메모리: {now}, 최대 {peak}',
+	'nodes.speed': '사진: 초당 {n}장',
+	'nodes.ffmpeg_limited':
+		'{name}의 ffmpeg는 일반적인 동영상 형식을 읽지 못합니다. 동영상 이미지가 표시되지 않고 비슷한 동영상도 찾지 못합니다.',
+	'nodes.ffmpeg_missing':
+		'{name}에 ffmpeg가 없습니다. 동영상 이미지가 표시되지 않고 비슷한 동영상도 찾지 못합니다.',
+	'nodes.ffmpeg_fix': '완전한 ffmpeg를 설치하세요. Gemello가 알아서 찾습니다.'
 };
 export default messages;

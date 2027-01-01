@@ -150,6 +150,9 @@
 	}
 	const isSource = (n: { device_id: string }) => n.device_id.startsWith('source-');
 
+	/** Pictures per second, one decimal. */
+	const rate = (x: number) => (Math.round(x * 10) / 10).toLocaleString();
+
 	function stateLabel(s: string): string {
 		const k = `nodes.state.${s}`;
 		return k in en ? t(k as Key) : s;
@@ -346,6 +349,17 @@
 							title={n.agent.actions ? t('nodes.actions_on_hint') : t('nodes.actions_off_hint')}
 							>{n.agent.actions ? t('nodes.actions_on') : t('nodes.actions_off')}</span
 						>
+						{#if n.agent.memory}
+							<span
+								>{t('nodes.memory', {
+									now: bytes(n.agent.memory),
+									peak: bytes(n.agent.memory_peak)
+								})}</span
+							>
+						{/if}
+						{#if n.speed && n.speed.pictures && n.speed.seconds > 0}
+							<span>{t('nodes.speed', { n: rate(n.speed.pictures / n.speed.seconds) })}</span>
+						{/if}
 						{#if older(n.agent.version, view.hub_version) && n.agent.target && n.agent.supervised}
 							<button disabled={!!n.activity} onclick={() => act(n.id, 'update')}
 								>{t('nodes.update')}</button
@@ -356,6 +370,12 @@
 							<span>{t('nodes.update_unsupervised', { hub: view.hub_version })}</span>
 						{/if}
 					</div>
+				{/if}
+				{#if n.agent?.ffmpeg === 'limited' || n.agent?.ffmpeg === 'missing'}
+					<p class="hint small">
+						⚠ {t(`nodes.ffmpeg_${n.agent.ffmpeg}`, { name: n.name })}
+						{t('nodes.ffmpeg_fix')}
+					</p>
 				{/if}
 				{#if n.update && !n.activity}
 					{#if n.update.ok}

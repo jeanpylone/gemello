@@ -1803,6 +1803,13 @@ const messages: Messages = {
 	'plans.action.reflink': 'Clones',
 	'plans.action.symlink': 'Liens symboliques',
 	'plan.op.reflink': 'clone',
-	'plan.op.symlink': 'lien symbolique'
+	'plan.op.symlink': 'lien symbolique',
+	'nodes.memory': 'Mémoire : {now}, {peak} au plus',
+	'nodes.speed': 'Photos : {n} par seconde',
+	'nodes.ffmpeg_limited':
+		'Le ffmpeg de {name} ne lit pas les formats vidéo courants : pas d’image de ses vidéos, ni de vidéos semblables trouvées dessus.',
+	'nodes.ffmpeg_missing':
+		'Il n’y a pas de ffmpeg sur {name} : pas d’image de ses vidéos, ni de vidéos semblables trouvées dessus.',
+	'nodes.ffmpeg_fix': 'Installez-y un ffmpeg complet : Gemello le trouve tout seul.'
 };
 export default messages;

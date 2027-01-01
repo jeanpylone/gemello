@@ -72,6 +72,8 @@ struct NodeView {
     activity: Option<NodeActivity>,
     /// Version and kind of the agent, as of its last sync.
     agent: Option<client::AgentInfo>,
+    /// Similar photos: how fast it reads pictures.
+    speed: Option<client::Speed>,
     /// Outcome of the last update sent to it.
     update: Option<UpdateOutcome>,
     /// A place without Gemello: may copies be removed there? `None`: they
@@ -144,6 +146,7 @@ pub async fn list(State(s): State<AppState>) -> Response {
             hub_version: gemello_core::VERSION,
             nodes: {
                 let agents = client::agents();
+                let speeds = client::speeds();
                 let updates = UPDATES
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
@@ -155,6 +158,7 @@ pub async fn list(State(s): State<AppState>) -> Response {
                         writable,
                         activity: activity.get(&n.id).cloned(),
                         agent: agents.get(&n.id).cloned(),
+                        speed: n.address.as_ref().and_then(|a| speeds.get(a).copied()),
                         update: updates.get(&n.id).cloned(),
                         node: n,
                     })

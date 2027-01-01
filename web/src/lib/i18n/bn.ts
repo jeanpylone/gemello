@@ -1500,6 +1500,13 @@ const messages: Messages = {
 	'plans.action.reflink': 'ক্লোন',
 	'plans.action.symlink': 'সিম্বলিক লিংক',
 	'plan.op.reflink': 'ক্লোন',
-	'plan.op.symlink': 'সিম্বলিক লিংক'
+	'plan.op.symlink': 'সিম্বলিক লিংক',
+	'nodes.memory': 'মেমরি: {now}, সর্বোচ্চ {peak}',
+	'nodes.speed': 'ছবি: প্রতি সেকেন্ডে {n}টি',
+	'nodes.ffmpeg_limited':
+		'{name}-এর ffmpeg প্রচলিত ভিডিও ফরম্যাট পড়তে পারে না: এর ভিডিওর ছবি দেখা যাবে না, সেখানে একই রকম ভিডিও-ও পাওয়া যাবে না।',
+	'nodes.ffmpeg_missing':
+		'{name}-এ ffmpeg নেই: এর ভিডিওর ছবি দেখা যাবে না, সেখানে একই রকম ভিডিও-ও পাওয়া যাবে না।',
+	'nodes.ffmpeg_fix': 'সেখানে একটি সম্পূর্ণ ffmpeg ইনস্টল করুন: Gemello নিজেই খুঁজে নেবে।'
 };
 export default messages;

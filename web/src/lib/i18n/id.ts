@@ -1437,6 +1437,13 @@ const messages: Messages = {
 	'plans.action.reflink': 'Klon',
 	'plans.action.symlink': 'Tautan simbolis',
 	'plan.op.reflink': 'klon',
-	'plan.op.symlink': 'tautan simbolis'
+	'plan.op.symlink': 'tautan simbolis',
+	'nodes.memory': 'Memori: {now}, paling banyak {peak}',
+	'nodes.speed': 'Foto: {n} per detik',
+	'nodes.ffmpeg_limited':
+		'ffmpeg di {name} tidak dapat membaca format video umum: tidak ada gambar dari videonya, dan video serupa tidak ditemukan di sana.',
+	'nodes.ffmpeg_missing':
+		'Tidak ada ffmpeg di {name}: tidak ada gambar dari videonya, dan video serupa tidak ditemukan di sana.',
+	'nodes.ffmpeg_fix': 'Pasang ffmpeg lengkap di sana: Gemello menemukannya sendiri.'
 };
 export default messages;

@@ -743,7 +743,14 @@ export type NodeView = {
 		supervised: boolean;
 		/** Started with --allow-actions: the hub may change its files. */
 		actions: boolean;
+		/** Empty before 0.1.52. */
+		ffmpeg: '' | 'full' | 'limited' | 'missing';
+		/** Bytes, now and at most; 0: not known. */
+		memory: number;
+		memory_peak: number;
 	} | null;
+	/** Similar photos: how fast it read pictures since the hub started. */
+	speed: { pictures: number; seconds: number } | null;
 	/** A place without Gemello: may copies be removed there? null: never. */
 	writable: boolean | null;
 	/** Last update sent: the version, or why not. */

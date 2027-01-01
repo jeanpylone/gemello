@@ -1535,6 +1535,13 @@ const messages: Messages = {
 	'plans.action.reflink': 'Klonlar',
 	'plans.action.symlink': 'Sembolik bağlantılar',
 	'plan.op.reflink': 'klon',
-	'plan.op.symlink': 'sembolik bağlantı'
+	'plan.op.symlink': 'sembolik bağlantı',
+	'nodes.memory': 'Bellek: {now}, en fazla {peak}',
+	'nodes.speed': 'Fotoğraflar: saniyede {n}',
+	'nodes.ffmpeg_limited':
+		'{name} üzerindeki ffmpeg yaygın video biçimlerini okuyamıyor: videolarının görüntüleri gösterilmez ve orada benzer videolar bulunmaz.',
+	'nodes.ffmpeg_missing':
+		'{name} üzerinde ffmpeg yok: videolarının görüntüleri gösterilmez ve orada benzer videolar bulunmaz.',
+	'nodes.ffmpeg_fix': 'Oraya eksiksiz bir ffmpeg kurun: Gemello onu kendisi bulur.'
 };
 export default messages;

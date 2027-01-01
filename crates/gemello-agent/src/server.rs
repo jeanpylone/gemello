@@ -422,6 +422,7 @@ impl Service {
             .open()?
             .seq()
             .map_err(|e| Status::internal(e.to_string()))?;
+        let (memory, memory_peak) = gemello_core::tools::memory().unwrap_or_default();
         Ok(v1::NodeInfo {
             device_id: self.identity.device_id.to_string(),
             name: self.host.name(),
@@ -437,6 +438,9 @@ impl Service {
                 .collect(),
             target: gemello_supervisor::release::TARGET.into(),
             supervised: std::env::var_os("GEMELLO_DAEMON_DIR").is_some(),
+            ffmpeg: gemello_core::tools::level().as_str().into(),
+            memory,
+            memory_peak,
         })
     }
 }
