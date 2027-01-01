@@ -69,7 +69,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Ubuntu as in `build`.
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -145,9 +146,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, qpkg: true, deb: true }
+          # Not `latest`: from 26.04 on, its compiler and its musl are for
+          # processors with AVX2, which a NAS does not have.
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl, qpkg: true, deb: true }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, deb: true }
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
           - { os: windows-latest, target: x86_64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
     env:
@@ -170,6 +173,9 @@ jobs:
       - if: contains(matrix.target, 'linux')
         uses: ./.github/actions/ffmpeg
       - run: cargo xtask dist --target ${{ matrix.target }}
+      - name: On an old processor
+        if: startsWith(matrix.target, 'x86_64') && contains(matrix.target, 'linux')
+        run: deploy/old-cpu.sh ffmpeg-built/ffmpeg "target/${{ matrix.target }}/release/gemello"
       - if: matrix.deb
         run: cargo xtask deb --target ${{ matrix.target }}
       - if: matrix.qpkg

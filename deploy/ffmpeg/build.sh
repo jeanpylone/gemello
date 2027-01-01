@@ -29,6 +29,12 @@ DECODERS=$DECODERS,pcm_s16le,pcm_s16be,pcm_u8,pcm_s8,pcm_s24le,pcm_s24be,pcm_s32
 DEMUXERS=mov,matroska,avi,mpegts,mpegps,mpegvideo,m4v,h264,hevc,flv,asf,dv,mxf,ogg,wav,w64,mp3,aac,ac3,eac3,flac,aiff,ape,wv,amr,caf,dts
 PARSERS=h264,hevc,mpeg4video,mpegvideo,mpegaudio,mjpeg,h263,vp8,vp9,vc1,aac,aac_latm,ac3,dca,mlp,flac,opus,vorbis,dvd_nav
 
+# For any processor, whatever the compiler aims at by default: ffmpeg chooses
+# its faster code when it runs.
+case $(uname -m) in
+x86_64) EXTRA_CFLAGS="-march=x86-64 -mtune=generic ${EXTRA_CFLAGS:-}" ;;
+esac
+
 ./configure \
 	--cc="${CC:-musl-gcc}" --extra-cflags="-static ${EXTRA_CFLAGS:-}" --extra-ldflags="-static -Wl,--gc-sections -Wl,-z,relro,-z,now" \
 	--enable-static --disable-shared --disable-debug --disable-doc --disable-autodetect \

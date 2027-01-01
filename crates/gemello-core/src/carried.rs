@@ -44,6 +44,8 @@ fn program() -> Option<&'static File> {
 /// Arguments ready before the fork: nothing may be allocated after it.
 struct Args {
     _own: Vec<CString>,
+    /// The program, by name.
+    path: CString,
     argv: Vec<*const c_char>,
 }
 // The pointers lead to `_own`, which never changes.
@@ -63,7 +65,12 @@ pub fn command(args: &[&str]) -> Option<Command> {
         .map(|a| a.as_ptr())
         .chain([std::ptr::null()])
         .collect();
-    let args = Args { _own: own, argv };
+    let path = CString::new(format!("/proc/self/fd/{program}")).ok()?;
+    let args = Args {
+        _own: own,
+        path,
+        argv,
+    };
     let mut cmd = Command::new("ffmpeg");
     let start = move || -> std::io::Result<()> {
         let args = &args;
@@ -103,6 +110,8 @@ pub fn command(args: &[&str]) -> Option<Command> {
                 env.as_ptr(),
                 libc::AT_EMPTY_PATH,
             );
+            // Some Linux 5.10 refuse it without a name (ENOENT).
+            libc::execve(args.path.as_ptr(), args.argv.as_ptr(), env.as_ptr());
         }
         Err(std::io::Error::last_os_error())
     };

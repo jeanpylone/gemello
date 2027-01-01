@@ -178,18 +178,25 @@ fn look(places: &[PathBuf]) -> Tools {
     }
     // Runs here? (An old system, or a strict one, may refuse.)
     #[cfg(carried_ffmpeg)]
-    if crate::carried::command(&["-version"]).is_some_and(|mut c| {
-        c.stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success())
-    }) {
-        return Tools {
-            level: Level::Full,
-            ffmpeg: Program::Carried,
-            ffprobe: runs(Path::new("ffprobe")).then(|| "ffprobe".into()),
+    {
+        let why = match crate::carried::command(&["-version"]).map(|mut c| {
+            c.stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+        }) {
+            Some(Ok(s)) if s.success() => {
+                return Tools {
+                    level: Level::Full,
+                    ffmpeg: Program::Carried,
+                    ffprobe: runs(Path::new("ffprobe")).then(|| "ffprobe".into()),
+                };
+            }
+            Some(Ok(s)) => s.to_string(),
+            Some(Err(e)) => e.to_string(),
+            None => "not kept in memory".into(),
         };
+        eprintln!("[gemello] the ffmpeg carried does not run here: {why}");
     }
     match limited {
         Some(p) => with_probe(Level::Limited, p),
