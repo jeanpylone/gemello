@@ -79,7 +79,8 @@ jobs:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
-          prefix-key: v1-rust
+          # What was compiled on another Ubuntu does not mix (0.1.54).
+          prefix-key: v2-rust-${{ matrix.os }}
       - if: runner.os == 'Linux'
         uses: ./.github/actions/ffmpeg
       # Not needed by the tests, but the folder is.
@@ -166,7 +167,8 @@ jobs:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
-          prefix-key: v1-rust
+          # What was compiled on another Ubuntu does not mix (0.1.54).
+          prefix-key: v2-rust-${{ matrix.os }}
           key: ${{ matrix.target }}
       - if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
@@ -176,8 +178,14 @@ jobs:
       - name: On an old processor
         if: startsWith(matrix.target, 'x86_64') && contains(matrix.target, 'linux')
         run: |
+          sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-x86 busybox-static
           deploy/old-cpu.sh "target/${{ matrix.target }}/release/gemello"
+      - if: failure() && contains(matrix.target, 'linux')
+        uses: actions/upload-artifact@v5
+        with:
+          name: failed-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/gemello
       - if: matrix.deb
         run: cargo xtask deb --target ${{ matrix.target }}
       - if: matrix.qpkg
