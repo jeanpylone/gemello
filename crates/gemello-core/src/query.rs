@@ -45,6 +45,22 @@ pub const KINDS: &[(&str, &str)] = &[
     ),
 ];
 
+/// The format of a file as its name tells it: `jpg` for `A.JPEG`; empty
+/// without an extension.
+pub(crate) fn format_of(name: &[u8]) -> String {
+    let ext = match name.iter().rposition(|&b| b == b'.') {
+        Some(dot) if (2..=11).contains(&(name.len() - dot)) => &name[dot + 1..],
+        _ => return String::new(),
+    };
+    let ext = String::from_utf8_lossy(ext).to_ascii_lowercase();
+    match ext.as_str() {
+        "jpeg" => "jpg".into(),
+        "tiff" => "tif".into(),
+        "mpeg" => "mpg".into(),
+        _ => ext,
+    }
+}
+
 fn kind_bit(kind: &str) -> i64 {
     KINDS
         .iter()
@@ -66,6 +82,12 @@ pub(crate) fn register(conn: &rusqlite::Connection) -> rusqlite::Result<()> {
         }
         m
     });
+    conn.create_scalar_function(
+        "format_of",
+        1,
+        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+        |ctx| Ok(format_of(ctx.get_raw(0).as_bytes().unwrap_or_default())),
+    )?;
     conn.create_scalar_function(
         "kinds_of",
         1,

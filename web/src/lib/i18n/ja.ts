@@ -1447,6 +1447,24 @@ const messages: Messages = {
 		'.config や .cache のように名前がドットで始まるものを、中身ごと除外します（アプリのキャッシュや設定）。',
 	'local.summary_hidden': '隠しファイルと隠しフォルダーを除外',
 	'library.system': '隠しフォルダーとアプリのフォルダー（{n}）',
-	'library.system_shown': '隠しフォルダーとアプリのフォルダー'
+	'library.system_shown': '隠しフォルダーとアプリのフォルダー',
+	'library.filters': 'フィルター',
+	'library.filters_clear': 'すべて解除',
+	'library.filter_remove': 'このフィルターを外す',
+	'library.filters_note':
+		'フィルターは組み合わせて適用されます。解像度や長さが不明なファイルは、それで絞り込むと表示されません。',
+	'library.weight': 'ファイルサイズ',
+	'library.definition': '解像度',
+	'library.format': '形式',
+	'library.copies': 'コピー',
+	'library.dup_yes': 'ほかにコピーあり',
+	'library.dup_no': '唯一のコピー',
+	'library.dated': '撮影日',
+	'library.dated_yes': '撮影日あり',
+	'library.dated_no': '撮影日なし',
+	'library.any': '指定なし',
+	'library.from': '下限',
+	'library.to': '上限',
+	'library.no_match': 'これらのフィルターに一致するものはありません。'
 };
 export default messages;

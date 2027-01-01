@@ -12,7 +12,7 @@ use rusqlite::OptionalExtension;
 use serde::Serialize;
 
 use crate::index::{Index, IndexError};
-use crate::media::{Month, Shot};
+use crate::media::{self, Criteria, DiskCount, FormatCount, Month, Shot};
 use crate::paths::{PathResolver, VolumeLocator};
 use crate::query::fold;
 
@@ -38,8 +38,17 @@ struct Point {
     system: bool,
     /// 1 + index in [`Timeline::bursts`]; 0: none.
     burst: u32,
-    /// In a burst, but not the one shown for it.
-    hidden: bool,
+    taken: bool,
+    /// Has other copies.
+    dup: bool,
+    /// Index in [`Timeline::formats`].
+    format: u16,
+    volume: i64,
+    size: i64,
+    /// Width and height; 0: unknown.
+    sides: (u32, u32),
+    /// 0: unknown.
+    seconds: f32,
 }
 
 /// Every photo (or video), newest first.
@@ -47,6 +56,7 @@ struct Point {
 pub struct Timeline {
     points: Vec<Point>,
     cameras: Vec<String>,
+    formats: Vec<String>,
     /// Entries of each burst, oldest first.
     bursts: Vec<Vec<i64>>,
 }
@@ -63,6 +73,15 @@ pub struct Filter {
     pub small: bool,
     /// Those of hidden, system and application folders too.
     pub system: bool,
+    /// Width times height.
+    pub min_pixels: Option<u64>,
+    pub max_pixels: Option<u64>,
+    /// The longest side.
+    pub min_side: Option<u32>,
+    pub max_side: Option<u32>,
+    /// With the date it was taken, or without.
+    pub dated: Option<bool>,
+    pub file: Criteria,
 }
 
 #[derive(Debug, Serialize)]
@@ -91,6 +110,8 @@ pub struct Item {
 pub struct Page {
     pub years: Vec<YearCount>,
     pub cameras: Vec<CameraCount>,
+    pub formats: Vec<FormatCount>,
+    pub disks: Vec<DiskCount>,
     pub months: Vec<Month>,
     pub items: Vec<Item>,
     /// Those that match (each photo of a burst counts).
@@ -131,15 +152,17 @@ pub fn timeline(index: &Index, video: bool) -> Result<Timeline, IndexError> {
         parent: i64,
         /// The name without its extension: a RAW and its JPEG are one photo.
         stem: u64,
-        taken: bool,
     }
     let mut cameras = vec![String::new()];
     let mut by_name: HashMap<String, u32> = HashMap::new();
+    let mut formats: Vec<String> = Vec::new();
+    let mut by_ext: HashMap<String, u16> = HashMap::new();
     let mut raw: Vec<Raw> = Vec::new();
     {
         let mut stmt = index.conn.prepare(
             "SELECT e.id, e.parent_id, e.name, m.taken, e.mtime / 1000000000, m.camera,
-                    m.lat, m.lon, m.width, m.height
+                    m.lat, m.lon, m.width, m.height, m.duration, e.size, e.volume_id,
+                    EXISTS (SELECT 1 FROM dup_groups d WHERE d.full_h = e.full_h)
              FROM meta m JOIN entries e ON e.id = m.entry_id
              WHERE m.kind = ?1 AND NOT e.ignored",
         )?;
@@ -155,13 +178,26 @@ pub fn timeline(index: &Index, video: bool) -> Result<Timeline, IndexError> {
             };
             let (w, h): (Option<i64>, Option<i64>) = (r.get(8)?, r.get(9)?);
             let name = r.get_ref(2)?.as_blob().unwrap_or_default();
+            let ext = crate::query::format_of(name);
+            let format = match by_ext.get(&ext) {
+                Some(&i) => i,
+                None => {
+                    // More than 65,535 formats: nonsense names, all as one.
+                    let i = u16::try_from(formats.len()).unwrap_or(u16::MAX);
+                    if i < u16::MAX {
+                        formats.push(ext.clone());
+                        by_ext.insert(ext, i);
+                    }
+                    i.min(formats.len() as u16 - 1)
+                }
+            };
+            let side = |v: Option<i64>| v.and_then(|v| u32::try_from(v).ok()).unwrap_or(0);
             let end = name.iter().rposition(|&b| b == b'.').unwrap_or(name.len());
             let mut hash = std::collections::hash_map::DefaultHasher::new();
             name[..end].to_ascii_lowercase().hash(&mut hash);
             raw.push(Raw {
                 parent: r.get::<_, Option<i64>>(1)?.unwrap_or(0),
                 stem: hash.finish(),
-                taken: taken.is_some(),
                 p: Point {
                     id: r.get(0)?,
                     when: taken.map_or_else(|| r.get(4), Ok)?,
@@ -172,7 +208,13 @@ pub fn timeline(index: &Index, video: bool) -> Result<Timeline, IndexError> {
                         && w.zip(h).is_some_and(|(w, h)| w * h < SMALL),
                     system: false,
                     burst: 0,
-                    hidden: false,
+                    taken: taken.is_some(),
+                    dup: r.get(13)?,
+                    format,
+                    volume: r.get(12)?,
+                    size: r.get(11)?,
+                    sides: (side(w), side(h)),
+                    seconds: r.get::<_, Option<f64>>(10)?.unwrap_or(0.0) as f32,
                 },
             });
         }
@@ -189,7 +231,7 @@ pub fn timeline(index: &Index, video: bool) -> Result<Timeline, IndexError> {
         let mut runs: HashMap<(i64, u32), Vec<usize>> = HashMap::new();
         let mut done: Vec<Vec<usize>> = Vec::new();
         for (i, r) in raw.iter().enumerate() {
-            if !r.taken || r.p.camera == 0 {
+            if !r.p.taken || r.p.camera == 0 {
                 continue;
             }
             let run = runs.entry((r.parent, r.p.camera)).or_default();
@@ -210,15 +252,15 @@ pub fn timeline(index: &Index, video: bool) -> Result<Timeline, IndexError> {
                 continue;
             }
             bursts.push(run.iter().rev().map(|&i| raw[i].p.id).collect());
-            for (k, &i) in run.iter().enumerate() {
+            for &i in &run {
                 raw[i].p.burst = bursts.len() as u32;
-                raw[i].p.hidden = k > 0;
             }
         }
     }
     Ok(Timeline {
         points: raw.into_iter().map(|r| r.p).collect(),
         cameras,
+        formats,
         bursts,
     })
 }
@@ -273,11 +315,63 @@ fn inside(place: Option<(f64, f64)>, area: &[f64; 4]) -> bool {
     })
 }
 
+/// What a photo does not match among the criteria with a list of their own.
+const YEAR: u8 = 1;
+const CAMERA: u8 = 2;
+const FORMAT: u8 = 4;
+const DISK: u8 = 8;
+
+/// A filter, its names looked up once.
+struct Wanted<'a> {
+    f: &'a Filter,
+    /// `Some(None)`: a name nothing has.
+    camera: Option<Option<u32>>,
+    format: Option<Option<u16>>,
+}
+
+impl Wanted<'_> {
+    /// Which of the lists leave `p` out; `None`: something else does.
+    fn misses(&self, p: &Point, year: i64) -> Option<u8> {
+        let (f, c) = (self.f, &self.f.file);
+        let (w, h) = p.sides;
+        let (pixels, side) = (u64::from(w) * u64::from(h), w.max(h));
+        let secs = f64::from(p.seconds);
+        let fits = f.area.as_ref().is_none_or(|a| inside(p.place, a))
+            && f.min_pixels.is_none_or(|v| pixels >= v)
+            && f.max_pixels.is_none_or(|v| pixels > 0 && pixels <= v)
+            && f.min_side.is_none_or(|v| side >= v)
+            && f.max_side.is_none_or(|v| side > 0 && side <= v)
+            && f.dated.is_none_or(|v| p.taken == v)
+            && c.min_size.is_none_or(|v| p.size >= v)
+            && c.max_size.is_none_or(|v| p.size <= v)
+            && c.min_seconds.is_none_or(|v| secs >= v)
+            && c.max_seconds.is_none_or(|v| secs > 0.0 && secs <= v)
+            && c.dup.is_none_or(|v| p.dup == v);
+        fits.then(|| {
+            let bit = |misses: bool, b: u8| if misses { b } else { 0 };
+            bit(f.year.is_some_and(|y| y != year), YEAR)
+                | bit(self.camera.is_some_and(|c| c != Some(p.camera)), CAMERA)
+                | bit(self.format.is_some_and(|x| x != Some(p.format)), FORMAT)
+                | bit(c.volume.is_some_and(|v| v != p.volume), DISK)
+        })
+    }
+}
+
 impl Timeline {
-    fn camera_index(&self, f: &Filter) -> Option<Option<u32>> {
-        f.camera
-            .as_ref()
-            .map(|c| self.cameras.iter().position(|x| x == c).map(|i| i as u32))
+    fn wanted<'a>(&self, f: &'a Filter) -> Wanted<'a> {
+        let at = |list: &[String], x: &String| list.iter().position(|y| y == x);
+        Wanted {
+            f,
+            camera: f
+                .camera
+                .as_ref()
+                .map(|c| at(&self.cameras, c).map(|i| i as u32)),
+            format: f
+                .file
+                .format
+                .as_ref()
+                .map(|x| at(&self.formats, x).map(|i| i as u16)),
+        }
     }
 
     /// Those that match, newest first, after `after` (date and entry of the
@@ -289,30 +383,32 @@ impl Timeline {
         after: Option<(i64, i64)>,
         limit: usize,
     ) -> Result<Page, IndexError> {
-        let camera = self.camera_index(f);
+        let wanted = self.wanted(f);
         let mut years: Vec<YearCount> = Vec::new();
         let mut months: Vec<((i64, u32), u64)> = Vec::new();
         let mut cameras = vec![0u64; self.cameras.len()];
+        let mut formats = vec![0u64; self.formats.len()];
+        let mut disks: HashMap<i64, u64> = HashMap::new();
         let (mut total, mut small, mut system, mut located) = (0, 0, 0, 0);
+        let mut seen = vec![false; self.bursts.len()];
         let mut shown: Vec<Point> = Vec::new();
         let mut next = None;
         for p in &self.points {
+            let ym = year_month(p.when);
+            let Some(misses) = wanted.misses(p, ym.0) else {
+                continue;
+            };
             if p.system && !f.system {
-                system += 1;
+                system += u64::from(misses == 0);
                 continue;
             }
             if p.small && !f.small {
-                small += 1;
+                small += u64::from(misses == 0);
                 continue;
             }
-            if f.area.as_ref().is_some_and(|a| !inside(p.place, a)) {
-                continue;
-            }
-            let ym = year_month(p.when);
-            let in_year = f.year.is_none_or(|y| y == ym.0);
-            let in_camera = camera.is_none_or(|c| c == Some(p.camera));
             // Each list says what choosing another line would show.
-            if in_camera {
+            let only = |list: u8| misses & !list == 0;
+            if only(YEAR) {
                 match years.last_mut() {
                     Some(y) if y.year == ym.0 => y.count += 1,
                     _ => years.push(YearCount {
@@ -321,10 +417,16 @@ impl Timeline {
                     }),
                 }
             }
-            if in_year {
+            if only(CAMERA) {
                 cameras[p.camera as usize] += 1;
             }
-            if !(in_year && in_camera) {
+            if only(FORMAT) {
+                formats[p.format as usize] += 1;
+            }
+            if only(DISK) {
+                *disks.entry(p.volume).or_default() += 1;
+            }
+            if misses != 0 {
                 continue;
             }
             total += 1;
@@ -333,7 +435,11 @@ impl Timeline {
                 Some((m, n)) if *m == ym => *n += 1,
                 _ => months.push((ym, 1)),
             }
-            if p.hidden || after.is_some_and(|a| (p.when, p.id) >= a) {
+            // A burst shows as the first of its photos that match.
+            if p.burst > 0 && std::mem::replace(&mut seen[p.burst as usize - 1], true) {
+                continue;
+            }
+            if after.is_some_and(|a| (p.when, p.id) >= a) {
                 continue;
             }
             if shown.len() < limit {
@@ -371,6 +477,8 @@ impl Timeline {
         Ok(Page {
             years,
             cameras,
+            formats: media::formats(self.formats.iter().cloned().zip(formats)),
+            disks: media::disks(index, disks)?,
             months: months
                 .into_iter()
                 .map(|((y, m), count)| Month {
@@ -402,16 +510,12 @@ impl Timeline {
     /// Those that match and have a place, gathered by squares of `cell`
     /// degrees.
     pub fn places(&self, f: &Filter, cell: f64) -> Vec<Place> {
-        let camera = self.camera_index(f);
+        let wanted = self.wanted(f);
         let cell = cell.clamp(1e-5, 90.0);
         let mut by: HashMap<(i64, i64), Place> = HashMap::new();
         for p in &self.points {
             let Some((lat, lon)) = p.place else { continue };
-            if (p.system && !f.system)
-                || f.area.as_ref().is_some_and(|a| !inside(p.place, a))
-                || f.year.is_some_and(|y| y != year_month(p.when).0)
-                || camera.is_some_and(|c| c != Some(p.camera))
-            {
+            if (p.system && !f.system) || wanted.misses(p, year_month(p.when).0) != Some(0) {
                 continue;
             }
             let at = ((lon / cell).floor() as i64, (lat / cell).floor() as i64);
@@ -917,6 +1021,160 @@ mod tests {
         assert_eq!((p.total, p.system, p.small), (4, 0, 1));
         assert_eq!(t.places(&Filter::default(), 1.0)[0].count, 1);
         assert_eq!(t.places(&all, 1.0)[0].count, 2);
+    }
+
+    #[test]
+    fn criteria_add_up() {
+        let idx = library();
+        let t0 = 1_700_000_000;
+        // A burst in JPEG and RAW, the newest one in JPEG only.
+        for (i, n) in ["a.nef", "a.jpg", "b.NEF", "b.jpg", "c.nef", "c.JPEG"]
+            .iter()
+            .enumerate()
+        {
+            let i = i as i64;
+            photo(&idx, 10 + i, 1, n, Some(t0 + i / 2), Some("X"), None, 4000);
+        }
+        photo(
+            &idx,
+            20,
+            2,
+            "old.jpg",
+            Some(t0 - 40_000_000),
+            None,
+            None,
+            1000,
+        );
+        photo(&idx, 21, 2, "scan.tiff", None, None, None, 3000);
+        idx.conn
+            .execute_batch(
+                "UPDATE entries SET size = id * 1000;
+                 UPDATE entries SET full_h = zeroblob(32) WHERE id = 20;
+                 INSERT INTO dup_groups VALUES (zeroblob(32), 20000, 2, 20000);
+                 UPDATE meta SET width = NULL, height = NULL WHERE entry_id = 21;",
+            )
+            .unwrap();
+        let t = timeline(&idx, false).unwrap();
+        let page = |f: &Filter| t.page(&idx, f, None, 100).unwrap();
+        let ids =
+            |f: &Filter| -> Vec<i64> { page(f).items.iter().map(|i| i.shot.entry_id).collect() };
+        let file = |file: Criteria| Filter {
+            file,
+            ..Filter::default()
+        };
+        let format = |f: &str| Criteria {
+            format: Some(f.into()),
+            ..Criteria::default()
+        };
+        // The burst stays when the one shown for it does not match.
+        assert_eq!(ids(&Filter::default()), [15, 20, 21]);
+        assert_eq!(ids(&file(format("nef"))), [14]);
+        assert_eq!(page(&file(format("nef"))).total, 3);
+        assert_eq!(ids(&file(format("gif"))), [0i64; 0]);
+        // The lists count what another choice would show.
+        let p = page(&Filter {
+            year: Some(2023),
+            ..file(format("nef"))
+        });
+        let formats: Vec<_> = p.formats.iter().map(|x| (&*x.format, x.count)).collect();
+        assert_eq!(formats, [("jpg", 3), ("nef", 3)]);
+        assert_eq!(p.years.iter().map(|y| y.count).sum::<u64>(), 3);
+        assert_eq!((p.disks.len(), p.disks[0].count), (1, 3));
+        // Sizes, definitions; what is unknown does not match.
+        let at_most = |max_pixels| Filter {
+            max_pixels: Some(max_pixels),
+            ..Filter::default()
+        };
+        assert_eq!(ids(&at_most(1_000_000)), [20]);
+        assert_eq!(ids(&at_most(99_000_000)), [15, 20]);
+        let sides = Filter {
+            min_side: Some(1000),
+            max_side: Some(1000),
+            ..Filter::default()
+        };
+        assert_eq!(ids(&sides), [20]);
+        let size = Criteria {
+            min_size: Some(15_000),
+            max_size: Some(20_000),
+            ..Criteria::default()
+        };
+        assert_eq!(ids(&file(size.clone())), [15, 20]);
+        assert_eq!(
+            ids(&file(Criteria {
+                dup: Some(false),
+                ..size
+            })),
+            [15]
+        );
+        let undated = Filter {
+            dated: Some(false),
+            ..Filter::default()
+        };
+        assert_eq!(ids(&undated), [21]);
+        let long = Criteria {
+            max_seconds: Some(60.0),
+            ..Criteria::default()
+        };
+        assert_eq!(ids(&file(long)), [0i64; 0]);
+    }
+
+    #[test]
+    fn music_is_filtered_too() {
+        let idx = library();
+        idx.conn
+            .execute_batch(
+                "INSERT INTO entries (id, volume_id, parent_id, name, kind, size, mtime, changed_rev)
+                 VALUES (10, 1, 1, CAST('a.MP3' AS BLOB), 0, 100, 1, 1),
+                        (11, 1, 1, CAST('b.flac' AS BLOB), 0, 900, 1, 1),
+                        (12, 1, 1, CAST('c.mp3' AS BLOB), 0, 300, 1, 1);
+                 INSERT INTO meta (entry_id, mtime, kind, artist, album, duration)
+                 VALUES (10, 1, 2, 'A', 'One', 20), (11, 1, 2, 'A', 'Two', 200),
+                        (12, 1, 2, 'B', NULL, NULL);",
+            )
+            .unwrap();
+        let all = Criteria::default();
+        let mp3 = Criteria {
+            format: Some("mp3".into()),
+            ..Criteria::default()
+        };
+        let long = Criteria {
+            min_seconds: Some(60.0),
+            ..Criteria::default()
+        };
+        let names = |c: &Criteria| -> Vec<String> {
+            media::artists(&idx, c)
+                .unwrap()
+                .into_iter()
+                .filter_map(|a| a.name)
+                .collect()
+        };
+        assert_eq!(names(&all), ["A", "B"]);
+        assert_eq!(names(&long), ["A"]);
+        assert_eq!(media::albums(&idx, Some("a"), &mp3).unwrap().len(), 1);
+        assert_eq!(
+            media::tracks(&idx, Some("a"), Some("two"), &mp3)
+                .unwrap()
+                .len(),
+            0
+        );
+        assert_eq!(
+            media::tracks(&idx, Some("a"), Some("two"), &long)
+                .unwrap()
+                .len(),
+            1
+        );
+        let m = media::music(&idx, &mp3).unwrap();
+        assert_eq!((m.total, m.formats.len(), m.disks[0].count), (2, 2, 2));
+        // A quote in a name is only a name.
+        let odd = Criteria {
+            format: Some("x' OR '1".into()),
+            ..Criteria::default()
+        };
+        assert!(names(&odd).is_empty());
+        idx.conn
+            .execute("UPDATE entries SET ignored = 1 WHERE id = 12", [])
+            .unwrap();
+        assert_eq!(names(&all), ["A"]);
     }
 
     #[test]

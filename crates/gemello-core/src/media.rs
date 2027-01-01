@@ -658,11 +658,159 @@ pub struct Track {
     pub size: i64,
 }
 
-pub fn artists(index: &Index) -> Result<Vec<Artist>, IndexError> {
+/// Criteria on the files themselves, for photos, videos and music. What is
+/// unknown of a file (its duration...) does not match.
+#[derive(Debug, Clone, Default)]
+pub struct Criteria {
+    pub min_size: Option<i64>,
+    pub max_size: Option<i64>,
+    pub min_seconds: Option<f64>,
+    pub max_seconds: Option<f64>,
+    /// As told by its name ([`crate::query::format_of`]).
+    pub format: Option<String>,
+    pub volume: Option<i64>,
+    /// With other copies, or the only one.
+    pub dup: Option<bool>,
+}
+
+impl Criteria {
+    /// For SQL, `e` being the entry and `m` what it says of itself.
+    fn sql(&self) -> String {
+        use std::fmt::Write;
+        let mut s = String::from(" AND NOT e.ignored");
+        let mut add = |what: std::fmt::Arguments| {
+            let _ = write!(s, " AND {what}");
+        };
+        if let Some(v) = self.min_size {
+            add(format_args!("e.size >= {v}"));
+        }
+        if let Some(v) = self.max_size {
+            add(format_args!("e.size <= {v}"));
+        }
+        if let Some(v) = self.min_seconds.filter(|v| v.is_finite()) {
+            add(format_args!("m.duration >= {v}"));
+        }
+        if let Some(v) = self.max_seconds.filter(|v| v.is_finite()) {
+            add(format_args!("m.duration > 0 AND m.duration <= {v}"));
+        }
+        if let Some(f) = &self.format {
+            add(format_args!(
+                "format_of(e.name) = '{}'",
+                f.replace('\'', "''")
+            ));
+        }
+        if let Some(v) = self.volume {
+            add(format_args!("e.volume_id = {v}"));
+        }
+        if let Some(d) = self.dup {
+            add(format_args!(
+                "{} EXISTS (SELECT 1 FROM dup_groups d WHERE d.full_h = e.full_h)",
+                if d { "" } else { "NOT" }
+            ));
+        }
+        s
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct FormatCount {
+    /// Empty: no extension.
+    pub format: String,
+    pub count: u64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct DiskCount {
+    pub id: i64,
+    pub name: String,
+    pub count: u64,
+}
+
+/// The formats, those with the most files first.
+pub(crate) fn formats(counts: impl IntoIterator<Item = (String, u64)>) -> Vec<FormatCount> {
+    let mut v: Vec<FormatCount> = counts
+        .into_iter()
+        .filter(|(_, n)| *n > 0)
+        .map(|(format, count)| FormatCount { format, count })
+        .collect();
+    v.sort_by(|a, b| (b.count, &a.format).cmp(&(a.count, &b.format)));
+    v
+}
+
+/// The same for disks.
+pub(crate) fn disks(
+    index: &Index,
+    counts: impl IntoIterator<Item = (i64, u64)>,
+) -> Result<Vec<DiskCount>, IndexError> {
+    let names = crate::browse::volume_names(index)?;
+    let mut v: Vec<DiskCount> = counts
+        .into_iter()
+        .filter(|(_, n)| *n > 0)
+        .map(|(id, count)| DiskCount {
+            id,
+            name: names.get(&id).cloned().unwrap_or_default(),
+            count,
+        })
+        .collect();
+    v.sort_by(|a, b| (b.count, a.id).cmp(&(a.count, b.id)));
+    Ok(v)
+}
+
+/// What the songs that match are, to choose further.
+#[derive(Debug, Serialize)]
+pub struct Music {
+    pub total: u64,
+    pub formats: Vec<FormatCount>,
+    pub disks: Vec<DiskCount>,
+}
+
+/// Each list says what choosing another line would show.
+pub fn music(index: &Index, c: &Criteria) -> Result<Music, IndexError> {
+    let rest = Criteria {
+        format: None,
+        volume: None,
+        ..c.clone()
+    };
+    let mut stmt = index.conn.prepare(&format!(
+        "SELECT format_of(e.name), e.volume_id, count(*)
+         FROM meta m JOIN entries e ON e.id = m.entry_id
+         WHERE m.kind = 2{} GROUP BY 1, 2",
+        rest.sql()
+    ))?;
+    let mut rows = stmt.query([])?;
+    let mut total = 0;
+    let (mut by_format, mut by_disk) = (HashMap::new(), HashMap::new());
+    while let Some(r) = rows.next()? {
+        let (format, volume): (String, i64) = (r.get(0)?, r.get(1)?);
+        let n = r.get::<_, i64>(2)?.max(0) as u64;
+        let in_format = c.format.as_ref().is_none_or(|f| *f == format);
+        let in_disk = c.volume.is_none_or(|v| v == volume);
+        if in_format && in_disk {
+            total += n;
+        }
+        if in_disk {
+            *by_format.entry(format).or_default() += n;
+        }
+        if in_format {
+            *by_disk.entry(volume).or_default() += n;
+        }
+    }
+    Ok(Music {
+        total,
+        formats: formats(by_format),
+        disks: disks(index, by_disk)?,
+    })
+}
+
+pub fn artists(index: &Index, c: &Criteria) -> Result<Vec<Artist>, IndexError> {
     // Spellings that differ only by case are one artist (the most used).
     let rows: Vec<(Option<String>, Option<String>, f64)> = index
         .conn
-        .prepare_cached("SELECT artist, album, coalesce(duration, 0) FROM meta WHERE kind = 2")?
+        .prepare(&format!(
+            "SELECT m.artist, m.album, coalesce(m.duration, 0)
+             FROM meta m JOIN entries e ON e.id = m.entry_id WHERE m.kind = 2{}",
+            c.sql()
+        ))?
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
         .collect::<Result<_, _>>()?;
     struct Acc {
@@ -712,16 +860,17 @@ pub fn artists(index: &Index) -> Result<Vec<Artist>, IndexError> {
 }
 
 /// The albums of `artist` (`None`: songs with no artist).
-pub fn albums(index: &Index, artist: Option<&str>) -> Result<Vec<Album>, IndexError> {
+pub fn albums(index: &Index, artist: Option<&str>, c: &Criteria) -> Result<Vec<Album>, IndexError> {
     let rows = index
         .conn
-        .prepare_cached(
-            "SELECT max(artist), max(album), max(year), count(*), sum(coalesce(duration, 0)),
-                    min(entry_id)
-             FROM meta WHERE kind = 2
-               AND (CASE WHEN ?1 IS NULL THEN artist IS NULL ELSE lower(artist) = lower(?1) END)
-             GROUP BY lower(album) ORDER BY max(year), lower(album)",
-        )?
+        .prepare(&format!(
+            "SELECT max(m.artist), max(m.album), max(m.year), count(*),
+                    sum(coalesce(m.duration, 0)), min(m.entry_id)
+             FROM meta m JOIN entries e ON e.id = m.entry_id WHERE m.kind = 2
+               AND (CASE WHEN ?1 IS NULL THEN m.artist IS NULL ELSE lower(m.artist) = lower(?1) END)
+               {} GROUP BY lower(m.album) ORDER BY max(m.year), lower(m.album)",
+            c.sql()
+        ))?
         .query_map([artist], |r| {
             Ok(Album {
                 artist: r.get(0)?,
@@ -741,18 +890,20 @@ pub fn tracks(
     index: &Index,
     artist: Option<&str>,
     album: Option<&str>,
+    c: &Criteria,
 ) -> Result<Vec<Track>, IndexError> {
     let rows = index
         .conn
-        .prepare_cached(
+        .prepare(&format!(
             "SELECT e.id, e.name, m.title, m.artist, m.album, m.track, m.year, m.duration, e.size
              FROM meta m JOIN entries e ON e.id = m.entry_id
              WHERE m.kind = 2
                AND (CASE WHEN ?1 IS NULL THEN m.artist IS NULL ELSE lower(m.artist) = lower(?1) END)
                AND (CASE WHEN ?2 IS NULL THEN m.album IS NULL ELSE lower(m.album) = lower(?2) END)
-             ORDER BY coalesce(m.track, 9999), lower(coalesce(m.title, CAST(e.name AS TEXT)))
+               {} ORDER BY coalesce(m.track, 9999), lower(coalesce(m.title, CAST(e.name AS TEXT)))
              LIMIT 2000",
-        )?
+            c.sql()
+        ))?
         .query_map(params![artist, album], |r| {
             Ok(Track {
                 entry_id: r.get(0)?,

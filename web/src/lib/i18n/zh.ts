@@ -1364,6 +1364,23 @@ const messages: Messages = {
 		'名称以点开头的项目（如 .config 或 .cache）及其全部内容：应用程序的缓存和设置。',
 	'local.summary_hidden': '已排除隐藏的文件和文件夹',
 	'library.system': '隐藏文件夹和应用程序文件夹（{n}）',
-	'library.system_shown': '隐藏文件夹和应用程序文件夹'
+	'library.system_shown': '隐藏文件夹和应用程序文件夹',
+	'library.filters': '筛选',
+	'library.filters_clear': '全部清除',
+	'library.filter_remove': '移除此筛选',
+	'library.filters_note': '筛选条件会叠加。按分辨率或时长筛选时，不显示分辨率或时长未知的文件。',
+	'library.weight': '文件大小',
+	'library.definition': '分辨率',
+	'library.format': '格式',
+	'library.copies': '副本',
+	'library.dup_yes': '有其他副本',
+	'library.dup_no': '唯一副本',
+	'library.dated': '拍摄日期',
+	'library.dated_yes': '拍摄日期已知',
+	'library.dated_no': '无拍摄日期',
+	'library.any': '不限',
+	'library.from': '最小',
+	'library.to': '最大',
+	'library.no_match': '没有符合这些筛选条件的内容。'
 };
 export default messages;

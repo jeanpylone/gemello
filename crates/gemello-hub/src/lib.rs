@@ -702,6 +702,7 @@ fn router(state: AppState) -> Router {
         .route("/api/library/places", get(library::places))
         .route("/api/library/burst/{id}", get(library::burst))
         .route("/api/library/songs", get(library::songs))
+        .route("/api/library/music", get(library::music))
         .route("/api/library/artists", get(library::artists))
         .route("/api/library/albums", get(library::albums))
         .route("/api/library/tracks", get(library::tracks))

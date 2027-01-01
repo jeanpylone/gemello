@@ -284,5 +284,23 @@ export default {
 	'options.weekly_hint_nas':
 		'A message in the system log of the NAS: what can be freed and what changed. The first one comes at once.',
 	'library.system': 'Hidden and application folders ({n})',
-	'library.system_shown': 'Hidden and application folders'
+	'library.system_shown': 'Hidden and application folders',
+	'library.filters': 'Filters',
+	'library.filters_clear': 'Clear all',
+	'library.filter_remove': 'Remove this filter',
+	'library.filters_note':
+		'Filters add up. A file whose resolution or duration is unknown does not show when filtering on it.',
+	'library.weight': 'File size',
+	'library.definition': 'Resolution',
+	'library.format': 'Format',
+	'library.copies': 'Copies',
+	'library.dup_yes': 'With other copies',
+	'library.dup_no': 'Only copy',
+	'library.dated': 'Date taken',
+	'library.dated_yes': 'Date taken known',
+	'library.dated_no': 'No date taken',
+	'library.any': 'Any',
+	'library.from': 'From',
+	'library.to': 'To',
+	'library.no_match': 'Nothing matches these filters.'
 };

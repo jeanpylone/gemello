@@ -2059,6 +2059,24 @@ const messages: Messages = {
 		'التي يبدأ اسمها بنقطة، مثل ‎.config أو ‎.cache، مع كل محتواها: ذاكرات التطبيقات المؤقتة وإعداداتها.',
 	'local.summary_hidden': 'الملفات والمجلدات المخفية مستبعدة',
 	'library.system': 'المجلدات المخفية ومجلدات التطبيقات ({n})',
-	'library.system_shown': 'المجلدات المخفية ومجلدات التطبيقات'
+	'library.system_shown': 'المجلدات المخفية ومجلدات التطبيقات',
+	'library.filters': 'المرشحات',
+	'library.filters_clear': 'مسح الكل',
+	'library.filter_remove': 'إزالة هذا المرشح',
+	'library.filters_note':
+		'تتراكم المرشحات. الملف الذي لا تُعرف دقته أو مدته لا يظهر عند الترشيح بها.',
+	'library.weight': 'حجم الملف',
+	'library.definition': 'الدقة',
+	'library.format': 'الصيغة',
+	'library.copies': 'النسخ',
+	'library.dup_yes': 'له نسخ أخرى',
+	'library.dup_no': 'نسخة وحيدة',
+	'library.dated': 'تاريخ الالتقاط',
+	'library.dated_yes': 'تاريخ الالتقاط معروف',
+	'library.dated_no': 'بلا تاريخ التقاط',
+	'library.any': 'الكل',
+	'library.from': 'من',
+	'library.to': 'إلى',
+	'library.no_match': 'لا شيء يطابق هذه المرشحات.'
 };
 export default messages;

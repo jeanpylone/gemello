@@ -6,6 +6,8 @@
 		api,
 		type Album,
 		type Artist,
+		type FileFilter,
+		type Music,
 		type ShotFilter,
 		type LibrarySummary,
 		type Shots,
@@ -15,6 +17,7 @@
 	import { locale, t } from '#lib/i18n.svelte.ts';
 	import BurstDialog from '#lib/components/BurstDialog.svelte';
 	import EntryDetails from '#lib/components/EntryDetails.svelte';
+	import LibraryFilters from '#lib/components/LibraryFilters.svelte';
 	import LibraryMap from '#lib/components/LibraryMap.svelte';
 	import SongVersions from '#lib/components/SongVersions.svelte';
 
@@ -29,7 +32,27 @@
 	const param = (k: string) => page.url.searchParams.get(k);
 	const map = $derived(tab !== 'music' && param('view') === 'map');
 	const versions = $derived(tab === 'music' && param('view') === 'versions');
+	const num = (k: string) => {
+		const v = param(k);
+		return v && Number.isFinite(Number(v)) ? Number(v) : undefined;
+	};
+	const yesNo = (k: string) => (param(k) === null ? undefined : param(k) === '1');
+	const files = $derived<FileFilter>({
+		min_size: num('min_size'),
+		max_size: num('max_size'),
+		min_seconds: num('min_seconds'),
+		max_seconds: num('max_seconds'),
+		format: param('format') ?? undefined,
+		disk: num('disk'),
+		dup: yesNo('dup')
+	});
 	const filter = $derived<ShotFilter>({
+		...files,
+		min_pixels: num('min_pixels'),
+		max_pixels: num('max_pixels'),
+		min_side: num('min_side'),
+		max_side: num('max_side'),
+		dated: yesNo('dated'),
 		video: tab === 'videos',
 		year: Number(param('year')) || undefined,
 		camera: param('camera') ?? undefined,
@@ -53,6 +76,8 @@
 	// Photos and videos: newest first, a page at a time.
 	let shots = $state<Shots | null>(null);
 	let loading = $state(false);
+	/** The last lists of choices: they stay while the next page comes. */
+	let choices = $state<Pick<Shots, 'formats' | 'disks'>>({ formats: [], disks: [] });
 	/** The part of the world the map shows. */
 	let area = $state<string | undefined>();
 	/** Started from this month (`2023-06`), not from the newest. */
@@ -67,6 +92,7 @@
 			const start: [number, number] | undefined = from ? [Date.UTC(y, m, 1) / 1000, 0] : undefined;
 			const next = await api.shots({ ...filter, area }, more ? shots?.next : start);
 			if (mine !== asked) return;
+			choices = next;
 			shots = more && shots ? { ...next, items: [...shots.items, ...next.items] } : next;
 		} finally {
 			if (mine === asked) loading = false;
@@ -126,20 +152,39 @@
 	let albums = $state<Album[] | null>(null);
 	let album = $state<Album | null>(null);
 	let tracks = $state<Track[] | null>(null);
+	let music = $state<Music | null>(null);
+	let heard = '';
 	$effect(() => {
-		if (tab === 'music' && artists === null) api.artists().then((a) => (artists = a));
+		const now = JSON.stringify(files);
+		if (tab !== 'music' || (artists !== null && now === heard)) return;
+		untrack(async () => {
+			heard = now;
+			artist = null;
+			album = null;
+			albums = null;
+			tracks = null;
+			const [a, m] = await Promise.all([api.artists(files), api.music(files)]);
+			if (now !== heard) return;
+			artists = a;
+			music = m;
+		});
 	});
+	const filtered = $derived(
+		Object.values({ ...filter, video: undefined, small: undefined, system: undefined }).some(
+			(v) => v !== undefined
+		)
+	);
 	async function pickArtist(a: Artist) {
 		artist = a;
 		album = null;
 		tracks = null;
-		albums = await api.albums(a.name);
+		albums = await api.albums(a.name, files);
 		if (albums.length === 1) pickAlbum(albums[0]);
-		else if (albums.length === 0) tracks = await api.tracks(a.name, null);
+		else if (albums.length === 0) tracks = await api.tracks(a.name, null, files);
 	}
 	async function pickAlbum(al: Album) {
 		album = al;
-		tracks = await api.tracks(artist?.name ?? null, al.name);
+		tracks = await api.tracks(artist?.name ?? null, al.name, files);
 	}
 	const unknown = (s: string | null) => s ?? t('library.unknown');
 </script>
@@ -173,12 +218,6 @@
 		</header>
 
 		{#if tab !== 'music'}
-			{#if shots && shots.items.length === 0}
-				<div class="empty">
-					<p><b>{t('library.empty_title')}</b></p>
-					<p class="muted">{t('library.empty')}</p>
-				</div>
-			{/if}
 			<div class="filters">
 				<div class="seg" role="group" aria-label={t('library.view')}>
 					<button aria-pressed={!map} onclick={() => set({ view: null })}
@@ -235,14 +274,27 @@
 					>
 				{/if}
 			</div>
+			<LibraryFilters
+				{tab}
+				{filter}
+				formats={choices.formats}
+				disks={choices.disks}
+				total={shots?.total}
+				{set}
+			/>
+			{#if !map && shots && shots.items.length === 0}
+				<div class="empty">
+					{#if filtered}
+						<p><b>{t('library.no_match')}</b></p>
+					{:else}
+						<p><b>{t('library.empty_title')}</b></p>
+						<p class="muted">{t('library.empty')}</p>
+					{/if}
+				</div>
+			{/if}
 			{#if map}
 				<LibraryMap
-					filter={{
-						video: filter.video,
-						year: filter.year,
-						camera: filter.camera,
-						system: filter.system
-					}}
+					filter={{ ...filter, small: undefined }}
 					onarea={(a) => {
 						if (a === area) return;
 						area = a;
@@ -315,6 +367,16 @@
 					>
 				</div>
 			</div>
+			{#if !versions}
+				<LibraryFilters
+					{tab}
+					{filter}
+					formats={music?.formats ?? []}
+					disks={music?.disks ?? []}
+					total={music?.total}
+					{set}
+				/>
+			{/if}
 			{#if versions}<SongVersions />{:else}<div class="music">
 					<ul class="col" aria-label={t('library.artists')}>
 						{#each artists ?? [] as a (a.name)}
@@ -325,7 +387,11 @@
 								</button>
 							</li>
 						{:else}
-							<li class="muted pad">{artists ? t('library.no_music') : t('common.loading')}</li>
+							<li class="muted pad">
+								{artists
+									? t(filtered ? 'library.no_match' : 'library.no_music')
+									: t('common.loading')}
+							</li>
 						{/each}
 					</ul>
 					{#if artist}

@@ -1421,6 +1421,24 @@ const messages: Messages = {
 		'.config나 .cache처럼 이름이 점으로 시작하는 항목과 그 안의 모든 내용: 앱의 캐시와 설정입니다.',
 	'local.summary_hidden': '숨김 파일과 폴더 제외',
 	'library.system': '숨김 폴더와 앱 폴더({n})',
-	'library.system_shown': '숨김 폴더와 앱 폴더'
+	'library.system_shown': '숨김 폴더와 앱 폴더',
+	'library.filters': '필터',
+	'library.filters_clear': '모두 지우기',
+	'library.filter_remove': '이 필터 제거',
+	'library.filters_note':
+		'필터는 함께 적용됩니다. 해상도나 길이를 알 수 없는 파일은 그 조건으로 필터링하면 표시되지 않습니다.',
+	'library.weight': '파일 크기',
+	'library.definition': '해상도',
+	'library.format': '형식',
+	'library.copies': '사본',
+	'library.dup_yes': '다른 사본 있음',
+	'library.dup_no': '유일한 사본',
+	'library.dated': '촬영 날짜',
+	'library.dated_yes': '촬영 날짜 있음',
+	'library.dated_no': '촬영 날짜 없음',
+	'library.any': '상관없음',
+	'library.from': '최소',
+	'library.to': '최대',
+	'library.no_match': '이 필터와 일치하는 항목이 없습니다.'
 };
 export default messages;

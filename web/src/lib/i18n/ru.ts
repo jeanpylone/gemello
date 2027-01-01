@@ -1848,6 +1848,24 @@ const messages: Messages = {
 		'Те, чьё имя начинается с точки, например .config или .cache, со всем содержимым: кэш и настройки приложений.',
 	'local.summary_hidden': 'скрытые файлы и папки исключены',
 	'library.system': 'Скрытые папки и папки приложений ({n})',
-	'library.system_shown': 'Скрытые папки и папки приложений'
+	'library.system_shown': 'Скрытые папки и папки приложений',
+	'library.filters': 'Фильтры',
+	'library.filters_clear': 'Сбросить всё',
+	'library.filter_remove': 'Убрать этот фильтр',
+	'library.filters_note':
+		'Фильтры складываются. Файл с неизвестным разрешением или длительностью не показывается, если фильтровать по ним.',
+	'library.weight': 'Размер файла',
+	'library.definition': 'Разрешение',
+	'library.format': 'Формат',
+	'library.copies': 'Копии',
+	'library.dup_yes': 'Есть другие копии',
+	'library.dup_no': 'Единственная копия',
+	'library.dated': 'Дата съёмки',
+	'library.dated_yes': 'Дата съёмки известна',
+	'library.dated_no': 'Без даты съёмки',
+	'library.any': 'Любой вариант',
+	'library.from': 'От',
+	'library.to': 'До',
+	'library.no_match': 'Ничего не подходит под эти фильтры.'
 };
 export default messages;

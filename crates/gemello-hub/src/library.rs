@@ -69,6 +69,21 @@ pub(crate) struct ShotsQuery {
     small: bool,
     #[serde(default)]
     system: bool,
+    min_size: Option<i64>,
+    max_size: Option<i64>,
+    min_pixels: Option<u64>,
+    max_pixels: Option<u64>,
+    min_side: Option<u32>,
+    max_side: Option<u32>,
+    min_seconds: Option<f64>,
+    max_seconds: Option<f64>,
+    format: Option<String>,
+    disk: Option<i64>,
+    dup: Option<bool>,
+    dated: Option<bool>,
+    /// Music; absent: songs with no artist (or no album).
+    artist: Option<String>,
+    album: Option<String>,
     /// The last one shown: its date and entry.
     after: Option<String>,
     limit: Option<usize>,
@@ -77,6 +92,18 @@ pub(crate) struct ShotsQuery {
 }
 
 impl ShotsQuery {
+    fn criteria(&self) -> media::Criteria {
+        media::Criteria {
+            min_size: self.min_size,
+            max_size: self.max_size,
+            min_seconds: self.min_seconds,
+            max_seconds: self.max_seconds,
+            format: self.format.clone(),
+            volume: self.disk,
+            dup: self.dup,
+        }
+    }
+
     fn filter(&self) -> Filter {
         let area: Option<Vec<f64>> = self
             .area
@@ -88,6 +115,12 @@ impl ShotsQuery {
             area: area.and_then(|a| a.try_into().ok()),
             small: self.small,
             system: self.system,
+            min_pixels: self.min_pixels,
+            max_pixels: self.max_pixels,
+            min_side: self.min_side,
+            max_side: self.max_side,
+            dated: self.dated,
+            file: self.criteria(),
         }
     }
 }
@@ -240,24 +273,25 @@ pub(crate) async fn alike(State(s): State<AppState>, Query(q): Query<AlikeQuery>
     .await
 }
 
-pub(crate) async fn artists(State(s): State<AppState>) -> Response {
-    query(s, media::artists).await
+/// The songs that match: how many, in which formats, on which disks.
+pub(crate) async fn music(State(s): State<AppState>, Query(q): Query<ShotsQuery>) -> Response {
+    query(s, move |idx| media::music(idx, &q.criteria())).await
 }
 
-#[derive(Deserialize)]
-pub(crate) struct MusicQuery {
-    /// Absent: songs with no artist (or no album).
-    artist: Option<String>,
-    album: Option<String>,
+pub(crate) async fn artists(State(s): State<AppState>, Query(q): Query<ShotsQuery>) -> Response {
+    query(s, move |idx| media::artists(idx, &q.criteria())).await
 }
 
-pub(crate) async fn albums(State(s): State<AppState>, Query(q): Query<MusicQuery>) -> Response {
-    query(s, move |idx| media::albums(idx, q.artist.as_deref())).await
-}
-
-pub(crate) async fn tracks(State(s): State<AppState>, Query(q): Query<MusicQuery>) -> Response {
+pub(crate) async fn albums(State(s): State<AppState>, Query(q): Query<ShotsQuery>) -> Response {
     query(s, move |idx| {
-        media::tracks(idx, q.artist.as_deref(), q.album.as_deref())
+        media::albums(idx, q.artist.as_deref(), &q.criteria())
+    })
+    .await
+}
+
+pub(crate) async fn tracks(State(s): State<AppState>, Query(q): Query<ShotsQuery>) -> Response {
+    query(s, move |idx| {
+        media::tracks(idx, q.artist.as_deref(), q.album.as_deref(), &q.criteria())
     })
     .await
 }

@@ -1505,6 +1505,24 @@ const messages: Messages = {
 		'जिनका नाम बिंदु से शुरू होता है, जैसे .config या .cache, उनकी पूरी सामग्री सहित: ऐप्लिकेशनों के कैश और सेटिंग।',
 	'local.summary_hidden': 'छिपी फ़ाइलें और फ़ोल्डर छोड़े गए',
 	'library.system': 'छिपे और ऐप्लिकेशन फ़ोल्डर ({n})',
-	'library.system_shown': 'छिपे और ऐप्लिकेशन फ़ोल्डर'
+	'library.system_shown': 'छिपे और ऐप्लिकेशन फ़ोल्डर',
+	'library.filters': 'फ़िल्टर',
+	'library.filters_clear': 'सब हटाएँ',
+	'library.filter_remove': 'यह फ़िल्टर हटाएँ',
+	'library.filters_note':
+		'फ़िल्टर एक साथ लागू होते हैं। जिस फ़ाइल का रिज़ॉल्यूशन या अवधि पता नहीं, वह उस पर फ़िल्टर करने पर नहीं दिखती।',
+	'library.weight': 'फ़ाइल का आकार',
+	'library.definition': 'रिज़ॉल्यूशन',
+	'library.format': 'फ़ॉर्मैट',
+	'library.copies': 'प्रतियाँ',
+	'library.dup_yes': 'अन्य प्रतियों के साथ',
+	'library.dup_no': 'एकमात्र प्रति',
+	'library.dated': 'खींचने की तारीख',
+	'library.dated_yes': 'खींचने की तारीख पता है',
+	'library.dated_no': 'खींचने की तारीख नहीं',
+	'library.any': 'कोई भी',
+	'library.from': 'से',
+	'library.to': 'तक',
+	'library.no_match': 'इन फ़िल्टरों से कुछ मेल नहीं खाता।'
 };
 export default messages;

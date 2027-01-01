@@ -1766,6 +1766,24 @@ const messages: Messages = {
 		'Quelli il cui nome inizia con un punto, come .config o .cache, con tutto il contenuto: cache e impostazioni delle applicazioni.',
 	'local.summary_hidden': 'file e cartelle nascosti esclusi',
 	'library.system': 'Cartelle nascoste e di applicazioni ({n})',
-	'library.system_shown': 'Cartelle nascoste e di applicazioni'
+	'library.system_shown': 'Cartelle nascoste e di applicazioni',
+	'library.filters': 'Filtri',
+	'library.filters_clear': 'Cancella tutto',
+	'library.filter_remove': 'Rimuovi questo filtro',
+	'library.filters_note':
+		'I filtri si sommano. Un file di cui non si conosce la risoluzione o la durata non appare quando si filtra su di essa.',
+	'library.weight': 'Dimensione',
+	'library.definition': 'Risoluzione',
+	'library.format': 'Formato',
+	'library.copies': 'Copie',
+	'library.dup_yes': 'Con altre copie',
+	'library.dup_no': 'Copia unica',
+	'library.dated': 'Data di scatto',
+	'library.dated_yes': 'Data di scatto nota',
+	'library.dated_no': 'Senza data di scatto',
+	'library.any': 'Qualsiasi',
+	'library.from': 'Da',
+	'library.to': 'A',
+	'library.no_match': 'Nulla corrisponde a questi filtri.'
 };
 export default messages;

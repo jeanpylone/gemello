@@ -1119,6 +1119,8 @@ export type Shots = {
 	years: { year: number; count: number }[];
 	/** An empty name: unknown. */
 	cameras: { camera: string; count: number }[];
+	formats: FormatCount[];
+	disks: DiskCount[];
 	months: { month: string; count: number }[];
 	/** `burst`: photos of the burst it stands for. */
 	items: (Shot & { burst?: number })[];
@@ -1132,9 +1134,31 @@ export type Shots = {
 	/** Those with a place. */
 	located: number;
 };
+/** An empty format: no extension. */
+export type FormatCount = { format: string; count: number };
+export type DiskCount = { id: number; name: string; count: number };
+/** Criteria on the files themselves: photos, videos and music. */
+export type FileFilter = {
+	min_size?: number;
+	max_size?: number;
+	min_seconds?: number;
+	max_seconds?: number;
+	format?: string;
+	disk?: number;
+	/** With other copies, or the only one. */
+	dup?: boolean;
+};
+export type Music = { total: number; formats: FormatCount[]; disks: DiskCount[] };
 /** Which photos (or videos). */
-export type ShotFilter = {
+export type ShotFilter = FileFilter & {
 	video: boolean;
+	min_pixels?: number;
+	max_pixels?: number;
+	/** The longest side. */
+	min_side?: number;
+	max_side?: number;
+	/** With the date it was taken, or without. */
+	dated?: boolean;
 	year?: number;
 	camera?: string;
 	/** West, south, east, north. */
@@ -1520,11 +1544,16 @@ export const api = {
 		get<Place[]>('/api/library/places', { ...defined(f), cell }),
 	burst: (id: number) => get<Shot[]>(`/api/library/burst/${id}`),
 	songVersions: () => get<SongList>('/api/library/songs'),
-	artists: () => get<Artist[]>('/api/library/artists'),
-	albums: (artist: string | null) =>
-		get<Album[]>('/api/library/albums', artist === null ? {} : { artist }),
-	tracks: (artist: string | null, album: string | null) =>
+	music: (f: FileFilter) => get<Music>('/api/library/music', defined(f)),
+	artists: (f: FileFilter) => get<Artist[]>('/api/library/artists', defined(f)),
+	albums: (artist: string | null, f: FileFilter) =>
+		get<Album[]>('/api/library/albums', {
+			...defined(f),
+			...(artist === null ? {} : { artist })
+		}),
+	tracks: (artist: string | null, album: string | null, f: FileFilter) =>
 		get<Track[]>('/api/library/tracks', {
+			...defined(f),
 			...(artist === null ? {} : { artist }),
 			...(album === null ? {} : { album })
 		}),

@@ -1431,6 +1431,24 @@ const messages: Messages = {
 		'Những mục có tên bắt đầu bằng dấu chấm, như .config hoặc .cache, cùng toàn bộ nội dung: bộ nhớ đệm và cài đặt của ứng dụng.',
 	'local.summary_hidden': 'đã loại tệp và thư mục ẩn',
 	'library.system': 'Thư mục ẩn và thư mục ứng dụng ({n})',
-	'library.system_shown': 'Thư mục ẩn và thư mục ứng dụng'
+	'library.system_shown': 'Thư mục ẩn và thư mục ứng dụng',
+	'library.filters': 'Bộ lọc',
+	'library.filters_clear': 'Xóa tất cả',
+	'library.filter_remove': 'Bỏ bộ lọc này',
+	'library.filters_note':
+		'Các bộ lọc được áp dụng cùng nhau. Tệp không rõ độ phân giải hoặc thời lượng sẽ không hiện khi lọc theo tiêu chí đó.',
+	'library.weight': 'Dung lượng tệp',
+	'library.definition': 'Độ phân giải',
+	'library.format': 'Định dạng',
+	'library.copies': 'Bản sao',
+	'library.dup_yes': 'Có bản sao khác',
+	'library.dup_no': 'Bản duy nhất',
+	'library.dated': 'Ngày chụp',
+	'library.dated_yes': 'Đã biết ngày chụp',
+	'library.dated_no': 'Không có ngày chụp',
+	'library.any': 'Bất kỳ',
+	'library.from': 'Từ',
+	'library.to': 'Đến',
+	'library.no_match': 'Không có gì khớp với các bộ lọc này.'
 };
 export default messages;

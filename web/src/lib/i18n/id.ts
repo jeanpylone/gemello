@@ -1450,6 +1450,24 @@ const messages: Messages = {
 		'Yang namanya diawali titik, seperti .config atau .cache, beserta seluruh isinya: cache dan pengaturan aplikasi.',
 	'local.summary_hidden': 'file dan folder tersembunyi dikecualikan',
 	'library.system': 'Folder tersembunyi dan aplikasi ({n})',
-	'library.system_shown': 'Folder tersembunyi dan aplikasi'
+	'library.system_shown': 'Folder tersembunyi dan aplikasi',
+	'library.filters': 'Filter',
+	'library.filters_clear': 'Hapus semua',
+	'library.filter_remove': 'Hapus filter ini',
+	'library.filters_note':
+		'Filter digabungkan. File yang resolusi atau durasinya tidak diketahui tidak muncul saat difilter menurut hal itu.',
+	'library.weight': 'Ukuran file',
+	'library.definition': 'Resolusi',
+	'library.format': 'Format',
+	'library.copies': 'Salinan',
+	'library.dup_yes': 'Ada salinan lain',
+	'library.dup_no': 'Satu-satunya salinan',
+	'library.dated': 'Tanggal pengambilan',
+	'library.dated_yes': 'Tanggal pengambilan diketahui',
+	'library.dated_no': 'Tanpa tanggal pengambilan',
+	'library.any': 'Apa saja',
+	'library.from': 'Dari',
+	'library.to': 'Sampai',
+	'library.no_match': 'Tidak ada yang cocok dengan filter ini.'
 };
 export default messages;

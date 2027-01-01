@@ -1816,6 +1816,24 @@ const messages: Messages = {
 		'Ceux dont le nom commence par un point, comme .config ou .cache, avec tout leur contenu : caches et réglages des applications.',
 	'local.summary_hidden': 'fichiers et dossiers cachés écartés',
 	'library.system': 'Dossiers cachés et d’applications ({n})',
-	'library.system_shown': 'Dossiers cachés et d’applications'
+	'library.system_shown': 'Dossiers cachés et d’applications',
+	'library.filters': 'Filtres',
+	'library.filters_clear': 'Tout effacer',
+	'library.filter_remove': 'Retirer ce filtre',
+	'library.filters_note':
+		'Les filtres se cumulent. Un fichier dont la définition ou la durée est inconnue n’apparaît pas quand on filtre dessus.',
+	'library.weight': 'Poids',
+	'library.definition': 'Définition',
+	'library.format': 'Format',
+	'library.copies': 'Copies',
+	'library.dup_yes': 'En plusieurs exemplaires',
+	'library.dup_no': 'En un seul exemplaire',
+	'library.dated': 'Date de prise de vue',
+	'library.dated_yes': 'Date de prise de vue connue',
+	'library.dated_no': 'Sans date de prise de vue',
+	'library.any': 'Peu importe',
+	'library.from': 'De',
+	'library.to': 'À',
+	'library.no_match': 'Rien ne correspond à ces filtres.'
 };
 export default messages;

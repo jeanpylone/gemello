@@ -1548,6 +1548,24 @@ const messages: Messages = {
 		'Adı noktayla başlayanlar (.config veya .cache gibi), tüm içerikleriyle: uygulamaların önbellekleri ve ayarları.',
 	'local.summary_hidden': 'gizli dosya ve klasörler hariç',
 	'library.system': 'Gizli klasörler ve uygulama klasörleri ({n})',
-	'library.system_shown': 'Gizli klasörler ve uygulama klasörleri'
+	'library.system_shown': 'Gizli klasörler ve uygulama klasörleri',
+	'library.filters': 'Filtreler',
+	'library.filters_clear': 'Tümünü temizle',
+	'library.filter_remove': 'Bu filtreyi kaldır',
+	'library.filters_note':
+		'Filtreler birlikte uygulanır. Çözünürlüğü veya süresi bilinmeyen bir dosya, buna göre filtrelendiğinde görünmez.',
+	'library.weight': 'Dosya boyutu',
+	'library.definition': 'Çözünürlük',
+	'library.format': 'Biçim',
+	'library.copies': 'Kopyalar',
+	'library.dup_yes': 'Başka kopyaları var',
+	'library.dup_no': 'Tek kopya',
+	'library.dated': 'Çekim tarihi',
+	'library.dated_yes': 'Çekim tarihi biliniyor',
+	'library.dated_no': 'Çekim tarihi yok',
+	'library.any': 'Fark etmez',
+	'library.from': 'En az',
+	'library.to': 'En çok',
+	'library.no_match': 'Bu filtrelerle eşleşen bir şey yok.'
 };
 export default messages;

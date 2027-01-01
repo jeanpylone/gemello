@@ -1513,6 +1513,24 @@ const messages: Messages = {
 		'যেগুলোর নাম বিন্দু দিয়ে শুরু, যেমন .config বা .cache, ভেতরের সবকিছুসহ: অ্যাপ্লিকেশনের ক্যাশ ও সেটিংস।',
 	'local.summary_hidden': 'লুকানো ফাইল ও ফোল্ডার বাদ',
 	'library.system': 'লুকানো ও অ্যাপ্লিকেশনের ফোল্ডার ({n})',
-	'library.system_shown': 'লুকানো ও অ্যাপ্লিকেশনের ফোল্ডার'
+	'library.system_shown': 'লুকানো ও অ্যাপ্লিকেশনের ফোল্ডার',
+	'library.filters': 'ফিল্টার',
+	'library.filters_clear': 'সব মুছুন',
+	'library.filter_remove': 'এই ফিল্টার সরান',
+	'library.filters_note':
+		'ফিল্টারগুলো একসঙ্গে কাজ করে। যে ফাইলের রেজোলিউশন বা দৈর্ঘ্য অজানা, তা দিয়ে ফিল্টার করলে সেটি দেখা যায় না।',
+	'library.weight': 'ফাইলের আকার',
+	'library.definition': 'রেজোলিউশন',
+	'library.format': 'ফরম্যাট',
+	'library.copies': 'কপি',
+	'library.dup_yes': 'অন্য কপি আছে',
+	'library.dup_no': 'একমাত্র কপি',
+	'library.dated': 'তোলার তারিখ',
+	'library.dated_yes': 'তোলার তারিখ জানা',
+	'library.dated_no': 'তোলার তারিখ নেই',
+	'library.any': 'যেকোনো',
+	'library.from': 'থেকে',
+	'library.to': 'পর্যন্ত',
+	'library.no_match': 'এই ফিল্টারগুলোর সঙ্গে কিছু মেলে না।'
 };
 export default messages;
