@@ -175,7 +175,9 @@ jobs:
       - run: cargo xtask dist --target ${{ matrix.target }}
       - name: On an old processor
         if: startsWith(matrix.target, 'x86_64') && contains(matrix.target, 'linux')
-        run: deploy/old-cpu.sh ffmpeg-built/ffmpeg "target/${{ matrix.target }}/release/gemello"
+        run: |
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 busybox-static
+          deploy/old-cpu.sh "target/${{ matrix.target }}/release/gemello"
       - if: matrix.deb
         run: cargo xtask deb --target ${{ matrix.target }}
       - if: matrix.qpkg
